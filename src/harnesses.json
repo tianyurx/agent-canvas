@@ -1,0 +1,386 @@
+[
+  {
+    "id": "codex",
+    "name": "Codex",
+    "command": "codex",
+    "protocol": "CLI",
+    "model": "optional",
+    "description": "Uses Codex sign-in. Ephemeral turns run with the read-only sandbox and user configuration disabled.",
+    "supported": true
+  },
+  {
+    "id": "claude",
+    "name": "Claude Code",
+    "command": "claude",
+    "protocol": "CLI",
+    "model": "optional",
+    "description": "Uses Claude Code sign-in. Built-in tools, MCP and session storage are disabled. Your installed client may run configured hooks.",
+    "supported": true
+  },
+  {
+    "id": "ollama",
+    "name": "Ollama",
+    "command": "ollama",
+    "protocol": "Local API",
+    "model": "required",
+    "description": "Choose an installed local chat model. Canvas checks tags on port 11434 using system curl. It does not download models.",
+    "supported": true
+  },
+  {
+    "id": "antigravity",
+    "name": "Google Antigravity",
+    "command": "agy acp --process-per-session --sandbox --disable-telemetry",
+    "aliases": "Google Gemini agy IDE Antigravity CLI",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Requests a separate CLI session with terminal sandboxing. View recent App, IDE and CLI transcripts in Standalone.",
+    "setup": "Install the Antigravity CLI and sign in with agy. The App and IDE can provide history on their own.",
+    "supported": true
+  },
+  {
+    "id": "muse",
+    "name": "Meta Muse Code",
+    "command": "muse acp --no-session-log --disable-shell --disable-write --disable-request-user-input",
+    "aliases": "Meta Muse MSP Conductor",
+    "protocol": "ACP",
+    "model": "optional",
+    "description": "Starts a fresh Muse chat with shell, writes and session logging disabled. Other configured tools may run.",
+    "setup": "Use an ACP-capable Muse CLI, including one bundled with Conductor. Check access in Muse first.",
+    "supported": true
+  },
+  {
+    "id": "trae",
+    "name": "TRAE Code",
+    "command": "traecli --permission-mode default acp serve",
+    "aliases": "ByteDance 字节 豆包 TRAE SOLO TraeCode",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the default CLI permission mode. Existing SOLO and IDE conversations stay in TRAE.",
+    "setup": "Install the TRAE Code CLI and sign in there. TRAE SOLO alone does not provide this command.",
+    "supported": true
+  },
+  {
+    "id": "opencode",
+    "name": "OpenCode",
+    "command": "opencode acp",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "supported": true
+  },
+  {
+    "id": "pi",
+    "name": "Pi",
+    "command": "pi",
+    "protocol": "CLI",
+    "model": "optional",
+    "description": "Print mode with tools and extensions disabled. Uses the installed client’s own provider and credentials.",
+    "supported": true
+  },
+  {
+    "id": "hermes",
+    "name": "Hermes Agent",
+    "command": "hermes acp",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "supported": true
+  },
+  {
+    "id": "openclaw",
+    "name": "OpenClaw",
+    "command": "openclaw acp",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses a fresh session key with the configured Gateway. Its permissions, routing and storage apply. The Gateway may be remote.",
+    "supported": true
+  },
+  {
+    "id": "codebuddy",
+    "name": "Tencent CodeBuddy Code",
+    "command": "codebuddy-acp-server",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "The 2.191.0 server rejected the protocol check. Use Tencent CodeBuddy CLI for that version. Neither entry controls a WorkBuddy desktop chat.",
+    "supported": true,
+    "aliases": "Tencent 腾讯 WorkBuddy"
+  },
+  {
+    "id": "qwen",
+    "name": "Qwen Code",
+    "command": "qwen --acp --approval-mode default",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "supported": true,
+    "aliases": "Alibaba 阿里 千问 通义"
+  },
+  {
+    "id": "kimi",
+    "name": "Kimi Code",
+    "command": "kimi acp",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "supported": true,
+    "aliases": "Moonshot 月之暗面"
+  },
+  {
+    "id": "cursor",
+    "name": "Cursor CLI",
+    "command": "cursor-agent acp",
+    "aliases": "Anysphere Cursor agent",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses a Cursor CLI version that provides ACP. Existing editor chats remain in Cursor.",
+    "setup": "Check that cursor-agent supports acp. Canvas skips generic executables named agent.",
+    "supported": true
+  },
+  {
+    "id": "copilot",
+    "name": "GitHub Copilot CLI",
+    "command": "copilot --acp --stdio",
+    "aliases": "Microsoft GitHub Copilot vscode VS Code command line",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Read recent CLI history or start an independent agent. To browse editor chats, choose VS Code Chat.",
+    "setup": "For new tasks install Copilot CLI with ACP support and sign in. Reading local history requires no CLI.",
+    "supported": true
+  },
+  {
+    "id": "vscode",
+    "name": "VS Code Chat",
+    "command": "Visual Studio Code",
+    "aliases": "Visual Studio Code Microsoft vscode VSCode Copilot GitHub editor",
+    "protocol": "Local history",
+    "model": "default",
+    "description": "Read local editor chats and forward a reviewed excerpt. Use the original editor to continue a chat in place.",
+    "supported": false
+  },
+  {
+    "id": "gemini",
+    "name": "Google Gemini CLI",
+    "command": "gemini --acp",
+    "aliases": "Google Gemini Code Assist",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses your Gemini CLI configuration and access. Check client availability for your account.",
+    "setup": "Install and sign in to a compatible Gemini CLI or use Antigravity CLI.",
+    "supported": true
+  },
+  {
+    "id": "qoder",
+    "name": "Qoder CLI",
+    "command": "qoder --acp",
+    "aliases": "Alibaba 阿里 通义 QoderCLI",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Starts a separate Qoder CLI session with its configured model and permissions.",
+    "setup": "Install Qoder CLI with ACP support and sign in there.",
+    "supported": true
+  },
+  {
+    "id": "kiro",
+    "name": "Kiro CLI",
+    "command": "kiro-cli acp --agent-engine=v3 --workspace-trust=untrusted",
+    "aliases": "Amazon AWS Kiro",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Requests an untrusted workspace on the V3 engine. Local tool permissions still apply.",
+    "setup": "Install Kiro CLI 3.9 or newer and sign in there.",
+    "supported": true
+  },
+  {
+    "id": "droid",
+    "name": "Factory Droid",
+    "command": "droid exec --output-format acp",
+    "aliases": "Factory Droid CLI",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Starts a Droid ACP session without unattended permission flags.",
+    "setup": "Install and configure the Factory Droid CLI.",
+    "supported": true
+  },
+  {
+    "id": "goose",
+    "name": "Goose",
+    "command": "goose acp",
+    "aliases": "Block Goose",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Requests manual approval for tools. Canvas declines permission prompts.",
+    "setup": "Install Goose CLI and configure its provider before use.",
+    "supported": true
+  },
+  {
+    "id": "vibe",
+    "name": "Mistral Vibe",
+    "command": "vibe-acp",
+    "aliases": "Mistral Le Chat",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses Vibe’s permission settings. Check whether your configuration automatically accepts edits.",
+    "setup": "Install Mistral Vibe with its standalone vibe-acp entry point.",
+    "supported": true
+  },
+  {
+    "id": "grok",
+    "name": "Grok Build",
+    "command": "grok agent stdio",
+    "aliases": "xAI Grok CLI",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Requires an ACP-compatible Grok CLI. Check the CLI’s tool permissions before sending.",
+    "setup": "Install a Grok CLI with agent stdio support and sign in there.",
+    "supported": true
+  },
+  {
+    "id": "junie",
+    "name": "JetBrains Junie",
+    "command": "junie --acp=true",
+    "aliases": "IntelliJ JetBrains Junie CLI",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Starts a Junie CLI session. Local project trust settings apply.",
+    "setup": "Install the Junie CLI and confirm account access.",
+    "supported": true
+  },
+  {
+    "id": "cline",
+    "name": "Cline CLI",
+    "command": "cline --acp",
+    "aliases": "Cline VS Code",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the CLI’s own model and permission settings. Check auto-approval before use.",
+    "setup": "Install Cline CLI with ACP support and configure its provider.",
+    "supported": true
+  },
+  {
+    "id": "kilo",
+    "name": "Kilo Code",
+    "command": "kilo acp",
+    "aliases": "KiloCode",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses a new Kilo CLI session with its own configuration.",
+    "setup": "Install Kilo Code CLI and set up its model provider.",
+    "supported": true
+  },
+  {
+    "id": "minimax",
+    "name": "MiniMax Code",
+    "command": "code-acp acp",
+    "aliases": "MiniMax 海螺 稀宇",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the MiniMax adapter. Verify that code-acp belongs to MiniMax before launching.",
+    "setup": "Install @minimax-ai/code-acp and configure it in the client.",
+    "supported": true
+  },
+  {
+    "id": "glm",
+    "name": "GLM · community adapter",
+    "command": "glm-acp-agent",
+    "aliases": "Z.ai Zhipu 智谱 清言",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses a third-party GLM adapter. Review its code, account settings and permissions first.",
+    "setup": "Configure the glm-acp-agent community adapter outside Canvas.",
+    "supported": true
+  },
+  {
+    "id": "codebuddy-cli",
+    "name": "Tencent CodeBuddy CLI",
+    "command": "codebuddy --acp",
+    "aliases": "Tencent 腾讯 WorkBuddy",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "The 2.191.0 CLI passed the protocol check. Its permissions apply. WorkBuddy desktop chats stay separate.",
+    "setup": "Install and sign in to an ACP-capable CodeBuddy CLI.",
+    "supported": true
+  },
+  {
+    "id": "auggie",
+    "name": "Augment Code",
+    "command": "auggie --acp",
+    "aliases": "Auggie Augment",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Starts a fresh Auggie session with automatic client updates disabled.",
+    "setup": "Install the Auggie CLI and sign in there.",
+    "supported": true
+  },
+  {
+    "id": "devin",
+    "name": "Devin CLI",
+    "command": "devin acp",
+    "aliases": "Cognition Devin",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the Devin CLI’s account and permissions. This may involve remote services.",
+    "setup": "Install the Devin CLI with ACP support and sign in there.",
+    "supported": true
+  },
+  {
+    "id": "gitlab-duo",
+    "name": "GitLab Duo CLI",
+    "command": "duo acp",
+    "aliases": "GitLab Duo",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the standalone GitLab Duo client and its configured namespace.",
+    "setup": "Install the GitLab Duo standalone CLI and verify the duo command.",
+    "supported": true
+  },
+  {
+    "id": "pi-acp",
+    "name": "Pi ACP · community adapter",
+    "command": "pi-acp",
+    "aliases": "Pi Coding Agent",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the community ACP bridge and Pi configuration. Review enabled extensions before use.",
+    "setup": "Install and configure pi-acp for Pi.",
+    "supported": true
+  },
+  {
+    "id": "amp-acp",
+    "name": "Amp · community adapter",
+    "command": "amp-acp",
+    "aliases": "Sourcegraph Amp",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses a third-party ACP bridge to Amp. Review its configuration and permissions first.",
+    "setup": "Install and configure the amp-acp adapter for Amp.",
+    "supported": true
+  },
+  {
+    "id": "claude-acp",
+    "name": "Claude Agent ACP",
+    "command": "claude-agent-acp",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "supported": true
+  },
+  {
+    "id": "codex-acp",
+    "name": "Codex ACP",
+    "command": "codex-acp",
+    "protocol": "ACP",
+    "model": "default",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "supported": true
+  },
+  {
+    "id": "workbuddy",
+    "name": "WorkBuddy desktop",
+    "command": "WorkBuddy",
+    "protocol": "Desktop",
+    "model": "default",
+    "description": "Existing conversations stay in WorkBuddy. To start a separate chat, choose Tencent CodeBuddy CLI.",
+    "supported": false,
+    "aliases": "Tencent 腾讯 WorkBuddy AI"
+  }
+]

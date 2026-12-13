@@ -1,0 +1,38 @@
+.updates-trigger { position:relative }
+.updates-trigger>span {
+  display:grid; place-items:center; position:absolute; right:-4px; top:-3px;
+  height:16px; min-width:16px; padding:0 3px; background:#bfb4ff; color:#241a40;
+  border-radius:10px; font-size:10px; font-weight:750; box-shadow:0 0 0 2px var(--header);
+}
+.agent-updates {
+  padding:18px; color:var(--text); background:var(--surface); border:1px solid #383a45;
+  width:min(412px,94vw); max-height:90vh; border-radius:16px; box-shadow:0 24px 90px #0009;
+}
+.agent-updates::backdrop {background:#08091188}
+.agent-updates header,.updates-mode,.updates-count {display:flex; align-items:center; justify-content:space-between; gap:8px}
+.agent-updates h2 {font-size:17px; margin:0; letter-spacing:-.3px}
+.updates-mode {margin-top:15px; font-weight:550}
+.updates-mode select {
+  min-width:0; background:#22232c; color:var(--text); padding:7px; border-radius:7px;
+  font-size:12px; font-weight:500; border:1px solid #424350;
+}
+.agent-updates p {color:var(--muted); font-size:12px; line-height:1.5; margin:9px 0 0}
+.agent-updates p[role=status] {color:#ffc27c}
+.updates-count {border-top:1px solid var(--line); margin-top:15px; padding:14px 0 10px; font-size:12px}
+.updates-count button {border:0; background:transparent; padding:4px; color:#c2b9ff; font-size:12px}
+.updates-count button:hover {text-decoration:underline}
+.updates-list {max-height:min(330px,42vh);overflow:auto}
+.updates-empty {display:flex; align-items:center; gap:9px; padding:22px 12px; justify-content:center; border-radius:10px; background:#202128; color:#bebed0}
+.update-item {
+  width:100%; padding:11px 8px; display:grid; grid-template-columns:18px minmax(0,1fr) auto 15px;
+  align-items:center; gap:9px; text-align:left; color:var(--muted); font-size:11px;
+  background:transparent; border:0; border-bottom:1px solid var(--line); border-radius:7px;
+}
+.update-item:focus-visible {outline-offset:-2px}
+.update-item:hover {background:#252631}
+.update-item svg:first-child {color:var(--mint)}
+.update-item svg.lucide-circle-alert {color:#ffb37b}
+.update-item strong,.update-item small {display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.update-item strong {color:var(--text); font-size:13px; margin-bottom:4px}
+.update-item small {font-size:11px}
+.update-item time {white-space:nowrap}

@@ -1,0 +1,32 @@
+.hc-tools { border:1px solid #383943; background:#16171d; border-radius:9px; margin-bottom:12px; color:#bbbcc9; font-size:11px; line-height:1.4 }
+.hc-top,.hc-trigger,.hc-item,.hc-coverage,.hc-info,.hc-warning:not(p) { display:flex; align-items:center; gap:7px }
+.hc-top { padding:5px 8px 5px 10px; flex-wrap:wrap }
+.hc-trigger,.hc-refresh { border:none; padding:0; color:#c4b1fb; background:transparent; min-height:25px }
+.hc-trigger { flex:1; text-align:left; justify-content:flex-start; min-width:max-content; padding-right:5px }
+.hc-tools strong { color:#ecebf5; font-weight:600 }
+.hc-trigger span,.hc-kind,.hc-coverage { color:#a6a8b9 }
+.hc-refresh { display:grid; place-items:center; width:25px; flex:none; border-radius:5px }
+.hc-trigger:hover strong,.hc-refresh:hover,.hc-tools summary:hover strong { color:#d4c0ff }
+.hc-tools :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px }
+.hc-tools summary { cursor:pointer }
+.hc-item summary { display:grid; grid-template-columns:45px minmax(0,1fr) auto 14px; align-items:center; gap:6px; list-style:none; min-height:33px }
+.hc-item summary::-webkit-details-marker { display:none }
+.hc-trigger[aria-expanded=true] svg:last-child,.hc-item details[open] summary>svg { transform:rotate(180deg) }
+.hc-item { border-top:1px solid #31323c }
+.hc-item details { flex:1; min-width:0; overflow-wrap:anywhere }
+.hc-item details[open] { padding-bottom:4px }
+.hc-result { border-top:1px solid #373843; padding:3px 12px 9px }
+.hc-tools p { margin:4px 0 8px; overflow-wrap:anywhere }
+.hc-top + div>p { padding:3px 10px }
+.hc-warning,.hc-issues { color:#f3bf7c }
+.hc-info { color:#a2cdd9 }
+.hc-item .hc-warning { gap:4px }
+.hc-tools select { max-width:100%; height:27px; background:#23232e; border:1px solid #3d3e4b; border-radius:6px; padding:2px 6px; margin:3px 0; color:#ccc0ef; font:inherit }
+.hc-coverage { flex-wrap:wrap; column-gap:14px; row-gap:2px; font-size:10px; margin-top:5px }
+.hc-issues { margin-top:5px }
+.hc-tools code { display:block; font-size:10px; line-height:1.6; overflow-wrap:anywhere; color:#c2b7e4 }
+@media (max-width:540px) {
+ .hc-item summary { grid-template-columns:42px minmax(0,1fr) 14px; padding:6px 1px; row-gap:3px }
+ .hc-item summary>svg { grid-row:1; grid-column:3 }
+ .hc-item summary>span:last-of-type { grid-row:2; grid-column:2 / 4 }
+}

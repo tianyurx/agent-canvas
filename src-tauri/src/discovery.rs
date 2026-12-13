@@ -1,0 +1,649 @@
+use chrono::{DateTime, Utc};
+use rusqlite::{Connection, OpenFlags};
+use serde::Serialize;
+use serde_json::Value;
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    io::{BufRead, BufReader, Read},
+    path::{Path, PathBuf},
+    time::{Duration, UNIX_EPOCH},
+};
+
+#[derive(Clone, Default, Serialize)]
+pub struct Space {
+    pub id: String,
+    pub name: String,
+    pub project: String,
+    pub branch: String,
+    pub source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repository: Option<String>,
+    #[serde(rename = "repoLabel", skip_serializing_if = "Option::is_none")]
+    pub repo_label: Option<String>,
+}
+
+// Accept only plain GitHub origins. Never send URLs, credentials or local paths
+// to the webview. Derive identity solely from Conductor's existing metadata.
+fn github_label(origin: &str) -> Option<String> {
+    let origin = origin.to_ascii_lowercase();
+    let slug = [
+        "https://github.com/",
+        "git@github.com:",
+        "ssh://git@github.com/",
+    ]
+    .iter()
+    .find_map(|prefix| origin.strip_prefix(prefix))?;
+    let slug = slug.strip_suffix('/').unwrap_or(slug);
+    let slug = slug.strip_suffix(".git").unwrap_or(slug);
+    let (owner, repo) = slug.split_once('/')?;
+    if !(1..=39).contains(&owner.len())
+        || owner.starts_with('-')
+        || owner.ends_with('-')
+        || owner.contains("--")
+        || !owner
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        || !(1..=100).contains(&repo.len())
+        || matches!(repo, "." | "..")
+        || !repo
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+    {
+        return None;
+    }
+    Some(slug.to_owned())
+}
+
+#[derive(Clone, Default, Serialize)]
+pub struct Agent {
+    pub id: String,
+    pub space: String,
+    pub parent: Option<String>,
+    pub provider: String,
+    pub title: String,
+    pub status: String,
+    pub model: String,
+    pub updated: i64,
+    pub sid: String,
+    pub kind: String,
+    pub total: Option<i64>,
+    pub context: Option<f64>,
+    pub linked: bool,
+    pub history: bool,
+    #[serde(rename = "routeRevision", skip_serializing_if = "Option::is_none")]
+    pub route_revision: Option<String>,
+}
+
+#[derive(Default, Serialize)]
+pub struct Snapshot {
+    #[serde(rename = "artifactDiscovery")]
+    pub artifact_discovery: bool,
+    pub spaces: Vec<Space>,
+    pub agents: Vec<Agent>,
+    pub relations: Vec<crate::relations::Relation>,
+    pub warning: Option<String>,
+    pub scanned: i64,
+}
+
+#[derive(Default)]
+pub struct Engine {
+    pub(crate) file_owners: HashMap<String, crate::agent_files::Owner>,
+    pub home: PathBuf,
+    pub codex_home: Option<PathBuf>,
+    pub files: HashMap<String, PathBuf>,
+    pub sessions: HashMap<String, String>,
+    tool_index: crate::tool_links::ToolIndex,
+    meta: HashMap<PathBuf, (i64, Value)>,
+    headers: HashMap<PathBuf, Header>,
+}
+
+fn entries(path: &Path) -> impl Iterator<Item = PathBuf> {
+    fs::read_dir(path)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|d| d.file_type().is_ok_and(|t| !t.is_symlink()))
+        .map(|d| d.path())
+}
+fn mtime(path: &Path) -> i64 {
+    path.metadata()
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|x| x.duration_since(UNIX_EPOCH).ok())
+        .map(|x| x.as_millis() as i64)
+        .unwrap_or_default()
+}
+pub fn millis(s: &str) -> i64 {
+    DateTime::parse_from_rfc3339(s)
+        .map(|d| d.timestamp_millis())
+        .unwrap_or(0)
+}
+pub fn string(v: &Value, k: &str) -> String {
+    v[k].as_str().unwrap_or_default().to_string()
+}
+fn basename(s: &str) -> String {
+    Path::new(s)
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string()
+}
+pub fn uuid(s: &str) -> bool {
+    s.len() == 36 && uuid::Uuid::parse_str(s).is_ok()
+}
+fn fallback_status(now: i64, updated: i64) -> String {
+    if now - updated < 90000 {
+        "recent"
+    } else {
+        "quiet"
+    }
+    .into()
+}
+fn line_header(p: &Path) -> Option<Value> {
+    let mut data = Vec::new();
+    BufReader::new(fs::File::open(p).ok()?)
+        .take(2048 * 1024)
+        .read_until(b'\n', &mut data)
+        .ok()?;
+    serde_json::from_slice(&data).ok()
+}
+#[derive(Clone, Default)]
+struct Header {
+    id: String,
+    parent: String,
+    root: String,
+    title: String,
+    project: String,
+    child: bool,
+}
+fn header(p: &Path) -> Option<Header> {
+    let v = line_header(p)?;
+    if v["type"] != "session_meta" {
+        return None;
+    }
+    let m = &v["payload"];
+    let sub = &m["source"]["subagent"]["thread_spawn"];
+    let id = string(m, "id");
+    if !uuid(&id) {
+        return None;
+    }
+    let parent = sub["parent_thread_id"]
+        .as_str()
+        .or(m["parent_thread_id"].as_str())
+        .unwrap_or("")
+        .into();
+    Some(Header {
+        id,
+        parent,
+        root: string(m, "session_id"),
+        title: sub["agent_nickname"]
+            .as_str()
+            .or(m["agent_nickname"].as_str())
+            .unwrap_or("")
+            .into(),
+        project: basename(&string(m, "cwd")),
+        child: m["thread_source"] == "subagent" || m["source"]["subagent"].is_object(),
+    })
+}
+
+impl Engine {
+    pub fn new() -> Self {
+        Self {
+            codex_home: std::env::var_os("CODEX_HOME").map(PathBuf::from),
+            home: std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+                .or_else(|| std::env::var_os("HOME"))
+                .map(PathBuf::from)
+                .unwrap_or_default(),
+            ..Self::default()
+        }
+    }
+    pub fn db(&self) -> rusqlite::Result<Connection> {
+        if !cfg!(any(target_os = "macos", test)) || !self.home.is_absolute() {
+            return Err(rusqlite::Error::InvalidPath(self.home.clone()));
+        }
+        let con = Connection::open_with_flags(
+            self.home
+                .join("Library/Application Support/com.conductor.app/conductor.db"),
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        con.busy_timeout(Duration::from_millis(350))?;
+        con.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;")?;
+        Ok(con)
+    }
+    fn conductor(&self, history: bool) -> rusqlite::Result<(Snapshot, HashSet<String>)> {
+        let con = self.db()?;
+        let mut seen = HashSet::new();
+        let mut out = Snapshot::default();
+        // Older schemas have no detached marker or repository mapping. A
+        // multi-repository project cannot identify one branch owner reliably.
+        let (detached, route) = crate::handoff::route_sql(&con);
+        let mut origin = con
+            .prepare(
+                "SELECT min(r.remote_url) FROM project_repositories pr
+                 LEFT JOIN repos r ON r.id=pr.repository_id WHERE pr.project_id=?1
+                 HAVING count(*)=1 AND length(CAST(min(r.remote_url) AS BLOB)) <= 512",
+            )
+            .ok();
+        let mut repositories = HashMap::new();
+        let mut query=con.prepare(&format!("SELECT w.id,w.directory_name,coalesce(p.display_name,p.storage_name,''),coalesce(CASE WHEN {detached} THEN '' ELSE w.branch END,''), w.state,
+         s.id,s.claude_session_id,s.agent_type,s.status,s.title,s.model,s.updated_at,s.created_by_session_id,
+         s.total_tokens,s.context_used_percent,s.closed_at IS NOT NULL OR coalesce(s.is_hidden,0)=1,w.project_id,{route}
+         FROM workspaces w LEFT JOIN projects p ON p.id=w.project_id LEFT JOIN sessions s ON w.id=s.workspace_id
+         WHERE w.hosting_server_url IS NULL AND w.workspace_path IS NOT NULL ORDER BY s.updated_at DESC, w.id"))?;
+        let mut listed = HashSet::new();
+        let mut rows = query.query([])?;
+        while let Some(r) = rows.next()? {
+            let get = |i: usize| {
+                r.get::<_, Option<String>>(i)
+                    .ok()
+                    .flatten()
+                    .unwrap_or_default()
+            };
+            let (space, cid, sid) = (get(0), get(5), get(6));
+            if !sid.is_empty() {
+                seen.insert(sid.clone());
+            }
+            let archived = get(4) == "archived";
+            if !(get(4) == "ready" || (history && archived)) {
+                continue;
+            }
+            if listed.insert(space.clone()) {
+                let (repository, repo_label) =
+                    repositories.entry(get(16)).or_insert_with_key(|project| {
+                        if project.trim().is_empty() {
+                            return (None, None);
+                        }
+                        let label = origin
+                            .as_mut()
+                            .and_then(|query| {
+                                query
+                                    .query_row([project], |row| row.get::<_, String>(0))
+                                    .ok()
+                            })
+                            .and_then(|url| github_label(&url));
+                        let (scope, id) = match label.as_deref() {
+                            Some(slug) => ("github", slug),
+                            None => ("project", project.as_str()),
+                        };
+                        let hash = crate::agent_files::digest(id.as_bytes());
+                        (Some(format!("{scope}:{hash}")), label)
+                    });
+                out.spaces.push(Space {
+                    id: space.clone(),
+                    name: get(1),
+                    project: get(2),
+                    branch: get(3),
+                    source: "conductor".into(),
+                    repository: repository.clone(),
+                    repo_label: repo_label.clone(),
+                });
+            }
+            let hidden = archived || r.get::<_, bool>(15)?;
+            if cid.is_empty() || (hidden && !history) {
+                continue;
+            }
+            let title = get(9);
+            out.agents.push(Agent {
+                id: format!("s:{cid}"),
+                space,
+                provider: get(7),
+                kind: "session".into(),
+                status: if hidden { "archived".into() } else { get(8) },
+                history: hidden,
+                route_revision: Some(crate::handoff::route_revision(r, 17)?),
+                title: if title.trim().is_empty() {
+                    format!("Chat {}", cid.chars().take(8).collect::<String>())
+                } else {
+                    title.chars().take(180).collect()
+                },
+                model: get(10),
+                updated: millis(&get(11)),
+                sid,
+                parent: r.get::<_, Option<String>>(12)?.map(|p| format!("s:{p}")),
+                total: r.get(13)?,
+                context: r.get(14)?,
+                linked: false,
+            });
+        }
+        Ok((out, seen))
+    }
+    fn claude_children(&mut self, root: &Agent, p: &Path, now: i64, out: &mut Vec<Agent>) {
+        let base = p.with_extension("").join("subagents");
+        let mut dirs = vec![base.clone()];
+        dirs.extend(entries(&base.join("workflows")).filter(|p| p.is_dir()));
+        for file in dirs
+            .iter()
+            .flat_map(|d| entries(d))
+            .filter(|p| p.extension().is_some_and(|e| e == "jsonl"))
+        {
+            let Some(short) = file
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .and_then(|s| s.strip_prefix("agent-"))
+            else {
+                continue;
+            };
+            let key = format!("{}:{short}", root.id);
+            let meta = file.with_extension("meta.json");
+            let stamp = mtime(&meta);
+            let entry = self.meta.entry(meta.clone()).or_insert((-1, Value::Null));
+            if stamp != entry.0 {
+                let value = if stamp > 0
+                    && meta
+                        .symlink_metadata()
+                        .is_ok_and(|s| s.is_file() && s.len() < 256 * 1024)
+                {
+                    fs::read(&meta)
+                        .ok()
+                        .and_then(|b| serde_json::from_slice(&b).ok())
+                        .unwrap_or_default()
+                } else {
+                    Value::Null
+                };
+                *entry = (stamp, value);
+            }
+            let m = &entry.1;
+            let updated = mtime(&file);
+            let title = m["description"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .or(m["agentType"].as_str())
+                .unwrap_or(short);
+            let parent = m["parentAgentId"]
+                .as_str()
+                .map(|id| format!("{}:{id}", root.id))
+                .unwrap_or_else(|| root.id.clone());
+            out.push(Agent {
+                id: key.clone(),
+                parent: Some(parent),
+                space: root.space.clone(),
+                sid: short.into(),
+                provider: "claude".into(),
+                kind: "child".into(),
+                title: title.chars().take(160).collect(),
+                model: string(m, "model"),
+                updated,
+                history: root.history,
+                linked: true,
+                status: if m["finished"] == true {
+                    "done".into()
+                } else {
+                    fallback_status(now, updated)
+                },
+                ..Agent::default()
+            });
+            self.files.insert(key, file);
+        }
+    }
+
+    #[cfg(test)]
+    pub fn scan(&mut self, history: bool, local: bool) -> Snapshot {
+        self.scan_with_chat_history(history, local, false)
+    }
+
+    pub(crate) fn scan_with_chat_history(
+        &mut self,
+        history: bool,
+        local: bool,
+        older_chats: bool,
+    ) -> Snapshot {
+        let now = Utc::now().timestamp_millis();
+        if !self.home.is_absolute() {
+            return Snapshot {
+                scanned: now,
+                warning: Some("No valid home directory. Local discovery is unavailable.".into()),
+                ..Default::default()
+            };
+        }
+        let (mut out, seen) = if cfg!(any(target_os = "macos", test)) {
+            self.conductor(history).unwrap_or_else(|_| {
+                let message =
+                    "Conductor unavailable. Use the standalone filter or create a managed agent.";
+                let fallback = Snapshot {
+                    warning: Some(message.into()),
+                    ..Default::default()
+                };
+                (fallback, HashSet::new())
+            })
+        } else {
+            (Snapshot::default(), HashSet::new())
+        };
+        out.scanned = now;
+        out.artifact_discovery = true;
+        self.files.clear();
+        self.sessions.clear();
+        let mut index: HashMap<String, PathBuf> = HashMap::new();
+        let mut standalone = Vec::new();
+        let mut codex_children = Vec::new();
+        let since = now - 48 * 3600 * 1000;
+        let claude = self.home.join(".claude/projects");
+        for dir in entries(&claude).filter(|p| p.is_dir()) {
+            for f in entries(&dir).filter(|p| p.extension().is_some_and(|e| e == "jsonl")) {
+                let sid = f
+                    .file_stem()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .to_string();
+                if !uuid(&sid) {
+                    continue;
+                }
+                if local && !seen.contains(&sid) {
+                    let date = mtime(&f);
+                    if date >= since {
+                        let dir_name = basename(&dir.to_string_lossy());
+                        let name = dir_name
+                            .rsplit('-')
+                            .find(|s| !s.is_empty())
+                            .unwrap_or("Claude Code");
+                        standalone.push(standalone_agent("claude", &sid, name, date, now));
+                    }
+                }
+                index.insert(sid, f);
+            }
+        }
+        let codex = self
+            .codex_home
+            .clone()
+            .unwrap_or_else(|| self.home.join(".codex"))
+            .join("sessions");
+        for f in entries(&codex)
+            .flat_map(|p| entries(&p))
+            .flat_map(|p| entries(&p))
+            .flat_map(|p| entries(&p))
+        {
+            if !f
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with("rollout-"))
+                || f.extension().is_none_or(|s| s != "jsonl")
+            {
+                continue;
+            }
+            if !self.headers.contains_key(&f) {
+                let Some(h) = header(&f) else { continue };
+                self.headers.insert(f.clone(), h);
+            }
+            let h = self.headers[&f].clone();
+            let date = mtime(&f);
+            index.insert(h.id.clone(), f);
+            if h.child {
+                codex_children.push((h, date));
+            } else if local && !seen.contains(&h.id) && date >= since {
+                standalone.push(standalone_agent("codex", &h.id, &h.project, date, now));
+            }
+        }
+        // Native session IDs are scoped to a provider, surface and sometimes workspace.
+        let mut local_files = HashMap::new();
+        let mut older = Vec::new();
+        let chat_since = if older_chats { 0 } else { since };
+        if local {
+            for (agent, file) in crate::antigravity::discover(&self.home, since, now)
+                .into_iter()
+                .chain(crate::muse::discover(&self.home, since, now))
+                .chain(crate::vscode::discover(&self.home, chat_since, now))
+                .chain(crate::copilot::discover(&self.home, chat_since, now))
+            {
+                if out
+                    .agents
+                    .iter()
+                    .any(|a| a.provider.eq_ignore_ascii_case(&agent.provider) && a.sid == agent.sid)
+                {
+                    continue;
+                }
+                local_files.insert(agent.id.clone(), file);
+                if agent.updated < since {
+                    older.push(agent);
+                } else {
+                    standalone.push(agent);
+                }
+            }
+        }
+        standalone.sort_by_key(|a| std::cmp::Reverse(a.updated));
+        standalone.truncate(60);
+        // Older copies must never displace a recent root (or its handoff links).
+        older.sort_by_key(|a| std::cmp::Reverse(a.updated));
+        standalone.extend(older.into_iter().take(60));
+        for (provider, name) in [
+            ("claude", "Claude Code"),
+            ("codex", "Codex"),
+            ("antigravity", "Antigravity"),
+            ("muse", "Muse Code"),
+            ("vscode", "VS Code Chat"),
+            ("copilot", "Copilot CLI"),
+        ] {
+            if standalone.iter().any(|s| s.provider == provider) {
+                out.spaces.push(Space {
+                    id: format!("local:{provider}"),
+                    name: name.into(),
+                    project: if older_chats && matches!(provider, "vscode" | "copilot") {
+                        "Local · History"
+                    } else {
+                        "Local · 48h"
+                    }
+                    .into(),
+                    source: provider.into(),
+                    ..Default::default()
+                });
+            }
+        }
+        out.agents.extend(standalone);
+        let root_ids: HashMap<_, _> = out
+            .agents
+            .iter()
+            .map(|a| (a.id.clone(), a.space.clone()))
+            .collect();
+        let mut children = Vec::new();
+        let mut codex_ids = HashMap::new();
+        for a in &mut out.agents {
+            if let Some(cid) = a.id.strip_prefix("s:") {
+                self.sessions.insert(a.id.clone(), cid.to_string());
+            }
+            if let Some(ref parent) = a.parent {
+                if parent == &a.id || root_ids.get(parent) != Some(&a.space) {
+                    a.parent = None
+                }
+            }
+            if a.provider == "codex" {
+                codex_ids.insert(a.sid.clone(), (a.id.clone(), a.space.clone(), a.history));
+            }
+            if let Some(file) = local_files.remove(&a.id) {
+                self.files.insert(a.id.clone(), file);
+            } else if let Some(file) = index
+                .get(&a.sid)
+                .filter(|_| matches!(a.provider.as_str(), "codex" | "claude"))
+            {
+                a.linked = true;
+                self.files.insert(a.id.clone(), file.clone());
+                if a.provider == "claude" {
+                    self.claude_children(a, file, now, &mut children);
+                }
+            }
+        }
+        for (header, _) in &mut codex_children {
+            if header.parent.is_empty() {
+                header.parent.clone_from(&header.root);
+            }
+        }
+        let mut pending = codex_children;
+        for _ in 0..20 {
+            let old = pending.len();
+            pending.retain(|(h, date)| {
+                let Some((parent, space, hist)) = codex_ids.get(&h.parent).cloned() else {
+                    return true;
+                };
+                let id = format!("cx:{}", h.id);
+                codex_ids.insert(h.id.clone(), (id.clone(), space.clone(), hist));
+                self.files.insert(id.clone(), index[&h.id].clone());
+                children.push(Agent {
+                    id,
+                    space,
+                    provider: "codex".into(),
+                    kind: "child".into(),
+                    sid: h.id.clone(),
+                    parent: Some(parent),
+                    title: if h.title.is_empty() {
+                        "Codex · Subagent".into()
+                    } else {
+                        h.title.clone()
+                    },
+                    status: fallback_status(now, *date),
+                    updated: *date,
+                    history: hist,
+                    linked: true,
+                    ..Default::default()
+                });
+                false
+            });
+            if pending.is_empty() || old == pending.len() {
+                break;
+            }
+        }
+        let ids: HashSet<_> = children.iter().map(|c| c.id.clone()).collect();
+        for child in &mut children {
+            if child
+                .parent
+                .as_ref()
+                .is_some_and(|p| p == &child.id || (!ids.contains(p) && !root_ids.contains_key(p)))
+            {
+                child.parent = child.id.rsplit_once(':').map(|(base, _)| base.into());
+            }
+        }
+        children.sort_by(|a, b| b.updated.cmp(&a.updated).then(a.id.cmp(&b.id)));
+        out.agents.extend(children);
+        if let Ok(db) = self.db() {
+            out.relations = crate::relations::database_relations(&db, &out.spaces, &out.agents);
+        }
+        out.relations
+            .extend(self.tool_index.collect(&self.files, &out.agents));
+        if local {
+            let home = self
+                .codex_home
+                .clone()
+                .unwrap_or_else(|| self.home.join(".codex"));
+            out.relations.extend(crate::import_links::collect(
+                &home,
+                &self.files,
+                &out.agents,
+            ));
+        }
+        out.relations.sort_by(|a, b| {
+            b.at.cmp(&a.at)
+                .then_with(|| (&a.source, &a.target, &a.kind).cmp(&(&b.source, &b.target, &b.kind)))
+        });
+        self.file_owners = crate::agent_files::owners(&out);
+        out
+    }
+}
+fn standalone_agent(provider: &str, sid: &str, name: &str, date: i64, now: i64) -> Agent {
+    Agent {
+        id: format!("l:{sid}"),
+        sid: sid.into(),
+        provider: provider.into(),
+        space: format!("local:{provider}"),
+        title: format!("{} · {}", name, &sid[24..32]),
+        updated: date,
+        kind: "local".into(),
+        status: fallback_status(now, date),
+        ..Default::default()
+    }
+}

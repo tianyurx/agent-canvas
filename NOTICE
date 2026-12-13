@@ -1,0 +1,27 @@
+Universal Agent Canvas
+Copyright 2026 Agent Canvas contributors
+
+The Apache License, Version 2.0 applies to original project work.
+The following third-party materials retain their respective terms.
+
+Switchboard policy modules · vendor/switchboard/LICENSE and vendor/switchboard/NOTICE
+The ES2022 compatibility change is marked in vendor/switchboard/policy.ts.
+Vercel Skills directory data · vendor/skills/LICENSE
+Models.dev indicative price data · docs/MODELS_DEV_LICENSE.txt
+Microsoft WebView2 static loader · docs/webview2/
+Tauri GStreamer plug-in · docs/gstreamer/
+
+See docs/THIRD_PARTY_NOTICES.txt and docs/RUST_STANDARD_LIBRARY_NOTICES.html
+for the Apple Silicon build reference. Distribution kits include platform-specific
+notices and an inventory under notices/. The corresponding MPL archive URLs
+appear at the beginning of each third-party notice file.
+
+Switchboard
+Copyright 2026 Ruban
+
+Source: https://github.com/ruban-24/switchboard
+
+Switchboard is licensed under the Apache License, Version 2.0.
+See THIRD_PARTY_NOTICES.md for dependency and font notices.
+
+This notice is informational and does not modify the license terms.

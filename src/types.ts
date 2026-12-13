@@ -1,0 +1,43 @@
+export type Space = { id: string; name: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
+export type Agent = {
+  id: string; space: string; parent: string | null; provider: string; title: string
+  status: string; model: string; updated: number; sid: string; kind: 'session' | 'local' | 'child'
+  total: number | null; context: number | null; linked: boolean; history: boolean; routeRevision?: string
+}
+export type Relation = {
+  source: string; target: string; kind: string; count: number; at: number; evidence: string
+  importTurn?: { id: string; status: 'started' | 'replied' | 'failed' | 'interrupted'; started: number; at: number }
+  timeline?: { at: number; state: string }[]
+}
+export type ReviewResult = 'accepted' | 'rework'
+export type Handoff = {
+  openFailed?: true; review?: { result: ReviewResult; at: number }
+  token: string; source: string; target: string; at: number; posted: number | null; replied: number | null
+}
+export type Snapshot = { artifactDiscovery?: boolean; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
+export type Activity = {
+  kind: 'user' | 'assistant' | 'tool' | 'result' | 'system'
+  at: number; text: string; name: string; error: boolean; usage?: import('./routing.ts').Evidence
+}
+export type Detail = {
+  events: Activity[]; before: number | null; source: string; output: number | null; warning: string | null
+}
+export type ReceiptPage = {
+  messages: { index: number; at: number; text: string }[]; before: number | null
+}
+export type GraphProps = {
+  spaces: Space[]; agents: Agent[]; selected: string | null; onSelect: (key: string) => void
+  relations: Relation[]; onRelation: (relation: Relation) => void; highlighted: Relation | null
+  handoffs?: Handoff[]; highlightedHandoff?: Handoff | null; onHandoff?: (record: Handoff) => void
+  workbench?: { id: string; kind: 'repository' | 'task'; name: string }
+  onWorkbench?: () => void
+  overview?: boolean; viewKey: string; focusTick: number
+}
+// All timestamps are epoch milliseconds. Keys are opaque and scoped to each snapshot.
+// Source records are projected into workspace, session and subagent nodes in nodes.ts.
+// Source kind=session: Conductor, local: standalone, child: native subagent.
+// status: working, waiting, idle, error, done, recent, quiet, archived.
+// Graph.tsx default exports Graph. viewKey changes with filter/group, focusTick increments on explicit locate.
+// demo.ts exports demoSnapshot(history:boolean,local:boolean,olderChats?:boolean):Snapshot and demoDetail(id:string,before:number|null):Detail.
+// IPC snapshot({history,local,olderChats}), detail({id,before}), receipts({source,target,before}), handoff({id,text}):Promise<string>.
+// Browser demo iff !isTauri(). Never fall back to demo on a native error.

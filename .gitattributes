@@ -1,0 +1,8 @@
+# Preserve upstream license payloads exactly across checkouts.
+docs/RUST_STANDARD_LIBRARY_NOTICES.html -text whitespace=-blank-at-eol,-blank-at-eof
+docs/THIRD_PARTY_NOTICES.txt -text whitespace=-blank-at-eol,-blank-at-eof
+docs/webview2/*.txt -text whitespace=-blank-at-eol,-blank-at-eof
+docs/gstreamer/LICENSE-* -text whitespace=-blank-at-eol,-blank-at-eof
+vendor/skills/LICENSE -text
+vendor/skills/roots.rs text eol=lf
+*.sh text eol=lf

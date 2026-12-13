@@ -1,0 +1,44 @@
+{
+  "productName": "Universal Agent Canvas",
+  "version": "0.17.0",
+  "identifier": "dev.tianyurx.agentcanvas",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run dev",
+    "frontendDist": "../dist",
+    "devUrl": "http://127.0.0.1:1420"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Universal Agent Canvas",
+        "width": 1390,
+        "height": 890,
+        "minWidth": 970,
+        "minHeight": 640,
+        "backgroundColor": "#101215"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "Universal Agent Canvas",
+    "category": "DeveloperTool",
+    "resources": {
+      "../docs/THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt",
+      "../docs/RUST_STANDARD_LIBRARY_NOTICES.html": "RUST_STANDARD_LIBRARY_NOTICES.html"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

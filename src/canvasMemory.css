@@ -1,0 +1,18 @@
+.canvas-memory { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: 12px; overflow-wrap: anywhere; }
+.canvas-memory .cm-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; }
+.canvas-memory .cm-row > :first-child:not(button) { flex: 1 1 130px; }
+.canvas-memory strong span, .canvas-memory small, .canvas-memory .cm-save span { font-size: 11px; color: var(--muted); font-weight: 400; }
+.canvas-memory strong span { padding-left: 4px; }
+.canvas-memory small { display: block; text-align: right; margin-top: 3px; }
+.canvas-memory textarea { resize: vertical; line-height: 1.45; min-height: 56px; }
+.canvas-memory .cm-skill { padding: 8px; margin-top: 6px; border-radius: 7px; background: #22232b; border: 1px solid #383844; }
+.canvas-memory button:disabled { cursor: default; }
+.canvas-memory .cm-save { position: sticky; bottom: 0; padding: 7px 0; margin: 0; background: #191a20; border-top: 1px solid var(--line); }
+.canvas-memory .handoff-button { padding-inline: 12px; }
+.canvas-memory summary { cursor: pointer; color: #cabcef; }
+.canvas-memory summary svg { vertical-align: -2px; }
+.canvas-memory .cm-revision { margin-top: 8px; padding-top: 8px; border-top: 1px solid #34343f; }
+.canvas-memory .cm-revision[open] summary { margin-bottom: 9px; }
+.canvas-memory .cm-revision p { white-space: pre-wrap; margin: 4px 0 9px; line-height: 1.45; color: #cfccd9; }
+.canvas-memory .cm-clear { justify-content: flex-end; }
+.canvas-memory .cm-danger { color: #ffaab4; }

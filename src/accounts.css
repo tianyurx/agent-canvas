@@ -1,0 +1,37 @@
+.accounts-panel { display: grid; gap: 10px; }
+.accounts-demo { margin: 0; padding: 8px 10px; color: #cfbfef; background: #272239; border: 1px solid #4a3f61; border-radius: 7px; line-height: 1.4; }
+.accounts-demo strong { margin-right: 5px; color: #e7dafa; }
+.accounts-grid, .accounts-routing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.accounts-card { min-width: 0; padding: 10px 11px; border: 1px solid #3c3b47; border-radius: 8px; background: #22232b; }
+.accounts-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.accounts-heading h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; font-weight: 650; }
+.accounts-heading h3 svg { flex: none; color: var(--accent); }
+.accounts-card .runtime-hint { margin: 6px 0 0; overflow-wrap: anywhere; font-size: 11px; }
+.accounts-card .runtime-hint code { color: #d4c5f8; }
+.accounts-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.accounts-card .toolbar-button { display: inline-flex; align-items: center; gap: 5px; min-height: 27px; padding: 0 7px; font-size: 11px; }
+.accounts-sign-in:not(:disabled) { color: #ded3ff; border-color: #51456d; background: #2a243e; }
+.accounts-sign-in:not(:disabled):hover { background: #383051; }
+.accounts-card .accounts-check-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.accounts-stale { color: #edc695; }
+.accounts-routing-grid { margin-top: 8px; }
+.accounts-routing-grid > div { min-width: 0; padding: 8px 9px; border: 1px solid #353544; border-radius: 7px; background: #1c1d24; }
+.accounts-routing-grid h4 { margin: 0; color: #dcd8e8; font-size: 11px; font-weight: 670; }
+.accounts-models, .accounts-windows { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.accounts-models li + li, .accounts-windows li + li { padding-top: 6px; border-top: 1px solid #353544; }
+.accounts-models p, .accounts-windows p { display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; margin: 0; }
+.accounts-models p { overflow-wrap: anywhere; }
+.accounts-models small, .accounts-windows small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+.accounts-default { padding: 1px 4px; border: 1px solid #50446d; border-radius: 4px; color: #dfd2ff; background: #2a243d; font-size: 9px; }
+.accounts-windows p { justify-content: space-between; font-size: 11px; }
+.accounts-windows strong { font-weight: 650; font-variant-numeric: tabular-nums; }
+.accounts-windows meter { display: block; width: 100%; height: 7px; margin-top: 4px; border: 0; border-radius: 3px; appearance: none; accent-color: var(--accent); background: #343143; }
+.accounts-windows meter::-webkit-meter-bar { height: 7px; border: 0; border-radius: 3px; background: #343143; }
+.accounts-windows meter::-webkit-meter-optimum-value { background: #a497ed; }
+.accounts-windows meter::-moz-meter-bar { background: #a497ed; }
+.accounts-windows meter[data-level=near-limit]::-webkit-meter-optimum-value { background: #e1a671; }
+.accounts-windows meter[data-level=near-limit]::-moz-meter-bar { background: #e1a671; }
+
+@media (max-width: 490px) {
+  .accounts-grid, .accounts-routing-grid { grid-template-columns: minmax(0, 1fr); }
+}

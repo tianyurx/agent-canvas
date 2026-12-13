@@ -1,0 +1,30 @@
+.project-header, .project-open, .board-bar { display: flex; align-items: center; }
+.project-header { margin-bottom: 4px; }
+.project-header .group-label { margin: 0; min-width: 0; }
+.project-header .group-label:not(:only-child) { flex: none; width: 22px; }
+.project-open {
+  gap: 4px; width: 100%; min-width: 0; padding: 5px 8px 5px 3px;
+  background: transparent; border: none; border-radius: 6px; color: #b9b9cc; font-size: 11px; font-weight: 600;
+}
+.project-open > span { margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.project-open > svg { color: var(--accent); }
+.project-open:hover, .project-open[aria-pressed="true"] { background: #2a253b; color: #e0d9ff; }
+.task-list { margin: 10px 0 12px; padding: 5px 0 8px; border-bottom: 1px solid var(--line); }
+.task-list .shelf-empty svg, .task-list .shelf-link svg, .task-dialog header > svg { color: var(--accent); }
+.task-list p { color: #ffa3aa; margin: 6px; font-size: 11px; }
+.task-list button:disabled, .board-bar button:disabled, .task-dialog button:disabled { cursor: default; }
+.task-dialog .artifact-options { max-height: min(35vh, 360px); }
+.task-dialog .artifact-options p { margin: 12px; }
+.task-dialog .artifact-options svg { color: var(--accent); }
+.task-dialog .artifact-options [data-missing=true] small { color: #efbd82; }
+.board-bar {
+  gap: 9px; min-height: 38px; padding: 4px 12px 4px 16px; flex: none;
+  background: #1b1926; color: #c6bcf5; font-size: 11px; border-bottom: 1px solid #332c4a;
+}
+.board-bar span + span { color: #aaa5bb; }
+.board-bar strong { font-weight: 500; color: #efbd82; }
+.board-bar .toolbar-button { margin-left: auto; min-height: 24px; height: auto; font-size: 11px; }
+@container (max-width: 470px) {
+  .board-bar { padding-inline: 8px; gap: 6px; }
+  .board-bar > span + span { display: none; }
+}

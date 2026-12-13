@@ -1,0 +1,91 @@
+.nu-shortcut {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:3px 7px;
+  margin:7px 9px 0; padding:8px 9px; border:1px solid #2f4743; border-radius:8px;
+  flex:none; text-align:left; font-size:12px; font-weight:600; color:#d7ede7; background:#1b2828;
+}
+.nu-shortcut:hover { background:#243634; border-color:#477d6e; }
+.nu-shortcut svg,.nu-shortcut b { color:var(--mint); }
+.nu-shortcut b { display:grid; place-items:center; font-variant-numeric:tabular-nums; }
+.nu-shortcut small { grid-column:1/-1; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; color:#adbfbc; font-weight:400; }
+.nu-shortcut+.sidebar-heading { margin-top:14px; }
+.next-dialog {
+  width:min(1080px,96vw); height:min(790px,94vh); padding:0; color:var(--text); background:var(--surface);
+  border:1px solid #393a47; border-radius:15px; box-shadow:0 22px 90px #000a; overflow:hidden; font-size:13px;
+}
+.next-dialog[open] { display:flex; flex-direction:column; }
+.next-dialog::backdrop { background:#06070bb0; backdrop-filter:blur(4px); }
+.next-dialog button:disabled { cursor:default; }
+.next-dialog small,.nu-meta,.nu-line>span { color:#afafc2; font-size:11.5px; }
+.nu-head,.nu-line,.nu-existing,.nu-info,.nu-disclaimer,.nu-tabs,.nu-index footer { display:flex; align-items:center; gap:9px; }
+.nu-head { padding:13px 18px; border-bottom:1px solid var(--line); background:var(--header); }
+.nu-head>svg { color:var(--mint); }
+.nu-head h2 { margin:0 5px 0 0; font-size:16px; }
+.nu-head>div { flex:1; }
+.nu-head button:not(.icon-button),.nu-index button:not(.nu-row),.nu-line button,.nu-reply,.nu-alert button,.nu-primary {
+  display:inline-flex; align-items:center; justify-content:center; flex:none; gap:5px; border:1px solid #383945;
+  border-radius:7px; color:#dbdaea; background:#24252e; padding:6px 9px; font-size:12px;
+}
+.nu-index button:not(.nu-row):enabled:hover,.nu-head button:not(.icon-button):enabled:hover,.nu-alert button:hover { background:#353543; }
+.nu-body { flex:1; min-height:0; display:grid; grid-template-columns:40% minmax(0,1fr); }
+.nu-index { display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--line); background:#14151a; }
+.nu-tools { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:8px; padding:16px 14px 10px; }
+.nu-tools label,.nu-tools select,.nu-destination select,.nu-assignment>textarea {
+  display:flex; align-items:center; min-width:0; gap:6px; padding:8px; color:var(--text); font:inherit;
+  font-size:12px; background:#101116; border:1px solid #363642; border-radius:7px; text-overflow:ellipsis;
+}
+.nu-tools label { color:#b6b4ca; }
+.nu-tools input { min-width:0; width:100%; padding:0; border:none; background:transparent; }
+.nu-tools input::placeholder { color:#a4a3b6; }
+.nu-tabs { padding:0 14px 12px; flex-wrap:wrap; gap:5px; }
+.nu-index .nu-tabs button { font-size:11px; padding:5px 7px; color:#b4b4c6; border-color:transparent; background:#22232b; }
+.nu-tabs b { font-variant-numeric:tabular-nums; }
+.nu-index .nu-tabs [aria-pressed=true] { border-color:#62598b; color:#e0daff; background:#37314f; }
+.nu-list,.nu-detail { min-height:0; overflow:auto; overscroll-behavior:contain; }
+.nu-list { flex:1; padding:4px 12px; border-top:1px solid var(--line); }
+.nu-list p { margin:30px 8px; color:var(--muted); text-align:center; }
+.nu-row { --tone:#a8acc2; display:grid; gap:5px; width:100%; text-align:left; padding:11px; margin:5px 0; border-radius:9px; border:1px solid transparent; background:transparent; }
+.nu-row[data-category=attention] { --tone:#ffbb8c; }
+.nu-row[data-category=continue] { --tone:var(--mint); }
+.nu-row[data-category=review] { --tone:#f4d794; }
+.nu-row[data-category=running] { --tone:#95bfff; }
+.nu-row:hover { background:#1e2028; }
+.nu-row[aria-pressed=true] { border-color:#605685; background:#29263b; }
+.nu-row span { color:var(--tone); font-weight:550; font-size:11px; }
+.nu-row i { display:inline-block; background:currentColor; width:6px; height:6px; border-radius:50%; margin:0 6px 1px 0; }
+.nu-row strong,.nu-row small,.nu-line>span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.nu-row strong { font-weight:580; }
+.nu-index footer { border-top:1px solid var(--line); padding:11px 14px; gap:6px 10px; flex-wrap:wrap; }
+.nu-index footer small { font-size:10.5px; }
+.nu-detail { padding:12px 24px 14px; overflow-wrap:anywhere; }
+.nu-detail h2 { font-size:20px; margin:7px 0 5px; letter-spacing:-.3px; }
+.nu-line { justify-content:space-between; }
+.nu-line button,.nu-reply { padding:4px 1px; color:#c5bbff; background:none; border:none; }
+.nu-line button:enabled:hover,.nu-reply:hover { color:white; }
+.nu-reason,.nu-existing,.nu-alert,.nu-info { margin:10px 0; padding:8px 14px; border-radius:9px; font-size:12px; line-height:1.5; }
+.nu-reason { background:#1c2a29; border:1px solid #2a4541; color:#c6ded8; }
+.nu-reason strong { color:var(--mint); font-size:13px; }
+.nu-reason p,.nu-existing p { margin:3px 0 0; }
+.nu-reason button { color:#b6d5cc; }
+.nu-info,.nu-existing { color:#c3c2d3; background:#22232b; }
+.nu-info svg { flex:none; }
+.nu-alert,.nu-disclaimer { background:#37292b; color:#ffcdb2; }
+.nu-disclaimer { padding:9px; border-radius:7px; margin:5px 0 12px; }
+.nu-reply { margin-bottom:8px; text-align:left; }
+.nu-assignment>textarea { width:100%; margin:6px 0 1px; font-size:12.5px; line-height:1.48; resize:vertical; min-height:78px; max-height:40vh; }
+.nu-destination { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:14px; margin:8px 0; font-size:12px; font-weight:600; }
+.nu-destination select { font-weight:400; }
+.nu-existing { flex-wrap:wrap; }
+.nu-existing p { width:100%; }
+.nu-primary { background:var(--mint); color:#122d26; border-color:transparent; font-weight:650; padding:8px 13px; }
+.nu-empty { display:grid; justify-items:center; text-align:center; color:#bebdce; margin:20% 10%; }
+@media(max-width:1000px) {
+  .nu-body { grid-template-columns:39% minmax(0,1fr); }
+  .nu-detail { padding:13px 16px 22px; }
+  .nu-tools { grid-template-columns:1fr; }
+  .nu-head small { font-size:10px; }
+}
+@media(max-height:680px) {
+  .nu-shortcut small { display:none; }
+  .nu-assignment>textarea { height:87px; }
+  .nu-reason { margin:9px 0; padding:7px 12px; }
+}

@@ -1,0 +1,30 @@
+[package]
+name = "universal-agent-canvas"
+version = "0.17.0"
+license = "Apache-2.0"
+edition = "2021"
+authors = ["Universal Agent Canvas"]
+description = "Explore local agent sessions, review handoffs and manage independent agents"
+default-run = "universal-agent-canvas"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+libc = "0.2"
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde-saphyr = { version = "=3.0.0", default-features = false, features = ["deserialize"] }
+toml = "=1.2.3"
+toml_edit = { version = "=0.25.21", default-features = false, features = ["parse"] }
+jsonc-parser = { version = "=0.34.2", features = ["serde"] }
+sha2 = "0.11"
+rusqlite = { version = "0.37", features = ["bundled"] }
+chrono = "0.4"
+uuid = { version = "1", features = ["v4"] }
+[target.'cfg(target_os = "macos")'.dependencies]
+plist = "=1.10.5"
+
+[profile.release]
+strip = true

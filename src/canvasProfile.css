@@ -1,0 +1,54 @@
+/* Reserve space before the consent form expands in WebKit. */
+.runtime-dialog-content:has(> .canvas-profile) { overflow-y:scroll; scrollbar-gutter:stable; }
+.canvas-profile { margin-bottom: 14px; border: 1px solid #433d56; border-radius: 8px; background: #211f2b; color: var(--text); overflow-wrap: anywhere; }
+.canvas-profile .cp-heading { display: flex; width: 100%; align-items: center; gap: 8px; padding: 10px; color: inherit; background: transparent; font-weight: 650; border: 0; }
+.canvas-profile .cp-heading svg { color: var(--accent); }
+.canvas-profile .cp-heading[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.canvas-profile .cp-heading .runtime-state { margin-left: auto; }
+.canvas-profile fieldset, .canvas-profile .cp-choices { display: grid; gap: 9px; min-width: 0; margin: 0; padding: 10px; border: none; border-top: 1px solid #3a354d; }
+.canvas-profile .cp-choices { border: 1px solid #3e3951; border-radius: 6px; background: #191923; }
+.canvas-profile :is(p,small) { margin: 0; color: #b7b5c7; line-height: 1.45; font-size: 11px; }
+.canvas-profile small, .canvas-profile p[role=status] { color: #cac1ff; }
+.canvas-profile p:empty { display: none; }
+.canvas-profile p[role=alert], .canvas-profile button.cp-danger { color: #ffabb7; }
+.canvas-profile fieldset button { justify-self: start; min-height: 28px; padding: 5px 9px; border: 1px solid #474550; border-radius: 6px; background: #2c2b36; color: var(--text); }
+.canvas-profile fieldset .cp-primary { background: #ab9bff; color: #1d172c; border-color: transparent; font-weight: 650; }
+.canvas-profile button:not(:disabled):hover { filter: brightness(1.15); cursor: pointer; }
+.canvas-profile button:disabled { opacity: .55; cursor: default; }
+.canvas-profile .cp-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.canvas-profile .cp-row > :is(span,strong,label) { flex: 1 1 150px; }
+.canvas-profile .cp-row:has(input) { align-items: flex-end; }
+.canvas-profile dl { display: flex; gap: 7px; flex-wrap: wrap; margin: 0; }
+.canvas-profile dl div { flex: 1; padding: 4px; line-height: 1.5; text-align: center; background: #262531; border-radius: 5px; }
+.canvas-profile dt { font-size: 10px; color: #b7b5c7; text-transform: capitalize; overflow-wrap: normal; }
+.canvas-profile dd { margin: 0; font-variant-numeric: tabular-nums; }
+.canvas-profile label:not(.runtime-label) { display: flex; gap: 7px; align-items: center; font-weight: 550; cursor: pointer; }
+.canvas-profile input[type=checkbox] { accent-color: var(--accent); margin: 0; }
+.canvas-profile details { min-width: 0; border-top: 1px solid #3b3848; padding-top: 8px; }
+.canvas-profile summary { cursor: pointer; color: #cbbefc; width: fit-content; }
+.canvas-profile details > :not(summary) { margin-top: 9px; }
+.canvas-profile .cp-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(158px,100%),1fr)); gap: 8px; }
+.canvas-profile .cp-login { display:grid; min-width:0; gap:10px; padding:12px; background:#191921; border:1px solid #403b50; border-radius:8px; }
+.cp-login strong { font-size:14px; font-weight:620; }
+.canvas-profile .cp-login p { font-size:12px; }
+.cp-login-method,.cp-method-label,.cp-wait { display:flex; align-items:center; gap:12px; }
+.cp-login-method button { flex:none; }
+.canvas-profile .cp-login button.cp-google { padding:0; background:transparent; border:none; }
+.canvas-profile .cp-login button.cp-google:hover { filter:none; }
+.cp-google img { display:block; }
+.cp-method-label { font-size:11px; color:#b6b5c7; }
+.cp-method-label:after { content:""; flex:1; border-top:1px solid #393744; }
+.cp-login .cp-row button { min-height:31px; }
+.cp-wait { margin:8px; padding:10px; border-radius:6px; background:#35314a; }
+.cp-wait button { flex:none; padding:6px 10px; border-radius:5px; background:#252434; border:1px solid #72669a; }
+.cp-offer { flex:none; display:flex; align-items:center; margin:5px 8px 8px; border-radius:7px; border:1px solid #41395f; background:#252235; }
+.cp-offer button { background:transparent; border:none; padding:7px; color:#d1c8ff; }
+.cp-offer button:hover { color:white; }
+.cp-offer button:first-child { display:grid; grid-template-columns:auto 1fr; align-items:center; text-align:left; gap:2px 6px; flex:1; font-size:11px; }
+.cp-offer small { grid-column:2; color:#b9b4cb; font-size:10px; }
+.cp-offer strong { font-weight:590; }
+@media(max-width:1100px) {
+  .cp-offer { margin-inline:5px; }
+  .cp-offer button { padding-inline:4px; }
+  .cp-offer button:first-child { gap:2px 4px; font-size:10px; }
+}

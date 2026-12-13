@@ -1,0 +1,117 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const trigger = (page: Page) => page.getByRole('button', { name: 'Forward', exact: true })
+const modal = (page: Page) => page.getByRole('dialog', { name: 'Forward draft' })
+
+test('preview preserves selection and scroll, Escape restores the opener and leaves the source alone', async ({ page }) => {
+  await page.goto('/')
+  const source = page.locator('#draft-text')
+  await source.fill('Private source draft')
+  await trigger(page).press('Enter')
+  const dialog = modal(page)
+  const editor = dialog.getByRole('textbox', { name: 'Message draft' })
+  await expect(editor).toBeFocused()
+  const text = 'Sequential line\n'.repeat(150)
+  await editor.fill(text)
+  const top = await editor.evaluate((el: HTMLTextAreaElement) => {
+    el.setSelectionRange(480, 490)
+    el.scrollTop = 470
+    return el.scrollTop
+  })
+  expect(top).toBeGreaterThan(0)
+  await dialog.getByRole('button', { name: 'Preview' }).press('Enter')
+  await expect(dialog.getByLabel('Draft preview')).toBeFocused()
+  await expect(editor).toBeHidden()
+  await dialog.getByRole('button', { name: 'Back to edit' }).press('Enter')
+  await expect(editor).toBeFocused()
+  expect(await editor.evaluate((el: HTMLTextAreaElement) =>
+    [el.selectionStart, el.selectionEnd, el.scrollTop])).toEqual([480, 490, top])
+  await page.keyboard.insertText('Revised')
+  await expect(editor).toHaveValue(text.slice(0, 480) + 'Revised' + text.slice(490))
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger(page)).toBeFocused()
+  await expect(source).toHaveValue('Private source draft')
+})
+
+test('a short window keeps the entire open action reachable with a full-length draft', async ({ page }) => {
+  await page.goto('/')
+  await trigger(page).press('Enter')
+  const dialog = modal(page)
+  const text = 'abcdefghij'.repeat(800)
+  await dialog.getByLabel('Message draft').fill(text)
+  await page.setViewportSize({ width: 400, height: 185 })
+  await dialog.getByRole('button', { name: 'Preview' }).press('Enter')
+  const preview = dialog.getByLabel('Draft preview')
+  await expect(preview).toBeFocused()
+  await expect(preview).toHaveText(text)
+  const open = dialog.getByRole('button', { name: 'Open draft' })
+  await open.focus()
+  await expect(open).toBeInViewport({ ratio: 0.99 })
+  await page.setViewportSize({ width: 280, height: 360 })
+  await preview.focus()
+  expect(await dialog.evaluate(el => [el, ...el.querySelectorAll('form, .forward-content, pre')]
+    .every(node => node.scrollWidth <= node.clientWidth + 1))).toBe(true)
+  await dialog.getByRole('button', { name: 'Cancel' }).press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Connections' })).toHaveCount(0)
+})
+
+test('a target with an existing draft returns focus to the selector without discarding the new message', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Create managed agent' }).click()
+  await page.getByLabel('Managed agent message').fill('Existing draft')
+  await page.getByRole('button', { name: /^All workspaces/ }).click()
+  await page.locator('.canvas-card[data-kind="session"]').first().click()
+  await trigger(page).click()
+  const dialog = modal(page)
+  const target = dialog.getByLabel('Target agent')
+  await target.selectOption({ index: 1 })
+  await dialog.getByLabel('Message draft').fill('New draft')
+  await dialog.getByRole('button', { name: 'Open draft' }).press('Enter')
+  await expect(target).toBeFocused()
+  await expect(target).toHaveAccessibleDescription(/unsent draft/)
+  await target.selectOption('')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await expect(dialog.getByLabel('Message draft')).toHaveValue('New draft')
+})
+
+test('a lost recipient cannot reactivate a context grant on return', async ({ page }) => {
+  await page.goto('/')
+  await trigger(page).waitFor()
+  // The modal blocks the rest of Canvas. Drive target-list changes through the component props.
+  await page.evaluate(async () => {
+    const [react, dom, forward] = await Promise.all(
+      ['/@id/react', '/@id/react-dom/client', '/src/ForwardMessage.tsx'].map(path => import(path)))
+    const root = dom.default.createRoot(document.body.appendChild(document.createElement('div')))
+    const recipient = { id: 'managed:fixture', title: 'Same recipient', name: 'Test' }
+    const update = (present: boolean) => root.render(react.default.createElement(forward.ForwardDialog, {
+      title: 'Source', targets: present ? [recipient] : [], preview: true, excerpt: '', close() {},
+      onDraft() { document.body.dataset.submitted = 'yes' },
+    }))
+    window.addEventListener('lose-target', () => update(false))
+    window.addEventListener('return-target', () => update(true))
+    update(true)
+  })
+  const dialog = modal(page)
+  const target = dialog.getByLabel('Target agent')
+  const history = dialog.getByRole('checkbox', { name: /recent turns/ })
+  const open = dialog.getByRole('button', { name: 'Open draft' })
+  await target.selectOption('managed:fixture')
+  await dialog.getByLabel('Message draft').fill('Keep for review')
+  await history.check()
+  await page.evaluate(() => window.dispatchEvent(new Event('lose-target')))
+  await expect(target).toBeFocused()
+  await expect(target).toHaveAccessibleDescription(/Choose a target again/)
+  await expect(open).toBeDisabled()
+  await page.evaluate(() => window.dispatchEvent(new Event('return-target')))
+  await expect(target.locator('option[value="managed:fixture"]')).toHaveCount(1)
+  await expect(open).toBeDisabled()
+  await dialog.locator('form').evaluate((form: HTMLFormElement) => form.requestSubmit())
+  await expect(page.locator('body')).not.toHaveAttribute('data-submitted')
+  await target.selectOption('managed:fixture')
+  await expect(history).not.toBeChecked()
+  await expect(dialog.getByLabel('Message draft')).toHaveValue('Keep for review')
+  await expect(open).toBeEnabled()
+})

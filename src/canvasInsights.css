@@ -1,0 +1,23 @@
+.canvas-insights { display:grid; gap:10px; min-width:0; grid-template-columns:minmax(0,1fr); font-size:12px; line-height:1.5 }
+.canvas-insights p { color:var(--muted); margin:0; font-size:11.5px }
+.canvas-insights p[role=alert] { color:#ffacaa }
+.canvas-insights .ci-demo, .ci-share summary { color:var(--accent) }
+.canvas-insights label, .ci-line, .ci-line > div { display:flex; align-items:center; gap:6px }
+.canvas-insights label, .ci-share summary { cursor:pointer; font-weight:600 }
+.canvas-insights input { accent-color:var(--accent); margin:0 3px 0 0 }
+.ci-line { justify-content:space-between; flex-wrap:wrap }
+.canvas-insights button, .canvas-insights select { border-radius:6px; font:inherit; font-size:11px; padding:4px 8px; background:#24242e; color:var(--text); border:1px solid #383844 }
+.canvas-insights button:disabled { cursor:default }
+.canvas-insights button:hover:enabled { border-color:var(--accent) }
+.canvas-insights button[aria-pressed=true] { color:var(--mint); background:#203833; border-color:#346255 }
+.ci-table { overflow:auto; max-height:210px; border:1px solid var(--line); border-radius:7px }
+.ci-table table { border-collapse:collapse; width:100%; font-size:11.5px; font-variant-numeric:tabular-nums }
+.ci-table th, .ci-table td { text-align:right; padding:6px 8px; white-space:nowrap }
+.ci-table th { color:var(--muted); position:sticky; top:0; background:#202128; font-weight:500 }
+.ci-table td { border-top:1px solid var(--line) }
+.ci-table tr > :first-child { text-align:left; white-space:normal; overflow-wrap:anywhere }
+.ci-ratings .ci-line { margin-top:6px; font-size:11.5px; color:#d6d4e5 }
+.ci-share { border-top:1px solid var(--line); padding-top:10px }
+.ci-share > * + * { margin-top:7px !important }
+.ci-share pre { max-height:182px; overflow:auto; background:#101114; padding:9px; font-size:11px; border-radius:6px; user-select:text; -webkit-user-select:text }
+.ci-share span { color:var(--muted); margin-left:8px }

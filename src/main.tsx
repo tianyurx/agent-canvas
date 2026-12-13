@@ -1,0 +1,986 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { version } from '../package.json'
+import { createRoot } from 'react-dom/client'
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import {
+  Activity as ActivityIcon, CalendarClock, Archive, ArrowDownToLine, ArrowUpRight, MessageCircle, Bot, ChevronDown, ChevronRight,
+  CircleAlert, Folder, Files, GitBranch, Layers3, Monitor, Network, PanelRightClose, PanelRightOpen, RefreshCw, Search,
+  Settings, Play, Square, SlidersHorizontal, Terminal, TextCursorInput, X, Route,
+} from 'lucide-react'
+import { defaultFilters, filterLinks } from './connectionFilters'
+import { Connections, WorkspacePanel } from './Connections'
+import { agentKey, spaceKey } from './nodes'
+import { indexLinks, indexNodes, linkKey, touches } from './relations'
+import Graph from './Graph'
+import { BoardBar, TaskDialog, TaskList, useWorkbenches, type Workbenches } from './WorkbenchViews'
+import type { Task, Workbench } from './workbenches'
+import { demoDetail, demoSnapshot } from './demo'
+import type { Activity, Agent, Detail, Snapshot, Space, Relation, Handoff } from './types'
+import { HandoffComposer } from './HandoffComposer'
+import { HandoffPanel } from './HandoffPanel'
+import { useHandoffs } from './useHandoffs'
+import { canHandoff, recentExcerpt } from './handoffs'
+import { DetailsPane } from './DetailsPane'
+import { AgentFiles } from './AgentFiles'
+import { NextShortcut, NextUp } from './NextUp'
+import { nextTasks, type NextTask } from './nextTasks'
+import { profiles } from './profileData'
+import { SyncOffer } from './CanvasProfile'
+import { SchedulePanel } from './SchedulePanel'
+import { RunNote } from './TaskPlanPanel'
+import { SetupShortcut, SetupWelcome } from './AutoSetup'
+import { setupPreview, useAutoSetup, useSetupPreference } from './useAutoSetup'
+
+import { ArtifactDialog, ArtifactLinks, ArtifactPanel, ArtifactShelf, useArtifacts } from './ArtifactViews'
+import { useArtifactSources } from './useArtifactSources'
+import { projectArtifacts } from './artifacts'
+import { repairView } from './canvasViewRepair'
+import type { Repair } from './assistantPlan'
+import { RuntimeSettings, RuntimeComposer, TurnUsage } from './RuntimeUI'
+import runtime, { createManaged, detect } from './runtimeBridge'
+import { UpdatesButton, UpdatesDialog, useAgentUpdates } from './AgentUpdates'
+import { ForwardHistory } from './ForwardHistory'
+import { ForwardDialog, ForwardMessage } from './ForwardMessage'
+import { asAgent, forwardLinks, managedSpace } from './runtime'
+import './app.css'
+import './handoffPanel.css'
+
+const native = isTauri()
+const otherDesktop = native && /Windows|Linux/.test(navigator.userAgent)
+const initialSnapshot: Snapshot = native ? { spaces: [], agents: [], relations: [], scanned: 0, warning: null } : demoSnapshot(false, false)
+const refreshMs = 5_000
+const statusText: Record<string, string> = {
+  working: 'Working', waiting: 'Waiting', idle: 'Idle', error: 'Error', done: 'Done',
+  recent: 'Recent', quiet: 'Quiet', archived: 'Archived',
+}
+const eventText: Record<Activity['kind'], string> = { user: 'Input', assistant: 'Agent', tool: 'Tool call', result: 'Tool result', system: 'System' }
+const number = new Intl.NumberFormat('en-US')
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
+const time = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
+
+const historySources: Record<string, string> = {
+  'local:antigravity': 'Antigravity', 'local:muse': 'Muse Code',
+  'local:vscode': 'VS Code Chat', 'local:copilot': 'Copilot CLI',
+}
+
+function readSnapshot(history: boolean, local: boolean, olderChats: boolean) {
+  return native ? invoke<Snapshot>('snapshot', { history, local, olderChats }) : Promise.resolve(demoSnapshot(history, local, olderChats))
+}
+
+function readDetail(id: string, before: number | null) {
+  return native ? invoke<Detail>('detail', { id, before }) : Promise.resolve(demoDetail(id, before))
+}
+
+function formatError(error: unknown) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function eventKey(event: Activity) {
+  return JSON.stringify([event.at, event.kind, event.name, event.text, event.error])
+}
+
+function formatCount(value: number | null | undefined) {
+  return value == null ? '—' : number.format(value)
+}
+
+function StatusDot({ status }: { status: string }) {
+  return <span className={`status-dot status-${status}`} aria-hidden="true" />
+}
+
+function Sidebar({ spaces, agents, active, choose, shelf, model, open, chat, next }: {
+  next:ReactNode
+  model: Workbenches; open: (board: Workbench | Task | null) => void
+  chat: () => void
+  shelf: ReactNode
+  spaces: Space[]; agents: Agent[]; active: string | null; choose: (id: string | null) => void
+}) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const counts = useMemo(() => {
+    const index = new Map<string, { count: number; working: boolean }>()
+    for (const agent of agents) {
+      const entry = index.get(agent.space) ?? { count: 0, working: false }
+      index.set(agent.space, { count: entry.count + 1, working: entry.working || agent.status === 'working' })
+    }
+    return index
+  }, [agents])
+  const groups = useMemo(() => {
+    const index = new Map<string, Space[]>()
+    for (const space of spaces) {
+      const title = space.repository || 'group:' + (space.project || 'Other workspaces')
+      const items = index.get(title)
+      if (items) items.push(space)
+      else index.set(title, [space])
+    }
+    return [...index]
+  }, [spaces])
+  const all = active === null && !model.active
+  return <aside className="sidebar" aria-label="Workspaces">
+    <button type="button" className="canvas-chat-link" aria-label="Canvas chat" title="Canvas chat · Organize schedules" onClick={chat}><MessageCircle size={16}/>Canvas chat</button>
+    {next}
+    <div className="sidebar-heading">Workspaces <span>{spaces.length}</span></div>
+    <nav className="sidebar-nav">
+      <button className={`space-button all-spaces ${all ? 'is-current' : ''}`} aria-pressed={all} onClick={() => choose(null)}>
+        <Layers3 size={16} strokeWidth={1.75} /><span>All workspaces</span><span className="space-count">{agents.length + spaces.length}</span>
+      </button>
+      <TaskList model={model} open={open} />
+      {groups.map(([group, projectSpaces]) => {
+        const board = model.boards.get(group)
+        const project = board?.name || projectSpaces[0].project || 'Other workspaces'
+        const closed = collapsed.has(group)
+        return <section className="space-group" key={group}>
+          <div className="project-header">
+            <button className="group-label" aria-label={(closed ? 'Expand ' : 'Collapse ') + project} aria-expanded={!closed}
+              onClick={() => setCollapsed(previous => {
+                const next = new Set(previous)
+                if (next.has(group)) next.delete(group)
+                else next.add(group)
+                return next
+              })}>
+              {closed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+              {!board && <span title={project}>{project}</span>}
+            </button>
+            {board && <button className="project-open" aria-pressed={model.active?.id === group}
+              title={'Open workbench · ' + project} aria-label={'Open workbench ' + project} onClick={() => open(board)}>
+              <span>{project}</span><GitBranch size={13} />{board.refs.length}
+            </button>}
+          </div>
+          {!closed && projectSpaces.map((space) => {
+            const stats = counts.get(space.id)
+            return <button key={space.id} className={`space-button ${active === space.id ? 'is-current' : ''}`}
+              aria-pressed={active === space.id} title={space.branch ? `${space.name} · ${space.branch}` : space.name} onClick={() => choose(space.id)}>
+              <Folder size={16} strokeWidth={1.65} /><span>{space.name}</span>
+              {stats?.working && <StatusDot status="working" />}<span className="space-count">{1 + (stats?.count ?? 0)}</span>
+            </button>
+          })}
+        </section>
+      })}
+    </nav>
+    {shelf}
+    <div className="sidebar-foot">
+      <span className="connection-icon"><Monitor size={15} strokeWidth={1.65} /></span>
+      <div><strong>{native ? 'This device' : 'Demo workspace'}</strong><small>{native ? 'Local data' : 'Sample data'}</small></div>
+    </div>
+  </aside>
+}
+
+function ActivityEvent({ event }: { event: Activity }) {
+  const isTool = event.kind === 'tool' || event.kind === 'result'
+  return <article className={`event event-${event.kind}${event.error ? ' event-error' : ''}`}>
+    <div className="event-heading">
+      {isTool ? <Terminal size={13} /> : event.kind === 'assistant' ? <Bot size={14} /> : null}
+      <strong>{eventText[event.kind]}</strong>
+      {event.name && <span className="event-name">{event.name}</span>}
+      {event.error && <span className="event-error-label">Failed</span>}
+      {!!event.at && <time dateTime={new Date(event.at).toISOString()} title={date.format(event.at)}>{time.format(event.at)}</time>}
+    </div>
+    {event.text && <div className="event-body">{event.text}</div>}
+    {event.usage && <TurnUsage data={event.usage} preview={!native} />}
+  </article>
+}
+
+type Origin = { source: string; fresh: boolean }
+function Inspector({ managed, recipients, forward, origin, agent, space, draft, setDraft, close, locate, inspect, visit, count, compose, artifacts }: {
+  recipients: ReturnType<typeof runtime.read>
+  forward: (target: string | null, text: string, fresh: boolean) => void
+  origin?: Origin
+  managed?: ReturnType<typeof runtime.read>[number]
+  artifacts: ReactNode
+  compose: (id: string, excerpt: string) => void
+  inspect: () => void; visit: (key: string) => void; count: number
+  agent: Agent | undefined; space: Space | undefined; draft: string; setDraft: (text: string) => void
+  close: () => void; locate: () => void
+}) {
+  const id = agent?.id
+  const [activity, setActivity] = useState<{ latest: Detail | null; older: Detail[]; retained: Activity[] }>({
+    latest: null, older: [], retained: [],
+  })
+  const { older, retained } = activity
+  const latest = managed?.detail ?? activity.latest
+  const [error, setError] = useState<string | null>(null)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [tab, setTab] = useState<'all' | 'tools'>('all')
+  const [handoffPending, setHandoffPending] = useState(false)
+  const [handoffMessage, setHandoffMessage] = useState<{ text: string; error: boolean } | null>(null)
+  const scroll = useRef<HTMLDivElement>(null)
+  const followLatest = useRef(true)
+  const loadAnchor = useRef<{ height: number; top: number } | null>(null)
+  const alive = useRef(true)
+
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+
+  useEffect(() => {
+    if (!id || managed) return
+    let live = true
+    let pending = false
+    const refresh = async () => {
+      if (pending) return
+      pending = true
+      try {
+        const result = await readDetail(id, null)
+        if (live) {
+          setActivity((previous) => {
+            const prior = previous.latest
+            if (!prior || prior.source !== result.source) return { latest: result, older: [], retained: [] }
+            if (!previous.older.length || prior.before === result.before) return { ...previous, latest: result }
+            const current = new Set(result.events.map(eventKey))
+            const retainedKeys = new Set(previous.retained.map(eventKey))
+            const displaced = prior.events.filter((event) => !current.has(eventKey(event)) && !retainedKeys.has(eventKey(event)))
+            return { ...previous, latest: result, retained: [...previous.retained, ...displaced] }
+          })
+          setError(null)
+        }
+      } catch (cause) {
+        if (live) setError(formatError(cause))
+      } finally {
+        pending = false
+      }
+    }
+    void refresh()
+    const timer = window.setInterval(refresh, refreshMs)
+    return () => { live = false; window.clearInterval(timer) }
+  }, [id])
+
+  useLayoutEffect(() => {
+    const region = scroll.current
+    const anchor = loadAnchor.current
+    if (!region) return
+    if (anchor) {
+      region.scrollTop = anchor.top + region.scrollHeight - anchor.height
+      loadAnchor.current = null
+    } else if (followLatest.current) {
+      region.scrollTop = region.scrollHeight
+    }
+  }, [latest, older, tab])
+
+  const before = older.length ? older[0].before : latest?.before
+
+  async function loadEarlier() {
+    if (!id || before == null || loadingOlder) return
+    setLoadingOlder(true)
+    try {
+      const page = await readDetail(id, before)
+      if (!alive.current) return
+      if (scroll.current) loadAnchor.current = { height: scroll.current.scrollHeight, top: scroll.current.scrollTop }
+      setActivity((previous) => {
+        if (previous.latest?.source !== page.source) return previous
+        const retained = previous.older.length || latest === previous.latest
+          ? previous.retained
+          : [...(latest?.events ?? []), ...previous.retained]
+        return { ...previous, retained, older: [page, ...previous.older] }
+      })
+      setError(null)
+    } catch (cause) {
+      if (alive.current) setError(formatError(cause))
+    } finally {
+      if (alive.current) setLoadingOlder(false)
+    }
+  }
+
+  async function handoff(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!agent || !canHandoff(agent) || handoffPending) return
+    setHandoffPending(true)
+    setHandoffMessage(null)
+    try {
+      const result = native
+        ? await invoke<string>('handoff', { id: agent.id, text: draft.trim() ? draft : '' })
+        : draft.trim() ? 'Demo only. The desktop app would copy the draft and open this chat.' : 'Demo only. The desktop app would open this chat.'
+      if (alive.current) setHandoffMessage({ text: result, error: false })
+    } catch (cause) {
+      if (alive.current) setHandoffMessage({ text: formatError(cause), error: true })
+    } finally {
+      if (alive.current) setHandoffPending(false)
+    }
+  }
+
+  const events = useMemo(() => {
+    const seen = new Set<string>()
+    return [...older.flatMap((page) => page.events), ...retained, ...(latest?.events ?? [])].filter((event) => {
+      const key = eventKey(event)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return tab === 'all' || event.kind === 'tool' || event.kind === 'result'
+    })
+  }, [latest, older, retained, tab])
+
+  return <aside className="inspector" aria-label="Session details">
+    <header className="inspector-bar">
+      <span><PanelRightOpen size={14} /> {agent?.kind === 'child' ? 'Subagent' : 'Session'} details</span>
+      <button className="icon-button" title="Hide details" aria-label="Hide details" onClick={close}><PanelRightClose size={16} /></button>
+    </header>
+    {!agent ? <div className="inspector-empty"><TextCursorInput size={22} /><p>Select an agent to see its details.</p></div> : <>
+      <div className="inspector-summary">
+        <div className="summary-eyebrow">
+          <span><Bot size={14} /> {agent.provider ? agent.provider.charAt(0).toUpperCase() + agent.provider.slice(1) : 'Agent'}</span>
+          <span className="agent-status"><StatusDot status={agent.status} />{statusText[agent.status] ?? agent.status}</span>
+        </div>
+        <div className="summary-title">
+          <h2 title={agent.title}>{agent.title}</h2>
+          <button className="icon-button" title="Locate on canvas" aria-label="Locate on canvas" onClick={locate}><ArrowUpRight size={17} /></button>
+        </div>
+        <div className="summary-meta">
+          {space && <button className="workspace-jump" title={space.name} onClick={() => visit(spaceKey(space.id))}><Folder size={12} />{space.name}</button>}
+          {agent.model && <span title={agent.model}>{agent.model}</span>}
+          <span>{managed ? 'Canvas' : agent.kind === 'child' ? 'Subagent' : agent.kind === 'local' ? 'Standalone' : 'Conductor'}</span>
+        </div>
+        {!!agent.updated && <time className="session-time" dateTime={new Date(agent.updated).toISOString()}>Updated {date.format(agent.updated)}</time>}
+        {!managed && <dl className="usage" aria-label="Token usage">
+          <div><dt>Total tokens</dt><dd>{formatCount(agent.total)}</dd></div>
+          <div><dt>Context</dt><dd>{agent.context == null ? '—' : percent.format(agent.context / 100)}</dd></div>
+          <div><dt>{['claude', 'antigravity'].includes(agent.provider.toLowerCase()) ? 'Page output' : 'Output'}</dt><dd>{formatCount(latest?.output)}</dd></div>
+        </dl>}
+        <div className="node-tools">
+          {artifacts}
+          <ForwardMessage title={agent.title} excerpt={latest?.events.slice().reverse().find(e => e.kind === 'assistant' && !e.error)?.text ?? ''}
+            request={latest?.events.slice().reverse().find(e => e.kind === 'user')?.text}
+            targets={recipients.filter(target => target.id !== agent.id)} onDraft={forward} preview={!native} />
+        </div>
+      </div>
+      <div className="inspector-tabs" aria-label="Activity type">
+        <button className={tab === 'all' ? 'is-current' : ''} aria-pressed={tab === 'all'} onClick={() => setTab('all')}>Conversation</button>
+        <button className={tab === 'tools' ? 'is-current' : ''} aria-pressed={tab === 'tools'} onClick={() => setTab('tools')}>Tools</button>
+        <button onClick={inspect}>Interactions · {count}</button>
+      </div>
+      <div className="events" ref={scroll} onScroll={(event) => {
+        const region = event.currentTarget
+        followLatest.current = region.scrollHeight - region.scrollTop - region.clientHeight < 16
+      }}>
+        {error && <p className="inline-notice is-error">{error}</p>}
+        {(latest?.warning ?? older[0]?.warning) && <p className="inline-notice">{latest?.warning ?? older[0]?.warning}</p>}
+        {!latest && !error && <p className="inspector-hint">Loading conversation…</p>}
+        {before != null && <button className="older-button" disabled={loadingOlder} onClick={() => void loadEarlier()}>
+          <Archive size={13} />{loadingOlder ? 'Loading…' : 'Load earlier'}
+        </button>}
+        {latest && events.length === 0 && <p className="inspector-hint">{tab === 'tools' ? 'No tool activity' : 'No messages yet'}</p>}
+        {managed?.note && tab==='all' && <RunNote note={managed.note} />}
+        {events.map((event, index) => <ActivityEvent key={`${event.at}-${event.kind}-${index}`} event={event} />)}
+      </div>
+      {managed && <RuntimeComposer runner={managed} draft={draft} setDraft={setDraft}
+        context={origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
+        act={(action, text, override) => runtime.act(managed.id, action, text, origin?.source, override, origin?.fresh)} preview={!native} />}
+      {!managed && canHandoff(agent) && <form className="draft" onSubmit={handoff}>
+        <div className="draft-caption">
+          <label htmlFor="draft-text"><TextCursorInput size={13} /> Message · draft</label>
+          <button type="button" className="relay-create" title="Choose where to continue this task"
+            onClick={() => compose(agent.id, recentExcerpt(latest?.events ?? []))}><Route size={13} /> Hand off</button>
+        </div>
+        <textarea id="draft-text" aria-label="Instruction draft" maxLength={8000}
+          onKeyDown={event => {
+            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              if (!event.repeat && !handoffPending && draft.trim()) event.currentTarget.form?.requestSubmit()
+            }
+          }} placeholder="Write a draft to send in Conductor…" value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <button className="handoff-button" disabled={handoffPending} type="submit">
+          {draft.trim() ? <ArrowDownToLine size={14} /> : agent.status === 'working' ? <Square size={12} /> : <Play size={13} />}
+          {handoffPending ? 'Opening…' : draft.trim() ? 'Copy draft and open Conductor' : agent.status === 'working' ? 'Open Conductor to stop' : 'Open Conductor to start'}
+        </button>
+        {handoffMessage && <p role="status" className={`handoff-message ${handoffMessage.error ? 'is-error' : ''}`}>{handoffMessage.text}</p>}
+      </form>}
+    </>}
+  </aside>
+}
+
+function App() {
+  const [snapshot, setSnapshot] = useState(initialSnapshot)
+  const [history, setHistory] = useState(false)
+  const preference = useSetupPreference(otherDesktop)
+  const {local, setLocal} = preference
+  const [olderChats, setOlderChats] = useState(false)
+  const [pendingForward, setPendingForward] = useState<{ source: string; text: string } | null>(null)
+  const [origins, setOrigins] = useState<Record<string, Origin | undefined>>({})
+  const [review, setReview] = useState<string | null>(null)
+  const journal = useSyncExternalStore(runtime.journal.subscribe, runtime.journal.read)
+  const retry = review ? runtime.retryDraft(review) : undefined
+  const [schedules, setSchedules] = useState<boolean | 'chat'>(!native && ['#chat','#chat-zh'].includes(location.hash) ? 'chat' : false)
+  const [settings, setSettings] = useState<boolean | 'assistant' | 'setup' | 'accounts' | 'profile'>(setupPreview ? 'setup' :
+    !native && location.hash==='#profile' ? 'profile' : !native && location.hash==='#planner')
+  const [nextOpen,openNext]=useState(!native && location.hash==='#next')
+  const [skipped,skip]=useState(new Map<string,string>())
+  const [fix, setFix] = useState<{message:string; restoreKey?:string; undo?:()=>boolean} | null>(null)
+  const managed = useSyncExternalStore(runtime.subscribe, runtime.read)
+  const [workingOnly, setWorkingOnly] = useState(false)
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [workspace, setWorkspace] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(native ? null : agentKey('atlas-main'))
+  const [connections, setConnections] = useState<'all' | 'node' | null>(null)
+  const [fileOwner, setFileOwner] = useState<{owner:string;title:string} | null>(null)
+  const [composer, setComposer] = useState<{ id: string; excerpt: string } | null>(null)
+  const [handoffView, setHandoffView] = useState<string | null>(null)
+  const [traffic, setTraffic] = useState(false)
+  const [linkFilters, setLinkFilters] = useState(defaultFilters)
+  const [highlight, setHighlight] = useState<string | null>(null)
+  const [inspectorOpen, setInspectorOpen] = useState(!native)
+  const [query, setQuery] = useState('')
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [focusTick, setFocusTick] = useState(0)
+  const [busy, setBusy] = useState(native)
+  const [scanError, setScanError] = useState<string | null>(null)
+  const search = useRef<HTMLInputElement>(null)
+  const filter = useRef<HTMLDivElement>(null)
+  const refreshNow = useRef<() => void>(() => undefined)
+  const scanQueue = useRef<Promise<unknown>>(Promise.resolve())
+
+  useEffect(() => {
+    let live = true
+    let pending = false
+    const refresh = () => {
+      if (pending) return
+      pending = true
+      setBusy(true)
+      scanQueue.current = scanQueue.current.then(async () => {
+        if (!live) return
+        try {
+          const result = await readSnapshot(history, local, olderChats)
+          if (live) {
+            setSnapshot(result)
+            setScanError(null)
+          }
+        } catch (cause) {
+          if (live) setScanError(formatError(cause))
+        } finally {
+          pending = false
+          if (live) setBusy(false)
+        }
+      })
+    }
+    refreshNow.current = refresh
+    refresh()
+    const timer = window.setInterval(refresh, refreshMs)
+    return () => { live = false; window.clearInterval(timer) }
+  }, [history, local, olderChats])
+
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        search.current?.focus()
+      }
+      if (event.key === 'Escape') setFilterOpen(false)
+    }
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !filter.current?.contains(event.target)) setFilterOpen(false)
+    }
+    window.addEventListener('keydown', keydown)
+    window.addEventListener('pointerdown', outside)
+    return () => {
+      window.removeEventListener('keydown', keydown)
+      window.removeEventListener('pointerdown', outside)
+    }
+  }, [])
+
+  const viewing = inspectorOpen && !connections && !composer && !handoffView && !settings &&
+    !schedules && !nextOpen && !fileOwner && !retry ? selected : null
+  const updates = useAgentUpdates(managed,viewing,native)
+  const {notice,queue:notices} = updates
+  const hasManaged = managed.length > 0
+  const spaces = useMemo(() => {
+    const rows = snapshot.spaces.filter(space => local || space.source.toLowerCase() === 'conductor')
+    return hasManaged ? [managedSpace, ...rows] : rows
+  }, [snapshot.spaces, local, hasManaged])
+  const agents = useMemo(() => {
+    const visibleSpaces = new Set(spaces.map((space) => space.id))
+    const rows = snapshot.agents.filter(agent => visibleSpaces.has(agent.space) && (history || !agent.history))
+    return [...managed.map(asAgent), ...rows]
+  }, [snapshot.agents, history, spaces, managed])
+  const boards = useWorkbenches(spaces)
+  const board = boards.active
+  const space = spaces.find((item) => item.id === workspace)
+  const missingLocal = local && !space && workspace ? historySources[workspace] : null
+  const canBrowseOlder = workspace === 'local:vscode' || workspace === 'local:copilot'
+  const sources = useArtifactSources(!!snapshot.artifactDiscovery, agents, managed, selected, snapshot.scanned)
+  const library = useArtifacts(sources)
+  const checks = useAutoSetup(preference.enabled, agents, !!snapshot.scanned)
+  function reviewSetup() {
+    preference.dismissWelcome()
+    setSettings('setup')
+  }
+  function toggleSetup() {
+    if (checks.enabled && !preference.restoreLocal) {
+      setOlderChats(false)
+      if (workspace?.startsWith('local:')) chooseSpace(null)
+    }
+    preference.toggle()
+  }
+  const artifacts = useMemo(() => projectArtifacts(library.items), [library.items])
+  const nodes = useMemo(() => indexNodes([...spaces, ...artifacts.roots], agents), [spaces, agents, artifacts])
+  const links = useMemo(() => indexLinks([...snapshot.relations, ...artifacts.links, ...forwardLinks(managed, !native)], nodes), [snapshot.relations, nodes, artifacts, managed])
+  const selectedArtifact = library.items.find(item => spaceKey(item.id) === selected)
+  const handoffs = useHandoffs(agents, snapshot.scanned)
+  const suggestions=useMemo(()=>nextTasks({agents,spaces,relations:snapshot.relations,handoffs:handoffs.records,
+    forwards:journal.records,now:snapshot.scanned}),[agents,spaces,snapshot.relations,handoffs.records,journal.records,snapshot.scanned])
+  const activeSuggestions=suggestions.filter(r=>skipped.get(r.key)!==r.version)
+  const lastHandoffs=useRef(handoffs.records)
+  useLayoutEffect(()=>{lastHandoffs.current=handoffs.records},[handoffs.records])
+  async function verifyTask(row:NextTask) {
+    // Serialize final discovery with ordinary polls. Identity, revision, delivery
+    // and in-flight family work must still match the row the user saw.
+    const next=scanQueue.current.then(()=>readSnapshot(history,local,olderChats))
+    scanQueue.current=next.catch(()=>undefined)
+    try{
+      const fresh=await next
+      setSnapshot(fresh);setScanError(null)
+      const matched=nextTasks({agents:[...runtime.read().map(asAgent),...fresh.agents],spaces:[managedSpace,...fresh.spaces],
+        relations:fresh.relations,handoffs:lastHandoffs.current,forwards:runtime.journal.read().records,now:fresh.scanned})
+        .find(t=>t.key===row.key)
+      return !!matched && matched.version===row.version && (matched.assignable||!!matched.needsCheck)
+    }catch{setScanError('Could not verify current tasks. Refresh before assigning.');return false}
+  }
+  const openRecord = handoffs.records.find(row => row.token === handoffView) ?? null
+  const candidate = selected ? nodes.get(selected) : undefined
+  const selectedNode = !board || (candidate && (board.members.has(candidate.space.id) || selectedArtifact)) ? candidate : undefined
+  // A checkout can move the selected workspace away from a task during refresh.
+  useEffect(() => {
+    if (!board || !selected || selectedNode) return
+    setSelected(null)
+    if (!connections && !handoffView) setInspectorOpen(false)
+  }, [board, selected, selectedNode, connections, handoffView])
+  const selectedAgent = selectedNode?.agent ?? undefined
+  const selectedSpace = selectedNode?.space
+  const related = selectedNode ? links.direct.filter(link => touches(link, selectedNode, nodes)) : []
+  const highlighted = highlight ? links.byKey.get(highlight) ?? null : null
+  const overview = traffic && (!highlighted || highlighted.kind === 'traffic')
+  const allLinks = traffic ? links.traffic : links.direct
+  const normalized = query.trim().toLowerCase()
+  const filtering = Boolean(normalized || workingOnly)
+  const visible = useMemo(() => {
+    if (missingLocal) return { nodes: [], spaces: [], working: 0 }
+    const scopedSpaces = board ? spaces.filter(item => board.members.has(item.id)) : space ? [space] : spaces
+    const scoped = board ? agents.filter(agent => board.members.has(agent.space))
+      : space ? agents.filter(agent => agent.space === space.id) : agents
+    const byId = new Map(scoped.map((agent) => [agent.id, agent]))
+    const bySpace = new Map(scopedSpaces.map((item) => [item.id, item]))
+    const included = new Set<string>()
+    let working = 0
+    for (const agent of scoped) {
+      const agentSpace = bySpace.get(agent.space)
+      const fields = [agent.title, agent.provider, agent.model, statusText[agent.status], agent.sid, agent.id, agentSpace?.name, agentSpace?.project, agentSpace?.branch, agentSpace?.repoLabel]
+      if (workingOnly && agent.status !== 'working') continue
+      if (normalized && !fields.some((field) => field?.toLowerCase().includes(normalized))) continue
+      if (agent.status === 'working') working++
+      let ancestor: Agent | undefined = agent
+      while (ancestor && !included.has(ancestor.id)) {
+        included.add(ancestor.id)
+        ancestor = ancestor.parent ? byId.get(ancestor.parent) : undefined
+      }
+    }
+    const nodes = scoped.filter((agent) => included.has(agent.id))
+    const populated = new Set(nodes.map((agent) => agent.space))
+    const matchedSpaces = filtering ? scopedSpaces.filter((item) => populated.has(item.id) || (
+      normalized && !workingOnly &&
+      [item.name, item.project, item.branch, item.repoLabel].some((field) => field?.toLowerCase().includes(normalized))
+    )) : scopedSpaces
+    return { nodes, spaces: matchedSpaces, working }
+  }, [agents, board, filtering, missingLocal, normalized, space, spaces, workingOnly])
+
+  const visibleSpaceKeys = new Set(visible.spaces.map(item => spaceKey(item.id)))
+  const inBoard = (key: string) => board?.members.has(nodes.get(key)?.space.id ?? '')
+  const scopedLinks = overview && (filtering || board)
+    ? allLinks.filter(link => visibleSpaceKeys.has(link.source) && visibleSpaceKeys.has(link.target))
+    : board ? allLinks.filter(link => inBoard(link.source) && (link.kind === 'artifact' || inBoard(link.target)))
+    : space ? allLinks.filter(link =>
+        nodes.get(link.source)?.space.id === space.id || nodes.get(link.target)?.space.id === space.id
+      ) : allLinks
+
+  const scopeItems = connections === 'node' ? related : scopedLinks
+  const filteredLinks = connections ? filterLinks(scopeItems, nodes, linkFilters) : board ? scopedLinks : allLinks
+  const graphLinks = highlighted ? [highlighted] : filteredLinks
+  const matchingRoutes = overview && (highlighted || linkFilters.category || linkFilters.query.trim())
+    ? new Set(graphLinks.flatMap(link => [link.source, link.target])) : null
+  const graphSpaces = useMemo(() => {
+    if (missingLocal) return []
+    if (matchingRoutes) return visible.spaces.filter(item => matchingRoutes.has(spaceKey(item.id)))
+    if (overview || !artifacts.roots.length) return visible.spaces
+    const owners = new Set([...visible.spaces.map(item => spaceKey(item.id)), ...visible.nodes.map(item => agentKey(item.id))])
+    const linked = new Set(artifacts.links.filter(link => owners.has(link.source)).map(link => link.target))
+    const roots = artifacts.roots.filter(item => linked.has(spaceKey(item.id)) || (item.id === selectedArtifact?.id && !filtering && !space && !board))
+    return [...visible.spaces, ...roots]
+  }, [matchingRoutes, missingLocal, visible, overview, artifacts, selectedArtifact, filtering, space, board])
+  const nodeCount = overview ? graphSpaces.length : visible.nodes.length + graphSpaces.length + (board && visible.spaces.length ? 1 : 0)
+  const artifactLinks = selectedNode && !selectedArtifact
+    ? <>
+      <ArtifactLinks library={library} owner={selectedNode.key} visit={visit} />
+      {selectedNode.space.id !== managedSpace.id && !selectedAgent?.history && !historySources[selectedNode.space.id] && (!otherDesktop || selectedNode.space.source === 'conductor') && <button className="files-trigger" onClick={() =>
+        setFileOwner({ owner: selectedNode.key, title: selectedAgent?.title || selectedNode.space.name })}>
+        <Files size={13} />Agent files
+      </button>}
+    </> : null
+
+  function stageForward(source: string, target: string | null, text: string, fresh: boolean) {
+    if (!target) {
+      setPendingForward({ source, text })
+      setSettings(true)
+      return
+    }
+    const key = agentKey(target)
+    if (source === key || !runtime.read().some(row => row.id === target)) throw Error('Target no longer available.')
+    if (drafts[key]?.trim()) throw Error('This agent has an unsent draft. Choose another agent or clear the draft first.')
+    setOrigins(current => ({ ...current, [key]: { source, fresh } }))
+    setDrafts(current => ({ ...current, [key]: text }))
+    setWorkspace(null)
+    visit(key)
+  }
+
+  function switchView(value: boolean) {
+    setHandoffView(null)
+    if (value) {
+      setWorkspace(null)
+      setQuery('')
+      setWorkingOnly(false)
+    }
+    setHighlight(null)
+    setLinkFilters(defaultFilters)
+    setTraffic(value)
+    setConnections('all')
+    setInspectorOpen(true)
+  }
+
+  function resetLinks() {
+    setHandoffView(null)
+    setLinkFilters(defaultFilters)
+    setHighlight(null)
+    setConnections(null)
+    setTraffic(false)
+  }
+
+  function openWorkbench(item: Workbench | Task | null) {
+    close()
+    setWorkspace(null)
+    setSelected(null)
+    setQuery('')
+    setWorkingOnly(false)
+    boards.select(item && { id: item.id, name: item.name, kind: 'kind' in item ? item.kind : 'task' })
+  }
+
+  function chooseSpace(id: string | null) {
+    boards.select(null)
+    resetLinks()
+    if (id && selectedSpace?.id !== id) {
+      setSelected(null)
+      setInspectorOpen(false)
+    }
+    setWorkspace(id)
+  }
+
+  function selectNode(key: string) {
+    resetLinks()
+    setSelected(key)
+    setInspectorOpen(true)
+  }
+
+  function reveal(...keys: string[]) {
+    if (board && keys.some(key => !inBoard(key) &&
+      !artifacts.links.some(link => link.target === key && inBoard(link.source)))) boards.select(null)
+    if (workspace && keys.some(key => nodes.get(key)?.space.id !== workspace)) setWorkspace(null)
+    if (filtering) {
+      setQuery('')
+      setWorkingOnly(false)
+    }
+  }
+
+  function visit(key: string) {
+    reveal(key)
+    selectNode(key)
+    setFocusTick(tick => tick + 1)
+  }
+
+  function inspect(scope: 'all' | 'node') {
+    setHandoffView(null)
+    if (scope !== connections) setLinkFilters(defaultFilters)
+    setHighlight(null)
+    setConnections(scope)
+    if (scope === 'node') setTraffic(false)
+    setInspectorOpen(true)
+  }
+
+  function openLink(link: Relation) {
+    setHandoffView(null)
+    reveal(link.source, link.target)
+    setConnections(connections ?? 'all')
+    if (link.kind === 'traffic') setTraffic(true)
+    setHighlight(linkKey(link))
+    setInspectorOpen(true)
+  }
+
+  function showHandoffs(record?: Handoff) {
+    resetLinks()
+    if (record) {
+      reveal(agentKey(record.source), agentKey(record.target))
+      setSelected(null)
+    }
+    setHandoffView(record?.token ?? 'list')
+    setInspectorOpen(true)
+  }
+
+  function back() {
+    if (!highlighted) return resetLinks()
+    if (traffic && highlighted.kind === 'message') {
+      const route = links.traffic.find(item => links.members.get(linkKey(item))?.includes(highlighted))
+      if (route) return setHighlight(linkKey(route))
+    }
+    setHighlight(null)
+  }
+
+  function close() {
+    setInspectorOpen(false)
+    resetLinks()
+  }
+
+  const historyCount = handoffs.records.length + journal.records.length
+  const activeFilters = Number(history) + Number(local) + Number(workingOnly) + Number(olderChats)
+  const warning = scanError ?? snapshot.warning
+  const restricted = Boolean(filtering || linkFilters.category || linkFilters.query.trim())
+  // Restoring a filter may hide a newer search. Never replace an edited view.
+  const filterState = JSON.stringify([query, workingOnly, linkFilters, workspace, board?.id, overview])
+  useEffect(() => { setFix(old => old?.restoreKey && old.restoreKey !== filterState ? null : old) }, [filterState])
+  function applyRepair(action: Repair) {
+    if (action === 'clear') {
+      if (!restricted) return false
+      setQuery(''); setWorkingOnly(false); setLinkFilters(defaultFilters)
+      setFix({message:'Search and interaction filters cleared.', restoreKey:JSON.stringify(['', false, defaultFilters, workspace, board?.id, overview]), undo:() => {
+        setQuery(query); setWorkingOnly(workingOnly); setLinkFilters(linkFilters)
+        return true
+      }})
+    } else if (action === 'refresh') {
+      if (busy) return false
+      refreshNow.current()
+      setFix({message:'Refresh requested. Check the source status.'})
+    } else {
+      if (!repairView(action)) return false
+      setFix({message: action === 'fit' ? 'View recentered.' : 'Layout rebuilt. Check both ends of the link.', undo:()=>repairView('undo')})
+    }
+    setSettings(false)
+    setPendingForward(null)
+    return true
+  }
+
+  return <div className={otherDesktop ? 'app native-title' : 'app'}>
+    <header className="titlebar" data-tauri-drag-region>
+      {!native && <div className="traffic-lights" aria-hidden="true"><i /><i /><i /></div>}
+      <div className="brand" data-tauri-drag-region>
+        <img src="/mark.svg" alt="" width="27" height="27" draggable="false" data-tauri-drag-region />
+        <span data-tauri-drag-region>Agent Canvas</span><small className="app-version" data-tauri-drag-region>{version}</small>
+      </div>
+      <div className="toolbar">
+        <label className="search-field">
+          <Search size={15} /><input ref={search} aria-label="Search workspaces or sessions" value={query} onChange={(event) => { setHighlight(null); if (openRecord) setHandoffView('list'); setQuery(event.target.value) }} placeholder="Search workspaces or sessions" />
+          {query ? <button className="search-clear" title="Clear search" aria-label="Clear search" onClick={() => { setQuery(''); search.current?.focus() }}><X size={14} /></button> : <kbd>{otherDesktop ? 'Ctrl K' : '⌘ K'}</kbd>}
+        </label>
+        <div className="filter-anchor" ref={filter}>
+          <button className={`toolbar-button filter-button ${filterOpen || activeFilters ? 'is-active' : ''}`} aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
+            <SlidersHorizontal size={15} /><span>Filter</span>{activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
+          </button>
+          {filterOpen && <div className="filter-menu">
+            <label><ActivityIcon size={15} /> Working only <input type="checkbox" checked={workingOnly} onChange={(event) => { setHighlight(null); if (openRecord) setHandoffView('list'); setWorkingOnly(event.target.checked) }} /></label>
+            <label><Monitor size={15} /> Standalone sessions <input type="checkbox" checked={local} onChange={(event) => {
+              setLocal(event.target.checked)
+              if (!event.target.checked) setOlderChats(false)
+              if (!event.target.checked && workspace?.startsWith('local:')) chooseSpace(null)
+            }} /></label>
+            {local && <label title="Also include up to 60 older local VS Code and Copilot CLI chats"><Archive size={15} /> Older VS Code &amp; Copilot <input type="checkbox" checked={olderChats} onChange={event => setOlderChats(event.target.checked)} /></label>}
+            <label><Archive size={15} /> Archived sessions <input type="checkbox" checked={history} onChange={(event) => setHistory(event.target.checked)} /></label>
+          </div>}
+        </div>
+      </div>
+      <div className="toolbar-right">
+        <button className="toolbar-button sc-trigger" title="Schedules" aria-label="Schedules" onClick={()=>setSchedules(true)}>
+          <CalendarClock size={15}/><span>Schedules</span>
+        </button>
+        <button className="toolbar-button relay-trigger" title="Handoff history" aria-label="Handoffs" aria-pressed={handoffView !== null}
+          onClick={() => handoffView === 'list' ? close() : showHandoffs()}>
+          <Route size={14} /><span>Handoffs</span>{!!historyCount && <b>{historyCount}</b>}
+        </button>
+        <span className={`sync-label ${warning ? 'sync-warning' : ''}`} title={snapshot.scanned ? `Last refreshed ${time.format(snapshot.scanned)}` : undefined}>
+          <StatusDot status={warning ? 'waiting' : 'working'} />{native ? (warning ? 'Read warning' : snapshot.scanned ? 'Live' : 'Connecting') : 'Demo mode'}
+        </span>
+        <UpdatesButton updates={updates} />
+        <button className="icon-button" title="Refresh" aria-label="Refresh" onClick={() => refreshNow.current()}><RefreshCw size={15} className={busy ? 'spin' : ''} /></button>
+        <button className="icon-button" title="Settings · Connect or create an agent" aria-label="Settings"
+          onClick={() => setSettings(true)}><Settings size={16} /></button>
+        <span className="toolbar-divider" />
+        <button className={`icon-button ${inspectorOpen ? 'is-active' : ''}`} title={inspectorOpen ? 'Hide details' : 'Show details'} aria-label={inspectorOpen ? 'Hide details' : 'Show details'} aria-pressed={inspectorOpen} onClick={() => inspectorOpen ? close() : setInspectorOpen(true)}>
+          <PanelRightOpen size={17} />
+        </button>
+      </div>
+    </header>
+    <div className={`app-body ${inspectorOpen ? 'with-inspector' : ''}`}>
+      <Sidebar next={<NextShortcut rows={activeSuggestions} open={()=>openNext(true)}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
+        shelf={<><ArtifactShelf library={library} active={selected} visit={visit} owner={selectedNode && !selectedArtifact ? selectedNode.key : undefined} />
+          <SetupShortcut checks={checks} open={reviewSetup}/>
+          <SyncOffer preview={!native} open={()=>setSettings('profile')}/></>} />
+      <main className="canvas">
+        <div className="canvas-heading">
+          <div className="canvas-caption">
+            {space ? <Folder size={17} /> : <Layers3 size={17} />}
+            <h1 title={board?.name}>{board?.name || (overview ? 'Workspace map' : space?.name || missingLocal || 'All workspaces')}</h1>
+            {space?.branch && <span className="branch"><GitBranch size={12} /> {space.branch}</span>}
+          </div>
+          <div className="canvas-counts">
+            <span title="Workspaces, sessions, subagents and artifacts, including collapsed branches">{nodeCount.toLocaleString('en-US')} {nodeCount === 1 ? 'node' : 'nodes'}</span>
+            {overview
+              ? <span>{graphLinks.reduce((sum, link) => sum + link.count, 0)} messages</span>
+              : <span><StatusDot status="working" />{visible.working} working</span>}
+            <button className="toolbar-button map-toggle" aria-pressed={overview}
+              aria-label={overview ? 'Show session tree' : 'Show workspace map'} onClick={() => switchView(!overview)}>
+              <GitBranch size={13} />{overview ? 'Session tree' : 'Map'}
+            </button>
+            <button className="toolbar-button interaction-button" aria-pressed={!!connections}
+              title="Browse interactions, including collapsed nodes" onClick={() => inspect('all')}>
+              <Network size={13} />Interactions <b>{connections ? filteredLinks.length : scopedLinks.length}</b>
+            </button>
+          </div>
+        </div>
+        {preference.welcome && checks.enabled && <SetupWelcome preview={!native} review={reviewSetup}
+          turnOff={toggleSetup} dismiss={preference.dismissWelcome}/>}
+        {preference.warning && !settings && <div className="canvas-warning" role="alert">{preference.warning}</div>}
+        {board && <BoardBar model={boards} open={openWorkbench} />}
+        {warning && <div className="canvas-warning" role="status"><CircleAlert size={15} /><span>{warning}</span>
+          <button className="ca-shortcut" onClick={()=>setSettings('assistant')}>Troubleshoot</button></div>}
+        <div className="graph-shell">
+          <Graph workbench={board} onWorkbench={() => boards.configure(board)} spaces={graphSpaces} agents={visible.nodes} selected={selected} onSelect={key => overview || nodes.get(key)?.space.source === 'artifact' ? visit(key) : selectNode(key)}
+            handoffs={connections ? undefined : handoffs.records} highlightedHandoff={openRecord} onHandoff={showHandoffs}
+            overview={overview} relations={graphLinks} highlighted={highlighted} onRelation={openLink}
+            viewKey={JSON.stringify([space?.id, normalized, history, local, workingOnly, overview && linkFilters.query.trim(), overview && linkFilters.category, overview && highlight, board?.id, board?.kind === 'task' && board.refs])} focusTick={focusTick} />
+          {!graphSpaces.length && <div className="canvas-empty">
+            <span><Layers3 size={25} /></span>
+            <h2>{busy && (!snapshot.scanned || missingLocal) ? 'Loading workspaces…' : missingLocal ? canBrowseOlder && olderChats ? `No supported ${missingLocal} sessions found` : `No ${missingLocal} sessions found in the last 48 hours` : matchingRoutes ? 'No matching routes' : filtering ? 'No matching sessions' : board ? 'No linked workspaces available' : 'No sessions'}</h2>
+            {missingLocal && canBrowseOlder && !olderChats && !busy && <button className="toolbar-button" onClick={() => setOlderChats(true)}>Include older VS Code &amp; Copilot chats</button>}
+            {missingLocal && <button className="toolbar-button" onClick={() => chooseSpace(null)}>Show all workspaces</button>}
+            {!board && !missingLocal && !filtering && !matchingRoutes && !busy && <button className="toolbar-button" onClick={() => setSettings(true)}>Connect an agent</button>}
+            {(filtering || matchingRoutes) && <button className="toolbar-button" onClick={() => { setQuery(''); setWorkingOnly(false); setLinkFilters(defaultFilters) }}>Clear filters</button>}
+          </div>}
+        </div>
+      </main>
+      <DetailsPane>{inspectorOpen && (handoffView ? <HandoffPanel records={handoffs.records} record={openRecord} nodes={nodes}
+        forwards={<ForwardHistory journal={runtime.journal} nodes={nodes} visit={visit} preview={!native}
+          recoverable={token => !!runtime.retryDraft(token)} recover={setReview} />}
+        open={showHandoffs} visit={visit} back={() => showHandoffs()} close={close} issue={handoffs.issue}
+        preview={!native} simulate={handoffs.simulate} review={handoffs.review} forget={token => { handoffs.forget(token); showHandoffs() }} />
+        : connections ? <Connections nodes={nodes} links={links} items={scopeItems}
+        filters={linkFilters} filtered={filteredLinks} setFilters={setLinkFilters}
+        selected={connections === 'node' ? selectedNode : undefined} highlighted={highlighted} traffic={traffic}
+        setTraffic={switchView} open={openLink} visit={visit} close={close}
+        back={back} />
+        : selectedArtifact ? <ArtifactPanel key={JSON.stringify([selectedArtifact.id,selectedArtifact.address])} library={library} item={selectedArtifact} nodes={nodes}
+          visit={visit} close={close} remove={() => {
+            library.save(library.bookmarks.filter(a => a.id !== selectedArtifact.id))
+            setSelected(null)
+            close()
+          }} />
+        : selectedNode?.kind === 'workspace' ? <WorkspacePanel artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
+          visit={visit} count={related.length} inspect={() => inspect('node')} close={close} />
+        : <Inspector recipients={managed} origin={selected ? origins[selected] : undefined}
+        forward={(target, text, fresh) => {
+          if (!selected || !selectedAgent) throw Error('Source no longer available.')
+          stageForward(selected, target, text, fresh)
+        }}
+        managed={managed.find(r => r.id === selectedAgent?.id)} artifacts={artifactLinks} key={JSON.stringify([selectedAgent?.id, selectedAgent?.provider, selectedAgent?.sid])} agent={selectedAgent} space={selectedSpace}
+        visit={visit} count={related.length} inspect={() => inspect('node')}
+        compose={(id, excerpt) => setComposer({ id, excerpt })}
+        draft={selected ? drafts[selected] ?? '' : ''} setDraft={(text) => { if (selected) {
+          setDrafts((previous) => ({ ...previous, [selected]: text }))
+          if (!text.trim()) setOrigins(current => ({ ...current, [selected]: undefined }))
+        } }}
+        close={close} locate={() => selected && visit(selected)} />)}</DetailsPane>
+    </div>
+    {updates.open && <UpdatesDialog updates={updates} visit={visit} />}
+    {notice && !library.notice && !settings && !schedules && !nextOpen && !retry && !composer && <div className="artifact-notice" role="status">
+      <button className="toolbar-button" onClick={() => { visit(agentKey(notice.id)); updates.dismiss(notice.id) }}>
+        {notice.label} · {notice.title.slice(0, 40)}{notices.length > 1 && <span>+{notices.length - 1} more</span>}
+      </button>
+      <button className="icon-button" aria-label="Dismiss update" onClick={() => updates.dismiss(notice.id)}><X size={14} /></button>
+    </div>}
+    {retry && <ForwardDialog title={nodes.get(retry.source)?.agent?.title ?? 'Previous source · ' + retry.source.slice(-8)}
+      retry={retry} targets={managed.filter(row => agentKey(row.id) !== retry.source)} excerpt="" preview={!native}
+      close={() => setReview(null)} onDraft={(target, text, fresh) => stageForward(retry.source, target, text, fresh)} />}
+    {boards.editing && <TaskDialog model={boards} open={openWorkbench} editing={boards.editing} />}
+    {nextOpen && <NextUp spaces={spaces} rows={suggestions} boards={boards.boards} checks={checks}
+      skipped={skipped} skip={item=>{
+        if(!item){skip(new Map());return}
+        profiles.count('hidden')
+        skip(old=>new Map([...old.entries(),[item.key,item.version] as const].slice(-500)))
+      }} drafts={drafts} recipients={managed} verify={verifyTask} detail={id=>readDetail(id,null)}
+      failed={!!scanError} scanned={snapshot.scanned} refreshing={busy} refresh={()=>refreshNow.current()}
+      local={local} includeLocal={()=>setLocal(true)}
+      accounts={()=>{openNext(false);setSettings('accounts')}}
+      history={()=>{openNext(false);showHandoffs()}}
+      visit={key=>{openNext(false);visit(key)}} close={()=>openNext(false)}/>}
+    {schedules && <SchedulePanel startChat={schedules==='chat'} next={()=>{setSchedules(false);openNext(true)}} close={()=>setSchedules(false)}
+      setup={checks} welcome={preference.welcome} reviewSetup={()=>{setSchedules(false);reviewSetup()}}/>}
+    {fix && <div className="ca-toast" role="status">{fix.message}
+      {fix.undo && <button className="toolbar-button" onClick={()=>setFix(fix.undo!() ? null :
+        {message:'The view changed. Kept your latest edits.'})}>Undo repair</button>}
+      <button className="icon-button" aria-label="Dismiss repair" onClick={()=>setFix(null)}><X size={14}/></button>
+    </div>}
+    {settings && <RuntimeSettings openAccounts={settings==='accounts'||settings==='profile'} openProfile={settings==='profile'} preview={!native} detect={detect} openAssistant={settings==='assistant'} openSetup={settings==='setup'}
+      setup={{...checks, warning:preference.warning, local, tasks:agents.filter(a=>!a.history).length,
+        artifacts:library.items.length, discovery:sources.active, available:sources.available,
+        toggleArtifacts:sources.toggle, toggle:toggleSetup,
+        schedules:()=>{setSettings(false); setPendingForward(null); setSchedules(true)}
+      }}
+      context={{ warning:!!warning, filtered:restricted, apply:applyRepair }} close={() => { setSettings(false); setPendingForward(null) }}
+      recent={pendingForward ? undefined : provider => {
+        setSettings(false)
+        close()
+        setSelected(null)
+        setLocal(true)
+        boards.select(null)
+        setWorkspace('local:' + provider)
+        setWorkingOnly(false)
+        setQuery('')
+        setFocusTick(tick => tick + 1)
+      }}
+      create={(setup,plan) => {
+        if (plan && pendingForward) throw Error('Finish the forward before starting an independent task.')
+        const id = createManaged(setup,plan)
+        if(plan)profiles.remember(plan.record.task,plan.record.priority)
+        setSettings(false)
+        if (pendingForward) {
+          stageForward(pendingForward.source, id, pendingForward.text, true)
+          setPendingForward(null)
+          return
+        }
+        boards.select(null)
+        setWorkspace(managedSpace.id)
+        setWorkingOnly(false)
+        setQuery('')
+        selectNode(agentKey(id))
+        setFocusTick(tick => tick + 1)
+      }} />}
+    {fileOwner && <AgentFiles {...fileOwner} preview={!native} close={() => setFileOwner(null)} />}
+    {library.editing && <ArtifactDialog library={library} nodes={nodes} editing={library.editing} visit={visit} />}
+    {library.notice && <div className="artifact-notice" role="status">{library.notice}
+      <button className="icon-button" aria-label="Dismiss" onClick={library.dismiss}><X size={14} /></button>
+    </div>}
+    {composer && <HandoffComposer source={agents.find(a => a.id === composer.id) ?? null} agents={agents}
+      spaces={spaces} records={handoffs.records} excerpt={composer.excerpt} preview={!native} onClose={() => setComposer(null)}
+      onRevealImport={async (sid) => {
+        const fresh = await readSnapshot(history, true, olderChats)
+        const thread = fresh.agents.find(a => a.sid === sid && a.provider.toLowerCase() === 'codex' && a.kind === 'local')
+        const edge = thread && fresh.relations.find(r => r.kind === 'import'
+          && r.source === agentKey(composer.id) && r.target === agentKey(thread.id))
+        if (!edge) throw new Error('The import link is not visible yet. Refresh the view or check Codex history.')
+        setSnapshot(fresh)
+        setLocal(true)
+        setComposer(null)
+        setWorkspace(null)
+        setSelected(null)
+        switchView(false)
+        openLink(edge)
+        setFocusTick(n => n + 1)
+      }}
+      onPrepare={async (target, brief, review) => {
+        const record = await handoffs.prepare(composer.id, target, brief, review)
+        setComposer(null)
+        showHandoffs(record)
+      }} />}
+  </div>
+}
+
+createRoot(document.getElementById('root')!).render(<App />)

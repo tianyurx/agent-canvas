@@ -1,0 +1,137 @@
+lockfile_version: '4'
+apm_version: 0.40.1
+manifest_targets:
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+- opencode
+dependencies:
+- repo_url: _local/example
+  name: canvas-example
+  version: 1.0.0
+  package_type: marketplace_plugin
+  deployed_files:
+  - .agents/skills/notes
+  - .agents/skills/notes/SKILL.md
+  - .agents/skills/notes/references/example.txt
+  deployed_file_hashes:
+    .agents/skills/notes/SKILL.md: sha256:07b56209d07e0bc7ccd798bb2597c76000a56ed3e62f23784faa1c9ac88c94ba
+    .agents/skills/notes/references/example.txt: sha256:059e7a5eba9d44f9269c95bb12fc15485889b7b416356f0b379b7b14a0fbe29d
+  source: local
+  local_path: ./example
+  content_hash: sha256:cb071ff8b773544d79d02a07a5ef147ef1db3f7344b00d7856b0a30b6b530e53
+  native_plugin:
+    name: canvas-example
+    root: .agents/plugins/canvas-example
+    fingerprint: sha256:cb071ff8b773544d79d02a07a5ef147ef1db3f7344b00d7856b0a30b6b530e53
+    marketplace:
+      name: apm-p-fixture
+      path: ./.agents/plugins
+  native_declared:
+  - claude
+  - copilot
+deployments:
+- kind: project-relative
+  target: codex
+  value: .agents/skills/notes
+  runtime: null
+  scope: project
+  owners:
+  - ./example
+  active_owner: ./example
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/notes/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./example
+  active_owner: ./example
+  content_hash: sha256:07b56209d07e0bc7ccd798bb2597c76000a56ed3e62f23784faa1c9ac88c94ba
+- kind: project-relative
+  target: codex
+  value: .agents/skills/notes/references/example.txt
+  runtime: null
+  scope: project
+  owners:
+  - ./example
+  active_owner: ./example
+  content_hash: sha256:059e7a5eba9d44f9269c95bb12fc15485889b7b416356f0b379b7b14a0fbe29d
+- kind: uri
+  target: mcp
+  value: canvas-audit
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:c6e6f7c6297339989cca371a1be6f7477cd3aa2aee1d0dec546f0786fc71c63f
+- kind: uri
+  target: mcp
+  value: canvas-audit
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:bae221b80dc410d85ad5bf63067a724eee4c55920e52f1157cd6cefccb0b4028
+- kind: uri
+  target: mcp
+  value: canvas-audit
+  runtime: copilot
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:c6e6f7c6297339989cca371a1be6f7477cd3aa2aee1d0dec546f0786fc71c63f
+- kind: uri
+  target: mcp
+  value: canvas-audit
+  runtime: cursor
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:c6e6f7c6297339989cca371a1be6f7477cd3aa2aee1d0dec546f0786fc71c63f
+- kind: uri
+  target: mcp
+  value: canvas-audit
+  runtime: gemini
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5ce779aa6f812162ea72b32e537607946a4501eacd8fec849ee5223f9a54f4aa
+- kind: uri
+  target: mcp
+  value: canvas-audit
+  runtime: opencode
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:2a698b9d79f016b12a9a504e44aa00c2118e1f9d96d78482c4fd674bf6050518
+mcp_servers:
+- canvas-audit
+mcp_configs:
+  canvas-audit:
+    name: canvas-audit
+    transport: stdio
+    registry: false
+    command: /usr/bin/false
+mcp_target_servers:
+  claude:
+  - canvas-audit
+  codex:
+  - canvas-audit
+  copilot:
+  - canvas-audit
+  cursor:
+  - canvas-audit
+  gemini:
+  - canvas-audit
+  opencode:
+  - canvas-audit

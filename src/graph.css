@@ -1,0 +1,469 @@
+.agent-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #101114;
+  color: #dedfea;
+  font-family: inherit;
+}
+
+.agent-canvas .react-flow {
+  background: transparent;
+  --xy-edge-stroke-default: #45445c;
+  --xy-node-color-default: #dedfea;
+}
+
+.agent-canvas .react-flow__pane {
+  cursor: grab;
+}
+
+.agent-canvas .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+
+.agent-canvas .react-flow__node-card {
+  outline: none;
+}
+
+.canvas-card {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  color: #e7e6ee;
+  background: #1a1b22;
+  border: 1px solid #30313e;
+  border-radius: 11px;
+  user-select: none;
+  cursor: grab;
+  box-shadow: 0 3px 10px #07080b4a;
+  transition: background 140ms, border-color 140ms, box-shadow 140ms;
+}
+
+.react-flow__node.dragging .canvas-card {
+  cursor: grabbing;
+}
+
+.canvas-card--root {
+  background: #1d1b2b;
+  border-color: #3d3558;
+}
+
+.canvas-card:hover {
+  border-color: #605878;
+  background: #21222b;
+}
+
+.canvas-card--root:hover {
+  background: #262239;
+}
+
+.canvas-card--workbench {
+  background: #16292c;
+  border-color: #376362;
+}
+
+.canvas-card--workbench:hover {
+  background: #1b3337;
+  border-color: #68c8bd;
+}
+
+.canvas-card--workbench .canvas-card__icon {
+  background: #214443;
+  color: #87ddd1;
+}
+
+.canvas-card--workbench .canvas-card__meta,
+.canvas-card--workbench .canvas-card__meta > svg {
+  color: #85cbc1;
+}
+
+.canvas-card--selected,
+.canvas-card--selected:hover,
+.react-flow__node-card:focus-visible .canvas-card {
+  background: #242034;
+  border-color: #a99bff;
+  box-shadow: 0 0 0 3px #a99bff24, 0 5px 18px #0907127a;
+}
+
+.canvas-card__icon {
+  display: grid;
+  flex: 0 0 34px;
+  height: 34px;
+  place-items: center;
+  color: #bcb9da;
+  background: #35334b;
+  border: 1px solid #ffffff0a;
+  border-radius: 8px;
+}
+
+.canvas-card__icon--space {
+  color: #beafff;
+  background: #3b3056;
+}
+
+.canvas-card__icon--claude {
+  color: #eeaa8a;
+  background: #412d2b;
+}
+
+.canvas-card__icon--codex {
+  color: #86e4bf;
+  background: #17362f;
+}
+
+.canvas-card__icon--gemini {
+  color: #a4b6ff;
+  background: #2c3554;
+}
+
+.canvas-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.canvas-card__title {
+  overflow: hidden;
+  color: #eeedf5;
+  font-size: 14px;
+  font-weight: 640;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.canvas-card--root .canvas-card__title {
+  color: #f3efff;
+}
+
+.canvas-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 4px;
+  color: #a6a5bb;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.canvas-card__meta > svg {
+  color: #b39eef;
+  flex-shrink: 0;
+}
+
+.canvas-card__scope {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.canvas-card__status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+  color: #aaa8ba;
+}
+
+.canvas-card__status[data-status="working"] { color: #69dfb1; }
+.canvas-card__status[data-status="waiting"] { color: #edba72; }
+.canvas-card__status[data-status="recent"] { color: #bcb1fd; }
+.canvas-card__status[data-status="error"] { color: #f28da1; }
+
+.canvas-card__status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.canvas-card__branch {
+  display: flex;
+  flex: none;
+  gap: 1px;
+  align-items: center;
+  align-self: flex-start;
+  min-width: 28px;
+  height: 22px;
+  margin: -1px -3px 0 0;
+  padding: 1px 4px;
+  color: #c2badc;
+  background: #a99bff13;
+  border: 1px solid #a99bff16;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.canvas-card__branch:hover {
+  color: #e6dfff;
+  background: #a99bff28;
+}
+
+.canvas-card--more {
+  gap: 8px;
+  color: #bdb3ea;
+  background: #1c1a29;
+  border: 1px dashed #4c4369;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.canvas-card__remaining {
+  margin-left: auto;
+  color: #c8b9ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-canvas .react-flow__handle {
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  min-width: 7px;
+  min-height: 7px;
+  background: #59556e;
+  border: 1px solid #101114;
+  pointer-events: none;
+}
+
+.agent-canvas .canvas-card--selected .react-flow__handle {
+  background: #b5a8ff;
+}
+
+/* XYFlow scales the entire SVG with a CSS transform. Compensate for that
+   outer zoom on strokes, dashes and the clickable area in both WebViews. */
+.agent-canvas .react-flow__edge-interaction {
+  stroke-width: calc(12 * var(--canvas-px));
+}
+
+.agent-canvas .canvas-connection .react-flow__edge-path {
+  stroke: #4c4862;
+  stroke-width: calc(1.4 * var(--canvas-px));
+}
+
+.agent-canvas .canvas-connection--selected .react-flow__edge-path {
+  stroke: #a99bff;
+  stroke-width: calc(1.8 * var(--canvas-px));
+}
+
+.agent-canvas .canvas-card--workbench .react-flow__handle,
+.agent-canvas .canvas-card--member .react-flow__handle-left {
+  background: #64aa9e;
+}
+
+.agent-canvas .canvas-membership .react-flow__edge-path {
+  stroke: #46847e;
+  stroke-width: calc(1.8 * var(--canvas-px));
+}
+
+.agent-canvas .canvas-membership.canvas-connection--selected .react-flow__edge-path {
+  stroke: #83daca;
+  stroke-width: calc(2.2 * var(--canvas-px));
+}
+
+.agent-canvas .canvas-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 18px 18px;
+  padding: 4px;
+  color: #c3c2d3;
+  background: #1a1b22;
+  border: 1px solid #323342;
+  border-radius: 9px;
+  box-shadow: 0 3px 12px #08090c6e;
+}
+
+.canvas-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.canvas-controls button:hover {
+  color: #ebe5ff;
+  background: #323047;
+}
+
+.canvas-controls button:focus-visible,
+.canvas-card__branch:focus-visible,
+.canvas-card--more:focus-visible {
+  outline: 1px solid #a99bff;
+  outline-offset: 2px;
+}
+
+.canvas-controls__zoom {
+  min-width: 36px;
+  color: #aeadc0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.canvas-controls__divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: #363649;
+}
+
+.agent-canvas .canvas-connection.animated .react-flow__edge-path {
+  stroke: #70d7bd;
+  stroke-width: calc(1.9 * var(--canvas-px));
+  stroke-dasharray: calc(6 * var(--canvas-px)) calc(4 * var(--canvas-px));
+  animation-duration: 1.1s;
+}
+.agent-canvas .react-flow__attribution {
+  background: transparent;
+  margin: 10px;
+  font-size: 10px;
+}
+.agent-canvas .react-flow__attribution a { color: #88889c; }
+@media (prefers-reduced-motion: reduce) {
+  .agent-canvas .canvas-connection.animated .react-flow__edge-path { animation: none; }
+}
+
+.agent-canvas .canvas-relation-handle {
+  visibility: hidden;
+}
+
+.agent-canvas .canvas-relation {
+  cursor: pointer;
+}
+
+.canvas-relation-badge {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid #4d526b;
+  border: 1px solid color-mix(in srgb, currentColor 37%, #262a37);
+  border-radius: 6px;
+  background: #181d23;
+  box-shadow: 0 2px 6px #080a0db3;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.canvas-relation-badge:hover,
+.canvas-relation-badge:focus-visible,
+.canvas-relation-badge.is-emphasized {
+  border-color: currentColor;
+  background: #242c35;
+  z-index: 5;
+}
+
+.canvas-relation-badge:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.canvas-relation-count {
+  padding: 2px 3px;
+  background: #ffffff10;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-canvas--overview .canvas-card__meta {
+  gap: 8px;
+}
+
+.agent-canvas--overview .canvas-card__status {
+  margin-left: 0;
+}
+
+.canvas-handoff-badge {
+  color: #a0c9ff;
+  background: #17263a;
+  border-color: #4b6f9c;
+}
+
+.canvas-handoff-badge:hover,
+.canvas-handoff-badge:focus-visible,
+.canvas-handoff-badge.is-emphasized {
+  background: #243956;
+  border-color: #a0c9ff;
+}
+
+.agent-canvas .canvas-handoff {
+  cursor: pointer;
+}
+
+.canvas-card--artifact {
+  background: #251b2c;
+  border-color: #59405f;
+}
+
+.canvas-card--artifact:hover {
+  background: #30213a;
+}
+
+.canvas-card--artifact.canvas-card--selected,
+.canvas-card--artifact.canvas-card--selected:hover {
+  background: #34223e;
+  border-color: #ec9fea;
+}
+
+.canvas-card__icon--artifact {
+  color: #ec9fea;
+  background: #4a2c53;
+}
+
+.canvas-card__artifacts {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  height: 18px;
+  padding: 0 4px;
+  color: #efb6eb;
+  background: #ec9fea14;
+  border: 1px solid #ec9fea29;
+  border-radius: 5px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.canvas-card__artifacts:hover,
+.canvas-card__artifacts:focus-visible {
+  color: #ffe9fe;
+  background: #ec9fea33;
+}

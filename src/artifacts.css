@@ -1,0 +1,64 @@
+.artifact-shelf { flex: none; padding: 9px 9px 12px; border-top: 1px solid var(--line); user-select: none; }
+.shelf-title, .shelf-row, .shelf-link, .shelf-empty, .artifact-buttons, .artifact-links, .artifact-links > div, .artifact-links button, .artifact-remove, .artifact-dialog header, .artifact-dialog footer, .artifact-notice { display: flex; align-items: center; }
+.shelf-title { padding-left: 5px; gap: 6px; color: #b2b1c0; font-size: 11px; font-weight: 650; }
+.shelf-title span { color: var(--dim); }
+.shelf-title button, .artifact-dialog header button { margin-left: auto; }
+.shelf-items { overflow: auto; max-height: 21vh; }
+.shelf-empty, .shelf-link, .artifact-links button, .artifact-remove { background: transparent; border: 0; text-align: left; font-size: 11px; gap: 6px; color: var(--muted); }
+.shelf-link, .shelf-empty { width: 100%; min-width: 0; height: 32px; font-size: 12px; }
+.shelf-link span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.shelf-row, .shelf-empty { border-radius: 6px; }
+.shelf-row[data-active="true"], .shelf-row:hover, .shelf-empty:hover { background: #252432; }
+.shelf-link { color: #d5d5e1; }
+.shelf-link svg, .shelf-empty svg, .artifact-dialog header svg, .artifact-info .node-jump > svg { color: #80d4ca; flex: none; }
+.artifact-links { gap: 6px; margin: 9px 0 -3px; overflow: auto; }
+.artifact-links button { padding: 4px 5px; color: #88d7cb; white-space: nowrap; }
+.artifact-links > div { background: #1d3131; border-radius: 5px; flex: none; }
+.artifact-links > div button:first-child { max-width: 136px; display: block; overflow: hidden; text-overflow: ellipsis; }
+.artifact-links button:hover, .shelf-empty:hover, .shelf-link:hover, .artifact-remove:hover { color: white; }
+.artifact-address { overflow-wrap: anywhere; font-size: 12px; user-select: text; color: #adb3c7; line-height: 1.6; margin: 5px 0 12px; }
+.artifact-buttons { gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+.artifact-info .node-jump > svg:first-child { margin: 0; }
+.artifact-info .node-jump span { min-width: 0; }
+.artifact-info .node-jump small { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.artifact-remove { padding: 7px 0; margin-top: 24px; }
+.artifact-dialog { background: #191a21; border: 1px solid #3c3c4c; box-shadow: 0 25px 70px #0009; border-radius: 14px; color: var(--text); width: min(455px,94vw); padding: 0; }
+.artifact-dialog::backdrop { background: #06070ac4; }
+.artifact-dialog form { padding: 14px 20px 17px; display: flex; flex-direction: column; gap: 12px; max-height: 94vh; overflow: auto; }
+.artifact-dialog header { gap: 8px; font-size: 15px; font-weight: 650; }
+.artifact-dialog header button svg { color: var(--muted); }
+.artifact-dialog footer { gap: 8px; }
+.artifact-dialog footer span { margin-right: auto; color: var(--muted); font-size: 11px; }
+.artifact-dialog label { font-size: 12px; font-weight: 540; min-width: 0; color: #cdcfdb; }
+.artifact-dialog input:not([type=checkbox]), .artifact-dialog select { display: block; width: 100%; padding: 9px; color: var(--text); border-radius: 7px; font: inherit; background: #101115; border: 1px solid #383942; margin-top: 6px; }
+.artifact-dialog p, .artifact-shelf p { font-size: 11px; line-height: 1.5; color: var(--muted); margin: -4px 0 0; overflow-wrap: anywhere; }
+.artifact-dialog [role=alert], .artifact-shelf [role=alert] { color: #ffa3aa; }
+.artifact-options { max-height: 220px; min-height: 82px; overflow: auto; border-block: 1px solid var(--line); padding: 5px 0; }
+.artifact-options label { display: flex; cursor: pointer; align-items: center; gap: 8px; padding: 6px; border-radius: 5px; }
+.artifact-options label:hover { background: #272831; }
+.artifact-options input { accent-color: var(--accent); }
+.artifact-options label span, .artifact-options small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.artifact-options small { margin-top: 3px; color: var(--muted); font-size: 10px; }
+.artifact-notice { position: fixed; z-index: 50; bottom: 25px; left: 50%; transform: translateX(-50%); gap: 8px; padding: 6px 7px 6px 14px; font-size: 12px; background: #272932; border-radius: 9px; border: 1px solid #444654; box-shadow: 0 8px 28px #0008; overflow-wrap: anywhere; }
+.toolbar-button.artifact-primary { background: #b8aaff; color: #1b1630; border-color: #b8aaff; font-weight: 650; }
+.toolbar-button.artifact-primary:hover { background: #d2c9ff; color: #12121a; }
+.discovery-control, .discovery-control button { display:flex; align-items:center; gap:6px; }
+.discovery-control { margin:2px 0 6px 5px; min-height:23px; justify-content:space-between; }
+.discovery-control button { background:transparent; border:0; font:inherit; font-size:11px; color:var(--muted); padding:2px; }
+.discovery-control button:hover,.discovery-control [aria-pressed=true] { color:#93decf; }
+.discovery-control span { display:inline-flex; align-items:center; padding:2px; background:#414151; width:20px; height:12px; border-radius:8px; }
+.discovery-control [aria-pressed=true] span { justify-content:flex-end; background:#2f746a; }
+.discovery-control span::after { content:''; width:8px; height:8px; border-radius:50%; background:#d6dadf; }
+.discovery-control [aria-pressed=true] span::after { background:#bcfff1; }
+.shelf-search { width:100%; padding:6px 8px; margin:0 0 5px; font-size:11px; background:#121318; border:1px solid var(--line); border-radius:6px; }
+.shelf-link small { padding:1px 5px; background:#212c32; color:#a1d8d1; border-radius:5px; font-size:10px; }
+.shelf-link span { flex:1; }
+.artifact-shelf [role=status] { margin:3px 0; }
+.artifact-links > div button:first-child svg { margin-right:4px; vertical-align:middle; }
+.artifact-links > button { flex:none; }
+.node-tools:has(.artifact-links[data-linked=true]) { flex-wrap:wrap; gap:5px 10px; }
+.node-tools .artifact-links[data-linked=true] { flex-basis:100%; scrollbar-width:thin; padding-bottom:2px; }
+.artifact-info .node-jump .artifact-proof { color:#92d7cb; margin-top:2px; font-size:10px; }
+.artifact-info .summary-eyebrow { justify-content:space-between; }
+.artifact-info [role=alert] { font-size:12px; color:#ffc0bd; }
+.artifact-preview { display:block; width:100%; max-height:40vh; object-fit:contain; background:#101117; border:1px solid var(--line); border-radius:9px; margin:8px 0 12px; }

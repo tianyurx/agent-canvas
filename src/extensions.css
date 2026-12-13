@@ -1,0 +1,86 @@
+.runtime-connections.runtime-extensions { width:min(846px,calc(100% - 24px)); }
+.ex-root { display:flex;flex-direction:column;min-height:0;height:min(560px,calc(100vh - 142px));font-size:12px }
+.ex-root :is(button,select,input) { font-size:12px; }
+.ex-bar,.ex-filter,.ex-line,.ex-actions,.ex-notice { display:flex;align-items:center;gap:8px;flex-shrink:0 }
+.ex-bar { padding:14px 16px 10px; }
+.ex-bar label,.ex-bar select { border-radius:7px;border:1px solid #403c4a;display:flex;gap:8px;align-items:center;min-width:0;background:#121318;padding:0 9px;height:32px;color:#ccc9d6 }
+.ex-bar label { flex:1;color:var(--muted) }
+.ex-bar label:focus-within { border-color:var(--accent) }
+.ex-bar input { background:none;border:0;color:var(--text);min-width:0;width:100%;outline:0;padding:0 }
+.ex-bar select { width:153px }
+.ex-bar .toolbar-button,.ex-bar .icon-button { height:32px;flex:none }
+.ex-bar b { color:#e3af78 }
+.ex-filter { padding:0 16px 11px;gap:5px;flex-wrap:wrap; }
+.ex-filter button,.ex-link,.ex-row,.ex-bundled button { border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer }
+.ex-filter button { padding:5px 9px;border-radius:6px;display:flex;gap:6px;align-items:center }
+.ex-filter b { font-size:11px;opacity:.88;font-weight:500;font-variant-numeric:tabular-nums }
+.ex-filter label { margin-left:auto;display:flex;align-items:center;gap:5px;color:#bfbbca;cursor:pointer }
+.ex-filter input { accent-color:#a28be6 }
+.ex-root button:disabled { cursor:default }
+.ex-filter button:hover,.ex-row:hover { background:#23242c;color:var(--text) }
+.ex-filter button[aria-pressed=true],.ex-bar button[aria-pressed=true] { color:#e3daff;background:#393051;border-color:#554975 }
+.ex-body { flex:1;min-height:0;display:grid;grid-template-columns:36% 1fr;border-top:1px solid var(--line) }
+.ex-list,.ex-detail,.ex-sources { min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#44434d transparent; }
+.ex-list { border-right:1px solid var(--line);padding:7px;background:#14151a }
+.ex-row { text-align:left;width:100%;display:grid;grid-template-columns:29px minmax(0,1fr) 14px;gap:10px;align-items:center;padding:11px 9px;border-radius:8px;margin:1px 0 }
+.ex-row[aria-pressed=true] { background:#2c263e;border-color:#65538d }
+.ex-icon { border-radius:7px;display:grid;place-items:center;width:29px;height:29px;color:#c3acef;background:#38304c }
+.ex-icon[data-kind=skill] { color:#7bd5bf;background:#203936 }
+.ex-icon[data-kind=mcp] { color:#95bdfa;background:#213450 }
+.ex-row strong,.ex-row small,.ex-row em { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5 }
+.ex-row strong { color:var(--text);font-weight:600 }
+.ex-row small,.ex-row em { font-size:11px;margin-top:2px;color:#b2afbd;font-style:normal }
+.ex-row em { color:#bfa7ec }
+.ex-row em.ex-warn { color:#e2af79 }
+.ex-row[aria-pressed=true]>svg { color:#d2b9ff }
+.ex-detail,.ex-sources { padding:18px 20px;overflow-wrap:anywhere }
+.ex-detail h3,.ex-sources h3 { margin:4px 0 6px;font-size:18px;color:#f3f2f6;letter-spacing:-.3px }
+.ex-detail p,.ex-sources p { margin:6px 0 14px;line-height:1.55;color:#bab9c4 }
+.ex-label { font-size:10px;font-weight:550;letter-spacing:.85px;color:#c5adee;text-transform:uppercase }
+.ex-card { background:#202127;border:1px solid #38383f;border-radius:9px;padding:12px 13px;margin:9px 0 0 }
+.ex-line { justify-content:space-between;margin-bottom:5px; }
+.ex-line strong { display:flex;align-items:center;gap:7px;font-weight:600 }
+.ex-line i { height:7px;width:7px;flex:none;border-radius:50%;background:#ae99e3 }
+.ex-line i[data-host=codex] { background:#66d4b9 }
+.ex-line i[data-host=claude] { background:#f0ac7f }
+.ex-state { font-size:11px;color:#bcbcc9 }
+.ex-state[data-state=enabled] { color:#72d8b8 }
+.ex-state[data-state=disabled] { color:#dfaf89 }
+.ex-meta { color:#ccc9d7;font-size:11px;margin-bottom:4px }
+.ex-root code,.ex-review pre { color:#afadbc;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace }
+.ex-actions { margin-top:9px;justify-content:flex-end;flex-wrap:wrap;gap:11px }
+.ex-link,.ex-bundled button { color:#c9b1fa;display:flex;align-items:center;gap:3px;padding:2px 0;text-align:left;overflow-wrap:anywhere; }
+.ex-card>.ex-link,.ex-bundled { margin-top:8px }
+.ex-bundled { border-top:1px solid #38383f;padding-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px }
+.ex-link:hover,.ex-bundled button:hover { color:white }
+.ex-review pre { border:1px solid #49425c;border-radius:6px;padding:12px;background:#16151e;color:#dfd3fc }
+.ex-notice { background:#272339;border-top:1px solid #49425c;color:#e4d9fd;justify-content:space-between;padding:8px 16px;overflow-wrap:anywhere }
+.ex-notice button { flex:none }
+.ex-empty { padding:20px 10px;line-height:1.6;color:var(--muted) }
+.ex-footer { padding:10px 16px;font-size:11px;color:#a9a7b6;border-top:1px solid var(--line);line-height:1.45 }
+.ex-sources { flex:1;border-top:1px solid var(--line) }
+.ex-sources>div { display:grid;align-items:baseline;gap:8px;grid-template-columns:120px 1fr 90px;border-top:1px solid var(--line);padding:10px 0;font-size:11px }
+.ex-sources>div span { color:#ccb6f4;text-align:right }
+@media (max-width:710px) {
+  .ex-bar { padding:10px 9px 6px;gap:5px;flex-wrap:wrap }
+  .ex-bar label { min-width:98px }
+  .ex-bar select { width:99px }
+  .ex-filter { padding:2px 7px 7px;gap:2px }
+  .ex-filter button { padding:4px 6px }
+  .ex-detail,.ex-sources { padding:11px }
+  .ex-row { grid-template-columns:minmax(0,1fr);padding:8px;gap:5px }
+  .ex-row .ex-icon,.ex-row>svg { display:none }
+  .ex-filter label { font-size:11px; }
+}
+@media (max-width:530px) {
+  .ex-body { display:grid;grid-template-columns:1fr;grid-template-rows:30% minmax(0,1fr) }
+  .ex-list { border-right:0;border-bottom:1px solid var(--line);padding:4px }
+  .ex-row span:nth-child(2) { display:grid;align-items:center;grid-template-columns:1fr 1fr;column-gap:6px }
+  .ex-row em { grid-column:1/-1 }
+  .ex-detail:has(.ex-review) { grid-row:1/-1 }
+  .ex-body:has(.ex-review) .ex-list { display:none }
+  .ex-sources>div { grid-template-columns:1fr auto }
+  .ex-sources code { grid-row:2;grid-column:1/-1 }
+  .ex-bar .toolbar-button { padding:0 6px }
+  .runtime-nav { gap:11px;padding-inline:10px;flex-wrap:wrap }
+}

@@ -1,0 +1,6 @@
+{
+  "identifier": "desktop",
+  "description": "Local canvas title bar and opt-in window attention",
+  "windows": ["main"],
+  "permissions": ["core:window:allow-start-dragging","core:window:allow-toggle-maximize","core:window:allow-request-user-attention"]
+}
