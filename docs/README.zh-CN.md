@@ -2,9 +2,11 @@
 
 **换个 Agent，接着上次的工作。**
 
-[English](../README.md) · [下载](#下载) · [功能](#当前版本能做什么) · [三步导览](https://canvas.playrill.app/zh.html#handoff) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
+[English](../README.md) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [三步导览](https://canvas.playrill.app/zh.html#handoff) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-Agent Canvas 是一款本地桌面应用，适合用 Conductor、Claude Code、Codex 等工具并行开发的人。你可以沿着同一项任务的分支、会话和共享文件，找到上次的进度，把下一步交给合适的 Agent。
+Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面画布上。你可以在 Mac 上跨 Conductor 工作区跟进任务，让 Codex 接手 Claude Code 的工作，也可以把一份简报交给本地 Ollama 模型复核。
+
+**[35 个 Harness 启动配置](HARNESSES.zh-CN.md)** 中有 **31 个使用 Agent Client Protocol（ACP）**，涵盖 Gemini CLI、GitHub Copilot CLI、OpenCode、Qwen Code、Kimi Code 等工具。还能查看包括 VS Code Chat 在内的 **6 类本地会话**。同一个 Agent 可以有多种接入方式。
 
 **发布评审卡在了 CSV 导出这一步。** 最新文件在哪个分支？两个子 Agent 都做完了吗？接手的 Agent 能访问问题跟踪系统吗？打开任务就能顺着等待关系查找来源、核对接收端的工具，再回来看结果。
 
@@ -27,6 +29,16 @@ Agent Canvas 是一款本地桌面应用，适合用 Conductor、Claude Code、C
 **想让 Agent 帮你下载？** 可以把下面这段话发给它。
 
 > 阅读 <https://canvas.playrill.app/llms.txt>，对照 <https://canvas.playrill.app/downloads.json> 选择与本机系统和处理器完全匹配的版本。下载并校验安装包及内部文件，报告路径和校验值，在安装前停止。
+
+## 可以接入哪些 Agent？
+
+| 用途 | 示例 |
+| --- | --- |
+| 直接启动托管任务 | 用命令行调用 Codex、Claude Code、Pi，或通过 Ollama 使用本地模型。 |
+| 接入 ACP 客户端 | Gemini CLI、Copilot CLI、OpenCode、Google Antigravity、Meta Muse Code、Qwen Code、Kimi Code、Hermes Agent 等。 |
+| 查阅已有会话 | Claude Code、Codex、Google Antigravity、Meta Muse Code、GitHub Copilot CLI 和 VS Code Chat。 |
+
+在 **Settings → New agent → Harness inventory** 里可以按名称或命令搜索。此前在 Mac 上有 **10 个 ACP 配置通过初始化检查**，能否完成具体任务还取决于本机客户端、账号和权限。[查看全部配置、测试状态和已知限制](HARNESSES.zh-CN.md)。
 
 ## 首次启动
 

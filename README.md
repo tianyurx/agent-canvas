@@ -2,9 +2,11 @@
 
 **Switch agents. Keep your place.**
 
-[简体中文](docs/README.zh-CN.md) · [Download](#download) · [Features](#what-you-can-do) · [Interactive tour](https://canvas.playrill.app/#handoff) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
+[简体中文](docs/README.zh-CN.md) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Interactive tour](https://canvas.playrill.app/#handoff) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-Agent Canvas is a local desktop app for developers who split work across Conductor, Claude Code, Codex and other coding tools. Follow a task across branches, conversations and shared files, even when the next step belongs to a different agent.
+Agent Canvas brings coding agents, editor chats and local models onto one desktop canvas. Follow a task across Conductor workspaces, hand a Claude Code session to Codex on macOS, or ask a local Ollama model to review a brief.
+
+**[35 harness profiles](docs/HARNESSES.md)** include **31 Agent Client Protocol (ACP) profiles** for tools such as Gemini CLI, GitHub Copilot CLI, OpenCode, Qwen Code and Kimi Code. You can also browse **6 local session sources**, including VS Code Chat. Some agents offer multiple connection methods.
 
 **A release is waiting on a CSV export.** Who has the latest file? Did both subagents finish? Can the next agent reach the issue tracker? Open a task to follow the wait, check the receiving tools and see what came back.
 
@@ -27,6 +29,16 @@ Download without signing in, requesting access or joining Discord. Check the has
 **Download with an agent**
 
 > Read <https://canvas.playrill.app/llms.txt> and select the exact OS and CPU in <https://canvas.playrill.app/downloads.json>. Download and verify the package and its contents. Report the paths and hashes, then stop before installing.
+
+## Which agents can I use?
+
+| Goal | Examples |
+| --- | --- |
+| Start a managed task directly | Codex, Claude Code and Pi through their CLIs, or an installed local model through Ollama. |
+| Connect an ACP client | Gemini CLI, Copilot CLI, OpenCode, Google Antigravity, Meta Muse Code, Qwen Code, Kimi Code, Hermes Agent and more. |
+| Read an existing session | Claude Code, Codex, Google Antigravity, Meta Muse Code, GitHub Copilot CLI and VS Code Chat. |
+
+Find **Settings → New agent → Harness inventory** to search by name or command. **10 ACP profiles passed initialization** in prior Mac checks. Availability depends on the installed client and its permissions. [See every profile, test status and known limitation](docs/HARNESSES.md).
 
 ## First launch
 

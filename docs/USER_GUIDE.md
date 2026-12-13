@@ -1,6 +1,6 @@
 # Agent Canvas user guide
 
-[README](../README.md) · [简体中文](USER_GUIDE.zh-CN.md) · [Install](../INSTALL.md) · [Privacy](PRIVACY.md) · [Build](BUILD.md)
+[README](../README.md) · [简体中文](USER_GUIDE.zh-CN.md) · [Harness catalog](HARNESSES.md) · [Install](../INSTALL.md) · [Privacy](PRIVACY.md) · [Build](BUILD.md)
 
 **Early Access 0.17.0** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
 
