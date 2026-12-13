@@ -17,7 +17,9 @@ Agent Canvas 是一款本地桌面应用，适合用 Conductor、Claude Code、C
 
 ## Early Access 抢先体验
 
-公开安装包正在验证中。[查看发布进度](https://canvas.playrill.app/zh.html#downloads)。
+[**Windows x64 · ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.1/Agent-Canvas-0.17.0-Windows-x64.zip) · [**Ubuntu 24.04 amd64 · ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.1/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) · [终端安装](INSTALL.zh-CN.md) · [校验值](../SHA256SUMS.txt)
+
+安装包均**未签名**，可直接下载，无需登录、申请或加入社区。请分别校验 ZIP 和安装文件，保留附带声明并留意系统警告。[发布详情](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.1) · [Agent 指南](../llms.txt) · [下载清单](../downloads.json)
 
 Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。Apple Silicon 安装包仍在等待签名、公证与分发审查。
 

@@ -1,0 +1,21 @@
+# Agent Canvas · Early Access 0.17.0
+
+- Catalog https://canvas.playrill.app/downloads.json
+- Release https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.1
+- Checksums https://canvas.playrill.app/SHA256SUMS.txt
+- Terminal guide https://github.com/tianyurx/agent-canvas/blob/main/INSTALL.md
+- 中文安装指南 https://github.com/tianyurx/agent-canvas/blob/main/docs/INSTALL.zh-CN.md
+
+Downloads are public. Never request credentials, an application, Discord membership or GitHub access.
+Match the user's actual OS and CPU. Only Windows x64 and Ubuntu 24.04 amd64 are available.
+Stop on an unsupported or unknown device, including macOS. Do not substitute an older build.
+Select one exact target in downloads.json. Save its ZIP in a new temporary directory over HTTPS.
+Check byte count and SHA-256 before extracting. Reject unsafe paths or duplicate entries.
+Verify installer.path, installer.bytes and installer.sha256. Keep all notices with the installer.
+Both installers are unsigned. Stop on errors. Report the paths and hashes and stop before installation.
+Only install after separate user confirmation. Never bypass system warnings or run a remote shell script.
+Automatic local setup checks are enabled on first launch. Installed CLI tools may contact their providers.
+
+可匿名下载。先核对用户设备系统和架构。仅提供 Windows x64 与 Ubuntu 24.04 amd64 版本。
+两个安装包均未签名。下载到新临时目录，分别核对 ZIP 与安装文件的大小及 SHA-256。
+遇到不匹配或不支持的平台请停止。安装前单独征求用户确认，保留声明和系统警告。
