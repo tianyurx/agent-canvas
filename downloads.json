@@ -4,8 +4,8 @@
   "version": "0.17.0",
   "channel": "early-access",
   "repository": "tianyurx/agent-canvas",
-  "tag": "v0.17.0-ea.1",
-  "release_url": "https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.1",
+  "tag": "v0.17.0-ea.2",
+  "release_url": "https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2",
   "access": "public",
   "canvas_account_required": false,
   "cloud_sync": false,
@@ -20,7 +20,7 @@
       "arch": "x64",
       "format": "zip",
       "filename": "Agent-Canvas-0.17.0-Windows-x64.zip",
-      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.1/Agent-Canvas-0.17.0-Windows-x64.zip",
+      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip",
       "bytes": 5684441,
       "sha256": "44a4574029f95e1e09b8faf0bfd81d95cf0780fd72909ca355039bff917965f7",
       "signed": false,
@@ -39,7 +39,7 @@
       "arch": "amd64",
       "format": "zip",
       "filename": "Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip",
-      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.1/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip",
+      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip",
       "bytes": 5793772,
       "sha256": "11cbbb10fcf404be0be2e127b97283345b5a32952f56a49b313acf5132411443",
       "signed": false,
@@ -51,12 +51,28 @@
         "sha256": "12d39302935930028cf54f4471e0e9f0390fa090b6727532d49359d8a0779418",
         "signed": false
       }
-    }
-  ],
-  "unavailable": [
+    },
     {
       "target": "macos-arm64",
-      "status": "pending-signing-notarization-and-distribution-review"
+      "os": "macos",
+      "arch": "arm64",
+      "format": "dmg",
+      "filename": "Agent-Canvas-0.17.0-macOS-arm64.dmg",
+      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg",
+      "bytes": 5718875,
+      "sha256": "19583591cbf780218a5e5d75d89b4e28c8256339fbca4a020044eaeaea584ad7",
+      "signed": true,
+      "notarized": true,
+      "stapled": true,
+      "public_source_commit": "e0c8d585d8ed8704621bfd76a0b723c18814efd7",
+      "installer": {
+        "path": "Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas",
+        "format": "mach-o",
+        "bytes": 12388352,
+        "sha256": "7732e88c33d81794949059a086145318d868fa99c704d0d9fb0de185f1e60c8f",
+        "signed": true
+      }
     }
-  ]
+  ],
+  "unavailable": []
 }

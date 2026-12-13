@@ -17,11 +17,11 @@ Agent Canvas 是一款本地桌面应用，适合用 Conductor、Claude Code、C
 
 ## Early Access 抢先体验
 
-[**Windows x64 · ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.1/Agent-Canvas-0.17.0-Windows-x64.zip) · [**Ubuntu 24.04 amd64 · ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.1/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) · [终端安装](INSTALL.zh-CN.md) · [校验值](../SHA256SUMS.txt)
+[**macOS · Apple Silicon DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) · [**Windows x64 · ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip) · [**Ubuntu 24.04 amd64 · ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) · [终端安装](INSTALL.zh-CN.md) · [校验值](../SHA256SUMS.txt)
 
-安装包均**未签名**，可直接下载，无需登录、申请或加入社区。请分别校验 ZIP 和安装文件，保留附带声明并留意系统警告。[发布详情](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.1) · [Agent 指南](../llms.txt) · [下载清单](../downloads.json)
+Mac 版已完成 **Developer ID 签名和 Apple 公证**，Windows 和 Ubuntu 安装包**未签名**。可直接下载，无需登录、申请或加入社区。请核对下载文件的校验值。Mac 打开 DMG 后将应用拖到“应用程序”，Windows 和 Ubuntu 解压 ZIP 后再核对安装文件。保留附带声明并留意系统警告。[发布详情](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [Agent 指南](../llms.txt) · [下载清单](../downloads.json)
 
-Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。Apple Silicon 安装包仍在等待签名、公证与分发审查。
+Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 
 **首次打开桌面程序前**，请阅读[本机发现与隐私说明](PRIVACY.md)。自动设置检查默认开启，已安装的客户端可能连接服务商。本版未开放 Canvas 云端登录与同步。
 
