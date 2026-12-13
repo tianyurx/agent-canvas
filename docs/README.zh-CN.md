@@ -1,47 +1,137 @@
-[English](../README.md) · [三步导览](https://canvas.playrill.app/zh.html#handoff) · [Discord](https://discord.gg/HWZ74q8RAe) · [反馈邮箱](mailto:jamestianyuzhou@gmail.com)
-
 # Universal Agent Canvas
 
 **换个 Agent，接着上次的工作。**
 
-Agent Canvas 是一款本地桌面应用，适合用 Conductor、Claude Code、Codex 和其他编程工具并行开发的人。即使中途换了工具，你仍能在一张画布上跟进同一项任务的分支、会话和共享文件。
+[English](../README.md) · [下载](#下载) · [功能](#当前版本能做什么) · [三步导览](https://canvas.playrill.app/zh.html#handoff) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-- **找到工作停在哪里。** 沿等待关系查看原始消息。点开共享网站或图片，看哪些会话与它有关、关联依据是什么。
-- **交接前发现工具缺口。** 在 Mac 的本地 Conductor 中将 Claude Code 的任务交给 Codex 时，先检查缺少的 MCP 服务或有差异的技能，再决定只发简报还是导入完整会话。
-- **发出后追踪结果。** 从原任务查看接手方的回复。投递结果不明时，先核对记录再决定是否重试，最后按任务要求验收。
+Agent Canvas 是一款本地桌面应用，适合用 Conductor、Claude Code、Codex 等工具并行开发的人。你可以沿着同一项任务的分支、会话和共享文件，找到上次的进度，把下一步交给合适的 Agent。
 
+**发布评审卡在了 CSV 导出这一步。** 最新文件在哪个分支？两个子 Agent 都做完了吗？接手的 Agent 能访问问题跟踪系统吗？打开任务就能顺着等待关系查找来源、核对接收端的工具，再回来看结果。
 
-![演示任务经过三个分支，评审会话正在等待导出工作](branch-task.png)
+![演示任务跨越三个分支，评审会话正在等待导出工作。](branch-task.png)
 
-*截图使用 macOS 本机 Conductor 的演示数据。* 沿着等待箭头，从 **Review release checklist** 找到 **Design release exports**。复制简报前先[检查工具差异](handoff-tools.png)。如需导入完整对话，请分别[核对接收账号与下一条消息](codex-continue.png)。
+*这张图展示了 Mac 本地 Conductor 中的两个示例项目。沿着等待箭头，从 **Review release checklist** 找到 **Design release exports**。下文截图均使用模拟会话。*
 
-## Early Access 抢先体验
+## 下载
 
-[**macOS · Apple Silicon DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) · [**Windows x64 · ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip) · [**Ubuntu 24.04 amd64 · ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) · [终端安装](INSTALL.zh-CN.md) · [校验值](../SHA256SUMS.txt)
+**抢先体验版 0.17.0** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254)
 
-Mac 版已完成 **Developer ID 签名和 Apple 公证**，Windows 和 Ubuntu 安装包**未签名**。可直接下载，无需登录、申请或加入社区。请核对下载文件的校验值。Mac 打开 DMG 后将应用拖到“应用程序”，Windows 和 Ubuntu 解压 ZIP 后再核对安装文件。保留附带声明并留意系统警告。[发布详情](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [Agent 指南](../llms.txt) · [下载清单](../downloads.json)
+| 平台 | 直接下载 | 验证状态 |
+| --- | --- | --- |
+| macOS · Apple 芯片 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID 签名，已通过 Apple 公证 |
+| Windows x64 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip) | **未签名** |
+| Ubuntu 24.04 amd64 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) | **未签名** |
 
-Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
+直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 
-**首次打开桌面程序前**，请阅读[本机发现与隐私说明](PRIVACY.md)。自动设置检查默认开启，已安装的客户端可能连接服务商。本版未开放 Canvas 云端登录与同步。
+**想让 Agent 帮你下载？** 可以把下面这段话发给它。
 
-## 从源码运行
+> 阅读 <https://canvas.playrill.app/llms.txt>，对照 <https://canvas.playrill.app/downloads.json> 选择与本机系统和处理器完全匹配的版本。下载并校验安装包及内部文件，报告路径和校验值，在安装前停止。
 
-准备 Node.js 24、当前稳定版 Rust、[对应系统的 Tauri 2 依赖](https://v2.tauri.app/start/prerequisites/)及 Tauri 2 CLI。在仓库根目录执行以下命令。
+## 首次启动
+
+Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩展。已安装的客户端可能联系服务商。选 **查看设置** 可核对检查结果，选 **关闭自动检查** 可停止自动检查。点 **×** 只会收起提示。从 0.16 升级后请重新确认此项偏好。
+
+偏好保存在本机，当前公开版未开放云登录和同步。打开敏感项目前，建议先读[隐私说明](PRIVACY.md)和[本地发现设置](USER_GUIDE.zh-CN.md#首次启动)。
+
+## 当前版本能做什么
+
+| 想解决的问题 | 从这里开始 |
+| --- | --- |
+| 哪个分支让发布停了下来？ | [把分支关联到主任务](USER_GUIDE.zh-CN.md#跟进一次发布)，沿消息或等待记录找到来源。 |
+| 谁处理过这张图或这个网站？ | [查看关联文件和网站](USER_GUIDE.zh-CN.md#共享文件和网站)，区分文件变动、回复提及和手动关联。 |
+| Claude Code 做到一半，Codex 能继续吗？ | [核对接收端工具](#把发布评审交给另一个-agent)，决定要共享多少上下文。 |
+| 交接中断了，对方收到没有？ | [先检查回执和目标会话](USER_GUIDE.zh-CN.md#交接中断后)，再决定是否重发。 |
+| 哪些定时任务可能撞在一起？ | [比较启动时间](USER_GUIDE.zh-CN.md#定时任务)，预览支持的 Mac 任务改动。系统任务只读。 |
+| 为什么同一个技能只在某个项目里有效？ | [对比技能、插件和 MCP 服务](USER_GUIDE.zh-CN.md#技能和-agent-文件)，查看对应的工作区配置。 |
+| 哪个模型更适合类似任务？ | [查看本机验收记录](USER_GUIDE.zh-CN.md#模型与验收)，比较返工、耗时和客户端报告的用量。 |
+
+### 找到下一步
+
+打开 **Next up**。图中负责导出的两个子 Agent 已经完成工作，父会话仍在等待。点 **Open source** 查看原始结果，编辑任务说明，确认接收方。只有需要最近对话时才选 **Add recent exchange**。确认分派一次后，回到画布跟进回复。
+
+![Next up 显示已完成的两个子任务，右侧可以编辑复核任务。](next-up.png)
+
+### 把发布评审交给另一个 Agent
+
+假设 Claude Code 已用完额度，导出文件准备好了，发布清单还没核完。
+
+1. **找出最后确认的进度。** 核对分支、最近回复和导出文件。仅凭消息里提到文件名，无法判断是谁修改了文件。
+2. **检查接收端。** 在 Mac 的本地 Conductor 中选择符合条件的会话，打开 **Hand off**，选择 **Check tools**。查看缺失的 MCP 服务、被禁用的插件和 `SKILL.md` 差异。
+3. **选择交接范围。** 用 **Another chat** 分享简报，或[把符合条件的完整对话导入 Codex](USER_GUIDE.zh-CN.md#从-claude-code-转到-codex)。发送前核对目标账号、工作区和下一条消息。
+4. **验收结果。** 沿回复回到原任务。实际运行相关检查后，再标记 **Checks passed** 或 **Needs rework**。
+
+![接收项目缺少问题跟踪服务，发布技能的指令也有差异。](handoff-tools.png)
+
+### 根据任务选择 Agent
+
+打开 **Settings → New agent → Plan a task**，试试“排查 CSV 导入失败的原因，并设计一个回归测试”。图中模拟了 Codex 达到用量上限的情况，建议改用 Claude Code。取消勾选 **Simulate Codex limit** 可以比较两种结果。选 **Local only** 可把本次计划限定为 Ollama。发送前核对客户端、模型和推理强度。
+
+![模拟 Codex 额度用完时，规划器为调试任务推荐 Claude Code。](task-planner.png)
+
+### 在对话里整理定时任务
+
+打开 **Canvas chat**，试试“按主题整理定时任务”，接着问“第一类有哪些”。排期指令在本机处理，支持中英文。隐藏一组任务后，原任务仍会运行。对于支持暂停的 Mac 任务，选择 **预览暂停** 可逐项勾选，确认后才会修改排期。
+
+![Canvas chat 将十一项模拟排期按主题分组，列出每组启用的任务数。](chat-groups.png)
+
+## 本地演示
+
+可以直接看[官网导览](https://canvas.playrill.app/zh.html#handoff)。如果想动手试，用 Node.js 24 在仓库根目录运行以下命令。
 
 ```sh
 npm ci
-npm test
-npm run build
-cargo test --locked --manifest-path src-tauri/Cargo.toml
+npm run dev
 ```
 
-运行 `npm run dev` 可在浏览器中查看演示数据。运行 `npm run desktop` 会启动可访问本地文件的桌面程序。涉及敏感项目时，建议使用独立测试账号。参见[构建与验收](BUILD.md)。
+打开 `http://127.0.0.1:1420/`。选择 **studio/relay → Create task**，加入 **Release Engine** 下的 **main**，保存任务。刷新页面即可重置演示任务。也可以在同一个开发服务器上打开下列路径。
+
+| 路径 | 可以体验的操作 |
+| --- | --- |
+| `/#welcome` | 用模拟数据查看首次启动提示。 |
+| `/#next` | 审阅两个已完成的导出子任务。 |
+| `/#planner` | 比较模拟用量受限前后的模型建议。 |
+| `/#chat` 或 `/#chat-zh` | 用英文或中文整理定时任务。 |
+
+## 从源码运行
+
+桌面端需要较新的稳定版 Rust、[当前系统的 Tauri 2 依赖](https://v2.tauri.app/start/prerequisites/)和 Tauri 2 CLI。如果跳过了演示，请先在仓库根目录运行 `npm ci`。启动桌面端前先停止浏览器演示服务器。桌面应用可以读取本机文件，测试时建议使用独立的系统账号。
+
+```sh
+# 未安装 Tauri CLI 时执行一次
+cargo install tauri-cli --version '^2' --locked
+npm run desktop
+```
+
+### 运行测试
+
+```sh
+npm test
+npm run build
+cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+npx playwright install chromium
+npm run test:ui
+```
+
+在 Mac 上运行 `npm run package` 后，可在 `src-tauri/target/release/bundle/macos/` 找到应用。本地构建不会继承发布版的签名和公证。
+
+[构建与第三方声明](BUILD.md) · [本地数据与索引限制](USER_GUIDE.zh-CN.md#本地数据) · [源码导航](USER_GUIDE.zh-CN.md#源码导航) · [参与贡献](../CONTRIBUTING.md)
 
 ## 开源致谢
 
-[React Flow](https://github.com/xyflow/xyflow) 用于绘制画布。[Vercel Skills](https://github.com/vercel-labs/skills) 提供技能目录映射。[Croner](https://github.com/Hexagon/croner) 和 [rrule](https://github.com/jkbrzt/rrule) 计算重复排期。[BlockRun router-core](https://github.com/BlockRunAI/router-core) 负责任务分类，[Switchboard](../vendor/switchboard/README.md) 提供路由规则，[Models.dev](MODELS_DEV_LICENSE.txt) 提供参考价格。
+| 项目 | 在 Canvas 中的用途 |
+| --- | --- |
+| [React Flow](https://github.com/xyflow/xyflow) | 绘制分支、共享文件和等待关系的卡片与连线。 |
+| [Vercel Skills](https://github.com/vercel-labs/skills) | 提供查找和比较技能所用的[目录映射](../vendor/skills/roots.rs)。 |
+| [Croner](https://github.com/Hexagon/croner) 与 [rrule](https://github.com/jkbrzt/rrule) | 计算重复排期的发生时间。 |
+| [BlockRun router-core](https://github.com/BlockRunAI/router-core)、[Switchboard](../vendor/switchboard/README.md) 与 [Models.dev](MODELS_DEV_LICENSE.txt) | 分别提供任务分类、部分路由规则和参考价格。 |
 
-[Armadra](https://github.com/AMA-Link/Armadra)、[Synapse](https://github.com/VishiATChoudhary/synapse) 和 [Showagent](https://github.com/aytzey/showagent) 分别启发了画布、会话关联与交接设计。中断恢复及独立设备表现仍在验证。
+[Armadra](https://github.com/AMA-Link/Armadra)、[Synapse](https://github.com/VishiATChoudhary/synapse) 和 [Showagent](https://github.com/aytzey/showagent) 分别启发了画布、会话关联和对话交接设计。感谢各项目的维护者。
 
-项目原创部分按 [Apache-2.0](../LICENSE) 发布，外部依赖及改编材料保留原许可。[署名](../NOTICE) · [参与贡献](../CONTRIBUTING.md) · [安全报告](../SECURITY.md)
+## 后续方向
+
+我们正在研究怎样让父 Agent 拆分独立工作，在中断后从已核实的步骤恢复，并复用表现良好的角色和技能。我们会用每项验收通过的任务所需的时间、费用和返工次数衡量效果。0.17.0 的交接需要你确认，账号由你选择。
+
+[反馈邮箱](mailto:jamestianyuzhou@gmail.com) · [Discord](https://discord.gg/HWZ74q8RAe) · [私下报告安全问题](../SECURITY.md)
+
+项目原创部分按 [Apache-2.0](../LICENSE) 发布，外部依赖及改编材料保留各自许可。[署名](../NOTICE)

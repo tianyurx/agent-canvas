@@ -1,0 +1,136 @@
+# Agent Canvas user guide
+
+[README](../README.md) · [简体中文](USER_GUIDE.zh-CN.md) · [Install](../INSTALL.md) · [Privacy](PRIVACY.md) · [Build](BUILD.md)
+
+**Early Access 0.17.0** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
+
+## First launch
+
+The desktop app starts automatic setup by default. It can run status checks for installed Codex and Claude Code clients, query local Ollama, and summarize schedules and extensions. It checks again about every five minutes while visible. These checks can cause client network requests.
+
+- **Review setup** shows the connection cards. Use **Check now** after installing a tool. A signed-in status alone says nothing about remaining quota. If the result is unconfirmed, inspect the account in the original client.
+- **Turn off** stops automatic setup checks. **×** dismisses the notice and leaves the checks enabled. If you disabled them in 0.16, confirm your choice again after upgrading.
+- Review **Filter → Standalone sessions** and **Artifacts → Auto-link outputs** separately. These control session and output discovery.
+- Open **Settings → Accounts & usage → Canvas account → Preferences & local history** to review local defaults. This release keeps them on this device. Model performance history has its own control under **Canvas assistant**.
+
+To try the first-run message without scanning your device, use `/#welcome` on the [local demo server](../README.md#run-the-demo).
+
+## Find a session
+
+Use **⌘K** on Mac or **Ctrl K** on Windows and Linux. Expand a workspace, then select a session or child to inspect messages and tool activity. Drag the background to pan, scroll to zoom and choose **Fit** to bring expanded nodes into view.
+
+| Goal | Action |
+| --- | --- |
+| Find an existing conversation | Turn on **Filter → Standalone sessions**. The default recent feed covers up to 60 roots updated in the last 48 hours. For supported older editor records, try **Older VS Code & Copilot**. |
+| Check which clients are available | Open **Settings → New agent → Harness inventory**. Search by command or provider. A readable log, an installed command and a client that can accept a task are three different checks. |
+| Inspect an editor session | Search for VS Code Chat or GitHub Copilot CLI and use **View recent sessions** where available. Your original editor retains control of its chat. |
+| Start a new conversation | Choose an installed client or plan a task. For an Agent Client Protocol (ACP) client, **Check protocol** starts the command and tests initialization. It leaves sign-in and a real task untested. |
+
+Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [three-platform installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254) uses six synthetic sessions. External client versions and local formats vary.
+
+## Follow a release
+
+Try this in the [browser demo](../README.md#run-the-demo). The corresponding desktop workbench uses local Conductor project data on macOS.
+
+1. Click **studio/relay** in the sidebar. It groups `feat/session-graph` and `feat/export`. Both branches start selected when you choose **Create task**.
+2. Name the task “Release review”. Search for `signal`, add **main** from **Release Engine** and choose **Save task**. The task now spans two projects.
+3. Under **Main tasks**, select the new entry. Follow the wait from **Review release checklist** to **Design release exports**. Click the connection to check the underlying event. Use **Map** for traffic between workspaces and **Session tree** to return.
+4. Open **Next up** and select **Review child results**. Both export subagents have finished. Choose **Open source**, compare their work and edit the assignment. Only include recent messages if the receiver needs them.
+
+A main task groups existing branches. Removing a task leaves the branches intact. Desktop groupings persist locally. In the browser, reload to reset the example.
+
+## Shared files and sites
+
+Click the paperclip count on an agent or select an entry in **Artifacts**. Inspect why each agent is linked.
+
+| Label | What you can conclude |
+| --- | --- |
+| **File change recorded** | The session recorded a file event. Check the actual file or diff for the result. |
+| **Mentioned in reply** | The address appeared in text. A mention alone cannot establish an edit or a deployment. |
+| **Linked manually** | Someone associated this item with the agent. |
+
+Use **Preview image** for a supported local image. Confirm the address before opening a site in your browser. **Keep in library** saves the address and links locally. If an output is missing, select the older session and try **Rescan outputs**.
+
+## Claude Code to Codex
+
+This route requires macOS, local Conductor, an eligible idle Claude Code session and an installed Codex CLI.
+
+1. Open **Hand off**. For a short brief choose **Another chat**. For a new local Codex thread choose **Codex CLI**. Check the destination branch and directory.
+2. Select **Check tools**. Expand a missing server or changed skill. Canvas compares local declarations and available evidence of past tool use. Matching a skill’s main `SKILL.md` leaves companion files, permissions and server access to verify.
+3. Choose **Import into Codex** only if the receiving client may read the entire transcript. Import creates a local thread. It sends no new prompt.
+4. **Review next turn** starts the installed client, which can load hooks or plugins. Check the displayed account, provider, model, working directory and session. Discard the draft if any are wrong.
+5. Approve **Send** for one turn. The provider may receive imported context. Choose **Show on canvas** and inspect **Latest Codex turn**. Check the files and run a test before recording a result.
+
+![Simulated Codex review with a destination, session, model and editable next message.](codex-continue.png)
+
+For example, ask the recipient to compare the CSV header with the export schema and list any missing columns. A reply is evidence of delivery. Compare it with an exported sample before accepting the work.
+
+## Interrupted handoffs
+
+Open **Handoffs → Managed forwards**. Compare the source, target and latest status, then inspect the target’s actual chat and files.
+
+- **Stopped** means the local attempt stopped. The provider may already have started.
+- **Canceled** means the client acknowledged cancellation. Earlier changes may remain.
+- **Unconfirmed** means Canvas lacks a reliable result. Check the target before retrying. **Review draft** lets you edit a copy and approve a new send.
+
+![Simulated stopped forward. Its timeline shows that provider cancellation remains unconfirmed.](forward-history.png)
+
+Receipt history starts in memory. On desktop you can opt to save future receipt metadata locally. Message text and retry drafts stay out of that record. An unresolved send never triggers an automatic resend.
+
+## Models and results
+
+Open **Settings → New agent → Plan a task**. A new plan starts a separate conversation in an empty folder. Include a test case or a sample in the assignment if the agent needs one. Check the client’s permissions before sending.
+
+1. Choose **Local only** before checking models if you want this planner to consider only Ollama. This choice applies to the current plan. Automatic setup is controlled separately.
+2. Inspect **Task type** and **Planning priority**. Use **Compare or override** to choose a different eligible option. A preference for lower cost or faster replies cannot guarantee an outcome.
+3. Review the proposed model and effort. Approve one request. If the client or model changes, review the revised proposal. Expand **Run note** in the session to see the reason for a fallback.
+4. In **Settings → Canvas assistant → Model insights**, compare accepted and reworked samples. Local performance tracking starts on. You can disable it and clear local samples. Reference prices and client-reported usage may differ from a provider invoice.
+
+## Schedules
+
+Open **Canvas chat** and ask “Group my schedules by topic”, “Show group 1”, then “Remove this group”. Check the names each time you regroup. The number follows the current list. The schedule commands run locally using a limited set of English and Chinese phrases.
+
+- **Hide in chat** changes the visible list. The jobs keep running.
+- For eligible Mac jobs, **Review pause** previews the selection. Only **Confirm pause** changes the definitions. **Undo pause** can restore the last verified batch within ten minutes while the panel stays open, before refreshing or changing the files.
+- **Schedules → Review** separates similar instructions from nearby starts. Inspect the next occurrences and preview any suggested change. Local system schedules are read-only.
+
+## Skills and agent files
+
+**Settings → Extensions → Compare only** shows differences across clients. Check **Sources** for incomplete reads. A cached plugin can be present while disabled for the receiving project.
+
+On a supported Mac, open **Agent files** from a local Conductor workspace or session. Check the scope and path before saving. Several agents can share the same instructions. **Draft copy** prepares one `SKILL.md`. Review any additional files it references. Inspect the change preview, then save if appropriate. To recover an earlier version, review its contents and choose **Restore as new revision**.
+
+**New skill → Plan and delegate** and **New subagent** prepare instructions or profiles for the host. You can suggest a role, model or reasoning effort. The host determines what it can run.
+
+## Local data
+
+| Source | How Canvas uses it |
+| --- | --- |
+| `~/Library/Application Support/com.conductor.app/conductor.db` | Reads local workspaces, session relationships and interaction evidence on macOS. |
+| `~/.claude/projects/` | Reads supported Claude Code transcripts, child logs and parent metadata. |
+| `$CODEX_HOME/sessions/` or `~/.codex/sessions/` | Reads Codex rollout metadata, parent threads and activity. |
+| `external_agent_session_imports.json` in the Codex home | With standalone sessions enabled, matches historical imports to unique visible sessions. A regular ledger must be at most 2 MiB. A source transcript can have changed since import. |
+
+The desktop index refreshes about every five seconds. Tool indexing starts from the last 12 MiB per Claude or Codex log with a shared 48 MiB budget per refresh. A connection can take several passes to appear. Missing, oversized or ambiguous records may never appear. Review the original client before relying on a missing link.
+
+Messages, filenames and workspace paths can be sensitive. Use synthetic examples for public reports. See [privacy](PRIVACY.md) and [private security reporting](../SECURITY.md).
+
+## Source map
+
+| Area | Start here |
+| --- | --- |
+| Discovery and history | [Session index](../src-tauri/src/discovery.rs) · [Detail reader](../src-tauri/src/detail.rs) · [Import matching](../src-tauri/src/import_links.rs) |
+| Interaction evidence | [Database relationships](../src-tauri/src/relations.rs) · [Tool events](../src-tauri/src/tool_links.rs) · [Inspector](../src/Connections.tsx) |
+| Canvas | [Data types](../src/types.ts) · [Layout](../src/layout.ts) · [Graph](../src/Graph.tsx) |
+| Handoffs and planning | [Handoff targets](../src-tauri/src/handoff.rs) · [Receipts](../src/forwardJournal.ts) · [Next up](../src/NextUp.tsx) · [Planner](../src/TaskPlanPanel.tsx) |
+| Settings and schedules | [Automatic setup](../src/useAutoSetup.ts) · [Model insights](../src/canvasInsights.ts) · [Schedule chat](../src/ScheduleChat.tsx) |
+
+## Optional developer checks
+
+For the macOS importer integration test, set `UAC_TEST_CODEX` to the absolute path of a trusted local Codex executable. The test copies it into a disposable fixture, imports a synthetic Claude log twice and checks that the source stays unchanged. It does not initiate a model turn.
+
+```sh
+UAC_TEST_CODEX="$HOME/Library/Application Support/com.conductor.app/bin/codex" cargo test --release --locked --manifest-path src-tauri/Cargo.toml official_import_round_trip -- --ignored
+```
+
+The packaged executable accepts `--check` for aggregate discovery metrics and `--ui-check` for a WebView exercise on a Mac with local data. These diagnostics can read actual histories. For a synthetic check, use the [portable smoke test](BUILD.md) in an isolated OS account.

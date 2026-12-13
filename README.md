@@ -1,47 +1,137 @@
-[简体中文](docs/README.zh-CN.md) · [Interactive tour](https://canvas.playrill.app/#handoff) · [Discord](https://discord.gg/HWZ74q8RAe) · [Feedback](mailto:jamestianyuzhou@gmail.com)
-
 # Universal Agent Canvas
 
 **Switch agents. Keep your place.**
 
-Agent Canvas is a local desktop app for developers who split work across Conductor, Claude Code, Codex and other coding tools. Follow one task through its branches, conversations and shared files, even when the next step belongs to a different agent.
+[简体中文](docs/README.zh-CN.md) · [Download](#download) · [Features](#what-you-can-do) · [Interactive tour](https://canvas.playrill.app/#handoff) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-- **Find where work stopped.** Trace a wait back to the original message. Open a shared site or image to see which sessions touched it and how they’re linked.
-- **Catch missing tools before switching.** For a Claude Code → Codex handoff in local Conductor on macOS, check for a missing MCP server or a changed skill before sharing a brief or importing the transcript.
-- **Know what happened after sending.** Follow the reply back to the source, check an uncertain delivery before retrying and review the result against the task.
+Agent Canvas is a local desktop app for developers who split work across Conductor, Claude Code, Codex and other coding tools. Follow a task across branches, conversations and shared files, even when the next step belongs to a different agent.
 
+**A release is waiting on a CSV export.** Who has the latest file? Did both subagents finish? Can the next agent reach the issue tracker? Open a task to follow the wait, check the receiving tools and see what came back.
 
-![A demo release across three branches, with a wait from review to exports](docs/branch-task.png)
+![A demo release spans three branches. Review release checklist is waiting on Design release exports.](docs/branch-task.png)
 
-*Demo data in local Conductor on macOS.* Follow the wait from **Review release checklist** to **Design release exports**. [Check the tools](docs/handoff-tools.png) before copying a brief. If you import a transcript, [review the destination and next message](docs/codex-continue.png) separately.
+*Sample data from two projects in the macOS Conductor view. Follow the wait from **Review release checklist** to **Design release exports**. All screenshots below use simulated sessions.*
 
-## Early Access
+## Download
 
-[**macOS · Apple Silicon DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) · [**Windows x64 · ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip) · [**Ubuntu 24.04 amd64 · ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) · [Terminal installation](INSTALL.md) · [Checksums](SHA256SUMS.txt)
+**Early Access 0.17.0** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254)
 
-The Mac DMG is **signed and notarized**. Windows MSI and Ubuntu DEB packages are **unsigned**. Download without signing in or joining a community. Check the hashes and open the DMG to drag the app into Applications, or extract the ZIP and verify the installer inside. Keep the included notices and respect system warnings. [Release details](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [Agent guide](llms.txt) · [JSON](downloads.json)
+| Platform | Direct download | Verification |
+| --- | --- | --- |
+| macOS · Apple Silicon | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID signed and notarized |
+| Windows x64 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip) | **Unsigned** |
+| Ubuntu 24.04 amd64 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) | **Unsigned** |
 
-Windows and Ubuntu support standalone sessions and the managed agent interface. Conductor actions and scoped agent file edits require macOS.
+Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 
-**Before opening the desktop app**, read [how local discovery works](docs/PRIVACY.md). Automatic setup checks are on by default and installed clients may contact their providers. Canvas cloud sign-in and sync are disabled in this edition.
+**Download with an agent**
 
-## Run from source
+> Read <https://canvas.playrill.app/llms.txt> and select the exact OS and CPU in <https://canvas.playrill.app/downloads.json>. Download and verify the package and its contents. Report the paths and hashes, then stop before installing.
 
-Install Node.js 24, current stable Rust, the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS and the Tauri 2 CLI. From the repository root run
+## First launch
+
+Canvas automatically checks local tools, sign-ins, Ollama models, schedules and extensions. Installed clients may contact their providers. Choose **Review setup** to inspect the results or **Turn off** to stop automatic checks. Closing the message with **×** leaves checks on. After upgrading from 0.16, check this preference again.
+
+Your preferences stay on this device. Cloud sign-in and sync are disabled in these builds. Read [what Canvas can see](docs/PRIVACY.md) and [how to control discovery](docs/USER_GUIDE.md#first-launch) before opening a sensitive project.
+
+## What you can do
+
+| Your question | Where to start |
+| --- | --- |
+| Which branch is blocking a release? | [Group branches into a main task](docs/USER_GUIDE.md#follow-a-release) and trace a recorded message or wait to its source. |
+| Who worked on this image or site? | [Inspect an artifact](docs/USER_GUIDE.md#shared-files-and-sites) to distinguish a file change, a mention and a manual link. |
+| Can Codex pick up a Claude Code task? | [Compare the receiving tools](#hand-off-a-release) and decide how much context to share. |
+| Did an interrupted handoff reach its destination? | [Check the receipt and target](docs/USER_GUIDE.md#interrupted-handoffs) before sending another copy. |
+| Which schedules might overlap? | [Compare upcoming starts](docs/USER_GUIDE.md#schedules) and preview changes to supported Mac jobs. System jobs are read-only. |
+| Why does a skill work in only one project? | [Compare skills, plugins and MCP servers](docs/USER_GUIDE.md#skills-and-agent-files) and review the workspace files behind them. |
+| Which model worked for similar tasks? | [Inspect local outcomes](docs/USER_GUIDE.md#models-and-results), including rework, elapsed time and reported usage. |
+
+### Find the next task
+
+Open **Next up**. In the example, both export subagents have finished while their parent is still waiting. Choose **Open source** to read the results. Edit the assignment, check the recipient and select **Add recent exchange** only if the recipient needs that context. Assign the task once and follow the reply on the canvas.
+
+![Next up shows two completed subagents and an editable assignment to review their work.](docs/next-up.png)
+
+### Hand off a release
+
+Claude Code has reached its limit while preparing a release. The export is ready, but the checklist still needs review.
+
+1. **Find the last verified step.** Check the branch, the latest reply and the actual export file. A reply mentioning a file alone cannot tell you who changed it.
+2. **Check the destination.** On macOS, open an eligible local Conductor chat, choose **Hand off** and select **Check tools**. Inspect missing MCP servers, disabled plugins or differences in `SKILL.md`.
+3. **Choose what travels.** Share a short brief with **Another chat**, or [import the full eligible transcript into Codex](docs/USER_GUIDE.md#claude-code-to-codex). Review the target account, workspace and next message before sending.
+4. **Check the result.** Follow the reply back to its source. Run the relevant checks before marking the work **Checks passed** or **Needs rework**.
+
+![The receiving project lacks an issue tracker and has different instructions for the release skill.](docs/handoff-tools.png)
+
+### Plan a task
+
+In **Settings → New agent → Plan a task**, try “Debug a failing CSV import and propose a regression test.” The demo simulates a Codex usage limit and suggests Claude Code. Clear **Simulate Codex limit** to compare. Choose **Local only** to restrict this plan to Ollama. Review the client, model and reasoning effort before sending.
+
+![A simulated usage limit changes the proposed client for a debugging task.](docs/task-planner.png)
+
+### Organize schedules in a conversation
+
+In **Canvas chat**, ask “Group my schedules by topic”, then “Show group 1”. The schedule commands work locally in English and Chinese. Hiding a group leaves the jobs running. On a supported Mac, **Review pause** lets you check individual jobs before confirming a change.
+
+![Canvas chat groups eleven sample schedules by topic and shows active counts.](docs/chat-groups.png)
+
+## Run the demo
+
+For a guided tour without a development environment, [open the website](https://canvas.playrill.app/#handoff). For an interactive browser demo, use Node.js 24 in a checkout of this repository.
 
 ```sh
 npm ci
-npm test
-npm run build
-cargo test --locked --manifest-path src-tauri/Cargo.toml
+npm run dev
 ```
 
-Run `npm run dev` for the browser demo with sample data. Run `npm run desktop` for the native app with access to local files. Use a separate test account for sensitive environments. See [building and checking packages](docs/BUILD.md).
+Open `http://127.0.0.1:1420/`. Choose **studio/relay → Create task**, add **main** from **Release Engine** and save. Reload to reset the sample task. Try these paths on the same development server.
+
+| Path | Try it |
+| --- | --- |
+| `/#welcome` | Inspect the first-run message with simulated checks. |
+| `/#next` | Review the two completed export subtasks. |
+| `/#planner` | Compare model suggestions with and without a simulated usage limit. |
+| `/#chat` or `/#chat-zh` | Group schedules in English or Chinese. |
+
+## Development
+
+The desktop app needs a recent stable Rust toolchain, the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS and the Tauri 2 CLI. Run `npm ci` in the repository root if you skipped the demo. Stop the browser development server first. The native app can read local files. Use an isolated OS profile for testing.
+
+```sh
+# Run once if the Tauri CLI is missing
+cargo install tauri-cli --version '^2' --locked
+npm run desktop
+```
+
+### Verification
+
+```sh
+npm test
+npm run build
+cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+npx playwright install chromium
+npm run test:ui
+```
+
+For a local macOS build, run `npm run package` and look in `src-tauri/target/release/bundle/macos/`. A local build does not inherit the release signature or notarization.
+
+[Package builds and notices](docs/BUILD.md) · [Local data and indexing limits](docs/USER_GUIDE.md#local-data) · [Source map](docs/USER_GUIDE.md#source-map) · [Contributing](CONTRIBUTING.md)
 
 ## Built on open source
 
-[React Flow](https://github.com/xyflow/xyflow) draws the graph. [Vercel Skills](https://github.com/vercel-labs/skills) supplies a directory map for comparing skills. [Croner](https://github.com/Hexagon/croner) and [rrule](https://github.com/jkbrzt/rrule) calculate recurring schedules. [BlockRun router-core](https://github.com/BlockRunAI/router-core) classifies tasks. [Switchboard](vendor/switchboard/README.md) contributes routing rules and [Models.dev](docs/MODELS_DEV_LICENSE.txt) supplies indicative price data.
+| Project | What it contributes |
+| --- | --- |
+| [React Flow](https://github.com/xyflow/xyflow) | Renders the cards and edges behind branches, shared outputs and waits. |
+| [Vercel Skills](https://github.com/vercel-labs/skills) | Supplies the [directory map](vendor/skills/roots.rs) used to find and compare skills. |
+| [Croner](https://github.com/Hexagon/croner) and [rrule](https://github.com/jkbrzt/rrule) | Calculate recurring dates for schedule reviews. |
+| [BlockRun router-core](https://github.com/BlockRunAI/router-core), [Switchboard](vendor/switchboard/README.md) and [Models.dev](docs/MODELS_DEV_LICENSE.txt) | Supply task classification, selected routing rules and reference prices respectively. |
 
-[Armadra](https://github.com/AMA-Link/Armadra), [Synapse](https://github.com/VishiATChoudhary/synapse) and [Showagent](https://github.com/aytzey/showagent) inspired the canvas, session links and handoff design. We are still testing recovery after interruptions and behavior on independent devices.
+[Armadra](https://github.com/AMA-Link/Armadra), [Synapse](https://github.com/VishiATChoudhary/synapse) and [Showagent](https://github.com/aytzey/showagent) inspired the canvas, session links and conversation handoffs. Thank you to their maintainers.
 
-[Apache-2.0](LICENSE) applies to original project work. Dependencies and adapted material retain their own terms. [Attribution](NOTICE) · [Contributing](CONTRIBUTING.md) · [Security reports](SECURITY.md)
+## Where we are heading
+
+We want to help a parent agent split independent work, resume from a verified step after interruptions and reuse effective roles or skills. We’ll measure time, cost and rework per accepted result. These are research goals. In 0.17.0 you approve handoffs and choose accounts yourself.
+
+[Feedback](mailto:jamestianyuzhou@gmail.com) · [Discord](https://discord.gg/HWZ74q8RAe) · [Report a security issue privately](SECURITY.md)
+
+[Apache-2.0](LICENSE) applies to original project work. Dependencies and adapted material retain their own terms. [Attribution](NOTICE)
