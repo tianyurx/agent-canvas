@@ -2,6 +2,8 @@
 
 [中文首页](README.zh-CN.md) · [English](USER_GUIDE.md) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [安装](INSTALL.zh-CN.md) · [隐私](PRIVACY.md) · [构建](BUILD.md)
 
+**[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+
 **抢先体验版 0.17.0** · 可以在浏览器里[跟进一次模拟发布](#跟进一次发布)，也可以在桌面端[查找自己的会话](#查找会话)。浏览器演示使用模拟数据，发送操作也会模拟。桌面端的真实客户端可能把上下文发给服务商并产生费用。
 
 ## 首次启动

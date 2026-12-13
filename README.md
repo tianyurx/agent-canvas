@@ -4,6 +4,8 @@
 
 [简体中文](docs/README.zh-CN.md) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Interactive tour](https://canvas.playrill.app/#handoff) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
+**[8 hands-on tutorials](docs/tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+
 Agent Canvas brings coding agents, editor chats and local models onto one desktop canvas. Follow a task across Conductor workspaces, hand a Claude Code session to Codex on macOS, or ask a local Ollama model to review a brief.
 
 **[35 harness profiles](docs/HARNESSES.md)** include **31 Agent Client Protocol (ACP) profiles** for tools such as Gemini CLI, GitHub Copilot CLI, OpenCode, Qwen Code and Kimi Code. You can also browse **6 local session sources**, including VS Code Chat. Some agents offer multiple connection methods.

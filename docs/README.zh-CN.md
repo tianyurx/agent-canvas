@@ -4,6 +4,8 @@
 
 [English](../README.md) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [三步导览](https://canvas.playrill.app/zh.html#handoff) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
 
+**[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+
 Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面画布上。你可以在 Mac 上跨 Conductor 工作区跟进任务，让 Codex 接手 Claude Code 的工作，也可以把一份简报交给本地 Ollama 模型复核。
 
 **[35 个 Harness 启动配置](HARNESSES.zh-CN.md)** 中有 **31 个使用 Agent Client Protocol（ACP）**，涵盖 Gemini CLI、GitHub Copilot CLI、OpenCode、Qwen Code、Kimi Code 等工具。还能查看包括 VS Code Chat 在内的 **6 类本地会话**。同一个 Agent 可以有多种接入方式。
