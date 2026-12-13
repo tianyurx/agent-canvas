@@ -12,9 +12,10 @@ Microsoft WebView2 static loader · docs/webview2/
 Tauri GStreamer plug-in · docs/gstreamer/
 
 See docs/THIRD_PARTY_NOTICES.txt and docs/RUST_STANDARD_LIBRARY_NOTICES.html
-for the Apple Silicon build reference. Distribution kits include platform-specific
-notices and an inventory under notices/. The corresponding MPL archive URLs
-appear at the beginning of each third-party notice file.
+for the Apple Silicon build reference. Each Windows and Ubuntu ZIP includes its
+platform notices and inventory in notices/. On macOS these files are inside
+Universal Agent Canvas.app/Contents/Resources/. The corresponding MPL archive
+URLs appear at the beginning of each third-party notice file.
 
 Switchboard
 Copyright 2026 Ruban

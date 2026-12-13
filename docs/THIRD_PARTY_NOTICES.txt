@@ -21,18 +21,18 @@ alloc-no-stdlib 3.0.0 [Cargo, native-runtime-candidate] — BSD-3-Clause
   Text 6 — LICENSE
 alloc-stdlib 0.3.0 [Cargo, native-runtime-candidate] — BSD-3-Clause
   Text 6 — https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE
-annotate-snippets 0.12.18 [Cargo, native-linked] — MIT OR Apache-2.0
+annotate-snippets 0.12.18 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 7 — LICENSE-APACHE
   Text 8 — LICENSE-MIT
-anstyle 1.0.15 [Cargo, native-linked] — MIT OR Apache-2.0
+anstyle 1.0.15 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 9 — LICENSE-APACHE
   Text 8 — LICENSE-MIT
-anyhow 1.0.105 [Cargo, native-linked] — MIT OR Apache-2.0
+anyhow 1.0.105 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
 arraydeque 0.5.1 [Cargo, native-runtime-candidate] — MIT/Apache-2.0
   Text 11 — LICENSE
-base64 0.23.1 [Cargo, native-linked] — MIT OR Apache-2.0
+base64 0.23.1 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 13 — LICENSE-MIT
 bitflags 2.13.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
@@ -41,26 +41,26 @@ bitflags 2.13.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
 block-buffer 0.12.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 15 — LICENSE-APACHE
   Text 16 — LICENSE-MIT
-block2 0.6.2 [Cargo, native-linked] — MIT
+block2 0.6.2 [Cargo, native-runtime-candidate] — MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/b4167b582b2f75f9a1be75495c41b765344fd03c/LICENSE.md
-brotli-decompressor 6.4.2 [Cargo, native-linked] — BSD-3-Clause/MIT
+brotli-decompressor 6.4.2 [Cargo, native-runtime-candidate] — BSD-3-Clause/MIT
   Text 6 — LICENSE
 brotli 9.1.5 [Cargo, native-runtime-candidate] — BSD-3-Clause AND MIT
   Text 6 — LICENSE.BSD-3-Clause
   Text 18 — LICENSE.MIT
-bytes 1.12.2 [Cargo, native-linked] — MIT
+bytes 1.12.2 [Cargo, native-runtime-candidate] — MIT
   Text 19 — LICENSE
-cfb 0.14.0 [Cargo, native-linked] — MIT
+cfb 0.14.0 [Cargo, native-runtime-candidate] — MIT
   Text 20 — LICENSE
 cfg-if 1.0.5 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 21 — LICENSE-MIT
-chrono 0.4.46 [Cargo, native-linked] — MIT OR Apache-2.0
+chrono 0.4.46 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 22 — LICENSE.txt
 const-oid 0.10.3 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 15 — LICENSE-APACHE
   Text 23 — LICENSE-MIT
-cookie 0.18.4 [Cargo, native-linked] — MIT OR Apache-2.0
+cookie 0.18.4 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 24 — LICENSE-APACHE
   Text 25 — LICENSE-MIT
 core-foundation-sys 0.8.7 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
@@ -79,14 +79,14 @@ core-graphics 0.25.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
 cpufeatures 0.3.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 15 — LICENSE-APACHE
   Text 23 — LICENSE-MIT
-crc32fast 1.5.6 [Cargo, native-linked] — MIT OR Apache-2.0
+crc32fast 1.5.6 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 9 — LICENSE-APACHE
   Text 28 — LICENSE-MIT
-crossbeam-channel 0.5.17 [Cargo, native-linked] — MIT OR Apache-2.0
+crossbeam-channel 0.5.17 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 29 — LICENSE-MIT
   Text 30 — LICENSE-THIRD-PARTY
-crossbeam-utils 0.8.23 [Cargo, native-linked] — MIT OR Apache-2.0
+crossbeam-utils 0.8.23 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 29 — LICENSE-MIT
 crypto-common 0.2.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
@@ -101,10 +101,10 @@ deranged 0.5.9 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
 digest 0.11.3 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 15 — LICENSE-APACHE
   Text 36 — LICENSE-MIT
-dirs-sys 0.5.0 [Cargo, native-linked] — MIT OR Apache-2.0
+dirs-sys 0.5.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 37 — LICENSE-APACHE
   Text 38 — LICENSE-MIT
-dirs 7.0.0 [Cargo, native-linked] — MIT OR Apache-2.0
+dirs 7.0.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 37 — LICENSE-APACHE
   Text 38 — LICENSE-MIT
 dispatch2 0.3.1 [Cargo, native-runtime-candidate] — Zlib OR Apache-2.0 OR MIT
@@ -138,16 +138,16 @@ fallible-iterator 0.3.0 [Cargo, native-runtime-candidate] — MIT/Apache-2.0
 fallible-streaming-iterator 0.1.9 [Cargo, native-runtime-candidate] — MIT/Apache-2.0
   Text 9 — LICENSE-APACHE
   Text 50 — LICENSE-MIT
-fdeflate 0.3.7 [Cargo, native-linked] — MIT OR Apache-2.0
+fdeflate 0.3.7 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 51 — LICENSE-APACHE
   Text 52 — LICENSE-MIT
-flate2 1.1.11 [Cargo, native-linked] — MIT OR Apache-2.0
+flate2 1.1.11 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 53 — LICENSE-MIT
 fnv 1.0.7 [Cargo, native-runtime-candidate] — Apache-2.0 / MIT
   Text 12 — LICENSE-APACHE
   Text 54 — LICENSE-MIT
-foldhash 0.1.5 [Cargo, native-linked] — Zlib
+foldhash 0.1.5 [Cargo, native-runtime-candidate] — Zlib
   Text 55 — LICENSE
 foreign-types-shared 0.3.1 [Cargo, native-runtime-candidate] — MIT/Apache-2.0
   Text 9 — LICENSE-APACHE
@@ -158,42 +158,42 @@ foreign-types 0.5.0 [Cargo, native-runtime-candidate] — MIT/Apache-2.0
 form_urlencoded 1.2.3 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 57 — LICENSE-MIT
-getrandom 0.3.4 [Cargo, native-linked] — MIT OR Apache-2.0
+getrandom 0.3.4 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 58 — LICENSE-APACHE
   Text 59 — LICENSE-MIT
-getrandom 0.4.4 [Cargo, native-linked] — MIT OR Apache-2.0
+getrandom 0.4.4 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 58 — LICENSE-APACHE
   Text 60 — LICENSE-MIT
-glob 0.3.4 [Cargo, native-linked] — MIT OR Apache-2.0
+glob 0.3.4 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 14 — LICENSE-MIT
-granit-parser 3.1.0 [Cargo, native-linked] — MIT OR Apache-2.0
+granit-parser 3.1.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 61 — LICENSE
 hashbrown 0.15.5 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 62 — LICENSE-MIT
-hashbrown 0.17.2 [Cargo, native-linked] — MIT OR Apache-2.0
+hashbrown 0.17.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 62 — LICENSE-MIT
 hashlink 0.10.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 63 — LICENSE-APACHE
   Text 64 — LICENSE-MIT
-http 1.6.0 [Cargo, native-linked] — MIT OR Apache-2.0
+http 1.6.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 65 — LICENSE-APACHE
   Text 66 — LICENSE-MIT
 hybrid-array 0.4.16 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 15 — LICENSE-APACHE
   Text 67 — LICENSE-MIT
-iana-time-zone 0.1.65 [Cargo, native-linked] — MIT OR Apache-2.0
+iana-time-zone 0.1.65 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 68 — LICENSE-APACHE
   Text 69 — LICENSE-MIT
-icu_collections 2.4.0 [Cargo, native-linked] — Unicode-3.0
+icu_collections 2.4.0 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
 icu_locale_core 2.4.0 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
 icu_normalizer_data 2.4.0 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
-icu_normalizer 2.4.0 [Cargo, native-linked] — Unicode-3.0
+icu_normalizer 2.4.0 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
 icu_properties_data 2.4.0 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
@@ -204,42 +204,42 @@ icu_provider 2.4.0 [Cargo, native-runtime-candidate] — Unicode-3.0
 idna_adapter 1.2.2 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 12 — LICENSE-APACHE
   Text 71 — LICENSE-MIT
-idna 1.1.0 [Cargo, native-linked] — MIT OR Apache-2.0
+idna 1.1.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 72 — LICENSE-MIT
 indexmap 2.15.0 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 12 — LICENSE-APACHE
   Text 73 — LICENSE-MIT
-infer 0.22.0 [Cargo, native-linked] — MIT
+infer 0.22.0 [Cargo, native-runtime-candidate] — MIT
   Text 74 — LICENSE
-itoa 1.0.19 [Cargo, native-linked] — MIT OR Apache-2.0
+itoa 1.0.19 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
 json-patch 5.0.0 [Cargo, native-runtime-candidate] — MIT/Apache-2.0
   Text 75 — LICENSE-APACHE
   Text 76 — LICENSE-MIT
-jsonc-parser 0.34.2 [Cargo, native-linked] — MIT
+jsonc-parser 0.34.2 [Cargo, native-runtime-candidate] — MIT
   Text 77 — LICENSE
 jsonptr 0.8.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 78 — LICENSE-APACHE
   Text 79 — LICENSE-MIT
-keyboard-types 0.8.3 [Cargo, native-linked] — MIT OR Apache-2.0
+keyboard-types 0.8.3 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 80 — LICENSE-APACHE
   Text 81 — LICENSE-MIT
 libc 0.2.191 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 82 — LICENSE-MIT
-libsqlite3-sys 0.35.0 [Cargo, native-linked] — MIT
+libsqlite3-sys 0.35.0 [Cargo, native-runtime-candidate] — MIT
   Text 83 — LICENSE
 litemap 0.8.3 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
-log 0.4.35 [Cargo, native-linked] — MIT OR Apache-2.0
+log 0.4.35 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 14 — LICENSE-MIT
 memchr 2.8.4 [Cargo, native-runtime-candidate] — Unlicense OR MIT
   Text 4 — COPYING
   Text 5 — LICENSE-MIT
-mime 0.3.18 [Cargo, native-linked] — MIT OR Apache-2.0
+mime 0.3.18 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 84 — LICENSE-MIT
 miniz_oxide 0.8.9 [Cargo, native-runtime-candidate] — MIT OR Zlib OR Apache-2.0
@@ -247,12 +247,12 @@ miniz_oxide 0.8.9 [Cargo, native-runtime-candidate] — MIT OR Zlib OR Apache-2.
   Text 51 — LICENSE-APACHE.md
   Text 86 — LICENSE-MIT.md
   Text 87 — LICENSE-ZLIB.md
-miniz_oxide 0.9.1 [Cargo, native-linked] — MIT OR Zlib OR Apache-2.0
+miniz_oxide 0.9.1 [Cargo, native-runtime-candidate] — MIT OR Zlib OR Apache-2.0
   Text 85 — LICENSE
   Text 51 — LICENSE-APACHE.md
   Text 86 — LICENSE-MIT.md
   Text 87 — LICENSE-ZLIB.md
-muda 0.22.2 [Cargo, native-linked] — Apache-2.0 OR MIT
+muda 0.22.2 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 12 — LICENSE-APACHE
   Text 88 — LICENSE-MIT
   Text 89 — LICENSE.spdx
@@ -262,25 +262,25 @@ num-conv 0.2.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
 num-traits 0.2.19 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 14 — LICENSE-MIT
-objc2-app-kit 0.3.2 [Cargo, native-linked] — Zlib OR Apache-2.0 OR MIT
+objc2-app-kit 0.3.2 [Cargo, native-runtime-candidate] — Zlib OR Apache-2.0 OR MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md
 objc2-core-foundation 0.3.2 [Cargo, native-runtime-candidate] — Zlib OR Apache-2.0 OR MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md
-objc2-encode 4.1.0 [Cargo, native-linked] — MIT
+objc2-encode 4.1.0 [Cargo, native-runtime-candidate] — MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/8d214f5477365ffcbcbb7de058c86ed9a518efb7/LICENSE.md
-objc2-exception-helper 0.1.1 [Cargo, native-linked] — Zlib OR Apache-2.0 OR MIT
+objc2-exception-helper 0.1.1 [Cargo, native-runtime-candidate] — Zlib OR Apache-2.0 OR MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/8d214f5477365ffcbcbb7de058c86ed9a518efb7/LICENSE.md
-objc2-foundation 0.3.2 [Cargo, native-linked] — MIT
+objc2-foundation 0.3.2 [Cargo, native-runtime-candidate] — MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md
-objc2-quartz-core 0.3.2 [Cargo, native-linked] — Zlib OR Apache-2.0 OR MIT
+objc2-quartz-core 0.3.2 [Cargo, native-runtime-candidate] — Zlib OR Apache-2.0 OR MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md
-objc2-web-kit 0.3.2 [Cargo, native-linked] — Zlib OR Apache-2.0 OR MIT
+objc2-web-kit 0.3.2 [Cargo, native-runtime-candidate] — Zlib OR Apache-2.0 OR MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md
-objc2 0.6.5 [Cargo, native-linked] — MIT
+objc2 0.6.5 [Cargo, native-runtime-candidate] — MIT
   Text 17 — https://raw.githubusercontent.com/madsmtm/objc2/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md
 option-ext 0.2.0 [Cargo, native-runtime-candidate] — MPL-2.0
   Text 91 — LICENSE.txt
-percent-encoding 2.3.2 [Cargo, native-linked] — MIT OR Apache-2.0
+percent-encoding 2.3.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 72 — LICENSE-MIT
 phf_shared 0.14.0 [Cargo, native-runtime-candidate] — MIT
@@ -290,9 +290,9 @@ phf 0.14.0 [Cargo, native-runtime-candidate] — MIT
 pin-project-lite 0.2.19 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 51 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
-plist 1.10.5 [Cargo, native-linked] — MIT
+plist 1.10.5 [Cargo, native-runtime-candidate] — MIT
   Text 93 — LICENCE
-png 0.18.1 [Cargo, native-linked] — MIT OR Apache-2.0
+png 0.18.1 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 94 — LICENSE-MIT
 potential_utf 0.1.6 [Cargo, native-runtime-candidate] — Unicode-3.0
@@ -300,22 +300,22 @@ potential_utf 0.1.6 [Cargo, native-runtime-candidate] — Unicode-3.0
 powerfmt 0.2.1 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 95 — LICENSE-Apache
   Text 96 — LICENSE-MIT
-quick-xml 0.42.0 [Cargo, native-linked] — MIT
+quick-xml 0.42.0 [Cargo, native-runtime-candidate] — MIT
   Text 97 — LICENSE-MIT.md
-raw-window-handle 0.6.2 [Cargo, native-linked] — MIT OR Apache-2.0 OR Zlib
+raw-window-handle 0.6.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0 OR Zlib
   Text 51 — LICENSE-APACHE.md
   Text 98 — LICENSE-MIT.md
   Text 99 — LICENSE-ZLIB.md
-regex-automata 0.4.19 [Cargo, native-linked] — MIT OR Apache-2.0
+regex-automata 0.4.19 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 14 — LICENSE-MIT
-regex-syntax 0.8.12 [Cargo, native-linked] — MIT OR Apache-2.0
+regex-syntax 0.8.12 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 14 — LICENSE-MIT
 regex 1.13.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 14 — LICENSE-MIT
-rusqlite 0.37.0 [Cargo, native-linked] — MIT
+rusqlite 0.37.0 [Cargo, native-runtime-candidate] — MIT
   Text 83 — LICENSE
 same-file 1.0.6 [Cargo, native-runtime-candidate] — Unlicense/MIT
   Text 4 — COPYING
@@ -323,13 +323,13 @@ same-file 1.0.6 [Cargo, native-runtime-candidate] — Unlicense/MIT
 scopeguard 1.2.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 101 — LICENSE-MIT
-semver 1.0.28 [Cargo, native-linked] — MIT OR Apache-2.0
+semver 1.0.28 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
-serde_core 1.0.230 [Cargo, native-linked] — MIT OR Apache-2.0
+serde_core 1.0.230 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
-serde_json 1.0.157 [Cargo, native-linked] — MIT OR Apache-2.0
+serde_json 1.0.157 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
 serde_spanned 1.1.3 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
@@ -338,22 +338,22 @@ serde_spanned 1.1.3 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
 serde_with 3.25.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 102 — LICENSE-MIT
-serde-saphyr 3.0.0 [Cargo, native-linked] — MIT OR Apache-2.0
+serde-saphyr 3.0.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
 serde-untagged 0.1.9 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
-serde 1.0.230 [Cargo, native-linked] — MIT OR Apache-2.0
+serde 1.0.230 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
-serialize-to-javascript 0.1.2 [Cargo, native-linked] — MIT OR Apache-2.0
+serialize-to-javascript 0.1.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 103 — LICENSE-APACHE
   Text 104 — LICENSE-MIT
-sha2 0.11.3 [Cargo, native-linked] — MIT OR Apache-2.0
+sha2 0.11.3 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 15 — LICENSE-APACHE
   Text 105 — LICENSE-MIT
-simd-adler32 0.3.10 [Cargo, native-linked] — MIT
+simd-adler32 0.3.10 [Cargo, native-runtime-candidate] — MIT
   Text 106 — LICENSE.md
 simdutf8 0.1.5 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 107 — LICENSE-Apache
@@ -368,19 +368,19 @@ smallvec 1.16.6 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
 stable_deref_trait 1.2.1 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 112 — LICENSE-MIT
-tao 0.38.0 [Cargo, native-linked] — Apache-2.0
+tao 0.38.0 [Cargo, native-runtime-candidate] — Apache-2.0
   Text 39 — LICENSE
   Text 113 — LICENSE.spdx
-tauri-runtime-wry 2.14.0 [Cargo, native-linked] — Apache-2.0 OR MIT
+tauri-runtime-wry 2.14.0 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 51 — LICENSE-APACHE-2.0
   Text 114 — LICENSE-MIT
-tauri-runtime 2.13.1 [Cargo, native-linked] — Apache-2.0 OR MIT
+tauri-runtime 2.13.1 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 51 — LICENSE-APACHE-2.0
   Text 114 — LICENSE-MIT
-tauri-utils 2.11.1 [Cargo, native-linked] — Apache-2.0 OR MIT
+tauri-utils 2.11.1 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 51 — LICENSE-APACHE-2.0
   Text 114 — LICENSE-MIT
-tauri 2.13.1 [Cargo, native-linked] — Apache-2.0 OR MIT
+tauri 2.13.1 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 51 — LICENSE-APACHE-2.0
   Text 114 — LICENSE-MIT
 thiserror 2.0.21 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
@@ -389,26 +389,26 @@ thiserror 2.0.21 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
 time-core 0.1.9 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 51 — LICENSE-Apache
   Text 115 — LICENSE-MIT
-time 0.3.55 [Cargo, native-linked] — MIT OR Apache-2.0
+time 0.3.55 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 51 — LICENSE-Apache
   Text 115 — LICENSE-MIT
 tinystr 0.8.5 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
-tokio 1.54.2 [Cargo, native-linked] — MIT
+tokio 1.54.2 [Cargo, native-runtime-candidate] — MIT
   Text 116 — LICENSE
-toml_datetime 1.1.3+spec-1.1.0 [Cargo, native-linked] — MIT OR Apache-2.0
+toml_datetime 1.1.3+spec-1.1.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 7 — LICENSE-APACHE
   Text 8 — LICENSE-MIT
-toml_edit 0.25.21+spec-1.1.0 [Cargo, native-linked] — MIT OR Apache-2.0
+toml_edit 0.25.21+spec-1.1.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 7 — LICENSE-APACHE
   Text 8 — LICENSE-MIT
-toml_parser 1.1.7+spec-1.1.0 [Cargo, native-linked] — MIT OR Apache-2.0
+toml_parser 1.1.7+spec-1.1.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 7 — LICENSE-APACHE
   Text 8 — LICENSE-MIT
 toml_writer 1.2.0+spec-1.1.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 7 — LICENSE-APACHE
   Text 8 — LICENSE-MIT
-toml 1.2.3+spec-1.1.0 [Cargo, native-linked] — MIT OR Apache-2.0
+toml 1.2.3+spec-1.1.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 7 — LICENSE-APACHE
   Text 8 — LICENSE-MIT
 typeid 1.0.3 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
@@ -418,16 +418,16 @@ typenum 1.20.1 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 117 — LICENSE
   Text 118 — LICENSE-APACHE
   Text 119 — LICENSE-MIT
-unicode-width 0.2.3 [Cargo, native-linked] — MIT OR Apache-2.0
+unicode-width 0.2.3 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 120 — COPYRIGHT
   Text 12 — LICENSE-APACHE
   Text 121 — LICENSE-MIT
-url 2.5.9 [Cargo, native-linked] — MIT OR Apache-2.0
+url 2.5.9 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 12 — LICENSE-APACHE
   Text 72 — LICENSE-MIT
-urlpattern 0.6.0 [Cargo, native-linked] — MIT
+urlpattern 0.6.0 [Cargo, native-runtime-candidate] — MIT
   Text 122 — LICENSE
-utf_types 1.0.0 [Cargo, native-linked] — Apache-2.0 OR MIT
+utf_types 1.0.0 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 123 — COPYRIGHT
   Text 42 — LICENSE-APACHE
   Text 46 — LICENSE-MIT
@@ -435,7 +435,7 @@ utf8_iter 1.1.0 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 124 — COPYRIGHT
   Text 42 — LICENSE-APACHE
   Text 46 — LICENSE-MIT
-uuid 1.29.3 [Cargo, native-linked] — Apache-2.0 OR MIT
+uuid 1.29.3 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 12 — LICENSE-APACHE
   Text 125 — LICENSE-MIT
 walkdir 2.5.1 [Cargo, native-runtime-candidate] — Unlicense/MIT
@@ -444,15 +444,15 @@ walkdir 2.5.1 [Cargo, native-runtime-candidate] — Unlicense/MIT
 web-time 1.1.0 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
   Text 126 — LICENSE-APACHE
   Text 127 — LICENSE-MIT
-window-vibrancy 0.8.1 [Cargo, native-linked] — Apache-2.0 OR MIT
+window-vibrancy 0.8.1 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 12 — LICENSE-APACHE
   Text 128 — LICENSE-MIT
   Text 129 — LICENSE.spdx
-winnow 1.0.5 [Cargo, native-linked] — MIT
+winnow 1.0.5 [Cargo, native-runtime-candidate] — MIT
   Text 130 — LICENSE-MIT
 writeable 0.6.4 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
-wry 0.58.2 [Cargo, native-linked] — Apache-2.0 OR MIT
+wry 0.58.2 [Cargo, native-runtime-candidate] — Apache-2.0 OR MIT
   Text 12 — LICENSE-APACHE
   Text 131 — LICENSE-MIT
   Text 132 — LICENSE.spdx
@@ -464,7 +464,7 @@ zerotrie 0.2.5 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
 zerovec 0.11.9 [Cargo, native-runtime-candidate] — Unicode-3.0
   Text 70 — LICENSE
-zmij 1.0.23 [Cargo, native-linked] — MIT
+zmij 1.0.23 [Cargo, native-runtime-candidate] — MIT
   Text 3 — LICENSE-MIT
 @blockrun/router-core 0.3.0 [npm, frontend-bundled] — MIT
   Upstream — https://codeload.github.com/BlockRunAI/router-core/tar.gz/75b5563ca8f156a87a95d51140797506e13e1fd6
