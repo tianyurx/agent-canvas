@@ -133,6 +133,15 @@
       const detail = one('[aria-label="Session details"]')
       if (!detail || !card.classList.contains('canvas-card--selected')) return
       const matches = (selector, text) => all(selector, detail).some(node => node.textContent === text)
+      // Report chat mounts tool rows only after their group is expanded.
+      if (tool && matches('.event-user .event-body', user) &&
+          !matches('.event-tool .event-name', tool)) {
+        const group = one('.report-work > button[aria-expanded="false"]', detail)
+        if (group) {
+          group.click()
+          return
+        }
+      }
       if (matches('.event-user .event-body', user)
           && !sessions.some(([, other]) => other !== user && matches('.event-user .event-body', other))
           && (!assistant || matches('.event-assistant .event-body', assistant))
