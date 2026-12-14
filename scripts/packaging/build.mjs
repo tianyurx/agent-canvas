@@ -19,7 +19,7 @@ const notices = ['THIRD_PARTY_NOTICES.txt', 'RUST_STANDARD_LIBRARY_NOTICES.html'
 const evidence = ['dependency-inventory.csv', ...notices]
 const artifacts = ['baseline.' + format, 'candidate.' + format, ...evidence, ...evidence.map(file=>'baseline-'+file)]
 const manifestPath = join(out, 'manifest.json')
-const prior = 'v0.41.1-ea.1'
+const prior = 'v0.42.0-ea.2'
 const version = readJson('package.json').version
 const sha = process.env.GITHUB_SHA
 const capture = (file, args, cwd = root) => execFileSync(file, args, {
@@ -47,21 +47,21 @@ function build() {
   const compiler = capture('rustc',['-vV'])
   assert.ok(compiler.includes('host: '+target))
   mkdirSync(out)
-  const stem = 'Agent-Canvas-0.41.1-' + (windows ? 'Windows-x64' : 'Ubuntu-24.04-amd64')
+  const stem = 'Agent-Canvas-0.42.0-' + (windows ? 'Windows-x64' : 'Ubuntu-24.04-amd64')
   const baseline = join(process.env.RUNNER_TEMP,'prior-release')
   mkdirSync(baseline)
   const zip = join(baseline,stem+'.zip')
   run('curl',['-q','--fail','--retry','3','-L','--proto','=https','--proto-redir','=https','-o',zip,
     'https://github.com/tianyurx/agent-canvas/releases/download/'+prior+'/'+stem+'.zip'])
-  assert.equal(digest(zip),windows?'e338b07f8875dc85c01c966606c7a75d3bcd0f6ffe387b44e15f1e8eaeeb9226':'c13899ce6e07b995dacca3e94e40c978054d0aadc79474578e8e379dd7a7fae5')
+  assert.equal(digest(zip),windows?'28adbd56c68c808c95b2643023e44d91f2df798c8544b7ab45fdd3d85cb21e54':'c05d2186db8fa5ee2d894857128e43a98a14b29ab113c439389b39afa91680b3')
   if (windows) run('tar',['-xf',zip,'-C',baseline])
   else run('unzip',['-q',zip,'-d',baseline])
   const previous = join(baseline,stem,stem+'.'+format)
-  assert.equal(digest(previous),windows?'79ff9abbde4892127094e4bf3a42f2983aba6fa3e124557bc5227627a8bdcea5':'59cc6e32d3c947b51c4eab68724577643bd2d14eaf6a14b44575f1a8312bca72')
+  assert.equal(digest(previous),windows?'8595fe1c206257fbcfcf3b9d680a584439f9d6a09b7711a909b553aa385e0f5c':'508a44eed45d436429c4c0ff3fba3966440ba2ccf8c16f15fe0c6ba45ef4f732')
   copyFileSync(previous,join(out,'baseline.'+format))
   for (const f of evidence) copyFileSync(join(baseline,stem,'notices',f),join(out,'baseline-'+f))
   const report = {commit:sha,previous:prior,version,target,compiler:compiler.split('\n')[0].trim(),
-    cli:capture(process.execPath,[cli,'--version']),baselineExe:windows?'a017e8d06780ba4723ab5644080bd90d9925c2958836261829137a1f9af9f264':'35a3fafa6018cadadac123a5bbfd95c99dadef80994522c4bf3e0242d4a7f5b1'}
+    cli:capture(process.execPath,[cli,'--version']),baselineExe:windows?'f9637cb8efb4f163cf31d2c3b9974805bce36d9dc1d65126e31db3e3ee505b83':'20c54f1a2d356f684ee77a263af044c36f13e851acc07f1e7a6d1fe22e3fcb72'}
   process.env.CARGO_TARGET_DIR=join(process.env.RUNNER_TEMP,'canvas-target')
   {
     const label='candidate', directory=root, prefix=''
@@ -73,7 +73,7 @@ function build() {
     assert.ok(inventory.includes('"native-runtime-candidate"'))
     assert.ok(inventory.includes(windows ? '"webview2-com-sys"' : '"webkit2gtk"'))
     if (label === 'candidate') {
-      for (const dep of ['rbush','quickselect','@dagrejs/graphlib','croner','rrule','tslib','toml','toml_edit','jsonc-parser','serde-saphyr','granit-parser','Vercel skills paths']) assert.ok(inventory.includes('"'+dep+'"'))
+      for (const dep of ['markdown-to-jsx','rbush','quickselect','@dagrejs/graphlib','croner','rrule','tslib','toml','toml_edit','jsonc-parser','serde-saphyr','granit-parser','Vercel skills paths']) assert.ok(inventory.includes('"'+dep+'"'))
     }
     writeFileSync(join(out,prefix+'dependency-inventory.csv'), inventory + '\n')
     for (const name of notices) {
