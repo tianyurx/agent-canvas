@@ -1,0 +1,165 @@
+import { createContext, createElement, Fragment, memo, useContext, useEffect, useState, type ReactNode } from 'react'
+import { compiler } from 'markdown-to-jsx/react'
+import { ArrowUpRight, Bot, Check, ChevronRight, Copy, Terminal } from 'lucide-react'
+import { addressOf, codeAddress, type Artifact } from './artifacts'
+import { agentKey, spaceKey } from './nodes'
+import type { Activity } from './types'
+import { ArtifactMark, type useArtifacts } from './ArtifactViews'
+import { TurnUsage } from './RuntimeUI'
+import { isTauri } from '@tauri-apps/api/core'
+
+type Library = ReturnType<typeof useArtifacts>
+type Resources = { library: Library; files: Artifact[]; visit: (key: string) => void }
+export const ReportResources = createContext<Resources | null>(null)
+const native = isTauri()
+const time = new Intl.DateTimeFormat('en-US', { hour:'2-digit', minute:'2-digit', hour12:false })
+const labels = { assistant:'Agent', user:'You', system:'System', tool:'Tool call', result:'Tool result' }
+
+function ReportLink({ href, children }: { href?: string; children?: ReactNode }) {
+  const resources = useContext(ReportResources)
+  const parsed = href ? addressOf(href) : null
+  if (!parsed || !resources) return <>{children}</>
+  const { files, library, visit } = resources
+  const match = files.find(item => item.address === parsed.value)
+  // Only indexed local assets can be inspected. No arbitrary file opens from prose.
+  if (parsed.local && !match) return <>{children}</>
+  return <button className="report-link" title={parsed.value} onClick={() => {
+    if (match) visit(spaceKey(match.id))
+    else if (!parsed.local) void library.open({address:parsed.value,name:parsed.label})
+  }}>{children || parsed.label}<ArrowUpRight size={11}/></button>
+}
+
+// Render text and typography only. No raw HTML, arbitrary attributes, automatic
+// image downloads or webview navigation from data in a transcript.
+const allowed = new Set('div p h1 h2 h3 h4 h5 h6 strong em del s mark blockquote ol ul li code pre br hr table thead tbody tr th td span kbd sup sub'.split(' '))
+const MarkdownBody = memo(function MarkdownBody({ text }: { text: string }) {
+  if (text.length > 131072) return <div className="report-plain">{text}</div>
+  try {
+    return compiler(text, {
+      disableParsingRawHTML:true, forceBlock:true,
+      createElement(tag, props, ...children) {
+        const {key} = props
+        const {href, src, alt, checked, start} = props as Record<string, unknown>
+        if (tag === 'a' || tag === 'img') {
+          const link = tag === 'img' ? src : href
+          return <ReportLink key={key} href={typeof link === 'string' ? link : undefined}>
+            {tag === 'img' ? (typeof alt === 'string' && alt || 'Image') : children}
+          </ReportLink>
+        }
+        if (tag === 'input') return <span key={key}>{checked ? '☑ ' : '☐ '}</span>
+        if (typeof tag !== 'string' || !allowed.has(tag)) return <Fragment key={key}>{children}</Fragment>
+        return createElement(tag, tag === 'ol' && Number.isInteger(start) ? {key, start} : {key}, ...children)
+      },
+    })
+  } catch {
+    return <div className="report-plain">{text}</div>
+  }
+})
+
+function CopyReply({ text }: { text:string }) {
+  const [state, set] = useState<'idle'|'ok'|'error'>('idle')
+  useEffect(() => {
+    if (state === 'idle') return
+    const timer = window.setTimeout(() => set('idle'), 2500)
+    return () => clearTimeout(timer)
+  }, [state])
+  return <button className="report-copy" aria-label="Copy reply" title="Copy original Markdown" onClick={async () => {
+    try { await navigator.clipboard.writeText(text); set('ok') } catch { set('error') }
+  }}>{state === 'ok' ? <Check size={13}/> : <Copy size={13}/>}
+    <span aria-live="polite">{state === 'ok' ? 'Copied' : state === 'error' ? 'Select text to copy' : 'Copy'}</span></button>
+}
+
+export function ActivityEvent({ event, chat = false, latest = false }: { event:Activity; chat?:boolean; latest?:boolean }) {
+  const reply = event.kind === 'assistant'
+  const text = reply ? event.report ?? event.text : event.text
+  return <article className={'event event-' + event.kind + (event.error ? ' event-error' : '')} data-latest-reply={latest || undefined}>
+    <div className="event-heading">
+      {reply ? <Bot size={14}/> : isTool(event) ? <Terminal size={13}/> : null}
+      <strong>{latest ? 'Latest reply' : labels[event.kind]}</strong>
+      {event.name && <span className="event-name">{event.name}</span>}
+      {event.error && <span className="event-error-label">Failed</span>}
+      {!!event.at && <time dateTime={new Date(event.at).toISOString()} title={new Date(event.at).toLocaleString()}>{time.format(event.at)}</time>}
+      {reply && chat && text && <CopyReply text={text}/>}
+    </div>
+    {text && (reply && chat ? <div className="event-body report-markdown"><MarkdownBody text={text}/></div>
+      : <div className="event-body">{text}</div>)}
+    {event.usage && <TurnUsage data={event.usage} preview={!native} />}
+  </article>
+}
+
+const isTool = (e:Activity) => e.kind === 'tool' || e.kind === 'result'
+const technical = (e:Activity) => isTool(e) || (e.kind === 'user' && /^\s*<task-notification>/.test(e.text))
+const identity = (event:Activity,index:number) => [event.at, event.kind, index].join('-')
+
+function WorkGroup({ rows }: {rows:Activity[]}) {
+  const [open, set] = useState(false)
+  const tools = rows.filter(e=>e.kind==='tool').length
+  const results = rows.filter(e=>e.kind==='result').length
+  const notes = rows.length - tools - results
+  const errors = rows.filter(e=>e.error).length
+  return <div className="report-work">
+    <button aria-expanded={open} onClick={()=>set(!open)}>
+      <ChevronRight size={13}/><Terminal size={13}/>
+      {tools ? tools + (tools===1?' tool call':' tool calls') : results ? results + (results===1?' tool result':' tool results') : 'Agent notification'}
+      {!!tools && !!notes && ' · '+notes+(notes===1?' update':' updates')}
+      {!!errors && <span>{errors} failed</span>}
+    </button>
+    {open && <div className="report-trace">{rows.map((event,index)=>
+      <ActivityEvent key={identity(event,index)} event={event}/>)}</div>}
+  </div>
+}
+
+// Keep each user turn and its last reply visible, including replies followed by
+// late tool results. Earlier progress with tool activity can be expanded in place.
+export function ChatTranscript({ events }: { events:Activity[] }) {
+  const blocks: ReactNode[] = []
+  let work: Activity[] = []
+  function flush(index:number) {
+    if (work.length) blocks.push(<WorkGroup key={'work-'+identity(work[0],index-work.length)} rows={work}/>)
+    work = []
+  }
+  let last = -1
+  for (let i = events.length-1; i >= 0; i--) {
+    if (events[i].kind === 'user' && !technical(events[i])) break
+    if (events[i].kind === 'assistant' && events[i].text.trim()) { last = i; break }
+  }
+  let nextReply = false
+  const progress = new Set<number>()
+  for (let i=events.length-1; i>=0; i--) {
+    const row=events[i]
+    if (row.kind==='user' || row.kind==='system') nextReply=false
+    if (row.kind==='assistant') {
+      if (!row.error && nextReply && isTool(events[i+1])) progress.add(i)
+      nextReply=true
+    }
+  }
+  events.forEach((event,index) => {
+    if (technical(event) || progress.has(index)) {work.push(event);return}
+    flush(index)
+    blocks.push(<ActivityEvent key={identity(event,index)} event={event} chat latest={index===last}/>)
+  })
+  flush(events.length)
+  if (last < 0 && events.length && !events.some(e=>e.kind==='assistant')) blocks.push(<p key="empty" className="inspector-hint">No agent reply in these records yet.</p>)
+  return blocks
+}
+
+export function Deliverables({ owner, more }: {owner:string; more?:()=>void}) {
+  const {files,visit} = useContext(ReportResources)!
+  if (!files.length) return more ? null : <p className="inspector-hint">No artifacts linked to this agent yet. Use Link artifact to add a file or site.</p>
+  return <section className="report-files" aria-label="Agent artifacts">
+    <div><strong>Artifacts</strong><span>{files.length}</span>
+      {more && files.length > 3 && <button onClick={more}>View all</button>}</div>
+    {(more ? files.slice(0,3) : files).map(item=>{
+      const kind = item.links.find(link=>link.key===agentKey(owner))?.kind
+      const source = codeAddress(item.address)
+      const evidence = kind==='output' ? 'File change' : kind==='reference' ? 'Mentioned' : 'Linked'
+      return <button type="button" key={item.id} onClick={()=>visit(spaceKey(item.id))}
+        title={source ? 'Choose an editor for ' + item.address : item.address}
+        aria-label={source ? 'Edit linked source ' + item.name : undefined}
+        aria-description={source ? evidence + '. Opens details to choose an editor.' : undefined}>
+        <ArtifactMark item={item}/><span>{item.name}</span>
+        <small>{evidence}</small><ChevronRight size={13}/>
+      </button>
+    })}
+  </section>
+}

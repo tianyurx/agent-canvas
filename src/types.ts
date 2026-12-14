@@ -20,7 +20,7 @@ export type Handoff = {
 export type Snapshot = { artifactDiscovery?: boolean; ambiguousLogs?: number; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
 export type Activity = {
   kind: 'user' | 'assistant' | 'tool' | 'result' | 'system'
-  at: number; text: string; name: string; error: boolean; usage?: import('./routing.ts').Evidence
+  at: number; text: string; report?: string; name: string; error: boolean; usage?: import('./routing.ts').Evidence
 }
 export type Detail = {
   events: Activity[]; before: number | null; source: string; output: number | null; warning: string | null

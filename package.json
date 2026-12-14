@@ -19,6 +19,7 @@
     "@xyflow/system": "0.0.84",
     "croner": "11.1.0",
     "lucide-react": "^0.577.0",
+    "markdown-to-jsx": "9.11.0",
     "rbush": "4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

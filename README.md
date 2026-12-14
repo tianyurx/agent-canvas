@@ -8,6 +8,8 @@ You can also use Agent Canvas without Conductor. Bring coding agents and editor 
 
 [简体中文](docs/README.zh-CN.md) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
+**[0.42.1 · Source preview](docs/preview/reports/README.md)** · Which agent checked the export? [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
+
 **Which branch was the release review waiting for?** In this example, the review on `main` waited for the export design on `feat/export`. Select the yellow **Wait** connection in Canvas to inspect the event. A past wait may already be resolved.
 
 ![In a sample release across three branches, the Wait arrow points from Review release checklist to Design release exports.](docs/branch-task.png)
@@ -23,6 +25,16 @@ You can also use Agent Canvas without Conductor. Bring coding agents and editor 
 **Claude Code hits a limit with one CSV row left to check.** [Try handing the task to Codex in your browser](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo). See which tools are missing, choose a brief or the full transcript, then preview what you would share. The simulation uses sample data without a login or model calls. You can also [try three handoff questions](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#challenge).
 
 **[8 hands-on tutorials](docs/tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+
+## 0.42.1 · Which agent checked the export?
+
+**Source preview** · The 0.42.0 EA2 downloads do not include this view. Both examples use simulated Conductor sessions on macOS.
+
+The parent prepared a website. Its subagent checked the mobile and desktop layouts. Select either one to read its latest reply in **Chat** and inspect its own **Artifacts**.
+
+[![The selected Codex subagent shows its mobile and desktop checks and one linked report, review.md. Simulated data.](docs/preview/reports/child.png)](docs/preview/reports/README.md)
+
+Copy keeps the original Markdown. Tool calls start collapsed with a failure count. Open **Activity → Tools only** to inspect the calls and their results. [Compare both screenshots](docs/preview/reports/README.md) · [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
 
 ## 0.42.0 · Can I take back a forwarded message?
 

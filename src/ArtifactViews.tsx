@@ -44,7 +44,7 @@ export function useArtifacts(sources: ReturnType<typeof useArtifactSources>) {
     setLibrary({ items, issue: '' })
     if (!keepOpen) edit(null)
   }
-  async function open(item: Artifact) {
+  async function open(item: Pick<Artifact, "name" | "address">) {
     if(codeAddress(item.address))return setNotice('Choose a local editor in Artifact details.')
     if (!native) return setNotice('Demo only. The desktop app opens ' + item.name + ' in your default app.')
     try {
@@ -63,7 +63,7 @@ export function useArtifacts(sources: ReturnType<typeof useArtifactSources>) {
 type Library = ReturnType<typeof useArtifacts>
 type Props = { library: Library; visit: Visit }
 
-function Mark({ item }: { item: Artifact }) {
+export function ArtifactMark({ item }: { item: Artifact }) {
   if (codeAddress(item.address)) return <CodeXml size={14}/>
   if (imageAddress(item.address)) return <Image size={14} />
   return addressOf(item.address)?.local ? <FileText size={14} /> : <Globe size={14} />
@@ -100,7 +100,7 @@ export function ArtifactShelf({ library, visit, active, owner, change }: Props &
     <div className="shelf-items">
       {visible.map(item => <div key={item.id} className="shelf-row" data-active={spaceKey(item.id) === active}>
         <button className="shelf-link" title={item.address} onClick={() => visit(spaceKey(item.id))}>
-          <Mark item={item} /><span>{item.name}</span>
+          <ArtifactMark item={item} /><span>{item.name}</span>
           {item.links.length>1 && <small title="Linked nodes">{item.links.length}</small>}
           {saved.has(item.id) && <Pin size={10} aria-label="Saved" />}
         </button>
@@ -111,14 +111,14 @@ export function ArtifactShelf({ library, visit, active, owner, change }: Props &
   </section>
 }
 
-export function ArtifactLinks({ owner, library, visit }: Props & { owner: string }) {
-  const items = library.items.filter(item => item.links.some(link => link.key === owner))
+export function ArtifactLinks({ owner, library, visit, buttonOnly }: Props & { owner: string; buttonOnly?:boolean }) {
+  const items = buttonOnly ? [] : library.items.filter(item => item.links.some(link => link.key === owner))
   return <div className="artifact-links" data-linked={items.length > 0}>
     <button onClick={() => library.edit({ owner })} aria-label="Link artifact" title="Link artifact">
       <Link2 size={14} />{items.length ? 'Link' : 'Link artifact'}
     </button>
     {items.map(item => <div key={item.id}>
-      <button title={'Show links for ' + item.name} onClick={() => visit(spaceKey(item.id))}><Mark item={item} />{item.name}</button>
+      <button title={'Show links for ' + item.name} onClick={() => visit(spaceKey(item.id))}><ArtifactMark item={item} />{item.name}</button>
       {codeAddress(item.address)?<button aria-label={'Edit linked source ' + item.name} title={'Choose an editor for ' + item.address}
         onClick={()=>visit(spaceKey(item.id))}><Pencil size={12}/></button>:
         <button aria-label={'Open linked ' + item.name} title={'Open ' + item.address} onClick={() => void library.open(item)}><ArrowUpRight size={13} /></button>}
@@ -171,7 +171,7 @@ export function ArtifactPanel({ library, item, nodes, visit, close, remove, rela
       <button className="icon-button" aria-label="Hide details" onClick={close}><PanelRightClose size={16} /></button>
     </header>
     <div className="link-scroll artifact-info">
-      <div className="summary-eyebrow"><span><Mark item={item} /> {code?'Source code':html?'Web page':image ? 'Image' : address.local ? 'Local file' : 'Website'}</span>
+      <div className="summary-eyebrow"><span><ArtifactMark item={item} /> {code?'Source code':html?'Web page':image ? 'Image' : address.local ? 'Local file' : 'Website'}</span>
         <span>{saved ? 'Saved locally' : native ? 'Detected' : 'Sample'}</span></div>
       <div className="summary-title"><h2>{item.name}</h2></div>
       <p className="artifact-address">{item.address}</p>

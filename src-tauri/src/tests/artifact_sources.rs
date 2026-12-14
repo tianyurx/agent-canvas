@@ -552,3 +552,11 @@ fn conductor_claude_sdk_records_creates_and_edits_without_parsing_text() {
         .any(|i| i.address == "/tmp/example/src/update.ts"));
     assert!(!serde_json::to_string(&records).unwrap().contains("PRIVATE"));
 }
+
+#[test]
+fn report_emphasis_is_not_part_of_the_preview_address() {
+    assert_eq!(
+        addresses("**打开 http://127.0.0.1:7312/**\n**http://localhost:1420/demo**\nhttp://localhost:1420/wild/*"),
+        ["http://127.0.0.1:7312/", "http://localhost:1420/demo", "http://localhost:1420/wild/*"]
+    );
+}

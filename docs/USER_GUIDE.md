@@ -6,6 +6,8 @@
 
 **Early Access** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
 
+**[0.42.1 · Source preview · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Read the report in **Chat**, expand a tool group if it shows failures, or select **Activity → Tools only**. **Copy** keeps the Markdown. For records beyond the 2 MiB window or missing text, check the original client. The 0.42.0 EA2 downloads do not include this view.
+
 **Forward a single question** · Select the latest request and its matching reply. Check the draft again if the local source changes. From the live receipt you can withdraw one queued message or request a local stop for a submitted turn. Remote work may continue. [See both receipts](preview/forwarding/README.md)
 
 Available in 0.42.0 EA2 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.

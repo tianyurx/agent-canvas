@@ -8,6 +8,8 @@
 
 A release is waiting on a CSV check. Three agents have seen the same screenshot. Two other jobs start at the time you wanted a report. Here is how the new views help you decide what to do next.
 
+**[0.42.1 · Source preview · Which agent checked the export?](reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. The 0.42.0 EA2 downloads do not include this view.
+
 **0.42.0 · Apple Silicon Mac, Windows and Ubuntu** · [Forward one question, track the receipt and withdraw a queued message or request a local stop](forwarding/README.md)
 
 ## Follow a shared file

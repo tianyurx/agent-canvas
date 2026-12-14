@@ -44,6 +44,8 @@ Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat �
 
 **如何确认**　在 **Tasks** 搜索 `landing`，应能找到发布网站任务，文件显示为交付物。手动关联不会计入 Agent 的实际活动。
 
+**[0.42.1 · 源码预览 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 现有 0.42.0 EA2 安装包尚未包含这个界面。
+
 ## 并行分工
 
 **演示或 Mac** · 把项目目标设为“创建一个徒步俱乐部首页，包括路线指南和会员注册表单”。英文示例为 “Build a landing page for a hiking club with a trail guide and a member sign-up form.” 打开 Plan subtasks，逐项核对指令、接收方和验收标准，再点 **Assign**。

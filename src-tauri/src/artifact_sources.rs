@@ -110,7 +110,12 @@ fn for_id(engine: &Engine, id: &str) -> Option<Vec<ObservedArtifact>> {
             continue;
         }
         if row.kind == "assistant" {
-            references(&mut items, &row.text, row.at, row.cwd.as_deref());
+            references(
+                &mut items,
+                row.report.as_deref().unwrap_or(&row.text),
+                row.at,
+                row.cwd.as_deref(),
+            );
         }
         for path in &row.written {
             if let Some(address) = local(path, row.cwd.as_deref(), Origin::Write) {
@@ -539,12 +544,27 @@ fn references(items: &mut Artifacts, text: &str, at: i64, cwd: Option<&str>) {
 
 fn prose(items: &mut Artifacts, text: &str, at: i64, cwd: Option<&str>) {
     let preview = preview_context(text);
+    let mut emphasis = None;
     for token in
         text.split(|c: char| c.is_whitespace() || "，。；：、！？《》「」（）【】<>".contains(c))
     {
         let raw = token
             .trim_start_matches(['(', '[', '\'', '"'])
             .trim_end_matches([')', ']', '.', ',', ';', '\'', '"']);
+        // Bold prose can surround the whole phrase, e.g. **Open https://site/**.
+        // Leave a literal asterisk in an unformatted URL untouched.
+        let mut raw = raw;
+        if let Some(mark) = ["**", "~~", "__", "*"]
+            .into_iter()
+            .find(|m| raw.starts_with(m))
+        {
+            emphasis = Some(mark);
+            raw = &raw[mark.len()..];
+        }
+        if let Some(inner) = emphasis.and_then(|mark| raw.strip_suffix(mark)) {
+            raw = inner;
+            emphasis = None;
+        }
         if absolute(raw)
             || raw.starts_with("./")
             || raw.starts_with(".context/")

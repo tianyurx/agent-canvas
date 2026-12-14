@@ -1,6 +1,6 @@
 import { QuestionContext } from './QuestionShortcut'
 import { ReplyChoices } from './ReplyChoices.tsx'
-import { memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
 import { ForgePanel } from './ForgePanel'
 import { version } from '../package.json'
@@ -9,7 +9,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import {
   Activity as ActivityIcon, CalendarClock, Archive, ArrowDown, ArrowDownToLine, ArrowUpRight, MessageCircle, Bot, ChevronDown, ChevronRight,
   CircleAlert, Folder, Files, GitBranch, Hourglass, Layers3, Monitor, Network, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RefreshCw, Search,
-  Settings, Play, Square, SlidersHorizontal, Terminal, TextCursorInput, X, Route,
+  Settings, Play, Square, SlidersHorizontal, TextCursorInput, X, Route,
 } from 'lucide-react'
 import { PathPicker } from './PathPicker'
 import { defaultFilters, filterLinks, overlayOnly } from './connectionFilters'
@@ -59,7 +59,7 @@ import { getAccount } from './CanvasProfile'
 import { runCheck, readAutoRepair, setAutoRepair, type Repairs } from './chatRepair'
 import type { Repair } from './assistantPlan'
 import { useDeviceSettings } from './useDeviceSettings'
-import { RuntimeSettings, RuntimeComposer, TurnUsage } from './RuntimeUI'
+import { RuntimeSettings, RuntimeComposer } from './RuntimeUI'
 import runtime, { createManaged, detect } from './runtimeBridge'
 import { QuestionsButton, QuestionsDialog, useQuestions } from './Questions.tsx'
 import { MessageCircleQuestion } from 'lucide-react'
@@ -69,6 +69,8 @@ import { ForwardDialog, ForwardMessage } from './ForwardMessage'
 import { asAgent, forwardLinks, managedSpace } from './runtime'
 import './app.css'
 import './handoffPanel.css'
+import { ActivityEvent, ChatTranscript, Deliverables, ReportResources } from './ReportChat'
+import './reportChat.css'
 
 const native = isTauri()
 const taskPreview = !native && location.hash==='#tasks'
@@ -79,7 +81,6 @@ const statusText: Record<string, string> = {
   working: 'Working', waiting: 'Waiting', idle: 'Idle', error: 'Error', done: 'Done',
   recent: 'Recent', quiet: 'Quiet', archived: 'Archived',
 }
-const eventText: Record<Activity['kind'], string> = { user: 'Input', assistant: 'Agent', tool: 'Tool call', result: 'Tool result', system: 'System' }
 const number = new Intl.NumberFormat('en-US')
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
 const time = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
@@ -103,7 +104,7 @@ function formatError(error: unknown) {
 }
 
 function eventKey(event: Activity) {
-  return JSON.stringify([event.at, event.kind, event.name, event.text, event.error])
+  return JSON.stringify([event.at, event.kind, event.name, event.report ?? event.text, event.error])
 }
 
 function formatCount(value: number | null | undefined) {
@@ -251,23 +252,8 @@ function sessionDrafts() {
   }
 }
 
-const ActivityEvent = memo(function ActivityEvent({ event }: { event: Activity }) {
-  const isTool = event.kind === 'tool' || event.kind === 'result'
-  return <article className={`event event-${event.kind}${event.error ? ' event-error' : ''}`}>
-    <div className="event-heading">
-      {isTool ? <Terminal size={13} /> : event.kind === 'assistant' ? <Bot size={14} /> : null}
-      <strong>{eventText[event.kind]}</strong>
-      {event.name && <span className="event-name">{event.name}</span>}
-      {event.error && <span className="event-error-label">Failed</span>}
-      {!!event.at && <time dateTime={new Date(event.at).toISOString()} title={date.format(event.at)}>{time.format(event.at)}</time>}
-    </div>
-    {event.text && <div className="event-body">{event.text}</div>}
-    {event.usage && <TurnUsage data={event.usage} preview={!native} />}
-  </article>
-})
-
 type Origin = { source: string; fresh: boolean }
-function Inspector({ respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts }: {
+function Inspector({ respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
   respond?: () => void
   recipients: ReturnType<typeof runtime.read>
   forward: (target: string | null, text: string, fresh: boolean) => void
@@ -275,6 +261,7 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
   managed?: ReturnType<typeof runtime.read>[number]
   proceed:()=>void
   artifacts: ReactNode
+  library: ReturnType<typeof useArtifacts>
   compose: (id: string, excerpt: string) => void
   inspect: () => void; visit: (key: string) => void; count: number
   agent: Agent | undefined; space: Space | undefined; drafts: ReturnType<typeof sessionDrafts>; setDraft: (text: string) => void
@@ -293,7 +280,11 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
   const current = latest && !error && !latest.warning ? latest : null
   const exchange = useMemo(() => current ? latestExchange(current.events, current.source) : undefined, [current])
   const [loadingOlder, setLoadingOlder] = useState(false)
-  const [tab, setTab] = useState<'all' | 'tools'>('all')
+  const [tab, setTab] = useState<'chat' | 'artifacts' | 'activity'>('chat')
+  const [toolsOnly, setToolsOnly] = useState(false)
+  const files = useMemo(() => id ? library.items.filter(file => file.links.some(link => link.key === agentKey(id))) : [], [id, library.items])
+  const viewedTab = useRef('')
+  const openedReply = useRef<string | null>(null)
   const [handoffPending, setHandoffPending] = useState(false)
   const [handoffMessage, setHandoffMessage] = useState<{ text: string; error: boolean } | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
@@ -350,7 +341,26 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
     const region = scroll.current
     const anchor = loadAnchor.current
     if (!region) return
-    if (anchor) {
+    const changed = viewedTab.current !== tab
+    viewedTab.current = tab
+    if (tab === 'artifacts') {
+      if (changed) region.scrollTop = 0
+      loadAnchor.current = null
+      setShowLatest(false)
+      return
+    }
+    const reply = region.querySelector<HTMLElement>('[data-latest-reply]')
+    const replyTime = reply?.querySelector('time')?.dateTime ?? ''
+    if (changed || (reply && openedReply.current !== replyTime && !anchor && followLatest.current)) {
+      // Start long reports at their heading. For short replies keep the work
+      // summary and the linked deliverables together in the viewport.
+      if (reply) {
+        const top = region.scrollTop + reply.getBoundingClientRect().top - region.getBoundingClientRect().top
+        region.scrollTop = Math.max(0, top - 10)
+        openedReply.current = replyTime
+      } else region.scrollTop = region.scrollHeight
+      loadAnchor.current = null
+    } else if (anchor) {
       region.scrollTop = anchor.top + region.scrollHeight - anchor.height
       loadAnchor.current = null
     } else if (followLatest.current) {
@@ -358,17 +368,17 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
     }
     followLatest.current = region.scrollHeight - region.scrollTop - region.clientHeight < 16
     setShowLatest(!followLatest.current)
-  }, [latest, older, tab, compact])
+  }, [latest, older, tab, compact, files, toolsOnly])
 
   const before = older.length ? older[0].before : latest?.before
 
-  async function loadEarlier() {
+  async function loadEarlier(automatic = false) {
     if (!id || before == null || loadingOlder) return
     setLoadingOlder(true)
     try {
       const page = await readDetail(id, before)
       if (!alive.current) return
-      if (scroll.current) loadAnchor.current = { height: scroll.current.scrollHeight, top: scroll.current.scrollTop }
+      if (!automatic && scroll.current) loadAnchor.current = { height: scroll.current.scrollHeight, top: scroll.current.scrollTop }
       setActivity((previous) => {
         if (previous.latest?.source !== page.source) return previous
         const retained = previous.older.length || latest === previous.latest
@@ -383,6 +393,20 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
       if (alive.current) setLoadingOlder(false)
     }
   }
+
+  // Trailing tool results can fill a page. Look behind up to three such
+  // pages on open, stopping at user input, a warning or a source boundary.
+  // Keep the latest page separate for quote / forward consent checks.
+  const searched = useRef(new Set<number>())
+  useEffect(() => {
+    if (managed || tab !== 'chat' || !latest || error || earlierError || loadingOlder ||
+        before == null || searched.current.has(before) || searched.current.size >= 3 ||
+        retained.length || older.length !== searched.current.size) return
+    if (![latest, ...older].every(page => !page.warning && page.events.length &&
+        page.events.every(e => e.kind === 'tool' || e.kind === 'result'))) return
+    searched.current.add(before)
+    void loadEarlier(true)
+  }, [tab, latest, older, retained, before, loadingOlder, earlierError, error, managed])
 
   async function handoff(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -407,9 +431,9 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
       const key = eventKey(event)
       if (seen.has(key)) return false
       seen.add(key)
-      return tab === 'all' || event.kind === 'tool' || event.kind === 'result'
+      return tab !== 'activity' || !toolsOnly || event.kind === 'tool' || event.kind === 'result'
     })
-  }, [latest, older, retained, tab])
+  }, [latest, older, retained, tab, toolsOnly])
 
   return <aside className="inspector" aria-label="Session details">
     <header className="inspector-bar">
@@ -437,11 +461,11 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
           <span>{managed ? 'Canvas' : agent.kind === 'child' ? 'Subagent' : agent.kind === 'local' ? 'Standalone' : 'Conductor'}</span>
         </div>
         {!!agent.updated && <time className="session-time" dateTime={new Date(agent.updated).toISOString()}>Updated {date.format(agent.updated)}</time>}
-        {!managed && <dl className="usage" aria-label="Token usage">
+        {!managed && <details className="report-usage"><summary>Token usage</summary><dl className="usage" aria-label="Token usage">
           <div><dt>Total tokens</dt><dd>{formatCount(agent.total)}</dd></div>
           <div><dt>Context</dt><dd>{agent.context == null ? '—' : percent.format(agent.context / 100)}</dd></div>
           <div><dt>{['claude', 'antigravity'].includes(agent.provider.toLowerCase()) ? 'Page output' : 'Output'}</dt><dd>{formatCount(latest?.output)}</dd></div>
-        </dl>}
+        </dl></details>}
         {respond ? <button type="button" className="toolbar-button" onClick={respond}>
           <MessageCircleQuestion size={14}/>Review request
         </button> : !managed && agent.status==='waiting' && <p className="runtime-hint">
@@ -457,17 +481,22 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
             targets={recipients.filter(target => target.id !== agent.id)} onDraft={forward} preview={!native} />
         </div>
       </div>
-      <div className="inspector-tabs" aria-label="Activity type">
-        <button className={tab === 'all' ? 'is-current' : ''} aria-pressed={tab === 'all'} onClick={() => setTab('all')}>Conversation</button>
-        <button className={tab === 'tools' ? 'is-current' : ''} aria-pressed={tab === 'tools'} onClick={() => setTab('tools')}>Tools</button>
-        <button onClick={inspect}>Interactions · {count}</button>
+      <div className="inspector-tabs report-tabs" aria-label="Activity type">
+        <button className={tab === 'chat' ? 'is-current' : ''} aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}>Chat</button>
+        <button className={tab === 'artifacts' ? 'is-current' : ''} aria-pressed={tab === 'artifacts'} onClick={() => setTab('artifacts')}>Artifacts{!!files.length && <span> {files.length}</span>}</button>
+        <button className={tab === 'activity' ? 'is-current' : ''} aria-pressed={tab === 'activity'} onClick={() => setTab('activity')}>Activity</button>
+        <button onClick={inspect} aria-label={'Interactions · '+count} title="Interactions"><Network size={13}/><span className="report-interaction-label">Interactions · {count}</span></button>
       </div>
+      <ReportResources.Provider value={{library, files, visit}}>
       <div className="activity-pane">
-        <div className="events" ref={scroll} onScroll={(event) => {
+        <div className={'events report-'+tab} ref={scroll} onScroll={(event) => {
           const region = event.currentTarget
           followLatest.current = region.scrollHeight - region.scrollTop - region.clientHeight < 16
-          setShowLatest(!followLatest.current)
+          setShowLatest(tab !== 'artifacts' && !followLatest.current)
         }}>
+          {tab === 'artifacts' ? <Deliverables owner={agent.id}/> : <>
+          {tab === 'activity' && <button type="button" className="older-button" aria-pressed={toolsOnly}
+            onClick={()=>setToolsOnly(!toolsOnly)}>{toolsOnly ? 'Show all events' : 'Tools only'}</button>}
           {error && <p className="inline-notice is-error">{error}</p>}
           {earlierError && !error && <p className="inline-notice is-error">{earlierError}</p>}
           {(latest?.warning ?? older[0]?.warning) && <p className="inline-notice">{latest?.warning ?? older[0]?.warning}</p>}
@@ -475,9 +504,13 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
           {before != null && <button className="older-button" disabled={loadingOlder} onClick={() => void loadEarlier()}>
             <Archive size={13} />{loadingOlder ? 'Loading…' : 'Load earlier'}
           </button>}
-          {latest && events.length === 0 && <p className="inspector-hint">{tab === 'tools' ? 'No tool activity' : 'No messages yet'}</p>}
-          {managed?.note && tab==='all' && <RunNote note={managed.note} />}
-          {events.map((event, index) => <ActivityEvent key={`${event.at}-${event.kind}-${index}`} event={event} />)}
+          {latest && events.length === 0 && <p className="inspector-hint">{tab === 'activity' && toolsOnly ? 'No tool activity' : 'No messages yet'}</p>}
+          {managed?.note && tab==='chat' && <RunNote note={managed.note} />}
+          {tab === 'chat' ? <>
+            <ChatTranscript events={events}/>
+            <Deliverables owner={agent.id} more={()=>setTab('artifacts')}/>
+          </> : events.map((event, index) => <ActivityEvent key={`${event.at}-${event.kind}-${index}`} event={event} />)}
+          </>}
         </div>
         {showLatest && <button type="button" className="jump-latest" onClick={() => {
           const region = scroll.current
@@ -486,7 +519,8 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
           setShowLatest(false)
         }}><ArrowDown size={13}/>Latest</button>}
       </div>
-      {managed && !respond && !origin && tab === 'all' && <ReplyChoices thread={managed} draft={draft} fill={setDraft}/>}
+      </ReportResources.Provider>
+      {managed && !respond && !origin && tab === 'chat' && <ReplyChoices thread={managed} draft={draft} fill={setDraft}/>}
       {managed && <RuntimeComposer key={managed.id} proceed={proceed} runner={managed} draft={draft} setDraft={setDraft}
         context={origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
         act={(action, text, override) => runtime.act(managed.id, action, text, origin?.source, override, origin?.fresh)} preview={!native} />}
@@ -861,7 +895,7 @@ function App() {
   const nodeCount = overview ? graphSpaces.length : visible.nodes.length + graphSpaces.length + (taskRoot || (board && visible.spaces.length) ? 1 : 0)
   const artifactLinks = selectedNode && !selectedArtifact
     ? <>
-      <ArtifactLinks library={library} owner={selectedNode.key} visit={visit} />
+      <ArtifactLinks buttonOnly={!!selectedAgent} library={library} owner={selectedNode.key} visit={visit} />
       {selectedNode.space.id !== managedSpace.id && !selectedAgent?.history && !historySources[selectedNode.space.id] && (!otherDesktop || selectedNode.space.source === 'conductor') && <button className="files-trigger" onClick={() =>
         setFileOwner({ owner: selectedNode.key, title: selectedAgent?.title || selectedNode.space.name })}>
         <Files size={13} />Agent files
@@ -1257,7 +1291,7 @@ function App() {
           }} />
         : selectedNode?.kind === 'workspace' ? <WorkspacePanel artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
           visit={visit} count={related.length} inspect={() => inspect('node')} close={close} />
-        : <Inspector respond={selectedAgent && questionNodes.has(selectedAgent.id) ? ()=>questions.show(selectedAgent.id) : undefined}
+        : <Inspector library={library} respond={selectedAgent && questionNodes.has(selectedAgent.id) ? ()=>questions.show(selectedAgent.id) : undefined}
           recipients={managed} proceed={()=>{
           const source=managed.find(r=>r.id===selectedAgent?.id)
           if(!source||source.busy||source.queued||source.stopping)return

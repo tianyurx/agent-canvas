@@ -30,3 +30,11 @@ Reading local files, opening an external preview, authorizing a provider, sendin
 - 正常启动会在本机应用数据目录保留空的 `.desktop.lock` 文件。修改时间可能反映重复启动。升级前请先彻底退出旧版。
 - 具名账号的自动选择可在本机保存核对值与随机盐，用于重启后核对授权。请妥善保管备份，升级后逐个核对 **Allow in Auto**。关闭该选项或移除账号配置可删除核对值，共用的随机盐会保留。
 - 清空本地回执无法撤回已发送的消息。延迟回复仍可能显示在当前窗口。重新开启保存只影响之后的任务。再次发送前请先到原工具核实。本地停止无法证明远端执行或计费已终止。
+
+## Agent reports · 0.42.1 source preview
+
+The selected node can show longer replies and links from local records. Chat can read up to three additional pages of tool-only history to find a reply. Markdown images appear as links and do not load automatically. Copy places the original reply on the system clipboard. Review it for private text and file paths before pasting. Forwarding keeps its existing excerpt limits.
+
+## Agent 汇报 · 0.42.1 源码预览
+
+选中节点后可以查看更多本地回复正文和关联链接。遇到整页工具记录时，Chat 最多会向前再查 3 页。Markdown 图片以链接显示，不会自动加载。复制会把回复原文放入系统剪贴板，粘贴前请检查敏感内容和文件路径。转交仍沿用原来的摘录限制。

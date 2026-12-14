@@ -23,6 +23,10 @@ pub struct Activity {
     pub kind: &'static str,
     pub at: i64,
     pub text: String,
+    // Local display only. Existing brief, quote and routing consumers continue to
+    // use the bounded excerpt. Never expand a tool payload or a user message.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub report: Option<String>,
     pub name: String,
     pub error: bool,
     // Evidence for local projection only. A tool named "File Change" is
@@ -295,13 +299,15 @@ impl Engine {
         let mut rows = statement.query(params![
             session,
             before.unwrap_or(DATABASE_CURSOR as i64),
-            DB_MAX_ROW,
+            FILE_WINDOW,
             DB_ROWS + 1
         ])?;
         let mut page = Page::default();
         let mut last_index = None;
         let mut next = None;
         let mut seen = 0;
+        let mut bytes = 0;
+        let mut skipped = false;
         while let Some(row) = rows.next()? {
             let index = row.get::<_, u64>(0)?;
             if seen >= DB_ROWS || page.event_count >= PAGE_EVENTS {
@@ -309,6 +315,17 @@ impl Engine {
                 break;
             }
             let content = row.get::<_, Option<String>>(2)?;
+            // Bound the page as well as each row, so many long answers cannot
+            // multiply the IPC payload. The deferred row starts the next page.
+            if let Some(raw) = &content {
+                bytes += raw.len();
+                if bytes > FILE_WINDOW as usize {
+                    next = last_index.map(|index| DATABASE_CURSOR + index);
+                    break;
+                }
+            } else {
+                skipped = true;
+            }
             if let Some(value) = content.and_then(|text| serde_json::from_str::<Value>(&text).ok())
             {
                 let at = received_time(row, 1)?;
@@ -318,7 +335,11 @@ impl Engine {
             last_index = Some(index);
             seen += 1;
         }
-        Ok(page.finish(next, "conductor"))
+        let mut detail = page.finish(next, "conductor");
+        if skipped {
+            detail.warning = Some("A record was unavailable or over 2 MiB. Check the original chat for missing content.");
+        }
+        Ok(detail)
     }
 }
 
@@ -541,7 +562,13 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
             offset -= 1;
         }
     }
-    Ok(page.finish(next, source))
+    let mut detail = page.finish(next, source);
+    if first == end && start > 0 && body.is_empty() {
+        detail.warning = Some(
+            "A record crosses the 2 MiB read window. Check the original chat for missing content.",
+        );
+    }
+    Ok(detail)
 }
 
 fn received_time(row: &rusqlite::Row<'_>, index: usize) -> rusqlite::Result<i64> {
@@ -582,6 +609,8 @@ pub(crate) fn activity(
     Activity {
         kind,
         at,
+        report: (kind == "assistant" && text.chars().nth(MAX_TEXT).is_some())
+            .then(|| text.to_owned()),
         text: truncate(text, MAX_TEXT),
         name: truncate(name, 160),
         error,
@@ -1296,6 +1325,57 @@ mod tests {
         db.execute("DELETE FROM session_events WHERE session_index < 10", [])
             .unwrap();
         assert!(!recent_usage(&engine, "s:fixture").unwrap().1);
+    }
+
+    #[test]
+    fn reports_keep_the_last_line_without_enlarging_excerpts_or_tool_results() {
+        let body = format!("{}\nEnd of report ✅", "反馈".repeat(4200));
+        let fixture = Fixture::new();
+        fixture.log("child.jsonl", [
+            json!({"type":"assistant","message":{"content":[{"type":"text","text":body}]}}),
+            json!({"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":body}]}}),
+        ]);
+        let page = file_detail(&fixture.0.join("child.jsonl"), None).unwrap();
+        assert_eq!(page.events.len(), 2);
+        for item in page.events {
+            assert_eq!(item.report.as_deref(), Some(body.as_str()));
+            assert_eq!(item.text.chars().count(), MAX_TEXT + 1);
+            assert!(item.text.ends_with('…'));
+        }
+        for kind in ["tool", "result", "user", "system"] {
+            assert!(activity(kind, 0, &body, "", false).report.is_none());
+        }
+    }
+
+    #[test]
+    fn long_conductor_reports_page_without_silently_dropping_the_tail() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE session_events (session_id TEXT, session_index INTEGER,
+            received_at INTEGER, content TEXT, reverted_at TEXT);",
+        )
+        .unwrap();
+        let body = format!("{}END", "a".repeat(1_100_000));
+        for index in 1..=2 {
+            let raw = json!({"type":"assistant","message":{"content":body}});
+            let message = json!({"type":"agent","rawPayload":raw});
+            db.execute(
+                "INSERT INTO session_events VALUES ('s', ?1, ?1, ?2, NULL)",
+                params![index, message.to_string()],
+            )
+            .unwrap();
+        }
+        let page = Engine::query_database_detail(&db, "s", None).unwrap();
+        assert_eq!(page.events.len(), 1);
+        assert_eq!(page.events[0].report.as_deref(), Some(body.as_str()));
+        let older = Engine::query_database_detail(
+            &db,
+            "s",
+            Some((page.before.unwrap() - DATABASE_CURSOR) as i64),
+        )
+        .unwrap();
+        assert_eq!(older.events[0].report.as_deref(), Some(body.as_str()));
+        assert!(older.before.is_none());
     }
 
     #[test]

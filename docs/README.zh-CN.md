@@ -8,6 +8,8 @@
 
 [English](../README.md) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
 
+**[0.42.1 · 源码预览](preview/reports/README.zh-CN.md)** · 导出结果是谁核对的？ [切换母子 Agent 示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#reports)
+
 **这次发布在等哪个分支？** 图中，`main` 分支的发布评审曾等待 `feat/export` 的导出设计。点开黄色 **Wait** 连线查看原始记录，判断这次等待是否已经结束。
 
 ![模拟发布任务横跨三个分支，Wait 箭头由核对发布清单指向设计发布导出功能。](branch-task.png)
@@ -23,6 +25,16 @@
 **Claude Code 额度用完了，最后一行 CSV 还没核对。** [在浏览器里试试交给 Codex](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)。先看接手方缺少哪些工具，再选任务简报或完整对话，预览将要共享的内容。演示只用模拟数据，无需登录，不调用模型。也可以[试试三道交接题](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#challenge)。
 
 **[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+
+## 0.42.1 · 导出结果是谁核对的？
+
+**源码预览** · 现有 0.42.0 EA2 安装包尚未包含这个界面。 示例使用 macOS 上的 Conductor 模拟会话。
+
+母 Agent 准备网站预览，子 Agent 核对手机和桌面布局。在画布上分别选中它们，打开 **Chat** 阅读各自的最新回复，再到 **Artifacts** 查看各自关联的成果。
+
+[![选中 Codex 子 Agent 后，右侧显示手机与桌面检查表及一份关联的 review.md。数据为模拟记录。](preview/reports/child.png)](preview/reports/README.zh-CN.md)
+
+复制回复时会保留 Markdown 原文。工具调用默认折叠，失败次数仍然可见。打开 **Activity → Tools only**，可单独核对调用及结果。 [对照两张原图](preview/reports/README.zh-CN.md) · [切换母子 Agent 示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#reports)
 
 ## 0.42.0 · 刚转交的消息还能撤回吗？
 

@@ -44,6 +44,8 @@ Claude Code is writing a welcome email while Codex checks the signup form. Ask C
 
 **Check** that searching **Tasks** for `landing` returns the project. The file should appear as a deliverable. A manual link alone records no agent activity.
 
+**[0.42.1 · Source preview · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. The 0.42.0 EA2 downloads do not include this view.
+
 ## Parallel work
 
 **Demo or Mac** · Give a project the goal “Build a landing page for a hiking club with a trail guide and a member sign-up form.” Open Plan subtasks. Inspect each prompt, destination and acceptance check before choosing **Assign**.

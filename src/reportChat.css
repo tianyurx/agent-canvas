@@ -1,0 +1,59 @@
+.report-tabs { justify-content: space-between; gap: 6px; }
+.report-tabs button { display: flex; gap: 4px; align-items: center; }
+.report-tabs button span { color: var(--dim); font-size: 10px; }
+.report-usage { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.report-usage summary { cursor: pointer; width: fit-content; }
+.report-usage .usage { margin-top: 5px; color: var(--text); }
+.inspector-summary.compact .report-usage { display: none; }
+.inspector:has(.report-tabs) .inspector-summary { max-height: 37%; overflow: auto; }
+.inspector:has(.report-tabs) .inspector-summary:not(.compact) { padding-top: 11px; }
+.inspector:has(.report-tabs) .node-tools { flex-wrap: wrap; gap: 5px 8px; }
+.inspector:has(.report-tabs) .node-tools .artifact-links { flex:0 0 auto; }
+.report-chat .event { border: none; }
+.report-chat .event-user { background: #242530; border-radius: 12px 12px 3px 12px; padding: 10px 12px; margin: 8px 0 10px 8%; }
+.report-chat .event-user .event-body { color: var(--text); }
+.report-chat .event-assistant { margin: 3px 0 8px; }
+.report-chat [data-latest-reply] .event-heading strong { color: #c3baff; }
+.report-chat .event-assistant .event-heading { gap: 6px; }
+.report-chat .event-heading time { font-size: 10px; }
+.report-copy, .report-work button, .report-link, .report-files button { display: inline-flex; align-items: center; color: var(--muted); background: transparent; border: 0; border-radius: 5px; }
+.report-copy, .report-work button { gap:5px; padding: 5px; font-size: 11px; }
+.report-work button { max-width: 100%; text-align: left; margin: 3px 0; }
+.report-work button[aria-expanded=true] svg:first-child { transform: rotate(90deg); }
+.report-work button span { color: #ffb4aa; }
+.report-work button:hover, .report-copy:hover, .report-files button:hover { background: #2c2d38; color: var(--text); }
+.report-trace { margin: 2px 0 10px 10px; border-left: 1px solid #40404e; padding-left: 10px; }
+.report-trace .event-body, .report-activity .event-body { font: 11px/1.55 ui-monospace, monospace; }
+.report-chat .report-markdown { white-space:normal; line-height:1.64; font-size:13px; color: #e8e9f0; }
+.report-markdown :is(p,ul,ol,blockquote,pre,table) { margin: .65em 0; }
+.report-markdown :is(h1,h2,h3,h4,h5,h6) { margin: 1em 0 .45em; font-size: 1.1em; line-height: 1.4; letter-spacing: normal; color:var(--text); }
+.report-markdown :is(h1,h2) { font-size:1.2em; }
+.report-markdown :is(ul,ol) { padding-left:1.6em; }
+.report-markdown li { margin:.32em 0; }
+.report-markdown li::marker { color:var(--accent); }
+.report-markdown blockquote { padding:0 0 0 .85em; border-left:2px solid var(--accent); color:var(--muted); }
+.report-markdown code { font: .92em/1.56 ui-monospace,monospace; background: #292933; padding:1px 3px; border-radius:4px; }
+.report-markdown pre { overflow:auto; padding:10px; border:1px solid var(--line); border-radius:8px; background:#111216; }
+.report-markdown pre code { background: none; padding:0; }
+.report-markdown table { display:block; overflow:auto; border-collapse:collapse; font-size:12px; }
+.report-markdown :is(td,th) { padding:4px 7px; border:1px solid #383946; min-width:5em; text-align:left; }
+.report-markdown th { background:#252630; }
+.report-markdown hr { border:0; border-top:1px solid var(--line); }
+.report-plain { white-space: pre-wrap; }
+.report-link { display:inline; color:#9fcaff; max-width:100%; text-align:left; padding:0; overflow-wrap:anywhere; font: inherit; }
+.report-link:hover { text-decoration: underline; }
+.report-link svg { vertical-align:middle; }
+.report-files { padding: 6px 0 12px; }
+.report-files > div { display:flex; align-items: center; gap:5px; font-size: 11px; margin: 3px 0 7px; color: var(--muted); }
+.report-files > div > button { margin-left:auto; color: #c1b7ff; }
+.report-files > button { width:100%; padding:9px 8px; font-size:12px; gap:7px; border:1px solid #30343f; border-radius:7px; margin-bottom:5px; background:#1d2027; }
+.report-files > button svg:first-child { color:#82d6c4; }
+.report-files > button span { color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.report-files small { flex:none; color:var(--muted); margin-left:auto; }
+.report-artifacts .report-files > button span { white-space:normal; overflow-wrap:anywhere; text-align:left; }
+.report-tabs { container-type: inline-size; }
+.report-tabs > button:last-child svg { display:none; }
+@container (max-width: 275px) {
+  .report-tabs > button:last-child svg { display:block; }
+  .report-interaction-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
