@@ -8,6 +8,8 @@
 
 A release is waiting on a CSV check. Three agents have seen the same screenshot. Two other jobs start at the time you wanted a report. Here is how the new views help you decide what to do next.
 
+**Desktop preview** · [Forward one question, track the receipt and withdraw a queued message or request a local stop](forwarding/README.md)
+
 ## Follow a shared file
 
 Select **canvas.png**. In this example, two nodes recorded a file change and a third mentioned the image. Follow a link back to the conversation to check the work. Ask Sprig a question from the bottom bar, or open **Next up** without losing your draft.

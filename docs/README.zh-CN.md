@@ -16,6 +16,14 @@ Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面�
 
 *这张图展示了 Mac 本地 Conductor 中的两个示例项目。沿着等待箭头，从 **Review release checklist** 找到 **Design release exports**。下文截图均使用模拟会话。*
 
+## 桌面开发预览 · 刚转交的消息还能撤回吗？
+
+0.42.0 开发预览，现有安装包尚未包含这些操作。
+
+测试手机注册流程时，你只想转交链接过期的问题。点 **Forward** 选择本轮摘录，再到 **Handoffs → Managed forwards** 查看回执。排队中可以单独撤回，已提交可请求在本机停止。远端可能仍在执行，重试前请检查原工具。[查看操作图解](preview/forwarding/README.zh-CN.md)。
+
+[![模拟会话展示排队时撤回和提交后请求本机停止的区别。](preview/forwarding/choices-zh.png)](preview/forwarding/README.zh-CN.md)
+
 ## 0.41.1 · 哪个 Agent 在等你回答？
 
 Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。

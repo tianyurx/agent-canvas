@@ -6,6 +6,10 @@
 
 **Early Access** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
 
+**Forward a single question** · Select the latest request and its matching reply. Check the draft again if the local source changes. From the live receipt you can withdraw one queued message or request a local stop for a submitted turn. Remote work may continue. [See both receipts](preview/forwarding/README.md)
+
+Development preview for 0.42.0. Current downloads do not include these controls.
+
 ## 0.41.1 · Which agent asked the question?
 
 Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2.

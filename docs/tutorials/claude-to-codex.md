@@ -12,6 +12,10 @@ Claude Code stopped midway through a release checklist. Codex needs to review wh
 
 **0.41.1 · Which agent asked the question?** Claude Code and Codex can use the same session ID. In earlier builds, opening one card could show text from the other. Version 0.41.1 checks the source before displaying a question or preparing an excerpt. On earlier builds, open the original conversation to verify each excerpt and recipient before sending. If it looks wrong, cancel the draft. [See both cards, the draft and the reply](../preview/session-identity/README.md)
 
+**Forward a single question** · Select the latest request and its matching reply. Check the draft again if the local source changes. From the live receipt you can withdraw one queued message or request a local stop for a submitted turn. Remote work may continue. [See both receipts](../preview/forwarding/README.md)
+
+Development preview for 0.42.0. Current downloads do not include these controls.
+
 ## Decide what travels
 
 | If the receiver needs | Choose | Check first |

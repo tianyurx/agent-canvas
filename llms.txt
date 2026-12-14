@@ -32,3 +32,11 @@ Quit older versions completely before upgrading. Recheck Allow in Auto for named
 
 For standalone sessions, use the provider and session ID together. On versions before 0.41.1, compare any excerpt against the original conversation and confirm the recipient before forwarding.
 独立会话请同时核对平台和会话编号。使用 0.41.1 之前的版本时，转交前请与原会话逐字核对摘录并确认接收方。
+
+Forwarding · https://canvas.playrill.app/#forwarding
+0.42.0 development preview. No current download includes the new receipt controls.
+Quote only the current request and its matching reply. Recheck the local excerpt if it changes. Opening a draft does not send it.
+Only use the exact live receipt in the current window. A queued message can be withdrawn before dispatch. A submitted turn can request a local stop. Verify remote execution and billing separately. Do not retry an uncertain delivery automatically.
+转交图解 https://canvas.playrill.app/zh.html#forwarding
+0.42.0 开发预览，当前安装包均不含新回执操作。
+仅摘录本轮问题和匹配的答复，来源变动时先复核。打开草稿不会发送。只操作当前窗口中匹配的实时回执。排队中可单独撤回，提交后可请求在本机停止。远端执行与计费需另行确认，结果不明时不要自动重发。

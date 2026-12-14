@@ -16,6 +16,14 @@ Agent Canvas brings coding agents, editor chats and local models onto one deskto
 
 *Sample data from two projects in the macOS Conductor view. Follow the wait from **Review release checklist** to **Design release exports**. All screenshots below use simulated sessions.*
 
+## Desktop preview · Can I take back a forwarded message?
+
+Development preview for 0.42.0. Current downloads do not include these controls.
+
+Send a mobile tester only the question about an expired link. Choose the excerpt in **Forward** and check its receipt under **Handoffs → Managed forwards**. Withdraw one queued message or request a local stop after submission. Remote work may continue. [Follow the walkthrough](docs/preview/forwarding/README.md).
+
+[![Simulated receipts show how to withdraw a queued message or request a local stop.](docs/preview/forwarding/choices.png)](docs/preview/forwarding/README.md)
+
 ## 0.41.1 · Which agent asked the question?
 
 Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2.
