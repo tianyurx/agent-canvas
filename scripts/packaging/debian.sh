@@ -35,10 +35,8 @@ check_install() {
   desktop="$(dpkg-query -L "$pkg" | grep -E '/applications/[^/]+\.desktop$')"
   grep -E '^Exec=.*universal-agent-canvas' "$desktop"
   node scripts/package-fixture.mjs check "$fixture" "$exe"
-  case "$tag" in
-    baseline) node scripts/portable-smoke.mjs "$exe" --baseline ;;
-    *) node scripts/portable-smoke.mjs "$exe" ;;
-  esac
+  # Both 0.41.1 and the candidate expect a shared Claude/Codex fixture ID.
+  node scripts/portable-smoke.mjs "$exe"
   check_user
   echo "Installed $tag verified"
 }

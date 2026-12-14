@@ -62,13 +62,8 @@ function Test-CanvasInstall([string]$Tag) {
         $script:installedNotices += $found[0].FullName
     }
     Invoke-CanvasNode scripts/package-fixture.mjs check $fixture $script:installedExe
-    if ($version -in @('0.8.0','0.9.0')) {
-        Invoke-CanvasNode scripts/portable-smoke.mjs $script:installedExe --legacy-four
-    } elseif ($Tag -eq 'baseline') {
-        Invoke-CanvasNode scripts/portable-smoke.mjs $script:installedExe --baseline
-    } else {
-        Invoke-CanvasNode scripts/portable-smoke.mjs $script:installedExe
-    }
+    # Both 0.41.1 and the candidate expect a shared Claude/Codex fixture ID.
+    Invoke-CanvasNode scripts/portable-smoke.mjs $script:installedExe
     Test-CanvasData
     Write-Output "Installed $Tag verified"
 }
