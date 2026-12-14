@@ -1,5 +1,10 @@
 use crate::runtime::{cleanup_provider_cwd, provider_command, Worker};
 use serde::{Deserialize, Serialize};
+#[path = "provider_identity.rs"]
+pub(crate) mod identity;
+#[path = "provider_profiles.rs"]
+pub(crate) mod profiles;
+use profiles::Scope;
 use std::{
     io::Read,
     process::{Child, ExitStatus, Stdio},
@@ -51,7 +56,7 @@ enum AuthStatus {
     Unknown,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum Method {
     ApiKey,
@@ -60,7 +65,7 @@ enum Method {
     Unknown,
 }
 
-// Only these enums can cross IPC. CLI output can include key fragments,
+// Only enums and a process-local comparison marker cross status IPC. CLI output can include key fragments,
 // emails, organization identifiers, and local configuration paths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub(crate) struct ConnectorStatus {
@@ -97,33 +102,46 @@ impl AuthStatus {
 
 struct Flows {
     closing: bool,
-    active: Option<(Provider, Arc<AtomicBool>)>,
+    active: Option<(Provider, String, Arc<AtomicBool>)>,
+    readers: Vec<(Provider, String)>,
 }
 
 static FLOWS: Mutex<Flows> = Mutex::new(Flows {
     closing: false,
     active: None,
+    readers: Vec::new(),
 });
 static FINISHED: Condvar = Condvar::new();
 static STATUS_LOCKS: [Mutex<()>; 2] = [Mutex::new(()), Mutex::new(())];
 
 struct Login {
-    provider: Provider,
+    scope: Scope,
     stop: Arc<AtomicBool>,
 }
 
 impl Login {
     fn begin(provider: Provider) -> Result<Self, String> {
+        Self::scoped(Scope::current(provider))
+    }
+
+    fn scoped(scope: Scope) -> Result<Self, String> {
         let mut flows = FLOWS.lock().map_err(|_| UNAVAILABLE)?;
         if flows.closing {
             return Err(CANCELED.into());
+        }
+        if flows
+            .readers
+            .iter()
+            .any(|(provider, id)| scope.matches(*provider, id))
+        {
+            return Err("This profile is in use. Wait for the current check or turn.".into());
         }
         if flows.active.is_some() {
             return Err("A provider sign-in is already in progress.".into());
         }
         let stop = Arc::new(AtomicBool::new(false));
-        flows.active = Some((provider, stop.clone()));
-        Ok(Self { provider, stop })
+        flows.active = Some((scope.provider, scope.id.clone(), stop.clone()));
+        Ok(Self { scope, stop })
     }
 }
 
@@ -229,12 +247,67 @@ fn parse_status(provider: Provider, code: Option<i32>, output: &[u8]) -> Connect
     }
 }
 
-fn collect_status(provider: Provider, stop: &AtomicBool) -> Option<ConnectorStatus> {
-    let _lock = STATUS_LOCKS[provider as usize].try_lock().ok()?;
-    if stop.load(Ordering::Acquire) {
-        return None;
+#[derive(Serialize)]
+pub(crate) struct Observation {
+    #[serde(flatten)]
+    status: ConnectorStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    identity: Option<String>,
+}
+
+impl Observation {
+    fn unbound(status: ConnectorStatus) -> Self {
+        Self {
+            status,
+            identity: None,
+        }
     }
-    let mut cmd = provider_command(provider.name()).ok()?;
+    fn from_output(provider: Provider, code: Option<i32>, bytes: &[u8]) -> Self {
+        let status = parse_status(provider, code, bytes);
+        if provider != Provider::Claude
+            || status.state != AuthStatus::SignedIn
+            || !matches!(status.method, Method::Subscription | Method::Account)
+        {
+            return Self::unbound(status);
+        }
+        match serde_json::from_slice(bytes)
+            .ok()
+            .and_then(|row| identity::claude(&row).ok())
+        {
+            Some(identity) => Self { status, identity },
+            None => Self::unbound(ConnectorStatus::UNKNOWN),
+        }
+    }
+}
+
+fn collect_status(scope: &Scope, stop: &AtomicBool) -> Option<ConnectorStatus> {
+    collect_observation(scope, stop).map(|o| o.status)
+}
+
+fn collect_observation(scope: &Scope, stop: &AtomicBool) -> Option<Observation> {
+    let provider = scope.provider;
+    // Two workers and automatic setup may check the same CLI. Allow the
+    // other two checks to finish, but keep cancellation and queue time bounded.
+    let until = Instant::now() + 2 * STATUS_TIMEOUT;
+    let _lock = loop {
+        if stop.load(Ordering::Acquire) || Instant::now() >= until {
+            return None;
+        }
+        match STATUS_LOCKS[provider as usize].try_lock() {
+            Ok(guard) => break guard,
+            Err(std::sync::TryLockError::WouldBlock) => thread::sleep(POLL),
+            Err(std::sync::TryLockError::Poisoned(_)) => return None,
+        }
+    };
+    let cmd = scope.command().ok()?;
+    run_status(provider, cmd, stop)
+}
+
+fn run_status(
+    provider: Provider,
+    mut cmd: std::process::Command,
+    stop: &AtomicBool,
+) -> Option<Observation> {
     cmd.stdin(Stdio::null());
     match provider {
         Provider::Codex => cmd
@@ -269,7 +342,7 @@ fn collect_status(provider: Provider, stop: &AtomicBool) -> Option<ConnectorStat
     let status = wait_for_exit(&mut worker.0, deadline, stop).ok()?;
     while !stop.load(Ordering::Acquire) && Instant::now() < deadline {
         match rx.recv_timeout(POLL) {
-            Ok(bytes) => return Some(parse_status(provider, status.code(), &bytes)),
+            Ok(bytes) => return Some(Observation::from_output(provider, status.code(), &bytes)),
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
@@ -277,9 +350,9 @@ fn collect_status(provider: Provider, stop: &AtomicBool) -> Option<ConnectorStat
     None
 }
 
-fn sign_in(login: Login) -> Result<String, String> {
+fn sign_in(login: &Login) -> Result<String, String> {
     let check = || {
-        collect_status(login.provider, &login.stop)
+        collect_status(&login.scope, &login.stop)
             .unwrap_or(ConnectorStatus::UNKNOWN)
             .state
     };
@@ -292,8 +365,8 @@ fn sign_in(login: Login) -> Result<String, String> {
         AuthStatus::Unknown => return Err(UNCONFIRMED.into()),
         AuthStatus::SignedOut => {}
     }
-    let mut cmd = provider_command(login.provider.name())?;
-    match login.provider {
+    let mut cmd = login.scope.command()?;
+    match login.scope.provider {
         Provider::Codex => cmd.arg("login"),
         Provider::Claude => cmd.args(["auth", "login"]),
     };
@@ -323,49 +396,53 @@ fn sign_in(login: Login) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub(crate) async fn connector_status(harness: String) -> Result<ConnectorStatus, String> {
+pub(crate) async fn connector_status(harness: String) -> Result<Observation, String> {
     let provider = Provider::parse(&harness)?;
     if crate::ui_smoke() {
         // A synthetic home does not isolate the real client's keychain.
-        return Ok(ConnectorStatus::UNKNOWN);
+        return Ok(Observation::unbound(ConnectorStatus::UNKNOWN));
     }
     let status = tauri::async_runtime::spawn_blocking(move || {
-        {
-            let flows = FLOWS.lock().ok()?;
-            if flows.closing || flows.active.as_ref().is_some_and(|(id, _)| *id == provider) {
-                return None;
-            }
-        }
-        collect_status(provider, &AtomicBool::new(false))
+        let scope = Scope::current(provider);
+        let _guard = scope.reserve().ok()?;
+        collect_observation(&scope, &AtomicBool::new(false))
     })
     .await
     .ok()
     .flatten()
-    .unwrap_or(ConnectorStatus::UNKNOWN);
+    .unwrap_or_else(|| Observation::unbound(ConnectorStatus::UNKNOWN));
     Ok(status)
 }
 
 #[tauri::command]
 pub(crate) async fn provider_status(harness: String) -> Result<String, String> {
-    Ok(connector_status(harness).await?.state.as_str().into())
+    Ok(connector_status(harness)
+        .await?
+        .status
+        .state
+        .as_str()
+        .into())
 }
 
 #[tauri::command]
 pub(crate) async fn provider_login(harness: String) -> Result<String, String> {
     let login = Login::begin(Provider::parse(&harness)?)?;
-    tauri::async_runtime::spawn_blocking(move || sign_in(login))
+    tauri::async_runtime::spawn_blocking(move || sign_in(&login))
         .await
         .map_err(|_| UNAVAILABLE)?
 }
 
 #[tauri::command]
 pub(crate) fn provider_cancel(harness: String) -> Result<(), String> {
-    let provider = Provider::parse(&harness)?;
+    cancel(Provider::parse(&harness)?, "default")
+}
+
+fn cancel(provider: Provider, profile: &str) -> Result<(), String> {
     let flows = FLOWS.lock().map_err(|_| UNAVAILABLE)?;
-    let (_, stop) = flows
+    let (_, _, stop) = flows
         .active
         .as_ref()
-        .filter(|(active, _)| *active == provider)
+        .filter(|(active, id, _)| *active == provider && id == profile)
         .ok_or("No active sign-in for this provider.")?;
     stop.store(true, Ordering::Release);
     Ok(())
@@ -374,7 +451,7 @@ pub(crate) fn provider_cancel(harness: String) -> Result<(), String> {
 pub(crate) fn shutdown() {
     if let Ok(mut flows) = FLOWS.lock() {
         flows.closing = true;
-        if let Some((_, stop)) = &flows.active {
+        if let Some((_, _, stop)) = &flows.active {
             stop.store(true, Ordering::Release);
             let _ = FINISHED.wait_timeout_while(flows, Duration::from_secs(1), |flows| {
                 flows.active.is_some()
@@ -531,11 +608,25 @@ mod tests {
         assert!(Login::begin(Provider::Codex).is_err());
         assert!(Login::begin(Provider::Claude).is_err());
         assert!(provider_cancel("claude".into()).is_err());
+        assert!(profiles::account_cancel("codex".into(), "a".repeat(32)).is_err());
         assert!(!login.stop.load(Ordering::Acquire));
         assert!(provider_cancel("codex".into()).is_ok());
         assert!(login.stop.load(Ordering::Acquire));
         drop(login);
         assert!(Login::begin(Provider::Claude).is_ok());
+        let mut named = Scope::current(Provider::Codex);
+        named.id = "a".repeat(32);
+        let login = Login::scoped(named.clone()).unwrap();
+        assert!(named.reserve().is_err());
+        assert!(provider_cancel("codex".into()).is_err());
+        assert!(profiles::account_cancel("codex".into(), "b".repeat(32)).is_err());
+        assert!(!login.stop.load(Ordering::Acquire));
+        profiles::account_cancel("codex".into(), named.id.clone()).unwrap();
+        assert!(login.stop.load(Ordering::Acquire));
+        drop(login);
+        let _first = named.reserve().unwrap();
+        let _second = named.reserve().unwrap();
+        assert!(Login::scoped(named).is_err());
     }
 
     #[cfg(unix)]

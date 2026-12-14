@@ -1,0 +1,15 @@
+.dm-map{margin-block:14px;display:grid;gap:8px}
+.dm-map>.dp-line{font-size:11px;flex-wrap:wrap;color:var(--dp-muted);gap:4px}
+.dm-map b,.dm-parents{display:flex;gap:5px;align-items:center;color:#d7ccff;font-weight:560}
+.dm-map b{font-size:13px}
+.dm-layer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));gap:8px}
+.dispatch-panel .dm-layer button{padding:10px;align-items:start;flex-direction:column;gap:3px;min-width:0;text-align:left;background:#14151e;border-color:#353747}
+.dm-layer button>*{overflow-wrap:anywhere;max-width:100%}
+.dm-parents{font-size:11px}
+.dm-device{font-size:12px;color:var(--dp-muted);margin-bottom:auto}
+.dm-map .dp-state{padding-top:3px;font-size:11px}
+.dm-map [data-state=running] .dp-state{color:var(--dp-violet)}
+.dm-map [data-state=completed] .dp-state{color:var(--dp-ready)}
+.dm-map :is([data-state=unknown],[data-state=stopping],[data-state=queued]) .dp-state{color:#f6c292}
+.dm-map [data-state=failed] .dp-state{color:#ff9ca8}
+.dp-job:focus{outline:2px solid var(--dp-violet);outline-offset:4px;border-radius:4px}

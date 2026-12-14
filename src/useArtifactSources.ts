@@ -20,10 +20,20 @@ const sample: SourceGroup[] = [
     {address: '/demo/design/canvas.png', at: sampleTime - 45000, kind: 'output'},
   ]},
 ]
+const codeSample:SourceGroup[]=[
+  {id:'atlas-main',items:[
+    {address:'/demo/relay/src/Canvas.tsx',kind:'output',at:sampleTime-5000},
+    {address:'/demo/relay/src/Canvas.css',kind:'output',at:sampleTime-9000},
+  ]},
+  {id:'orbit-main',items:[
+    {address:'/demo/relay/src/Canvas.tsx',kind:'output',at:sampleTime-75000},
+    {address:'/demo/relay/tools/export.py',kind:'output',at:sampleTime-16000},
+  ]},
+]
 type Thread = { id: string; detail: Detail }
 type Row = SourceGroup & { revision: string; checked: number; updated: number; requested: number }
 function getPreference() {
-  if (!native) return ['#setup','#welcome','#artifacts'].includes(location.hash) || location.protocol === 'file:'
+  if (!native) return ['#setup','#welcome','#viewer','#artifacts','#artifact-paths','#code','#tasks'].includes(location.hash) || location.protocol === 'file:'
   try { return localStorage.getItem(preferenceKey) !== 'off' } catch { return false }
 }
 
@@ -127,7 +137,8 @@ export function useArtifactSources(available: boolean, agents: Agent[], managed:
   const groups = useMemo(() => {
     if (!active) return []
     const versions = new Map(plan.map(row => [row.id,row.revision]))
-    return native ? rows.filter(r=>versions.get(r.id) === r.revision) : sample.filter(r=>versions.has(r.id))
+    return native ? rows.filter(r=>versions.get(r.id) === r.revision) :
+      (['#tasks','#code'].includes(location.hash)?[...codeSample,...sample]:sample).filter(r=>versions.has(r.id))
   }, [active,plan,rows])
 
   return { active, available:available || !native, groups, busy, warning, toggle, hidden,

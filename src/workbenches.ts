@@ -1,8 +1,8 @@
 import type { Space } from './types.ts'
 
 // Branch names are case sensitive. Never match by the display name of a project or workspace.
-export type Ref = { repository: string; branch: string }
-export type Task = { id: string; name: string; refs: Ref[] }
+export type Ref = { repository: string; branch: string; origin?:string }
+export type Task = { id: string; name: string; refs: Ref[]; goal?: string; outputs?: string[]; done?: boolean }
 export type Workbench = {
   kind: 'repository' | 'task'; id: string; name: string; members: Set<string>; refs: Ref[]; missing: number
 }
@@ -10,7 +10,7 @@ export type BranchEntry = Ref & { label: string; spaces: Space[] }
 export const refKey = ({ repository, branch }: Ref) => JSON.stringify([repository, branch])
 export const taskKey = 'canvas.main-tasks.v1'
 const validRepository = (value: unknown): value is string =>
-  typeof value === 'string' && /^(github|project):[a-zA-Z0-9_-]{1,100}$/.test(value)
+  typeof value === 'string' && /^(github|gitlab|gitee|bitbucket|project):[a-zA-Z0-9_-]{1,100}$/.test(value)
 const validText = (v: unknown, max: number): v is string =>
   typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/[\x00-\x1f\x7f]/.test(v)
 
@@ -23,15 +23,37 @@ export function parseTasks(raw: string | null): Task[] {
   const ids = new Set<string>()
   return input.map(item => {
     if (!item || typeof item.id !== 'string' || !/^[0-9a-f]{32}$/.test(item.id) || ids.has(item.id)
-      || !validText(item.name, 80) || !Array.isArray(item.refs) || !item.refs.length || item.refs.length > 200) return invalid()
+      || !validText(item.name, 80) || !Array.isArray(item.refs) || (!item.refs.length && item.goal === undefined) || item.refs.length > 200) return invalid()
     ids.add(item.id)
     const seen = new Set<string>()
     const refs = item.refs.map((ref: Ref) => {
       if (!ref || !validRepository(ref.repository) || !validText(ref.branch, 1024) || seen.has(refKey(ref))) return invalid()
       seen.add(refKey(ref))
-      return { repository: ref.repository, branch: ref.branch }
+      if(ref.origin!==undefined){
+        if(typeof ref.origin!=='string'||ref.origin.length>345)return invalid()
+        const [host,...segments]=ref.origin.split('/')
+        if(!['github.com','gitlab.com','gitee.com','bitbucket.org'].includes(host)||
+          !ref.repository.startsWith(host.split('.')[0]+':')||segments.length<2||segments.length>(host==='gitlab.com'?10:2)||
+          segments.some(p=>!/^[\w.][\w.-]{0,99}$/.test(p)||p.endsWith('.')||p.endsWith('.git')))return invalid()
+      }
+      return { repository: ref.repository, branch: ref.branch, ...(ref.origin?{origin:ref.origin}:{}) }
     })
-    return { id: item.id, name: item.name, refs }
+    // Old branch groups did not have a goal field. A goal (even blank) marks a standalone project.
+    const task: Task = { id: item.id, name: item.name, refs }
+    if (item.goal !== undefined) {
+      if (typeof item.goal !== 'string' || item.goal.length > 500 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(item.goal)) return invalid()
+      task.goal = item.goal
+    }
+    if (item.done !== undefined) {
+      if (typeof item.done !== 'boolean') return invalid()
+      task.done = item.done
+    }
+    if (item.outputs !== undefined) {
+      if (!Array.isArray(item.outputs) || item.outputs.length > 100 || new Set(item.outputs).size !== item.outputs.length ||
+          item.outputs.some((id: unknown) => typeof id !== 'string' || !/^artifact:[a-f\d]{32}$/.test(id))) return invalid()
+      if (item.outputs.length) task.outputs = [...item.outputs]
+    }
+    return task
   })
 }
 

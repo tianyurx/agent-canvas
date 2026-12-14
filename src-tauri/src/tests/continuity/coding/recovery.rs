@@ -43,7 +43,7 @@ fn thread_bytes(home: &Path, id: &str) -> Vec<u8> {
     assert_eq!(found.len(), 1);
     fs::read(&found[0]).unwrap()
 }
-fn requested_model(before: &[u8], after: &[u8], id: &str, model: &str) -> bool {
+pub(super) fn requested_model(before: &[u8], after: &[u8], id: &str, model: &str) -> bool {
     if !after.starts_with(before) {
         return false;
     }

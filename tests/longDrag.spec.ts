@@ -54,13 +54,16 @@ test('a long drag to the screen edge keeps the opposite endpoint and painted lin
   const message = page.locator('.canvas-relation .react-flow__edge-path[id*="atlas-main"][id*="orbit-main"]')
   const branch = page.getByTestId('rf__edge-agent:atlas-main').locator('.react-flow__edge-path')
   await expect(lines(page)).toHaveCount(11)
-  const original = await viewport(page)
   const bounds = await box(canvas(page))
   const start = await box(node)
   await page.mouse.move(start.x+45,start.y+31)
+  // Hiding details resizes the canvas. React Flow can still be applying that
+  // resize when the edges first mount. Measure immediately before pointer-down.
+  const original = await viewport(page)
   await page.mouse.down()
   for (const [x,y] of [[730,320],[1040,540],[1300,630],[bounds.x+bounds.width-2,725]]) {
     await page.mouse.move(x,y,{steps:10})
+    expect(await viewport(page)).toEqual(original)
     await expect(lines(page)).toHaveCount(11)
   }
   // Hold the pointer against the border for several animation frames.
@@ -76,6 +79,7 @@ test('a long drag to the screen edge keeps the opposite endpoint and painted lin
   await checkPaint(page,branch)
   await checkPaint(page,message)
   await page.mouse.up()
+  expect(await viewport(page)).toEqual(original)
   const end = await box(node)
   expect(end.x-start.x).toBeGreaterThan(640)
   await page.getByRole('button',{name:'Refresh',exact:true}).click()
@@ -158,8 +162,6 @@ test('a branch held through an automatic refresh keeps its workbench and interac
   await page.goto('/')
   await page.getByRole('button',{name:'Open workbench Harbor'}).click()
   for (const count of [16,24]) {
-    // Each extra page can put the next control outside the current viewport.
-    await page.getByRole('button',{name:'Fit visible nodes'}).click()
     const more = page.locator('.canvas-card--more')
     await expect(more).toBeInViewport({ratio:0.9})
     await more.click()

@@ -17,6 +17,7 @@ async function native(page: Page) {
     w.isTauri = true
     w.calls = []
     w.__TAURI_INTERNALS__ = {invoke: async (name: string, args: any) => {
+      if (name === 'pending_questions') return []
       if (name === 'snapshot') return { agents:[], spaces:[], relations:[], scanned:1, warning:null }
       w.calls.push({name, args})
       if (name === 'runtime_detect') return ['codex','claude']

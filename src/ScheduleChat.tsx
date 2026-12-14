@@ -1,20 +1,35 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { readSchedule } from './playbookTime'
+import type { BookView } from './PlaybookPanel'
+import { remoteDraft, type RemoteDraft } from './dispatch'
+import { WorkstreamReview } from './Workstreams'
+import type { Workstreams } from './useWorkstreams'
+import { nextMessage, taskDraft, type TaskDraft } from './taskChat'
+import { asksToOrganize } from './workstreamReview'
+import { asksForMergeReview } from './mergeChat'
+import { type ReactNode, useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { ArrowUp, Bot, Check, ChevronRight, ChevronLeft, EyeOff, Pause, Undo2, Languages, RefreshCw } from 'lucide-react'
+import { Bot, Check, ChevronRight, ChevronLeft, EyeOff, Pause, Undo2, Languages, RefreshCw } from 'lucide-react'
 import { groupSchedules, interpret, type Axis, type Group, type Action } from './scheduleConversation'
 import { isSystem, type Schedule, type Inventory } from './schedules'
 import { demoPause, pauseChoices, pauseLimit, reviewLife, undoLife, verified, type PauseReceipt } from './chatPause'
 import {profiles} from './profileData'
 import type { SetupChecks } from './useAutoSetup'
+import { getAccount } from './CanvasProfile'
+import { repairIntent } from './repairIntent'
+import type { Repairs, FixResult, Check as ViewCheck } from './chatRepair'
+import type { Delivery } from './bugReports'
+import { CanvasComposer, chatLanguage, useCanvasDraft } from './CanvasComposer'
 import './scheduleChat.css'
 
 const native=isTauri()
-export type SetupChatProps = {setup:SetupChecks; welcome:boolean; reviewSetup?:()=>void}
+export type SetupChatProps = {submitOnOpen?:boolean;onMergeReview:(zh:boolean)=>void;remote?:(draft?:RemoteDraft)=>void;projectAction?:()=>void;projectPanel?:(zh:boolean)=>ReactNode;streams:Workstreams;organize?:boolean;repairs:Repairs; setup:SetupChecks; welcome:boolean; reviewSetup?:()=>void}
 type Props=SetupChatProps & {
-  next:()=>void; open:boolean; inventory:Inventory; busy:boolean; error:string
-  lock:(value:boolean)=>void; replace:(data:Inventory)=>void; refresh:()=>void; failed:()=>void
+  repeat:(view:BookView)=>void
+  createTask:(draft:TaskDraft)=>void
+  next:(project?:string)=>void; open:boolean; sourceInventory:Inventory; inventory:Inventory; busy:boolean; error:string
+  lock:(value:boolean)=>void; replace:(data:Inventory)=>Inventory; refresh:()=>void; failed:()=>void
 }
-type Turn={user:string; reply:string}
+type Turn={user:string; reply:string; fix?:FixResult; grouped?:boolean; mergeReview?:boolean}
 type Review={data:Inventory;group:Group;at:number;ids:Set<string>}
 type Undo={token:string;before:Inventory;after:Inventory;targets:Schedule[];at:number}
 const axes:Record<Axis,[string,string]>={topic:['Topic','用途'],source:['Platform','平台'],frequency:['Frequency','频率'],state:['Status','状态']}
@@ -54,15 +69,79 @@ function asksForNextTask(text:string){
   return /^(?:请问|请|帮我|看看|列出|显示|有|哪些|可以|能|的|任务|工作|接着|接下来|下一步|继续|布置|分配|分派|一下|做|什么|我|现在|还|怎么|应该|该|吗|呢|了|想|下一个|适合|给我|一键|所有|可)+$/u.test(compact)
 }
 
-export function ScheduleChat({open,next:openNext,inventory,busy,error,lock,replace,refresh,failed,setup,welcome,reviewSetup}:Props) {
-  const [zh,setZh]=useState(()=>{
-    const l=profiles.read().data.language
-    return !native && location.hash==='#chat-zh' || (l==='system'?navigator.language.startsWith('zh'):l==='zh')
-  })
+function LocalChecks({fix,zh,back}:{fix:FixResult;zh:boolean;back:()=>void}){
   const l=lang(zh)
+  const yn=(yes:boolean)=>yes?l('Yes','是'):l('No','否')
+  const {before,after}=fix
+  const rows:[string,(view:ViewCheck)=>string|number][]=[
+    [l('Cards in view','视野内卡片'),d=>d.nodes-d.offscreen],
+    [l('Link paths drawn','已绘制连线'),d=>d.drawn+' / '+d.edges],
+    [l('Overlapping cards','卡片重叠'),d=>yn(d.overlap)],
+    [l('Filters active','已启用筛选'),d=>yn(d.filtered)],
+    [l('Source warning','数据源警告'),d=>yn(d.warning)],
+  ]
+  return <aside className="chat-checks">
+    <div className="chat-title">
+      <h2>{l('Canvas check','画布检查')}</h2>
+      <button onClick={back}>{l('Schedule groups','排期分类')}<ChevronRight size={13}/></button>
+    </div>
+    <table>
+      <thead><tr><th>{l('On this device','本机检查项')}</th><th>{after?l('Before','处理前'):l('Result','结果')}</th>{after&&<th>{l('After','处理后')}</th>}</tr></thead>
+      <tbody>{before&&rows.map(([name,value])=><tr key={name}>
+        <th>{name}</th><td>{value(before)}</td>
+        {after&&<td className={value(before)!==value(after)?'changed':''}>{value(after)}</td>}
+      </tr>)}</tbody>
+    </table>
+    <p>{l('Snapshot at check time. A drawn path can still be hidden behind a card.',
+      '这是检查时的快照。已绘制的连线仍可能被卡片遮挡。')}</p>
+    <p>{l('These measurements stay on this device. No files changed or model tokens used.',
+      '检查数值仅在本机显示。未修改文件，未消耗模型额度。')}</p>
+  </aside>
+}
+
+function Receipt({fix,zh,repairs,disabled}:{fix:FixResult;zh:boolean;repairs:Repairs;disabled:boolean}){
+  const l=lang(zh)
+  const [delivery,setDelivery]=useState<Delivery>(fix.delivery?'pending':'local')
+  const [undone,setUndone]=useState('')
+  useEffect(()=>{
+    let live=true
+    setUndone('')
+    setDelivery(fix.delivery?'pending':'local')
+    void fix.delivery?.then(value=>{if(live)setDelivery(value)})
+    return ()=>{live=false}
+  },[fix])
+  const b=fix.report
+  const status={
+    local:l('Local only','仅限本机'),pending:l('Sending report…','正在上报…'),demo:l('Simulated report','模拟上报'),
+    sent:l('Report received','云端已接收'),unconfirmed:l('Delivery unconfirmed','未确认送达'),skipped:l('Duplicate or busy · skipped','重复或忙碌，已跳过'),
+  }
+  return <div className="chat-receipt" data-outcome={b.outcome}>
+    <div>
+      {b.action!=='none' && <button disabled={disabled} onClick={repairs.view}>{l('View canvas','查看画布')}</button>}
+      {fix.undo && repairs.current===fix.undo && !undone && <button disabled={disabled} onClick={()=>{
+        setUndone(repairs.undo?.(fix.undo!)?l('Repair undone.','已撤销修复。'):l('View changed. Latest edits kept.','视图有变动，保留最新编辑。'))
+      }}>{l('Undo repair','撤销修复')}</button>}
+      {b.outcome!=='verified' && <button disabled={disabled} onClick={repairs.review}>{l('Review diagnostics','打开诊断')}</button>}
+    </div>
+    {undone && <span role="status">{undone}</span>}
+    <details><summary>{fix.delivery?l('Bug report','问题报告'):l('Check details','检查详情')} · {status[delivery]}</summary><code>{JSON.stringify(b)}</code></details>
+  </div>
+}
+
+export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTask,projectAction,projectPanel,streams,organize,repairs,open,next:openNext,sourceInventory,inventory,busy,error,lock,replace,refresh,failed,setup,welcome,reviewSetup}:Props) {
+  const [zh,setZh]=useState(chatLanguage)
+  const l=lang(zh)
+  const account=getAccount(!native)
+  const session=useSyncExternalStore(account.subscribe,account.read)
+  const [organizing,showReview]=useState(!!organize)
+  const [dismissed,dismissChecks]=useState<FixResult>()
+  const [checking,setChecking]=useState(false)
+  const [options,showOptions]=useState(false)
   const [axis,setAxis]=useState<Axis>(()=>profiles.read().data.axis)
   const [turns,setTurns]=useState<Turn[]>([])
-  const [input,setInput]=useState('')
+  const [draft,setDraft]=useCanvasDraft()
+  const input=draft ?? ''
+  const launch=useRef(submitOnOpen ? input : '')
   const [hidden,hide]=useState(new Set<string>())
   const [focus,select]=useState<{id:string;data:Inventory}>()
   const [pending,review]=useState<Review>()
@@ -75,18 +154,19 @@ export function ScheduleChat({open,next:openNext,inventory,busy,error,lock,repla
   const groups=useMemo(()=>groupSchedules(visible,axis),[visible,axis])
   const selected=focus?.data===inventory?groups.find(g=>g.id===focus.id):undefined
   const proposal=selected && pending?.data===inventory && pending.group.id===selected.id?pending:undefined
-  const canUndo=receipt?.after===inventory?receipt:undefined
+  const canUndo=receipt?.after===sourceInventory?receipt:undefined
   const eligible=useMemo(()=>pauseChoices(inventory,selected?.tasks??[]),[inventory,selected])
   const targets=proposal?eligible.filter(t=>proposal.ids.has(t.id)):[]
   const unavailable=inventory.sources.filter(s=>s.status==='partial'||s.status==='unavailable')
   const label=(t:Schedule)=>inventory.sources.find(s=>s.id===t.source)?.label??t.source
   const n=visible.tasks.length
-  const blocked=busy||!!error
-  useEffect(()=>{if(open)box.current?.focus()},[open])
+  const blocked=busy||checking||!!error
+  const checkLabel=l('Check Canvas','检查画布')
+  useEffect(()=>{if(open && !busy)box.current?.focus()},[open,busy])
   useEffect(()=>{
     if(feed.current)feed.current.scrollTop=feed.current.scrollHeight
     if(list.current)list.current.scrollTop=0
-  },[turns,open])
+  },[turns,open,checking])
   useEffect(()=>{
     if(!receipt)return
     const timer=window.setTimeout(()=>save(undefined),Math.max(0,receipt.at+undoLife-Date.now()))
@@ -97,27 +177,81 @@ export function ScheduleChat({open,next:openNext,inventory,busy,error,lock,repla
     const timer=window.setTimeout(()=>review(undefined),Math.max(0,pending.at+reviewLife-Date.now()))
     return ()=>window.clearTimeout(timer)
   },[pending])
-  function say(user:string,reply:string){
-    setTurns(old=>[...old.slice(-29),{user,reply}])
+  function say(user:string,reply:string,grouped=false){
+    setTurns(old=>[...old.slice(-29),{user,reply,grouped}])
   }
   function request(text:string,direct?:{action:Action;axis:Axis;group?:Group}){
     const raw=text.trim()
-    if(!raw || blocked || guard.current)return
-    if(!direct && asksForNextTask(raw)){
-      openNext();return
+    if(!raw || busy || checking || guard.current)return
+    if(!direct){
+      if(raw===input.trim())setDraft(undefined)
+      if(projectAction && /^(?:add a deliverable|添加交付物)$/i.test(raw)){projectAction();return}
+      const plan=/^(?:(?:please )?(?:break down|split|plan) (?:this |my |the )?(?:project|task)|(?:请)?(?:帮我)?(?:自动)?(?:拆解|拆分|分解|规划)(?:这个|当前|我的)?(?:项目|任务))(?:[：:\s]+(.*))?[?？。!！]*$/i.exec(raw)
+      if(plan){openNext(plan[1]?.trim()||'');return}
+      if(asksForNextTask(raw)){openNext();return}
+      const schedule=readSchedule(raw)
+      if(schedule){
+        const chinese=/[\u3400-\u9fff]/.test(raw)
+        repeat({zh:chinese,book:'',draft:{goal:schedule.goal,timing:schedule.timing,criteria:'',model:''},assumed:schedule.assumed})
+        setZh(chinese)
+        return
+      }
+      const deviceDraft=remoteDraft(raw)
+      if(remote&&deviceDraft){remote(deviceDraft);return}
+      const draft=taskDraft(raw)
+      if(draft){createTask(draft);return}
+      if(asksForMergeReview(raw)){
+        const chinese=/[\u3400-\u9fff]/.test(raw)
+        setZh(chinese)
+        const reply=lang(chinese)(
+          'Sprig can suggest a review order and flag conflicts for GitHub pull requests only. Sprig won’t merge automatically. You confirm each merge separately.',
+          '小枝目前只为 GitHub PR 建议合并顺序并标出冲突。不会自动合并，每次合并都需要你单独确认。')
+        setTurns(old=>[...old.slice(-29),{user:raw,reply,mergeReview:true}])
+        review(undefined)
+        showOptions(false)
+        showReview(false)
+        box.current?.focus()
+        return
+      }
+    }
+    if(!direct && asksToOrganize(raw)){
+      const chinese=/[\u3400-\u9fff]/.test(raw)?true:/[a-z]{3,}/i.test(raw)?false:zh
+      setZh(chinese)
+      say(raw,lang(chinese)('Check the suggested groups and branch list. Nothing changes until you click Apply.',
+        '请先核对建议分组和分支清单，点击应用后才会改变画布。'))
+      review(undefined)
+      showOptions(false)
+      showReview(true)
+      return
+    }
+    showReview(false)
+    const issue=direct?null:repairIntent(raw)
+    if(issue){
+      const chinese=/[\u3400-\u9fff]/.test(raw)?true:/[a-z]{3,}/i.test(raw)?false:zh
+      setZh(chinese)
+      guard.current=true
+      setChecking(true)
+      review(undefined)
+      void repairs.run(issue,chinese,/^(?:check canvas|检查画布)[.!?。！？]*$/i.test(raw)).then(fix=>{
+        setTurns(old=>[...old.slice(-29),{user:raw,reply:fix.reply,fix}])
+      }).catch(()=>say(raw,lang(chinese)('Local check interrupted. Try diagnostics.','本机检查中断，请打开诊断。')))
+        .finally(()=>{guard.current=false;setChecking(false)})
+      return
+    }
+    if(error){
+      say(raw,l('Refresh schedules first. Canvas checks are still available.','请先刷新排期。仍可检查画布。'))
+      return
     }
     const chinese=direct?zh:/[\u3400-\u9fff]/.test(raw)?true:/[a-z]{3,}/i.test(raw)?false:zh
     const tr=lang(chinese)
     setZh(chinese)
     if(!direct && /^(?:(?:what is |is |show |check )?(?:automatic|auto) setup(?: on| enabled| status)?|(?:查看|检查|什么是)?自动设置(?:状态|开启了吗|是什么)?)[?？。!！]*$/i.test(raw)){
       say(raw,setupReply(chinese,setup))
-      setInput('')
       box.current?.focus()
       return
     }
     const answer=(en:string,cn:string)=>say(raw,tr(en,cn))
     const {action,axis:next,group:g}=direct??interpret(raw,visible,axis,groups,selected)
-    if(!direct)setInput('')
     review(undefined)
     box.current?.focus()
     if(action==='refresh'){reload();return}
@@ -139,8 +273,8 @@ export function ScheduleChat({open,next:openNext,inventory,busy,error,lock,repla
     if(action==='list'){
       setAxis(next);profiles.update({axis:next});select(undefined)
       const count=groupSchedules(visible,next).length
-      answer('Grouped '+n+' schedules into '+count+' groups by '+axes[next][0].toLowerCase()+'. Try “Show group 1”.',
-        '已按'+axes[next][1]+'整理 '+n+' 个定时任务，共 '+count+' 类。可以继续问「第一类有哪些」。')
+      say(raw,tr('Grouped '+n+' schedules into '+count+' groups by '+axes[next][0].toLowerCase()+'. Try “Show group 1”.',
+        '已按'+axes[next][1]+'整理 '+n+' 个定时任务，共 '+count+' 类。可以继续问「第一类有哪些」。'),true)
       return
     }
     if(!g || action==='help'){
@@ -180,7 +314,7 @@ export function ScheduleChat({open,next:openNext,inventory,busy,error,lock,repla
   function reload(){
     if(busy||guard.current)return
     setTurns([]);select(undefined);review(undefined);hide(new Set());save(undefined)
-    setInput('');refresh()
+    refresh()
   }
   async function write(undo:boolean){
     if(guard.current||blocked||!open)return
@@ -188,20 +322,20 @@ export function ScheduleChat({open,next:openNext,inventory,busy,error,lock,repla
     guard.current=true;lock(true);review(undefined)
     const text=undo?l('Undo pause','撤销暂停'):l('Confirm pause','确认暂停')
     try{
-      let data:Inventory
       if(undo && canUndo){
-        data=native?await invoke<Inventory>('undo_schedule_pause',{token:canUndo.token}):canUndo.before
+        const data=native?await invoke<Inventory>('undo_schedule_pause',{token:canUndo.token}):canUndo.before
         if(!verified(data,canUndo.targets,'active'))throw Error()
+        replace(data)
         save(undefined)
       }else{
         const result=native?await invoke<PauseReceipt>('pause_schedules',{
           targets:targets.map(t=>({id:t.id,revision:t.pauseRevision})),
         }):demoPause(inventory,targets)
         if(!result.undo || !verified(result.inventory,targets,'paused'))throw Error()
-        data=result.inventory
-        save({token:result.undo,before:inventory,after:data,targets,at:Date.now()})
+        const after=replace(result.inventory)
+        save({token:result.undo,before:sourceInventory,after,targets,at:Date.now()})
       }
-      replace(data);select(undefined)
+      select(undefined)
       const count=undo?canUndo!.targets.length:targets.length
       const result=undo?l('Restored ','已恢复 '):l('Paused ','已暂停 ')
       say(text,(native?'':l('Demo · ','模拟 · '))+result+count+l(' schedules.',' 项。')+
@@ -212,53 +346,108 @@ export function ScheduleChat({open,next:openNext,inventory,busy,error,lock,repla
         '结果未确认。请先核对原应用再刷新，不会自动重试。'))
     }finally{guard.current=false;lock(false)}
   }
-const regroup=(a:Axis)=>request(l('Group by '+axes[a][0].toLowerCase(),'按'+axes[a][1]+'分类'),{action:'list',axis:a})
+  // The inventory loads asynchronously. Consume only the original explicit send,
+  // once. Leaving chat while it loads keeps the draft and cancels submission.
+  useEffect(()=>{
+    if(!launch.current)return
+    if(!open || launch.current!==input){launch.current='';return}
+    if(busy || checking)return
+    launch.current=''
+    request(input)
+  },[open,busy,checking,input])
+  const regroup=(a:Axis)=>request(l('Group by '+axes[a][0].toLowerCase(),'按'+axes[a][1]+'分类'),{action:'list',axis:a})
   const hiddenCount=inventory.tasks.length-n
-  return <section className="sc-chat" hidden={!open} aria-label="Schedule conversation" lang={zh?'zh-CN':'en'}>
+  const last=turns.at(-1)?.fix
+  const panel=last?.before && last!==dismissed && !selected && !canUndo && !hiddenCount && !error?last:undefined
+  // Keep suggestions out of the draft until accepted. Erasing a draft must
+  // leave Send disabled until the user starts a new message.
+  const projects = !turns.length && !selected && !pending && !receipt && !hiddenCount && projectPanel
+  const suggestion=nextMessage({
+    zh, project:!!projectAction && !turns.length, selected:!!selected, grouped:!!turns.at(-1)?.grouped && !!groups.length,
+    reviewing:organizing || !!turns.at(-1)?.mergeReview || !!panel || !!proposal || !!canUndo || !!hiddenCount,
+  })
+  return <section className="sc-chat" data-organizing={organizing} data-checks={!!panel&&!organizing} data-options={options} hidden={!open} aria-label="Schedule conversation" lang={zh?'zh-CN':'en'}>
     <div className="chat-thread">
       <div className="chat-bar">
-        <span><i/>{l('On this device','本机处理')}</span>
+        <button className="chat-safety" type="button" aria-expanded={options} onClick={()=>showOptions(!options)}>
+          <span><i/>{repairs.enabled?l('Auto repair on','自动修复已开启'):l('Auto repair off','自动修复已关闭')}</span><ChevronRight size={12}/>
+        </button>
+        {remote && <button type="button" aria-label="Remote tasks" disabled={busy||checking}
+          onClick={()=>remote()}>{native&&!account.dispatch?l('Remote preview','远程演示'):l('Remote tasks','远程任务')}</button>}
         <button type="button" aria-label="Switch chat language" onClick={()=>{profiles.update({language:zh?'en':'zh'});setZh(!zh)}}><Languages size={14}/>{zh?'English':'中文'}</button>
       </div>
+      {options && <div className="chat-options">
+        <label><input type="checkbox" checked={repairs.enabled} disabled={busy||checking} onChange={e=>repairs.toggle(e.target.checked)}/>
+          {l('Automatic repairs','自动修复')}</label>
+        <p>{l('Fix view issues you describe and retry a crashed graph once. No model calls or file edits.',
+          '根据你描述的问题修复视图，画布渲染失败时重试一次。不调用模型，不改文件。')}</p>
+        {account.available?<button disabled={busy||checking} onClick={repairs.account}>
+          {l('Cloud bug reports','云端问题报告')} · {session.bugs?l('On','开'):l('Off','关')}{!native&&l(' · Demo',' · 演示')} <ChevronRight size={12}/>
+        </button>:<p>{l('This build keeps reports on this device.','当前版本仅在本机显示报告。')}</p>}
+      </div>}
+      {repairs.error&&<div role="alert">{l('Could not read or save this setting. Repairs paused.','无法读取或保存设置，自动修复已暂停。')}</div>}
       <div ref={feed} role="log" aria-label="Conversation" aria-live="polite" className="chat-feed">
         <div className="chat-welcome">
           <span><Bot size={22}/></span>
-          <h2>{welcome?l('Welcome to Canvas','欢迎使用 Canvas'):l('Organize my schedules','整理我的定时任务')}</h2>
-          <p>{welcome?l('I can check your setup, group schedules and find tasks to resume. No model tokens needed.',
-            '我能帮你检查设置、整理排期，找到可以继续的任务。这些操作不消耗模型额度。'):l('Ask in English or Chinese. This chat stays in the window and uses no model tokens.',
-            '支持中文或英文。对话只保留在当前窗口，不消耗模型额度。')}</p>
+          <h2>{welcome?l('Welcome to Canvas','欢迎使用 Canvas'):l('How can I help?','有什么可以帮忙？')}</h2>
+          <p>{l('Try “Create a task called Launch site”. I can also check setup, fix the view or organize schedules without model tokens.',
+            '试试「创建任务 发布网站，目标是交付首页」。我也可以检查设置、排查画布问题、整理排期。这些操作不消耗模型额度。')}</p>
         </div>
         {!turns.length && welcome && setup.enabled && <div className="chat-answer chat-setup">
           {setupReply(zh,setup)}
           {reviewSetup && !input && !selected && !pending && !receipt && !hiddenCount &&
             <button type="button" onClick={reviewSetup}>{l('Review setup','查看设置')}<ChevronRight size={13}/></button>}
         </div>}
-        {!turns.length && !blocked && <div className="chat-answer">{greeting(zh,n)}</div>}
+        {!turns.length && !projects && !blocked && !organizing && <div className="chat-answer">{greeting(zh,n)}</div>}
+        {!turns.length && organizing && <div className="chat-answer">
+          {l('I can organize the current view using recorded collaboration. Check who belongs together and which branches to save.',
+          '我可以根据协作记录整理当前视图。请先核对分组成员和要保存的分支。')}
+        </div>}
+        {!turns.length && !projects && !organizing && streams.suggest && <div className="chat-answer stream-invite">
+          {l('I found '+streams.plan.threads+' threads. Want to see related work together?',
+            '当前有 '+streams.plan.threads+' 个线程。可以把有关联的工作放在一起看。')}
+          <button disabled={busy||checking} onClick={()=>request(l('Organize agents','整理协作'))}>{l('Review groups','预览协作分组')}<ChevronRight size={13}/></button>
+        </div>}
         {turns.map((t,i)=><div className="chat-turn" key={i}>
-          <div className="chat-user">{t.user}</div><div className="chat-answer">{t.reply}</div>
+          <div className="chat-user">{t.user}</div><div className={t.mergeReview?'chat-answer stream-invite':'chat-answer'}>{t.reply}
+            {t.mergeReview && i===turns.length-1 && <button type="button" disabled={busy||checking} onClick={()=>onMergeReview(zh)}>
+              {l('Review merge order','查看合并顺序')}<ChevronRight size={13}/>
+            </button>}
+            {t.fix && <Receipt fix={t.fix} repairs={repairs} zh={zh} disabled={busy||checking}/>}</div>
         </div>)}
+        {organizing && streams.plan.threads>=2 && <div className="stream-hint">
+          <strong>{l('How to use the groups','整理后怎么协作')}</strong>
+          <p>{l('Start with one branch. Collect updates through the suggested contact when several threads share work.',
+            '先聚焦一个分支。多条线程协作时，可以通过建议的汇总人收集进度。')}</p>
+          <p>{l('Check recorded waits before assigning more work. Use Show all to find reviewers who may be missing from the records.',
+            '派发新任务前，先核对历史等待是否已解除。用「显示全部」查找记录中可能遗漏的审核人。')}</p>
+        </div>}
+        {checking && <div className="chat-answer" role="status">{l('Checking Canvas…','正在检查画布…')}</div>}
         {busy && <div className="chat-answer" role="status">{l('Checking local files…','正在核验本机文件…')}</div>}
         {!!error && <div className="chat-alert" role="alert">{error}</div>}
       </div>
       <div className="chat-prompts">
+        {!selected && !organizing && (!!projects || !streams.suggest || turns.length>0) && <button disabled={busy||checking}
+          onClick={()=>request(l('Organize agents','整理协作'))}>{l('Organize agents','整理协作')}</button>}
+        {!selected && <button disabled={busy||checking} onClick={()=>repeat({zh,book:''})}>{l('Playbooks','重复任务')}</button>}
+        {!selected && <button disabled={busy||checking} onClick={()=>request(checkLabel)}>{checkLabel}</button>}
         {error?<button disabled={busy} onClick={reload}><RefreshCw size={13}/>{l('Refresh schedules','刷新排期')}</button>
           :selected?<button disabled={busy} onClick={()=>regroup(axis)}><ChevronLeft size={13}/>{l('All groups','所有分类')}</button>
           :<>{groups.length>0 && <button disabled={busy} onClick={()=>request(l('Show group 1','第一类有哪些'))}>{l('Show group 1','第一类有哪些')}</button>}
             <button disabled={busy} onClick={()=>regroup(axis==='source'?'topic':'source')}>{axis==='source'?l('Group by topic','按用途分类'):l('Group by platform','按平台分类')}</button></>}
-        {!selected && !hiddenCount && <button type="button" aria-label="Next up" disabled={busy} onClick={openNext}>{l('Next up','下一步任务')}</button>}
+        {!selected && !hiddenCount && <button type="button" aria-label="Next up" disabled={busy} onClick={()=>openNext()}>{l('Next up','下一步任务')}</button>}
         {hiddenCount>0 && !error && <button aria-label="Show hidden" disabled={busy} onClick={()=>request(l('Show hidden','恢复显示'),{action:'restore',axis})}>{l('Show hidden','恢复显示')} · {hiddenCount}</button>}
       </div>
-      <form className="chat-composer" onSubmit={e=>{e.preventDefault();request(input)}}>
-        <textarea ref={box} rows={2} maxLength={800} aria-label="Message Canvas" disabled={blocked}
-          placeholder={selected?l('What about this group?','想怎么处理这一类？'):l('Ask about setup or schedules…','可以问我自动设置或排期…')}
-          value={input} onChange={e=>{setInput(e.target.value);review(undefined)}}
-          onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode!==229){
-            e.preventDefault();request(input)
-          }}}/>
-        <button type="submit" disabled={blocked||!input.trim()} aria-label="Send message"><ArrowUp size={19}/></button>
-      </form>
+      <CanvasComposer box={box} zh={zh} disabled={busy||checking} hint={suggestion}
+        placeholder={selected?l('What about this group?','想怎么处理这一类？'):l('Ask Canvas…','问问 Canvas…')}
+        onEdit={()=>review(undefined)} send={request}/>
     </div>
-    <div className="chat-results" aria-label="Schedule groups" aria-busy={busy}>
+    {organizing && open?<WorkstreamReview model={streams} zh={zh} busy={busy||checking}
+      back={()=>showReview(false)} done={()=>{
+        showReview(false)
+        if(canUndo || input.trim() || hiddenCount)say(l('Apply grouping','应用分组'),l('Grouped. Close chat to see the canvas.','已分组，关闭对话即可查看画布。'))
+        else repairs.view()
+      }}/>:panel?<LocalChecks fix={panel} zh={zh} back={()=>dismissChecks(panel)}/>:projects?projects(zh):<div className="chat-results" aria-label="Schedule groups" aria-busy={busy}>
       <div className="chat-context">
         <div className="chat-title">
           {selected && <button disabled={blocked} aria-label="Back to groups" onClick={()=>regroup(axis)}><ChevronLeft size={18}/></button>}
@@ -320,6 +509,6 @@ const regroup=(a:Axis)=>request(l('Group by '+axes[a][0].toLowerCase(),'按'+axe
           <small>{l('Undo within 10 minutes before refresh or close.','10 分钟内可撤销，刷新或关闭前有效。')}</small></div>
         <button disabled={blocked} aria-label="Undo pause" onClick={()=>void write(true)}><Undo2 size={14}/>{l('Undo pause','撤销暂停')}</button>
       </div>}
-    </div>
+    </div>}
   </section>
 }

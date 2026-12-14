@@ -6,9 +6,11 @@ fn fixture() -> Request {
         token: "b".repeat(32),
         harness: "codex".into(),
         model: String::new(),
+        model_config_id: None,
         effort: String::new(),
         prompt: "Do a task".into(),
         history: vec![],
+        account: None,
     }
 }
 #[test]
@@ -40,7 +42,7 @@ fn rejects_untrusted_ids_flags_excess_history_and_unsupported_launchers() {
 fn turns_and_stops_are_bound_to_both_ids() {
     let mut r = fixture();
     let mut jobs = Jobs::default();
-    let stop = jobs.begin(&r).unwrap();
+    let (stop, first) = jobs.begin(&r).unwrap();
     assert!(jobs.begin(&r).is_err());
     let stale = "c".repeat(32);
     assert!(jobs.stop(&r.node, &stale).is_err());
@@ -51,7 +53,12 @@ fn turns_and_stops_are_bound_to_both_ids() {
     jobs.active.remove(&r.node);
     assert!(jobs.begin(&r).is_err());
     r.token = stale;
-    assert!(!jobs.begin(&r).unwrap().load(Ordering::Acquire));
+    let (second, again) = jobs.begin(&r).unwrap();
+    assert!(!second.load(Ordering::Acquire));
+    assert!(Arc::ptr_eq(&first, &again));
+    r.token = "d".repeat(32);
+    r.node = format!("managed:{}", "e".repeat(32));
+    assert!(!Arc::ptr_eq(&first, &jobs.begin(&r).unwrap().1));
 }
 #[test]
 fn require_terminal_success_and_suppress_client_errors() {
@@ -282,7 +289,14 @@ fn installed_ollama_round_trip() {
     let a = validate(&r).unwrap();
     assert!(local_tags().unwrap().contains(&r.model));
     let dir = std::env::temp_dir().join(format!("canvas-local-model-{}", std::process::id()));
-    let response = execute(r, a, dir.clone(), Arc::new(AtomicBool::new(false))).unwrap();
+    let response = execute(
+        r,
+        a,
+        dir.clone(),
+        Arc::new(AtomicBool::new(false)),
+        &OnceLock::new(),
+    )
+    .unwrap();
     assert!(!response.text.trim().is_empty());
     let _ = fs::remove_dir(dir.join("turns"));
     let _ = fs::remove_dir(dir);
@@ -446,4 +460,354 @@ fn a_missing_executable_cannot_be_mistaken_for_an_interrupted_turn() {
     };
     assert_eq!(run(&mut cmd, false), Delivery::NotSent);
     assert_eq!(run(&mut cmd, true), Delivery::NotSent);
+    // A real client can also exit 127 after consuming a request. Never let a
+    // matching exit code authorize an automatic resend.
+    let mut launched = Command::new("/bin/sh");
+    launched.args(["-c", "cat >/dev/null; exit 127"]);
+    assert_eq!(run(&mut launched, false), Delivery::Unknown);
+}
+
+#[test]
+fn approved_claude_api_turns_require_both_consent_and_a_valid_bound() {
+    let mut req = fixture();
+    req.harness = "claude".into();
+    let named = "a".repeat(32);
+    for value in [
+        json!({"profile":"default","method":"api-key"}),
+        json!({"profile":named,"method":"api-key","budgetCents":100}),
+        json!({"profile":named,"method":"api-key","apiConsent":true}),
+        json!({"profile":named,"method":"api-key","apiConsent":true,"budgetCents":0}),
+        json!({"profile":named,"method":"api-key","apiConsent":true,"budgetCents":100001}),
+        json!({"profile":named,"method":"unknown"}),
+        json!({"profile":"../escape","method":"subscription"}),
+    ] {
+        req.account = Some(serde_json::from_value(value).unwrap());
+        assert!(validate(&req).is_err());
+    }
+    for value in [
+        json!({"profile":named,"method":"subscription","budgetCents":-1}),
+        json!({"profile":named,"method":"subscription","budgetCents":1.1}),
+        json!({"profile":named,"method":"subscription","home":"/untrusted"}),
+    ] {
+        assert!(serde_json::from_value::<Account>(value).is_err());
+    }
+    for (budget, expected) in [(1, "0.01"), (100_000, "1000.00"), (401, "4.01")] {
+        for method in ["api-key", "account", "subscription"] {
+            req.harness = "claude".into();
+            req.account=Some(serde_json::from_value(json!({
+                "profile":named,"method":method,"budgetCents":budget,"apiConsent":method=="api-key",
+            })).unwrap());
+            let adapter = validate(&req).unwrap();
+            let cmd = command(&adapter, Path::new("fake"), &req, &env::temp_dir()).unwrap();
+            let args: Vec<_> = cmd.get_args().map(|v| v.to_str().unwrap()).collect();
+            assert!(args.contains(&"--print"));
+            assert!(args
+                .windows(2)
+                .any(|pair| pair == ["--max-budget-usd", expected]));
+            req.harness = "codex".into();
+            assert!(validate(&req).is_err());
+            req.harness = "pi".into();
+            assert!(validate(&req).is_err());
+        }
+    }
+    assert!(decode(
+        "claude",
+        r#"{"type":"result","subtype":"error_max_budget_usd","is_error":false,"result":"partial"}"#
+    )
+    .is_err());
+}
+
+// Run in a subprocess so no concurrent test observes modified process
+// variables. Both fake clients are resolved through the normal runtime path.
+#[cfg(unix)]
+#[test]
+fn isolated_profile_processes_bind_checks_and_work_to_the_same_cli_home() {
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    const KEY: &str = "CANVAS_TEST_ACCOUNT_FIXTURE";
+    let Some(folder) = env::var_os(KEY) else {
+        let root = private_provider_dir().unwrap().canonicalize().unwrap();
+        let child=Command::new(env::current_exe().unwrap())
+            .arg("--exact")
+            .arg("runtime::tests::isolated_profile_processes_bind_checks_and_work_to_the_same_cli_home")
+            .arg("--nocapture")
+            .env_clear().env("PATH","/usr/bin:/bin")
+            .env("HOME",&root).env(KEY,&root)
+            .env("CODEX_HOME",root.join("ambient"))
+            .env("ANTHROPIC_API_KEY","unused-test-marker")
+            .output().unwrap();
+        let checked = root.join("checked").exists();
+        fs::remove_dir_all(root).unwrap();
+        assert!(
+            child.status.success() && checked,
+            "{}",
+            String::from_utf8_lossy(&child.stderr)
+        );
+        return;
+    };
+    let root = PathBuf::from(folder);
+    assert_eq!(env::var_os("HOME").as_deref(), Some(root.as_os_str()));
+    let bin = root.join(".local/bin");
+    fs::create_dir_all(&bin).unwrap();
+    let fixture_cli = r#"#!/bin/sh
+set -eu
+check_status(){
+   test -f "$1/ready"
+   mkdir "$1/check.lock"
+   sleep 0.08
+   rmdir "$1/check.lock"
+}
+case "$1" in
+ login) test "$2" = status; check_status "$CODEX_HOME"; echo "Logged in using ChatGPT" >&2 ;;
+ app-server)
+   read -r request
+   printf '{"id":1,"result":{"codexHome":"%s"}}\n' "$CODEX_HOME"
+   read -r initialized
+   account() {
+     read -r query
+     case "$query" in *account/read*) ;; *) exit 1 ;; esac
+     who=reviewed
+     if test -f "$CODEX_HOME/other"; then who=switched; fi
+     printf '{"id":%s,"result":{"requiresOpenaiAuth":true,"account":{"type":"chatgpt","email":"%s@example.invalid"}}}\n' "$1" "$who"
+   }
+   account 1001
+   read -r models
+   echo '{"id":2,"result":{"data":[{"model":"test","isDefault":true}],"nextCursor":null}}'
+   read -r quota
+   used=15
+   if test -f "$CODEX_HOME/empty"; then used=100; fi
+   printf '{"id":1000,"result":{"rateLimits":{"primary":{"usedPercent":%s}}}}\n' "$used"
+   account 1002
+   ;;
+ exec) cat >>"$CODEX_HOME/sent"
+   echo '{"type":"item.completed","item":{"type":"agent_message","text":"done"}}'
+   echo '{"type":"turn.completed"}' ;;
+ auth) test "$2" = status
+   if test -z "${CLAUDE_CONFIG_DIR-}"; then
+     check_status "$HOME/ambient"
+     org=first
+     if test -f "$HOME/ambient/other"; then org=second; fi
+     printf '{"loggedIn":true,"authMethod":"claude.ai","email":"synthetic@example.invalid","orgId":"%s","subscriptionType":"pro"}\n' "$org"
+     exit 0
+   fi
+   check_status "$CLAUDE_CONFIG_DIR"
+   echo '{"loggedIn":true,"authMethod":"api_key","email":"omitted@example.invalid"}' ;;
+ --print)
+   test -z "${ANTHROPIC_API_KEY-}" || exit 1
+   if test -n "${CLAUDE_CONFIG_DIR-}"; then
+     case "$*" in *"--max-budget-usd 1.03"*) ;; *) exit 1 ;; esac
+   else
+     CLAUDE_CONFIG_DIR="$HOME/ambient"
+   fi
+   case "$*" in *"--permission-prompt-tool stdio --tools AskUserQuestion"*) ;; *) exit 1 ;; esac
+   read -r packet
+   case "$packet" in *'"type":"user"'*|*'"role":"user"'*) ;; *) exit 1 ;; esac
+   case "$packet" in *"Do a task"*) printf "Do a task" >>"$CLAUDE_CONFIG_DIR/sent" ;; *) exit 1 ;; esac
+   echo '{"type":"result","is_error":false,"subtype":"success","result":"done"}' ;;
+ *) exit 1 ;;
+esac
+"#;
+    for harness in ["codex", "claude"] {
+        let binary = bin.join(harness);
+        fs::write(&binary, fixture_cli).unwrap();
+        fs::set_permissions(&binary, fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(find(harness), Some(binary));
+    }
+    let id = "c".repeat(32);
+    for harness in ["codex", "claude"] {
+        let folder = root.join("provider-profiles").join(harness).join(&id);
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&folder)
+            .unwrap();
+        fs::write(folder.join("ready"), "").unwrap();
+        let identity=crate::runtime_auth::identity::codex(&json!({
+            "requiresOpenaiAuth":true,"account":{"type":"chatgpt","email":"reviewed@example.invalid"}
+        })).unwrap().unwrap().unwrap();
+        let send = |api: bool, worker: &str| {
+            let mut r = fixture();
+            r.token = worker.repeat(32);
+            r.node = format!("managed:{}", r.token);
+            r.harness = harness.into();
+            r.account = Some(
+                serde_json::from_value(if api {
+                    json!({"profile":id,"method":"api-key","budgetCents":103,"apiConsent":true})
+                } else {
+                    json!({"profile":id,"method":"account","identity":identity})
+                })
+                .unwrap(),
+            );
+            let a = validate(&r).unwrap();
+            execute(
+                r,
+                a,
+                root.clone(),
+                Arc::new(AtomicBool::new(false)),
+                &OnceLock::new(),
+            )
+        };
+        if harness == "codex" {
+            fs::write(folder.join("empty"), "").unwrap();
+        }
+        // Codex reports no quota. Claude reports a changed billing method.
+        assert_eq!(send(false, "a").unwrap_err().delivery, Delivery::NotSent);
+        assert!(!folder.join("sent").exists());
+        if harness == "codex" {
+            fs::remove_file(folder.join("empty")).unwrap();
+            fs::write(folder.join("other"), "").unwrap();
+            assert_eq!(send(false, "d").unwrap_err().delivery, Delivery::NotSent);
+            assert!(!folder.join("sent").exists());
+            fs::remove_file(folder.join("other")).unwrap();
+        }
+        let barrier = std::sync::Barrier::new(2);
+        let run = |worker| {
+            barrier.wait();
+            assert_eq!(send(harness == "claude", worker).unwrap().text, "done");
+        };
+        thread::scope(|s| {
+            s.spawn(|| run("b"));
+            s.spawn(|| run("c"));
+        });
+        assert_eq!(
+            fs::read_to_string(folder.join("sent")).unwrap(),
+            fixture().prompt.repeat(2)
+        );
+    }
+    let ambient = root.join("ambient");
+    assert!(!ambient.exists());
+    fs::create_dir(&ambient).unwrap();
+    fs::write(ambient.join("ready"), "").unwrap();
+    for harness in ["claude", "codex"] {
+        let binding = OnceLock::new();
+        let attempt = |binding: &OnceLock<Destination>, token: &str| {
+            let mut r = fixture();
+            r.harness = harness.into();
+            r.token = token.repeat(32);
+            let a = validate(&r).unwrap();
+            execute(
+                r,
+                a,
+                root.clone(),
+                Arc::new(AtomicBool::new(false)),
+                binding,
+            )
+        };
+        assert_eq!(attempt(&binding, "a").unwrap().text, "done");
+        fs::write(ambient.join("other"), "").unwrap();
+        let fail = attempt(&binding, "b").unwrap_err();
+        assert_eq!(fail.delivery, Delivery::NotSent);
+        assert!(fail.message.contains("Account changed"));
+        assert_eq!(
+            fs::read_to_string(ambient.join("sent")).unwrap(),
+            fixture().prompt
+        );
+        // The new account can start independently without inheriting this node.
+        assert_eq!(attempt(&OnceLock::new(), "c").unwrap().text, "done");
+        fs::remove_file(ambient.join("other")).unwrap();
+        assert_eq!(attempt(&binding, "d").unwrap().text, "done");
+        assert_eq!(
+            fs::read_to_string(ambient.join("sent")).unwrap(),
+            fixture().prompt.repeat(3)
+        );
+        fs::remove_file(ambient.join("sent")).unwrap();
+    }
+    cleanup_provider_cwd();
+    fs::write(root.join("checked"), "").unwrap();
+}
+
+#[test]
+fn model_config_cannot_become_a_cli_flag_or_change_a_non_acp_client() {
+    let mut r = fixture();
+    r.model = "fixture-coder(openai)".into();
+    r.model_config_id = Some("model".into());
+    for name in ["codex", "claude", "ollama", "openclaw", "workbuddy", "pi"] {
+        r.harness = name.into();
+        assert!(validate(&r).is_err());
+    }
+    for name in ["kimi", "qwen", "antigravity", "muse", "gemini"] {
+        r.harness = name.into();
+        let adapter = validate(&r).unwrap();
+        let cmd = command(&adapter, Path::new("fixture"), &r, Path::new(".")).unwrap();
+        assert!(cmd
+            .get_args()
+            .all(|s| s != "--model" && s != "fixture-coder(openai)"));
+    }
+    r.model_config_id = None;
+    assert!(validate(&r).is_err());
+    assert_eq!(
+        TurnFailure::supervisor(managed_acp::models::UNAVAILABLE.into()).delivery,
+        Delivery::NotSent
+    );
+}
+
+#[cfg(unix)]
+#[test]
+#[ignore = "Run scripts/qwen-model-check.py with an installed Qwen Code CLI and a local reply fixture."]
+fn qwen_model_fixture() {
+    let binary = PathBuf::from(env::var_os("UAC_QWEN_BINARY").unwrap());
+    let node = PathBuf::from(env::var_os("UAC_QWEN_NODE").unwrap());
+    assert!(binary.is_absolute() && node.is_absolute());
+    let port = env::var("UAC_QWEN_PORT").unwrap().parse::<u16>().unwrap();
+    let url = format!("http://127.0.0.1:{port}/v1");
+    let dir = private_provider_dir().unwrap().canonicalize().unwrap();
+    let home = dir.join("home");
+    let cwd = dir.join("task");
+    fs::create_dir_all(home.join(".qwen")).unwrap();
+    fs::create_dir(&cwd).unwrap();
+    let providers = ["fixture-general", "fixture-coder"]
+        .map(|id| json!({"id":id,"name":id,"envKey":"OPENAI_API_KEY","baseUrl":url}));
+    fs::write(
+        home.join(".qwen/settings.json"),
+        json!({"security":{"auth":{"selectedType":"openai"}},
+        "model":{"name":"fixture-general"},"modelProviders":{"openai":providers}})
+        .to_string(),
+    )
+    .unwrap();
+    let mut r = fixture();
+    r.harness = "qwen".into();
+    r.prompt = "Implement a function to parse CSV files.".into();
+    r.model = "fixture-coder(openai)".into();
+    r.model_config_id = Some("model".into());
+    let adapter = validate(&r).unwrap();
+    let launch = || {
+        let mut cmd = command(&adapter, &binary, &r, &cwd).unwrap();
+        cmd.env_clear()
+            .env("HOME", &home)
+            .env("TMPDIR", &dir)
+            .env(
+                "PATH",
+                env::join_paths([
+                    node.parent().unwrap(),
+                    Path::new("/usr/bin"),
+                    Path::new("/bin"),
+                ])
+                .unwrap(),
+            )
+            .env("OPENAI_API_KEY", "synthetic")
+            .env("OPENAI_BASE_URL", &url)
+            .env("QWEN_CODE_DISABLE_AUTO_UPDATE", "true")
+            .env("CI", "1")
+            .env("NO_PROXY", "127.0.0.1")
+            .env("HTTP_PROXY", "http://127.0.0.1:1")
+            .env("HTTPS_PROXY", "http://127.0.0.1:1");
+        cmd
+    };
+    let list = managed_acp::model_choices(&mut launch(), cwd.to_str().unwrap()).unwrap();
+    assert_eq!(
+        list,
+        json!({"configId":"model","current":"fixture-general(openai)",
+        "models":["fixture-general(openai)","fixture-coder(openai)"]})
+    );
+    let mut cmd = launch();
+    let reply = supervise_turn(
+        &mut cmd,
+        adapter,
+        cwd.to_str().unwrap().to_owned(),
+        message(&r),
+        Arc::new(AtomicBool::new(false)),
+        &r.node,
+        Some((r.model_config_id.unwrap(), r.model)),
+    );
+    let _ = fs::remove_dir_all(&dir);
+    assert!(reply.unwrap().text.contains("fixture verified"));
 }

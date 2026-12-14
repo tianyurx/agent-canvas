@@ -1,19 +1,25 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import { QuestionContext } from './QuestionShortcut'
+import { ReplyChoices } from './ReplyChoices.tsx'
+import { memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { FormEvent, ReactNode, Ref } from 'react'
+import { ForgePanel } from './ForgePanel'
 import { version } from '../package.json'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import {
-  Activity as ActivityIcon, CalendarClock, Archive, ArrowDownToLine, ArrowUpRight, MessageCircle, Bot, ChevronDown, ChevronRight,
-  CircleAlert, Folder, Files, GitBranch, Layers3, Monitor, Network, PanelRightClose, PanelRightOpen, RefreshCw, Search,
+  Activity as ActivityIcon, CalendarClock, Archive, ArrowDown, ArrowDownToLine, ArrowUpRight, MessageCircle, Bot, ChevronDown, ChevronRight,
+  CircleAlert, Folder, Files, GitBranch, Hourglass, Layers3, Monitor, Network, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RefreshCw, Search,
   Settings, Play, Square, SlidersHorizontal, Terminal, TextCursorInput, X, Route,
 } from 'lucide-react'
-import { defaultFilters, filterLinks } from './connectionFilters'
+import { PathPicker } from './PathPicker'
+import { defaultFilters, filterLinks, overlayOnly } from './connectionFilters'
 import { Connections, WorkspacePanel } from './Connections'
 import { agentKey, spaceKey } from './nodes'
 import { indexLinks, indexNodes, linkKey, touches } from './relations'
 import Graph from './Graph'
 import { BoardBar, TaskDialog, TaskList, useWorkbenches, type Workbenches } from './WorkbenchViews'
+import { TaskHome, ProjectStrip, ProjectChat } from './TaskProjects'
+import { TaskHistory } from './TaskHistory'
 import type { Task, Workbench } from './workbenches'
 import { demoDetail, demoSnapshot } from './demo'
 import type { Activity, Agent, Detail, Snapshot, Space, Relation, Handoff } from './types'
@@ -23,10 +29,21 @@ import { useHandoffs } from './useHandoffs'
 import { canHandoff, recentExcerpt } from './handoffs'
 import { DetailsPane } from './DetailsPane'
 import { AgentFiles } from './AgentFiles'
+import { LibraryDialog } from './AgentLibraryView'
 import { NextShortcut, NextUp } from './NextUp'
+import { finished, projectRuns } from './projectRun'
+import { guardProjectSessions, projectNext, projectReceipts, projectWorkers, type ProjectNext } from './projectNext'
+import { parseTasks, taskKey, workbenches } from './workbenches'
 import { nextTasks, type NextTask } from './nextTasks'
 import { profiles } from './profileData'
 import { SyncOffer } from './CanvasProfile'
+import { useWorkstreams } from './useWorkstreams'
+import { filterStream } from './workstreamReview'
+import { StreamBar } from './Workstreams'
+import { RemoteTasks } from './RemoteTasks'
+import type { RemoteDraft } from './dispatch'
+import { usePlaybooks } from './usePlaybooks'
+import { CanvasDock, CanvasDraftProvider } from './CanvasComposer'
 import { SchedulePanel } from './SchedulePanel'
 import { RunNote } from './TaskPlanPanel'
 import { SetupShortcut, SetupWelcome } from './AutoSetup'
@@ -34,11 +51,17 @@ import { setupPreview, useAutoSetup, useSetupPreference } from './useAutoSetup'
 
 import { ArtifactDialog, ArtifactLinks, ArtifactPanel, ArtifactShelf, useArtifacts } from './ArtifactViews'
 import { useArtifactSources } from './useArtifactSources'
-import { projectArtifacts } from './artifacts'
-import { repairView } from './canvasViewRepair'
+import { codeAddress, projectArtifacts } from './artifacts'
+import { inspectView, repairView, viewRevision } from './canvasViewRepair'
+import { GraphRecovery } from './GraphRecovery'
+import { getAccount } from './CanvasProfile'
+import { runCheck, readAutoRepair, setAutoRepair, type Repairs } from './chatRepair'
 import type { Repair } from './assistantPlan'
+import { useDeviceSettings } from './useDeviceSettings'
 import { RuntimeSettings, RuntimeComposer, TurnUsage } from './RuntimeUI'
 import runtime, { createManaged, detect } from './runtimeBridge'
+import { QuestionsButton, QuestionsDialog, useQuestions } from './Questions.tsx'
+import { MessageCircleQuestion } from 'lucide-react'
 import { UpdatesButton, UpdatesDialog, useAgentUpdates } from './AgentUpdates'
 import { ForwardHistory } from './ForwardHistory'
 import { ForwardDialog, ForwardMessage } from './ForwardMessage'
@@ -47,6 +70,7 @@ import './app.css'
 import './handoffPanel.css'
 
 const native = isTauri()
+const taskPreview = !native && location.hash==='#tasks'
 const otherDesktop = native && /Windows|Linux/.test(navigator.userAgent)
 const initialSnapshot: Snapshot = native ? { spaces: [], agents: [], relations: [], scanned: 0, warning: null } : demoSnapshot(false, false)
 const refreshMs = 5_000
@@ -89,7 +113,9 @@ function StatusDot({ status }: { status: string }) {
   return <span className={`status-dot status-${status}`} aria-hidden="true" />
 }
 
-function Sidebar({ spaces, agents, active, choose, shelf, model, open, chat, next }: {
+function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, chat, next, crowded }: {
+  home: () => void
+  crowded:boolean
   next:ReactNode
   model: Workbenches; open: (board: Workbench | Task | null) => void
   chat: () => void
@@ -115,16 +141,16 @@ function Sidebar({ spaces, agents, active, choose, shelf, model, open, chat, nex
     }
     return [...index]
   }, [spaces])
-  const all = active === null && !model.active
-  return <aside className="sidebar" aria-label="Workspaces">
-    <button type="button" className="canvas-chat-link" aria-label="Canvas chat" title="Canvas chat · Organize schedules" onClick={chat}><MessageCircle size={16}/>Canvas chat</button>
+  const all = active === null && !model.active && !model.home
+  return <aside id="workspace-sidebar" className="sidebar" aria-label="Workspaces">
+    <button type="button" className="canvas-chat-link" aria-label="Canvas chat" title={crowded ? "Canvas chat · Review a grouping suggestion for your agents" : "Canvas chat · Troubleshoot the view and organize work"} onClick={chat}><MessageCircle size={16}/>Canvas chat{crowded && <i className="stream-dot" aria-hidden="true"/>}</button>
     {next}
-    <div className="sidebar-heading">Workspaces <span>{spaces.length}</span></div>
     <nav className="sidebar-nav">
+      <TaskList model={model} open={open} home={home} />
+      <div className="sidebar-heading">Workspaces <span>{spaces.length}</span></div>
       <button className={`space-button all-spaces ${all ? 'is-current' : ''}`} aria-pressed={all} onClick={() => choose(null)}>
         <Layers3 size={16} strokeWidth={1.75} /><span>All workspaces</span><span className="space-count">{agents.length + spaces.length}</span>
       </button>
-      <TaskList model={model} open={open} />
       {groups.map(([group, projectSpaces]) => {
         const board = model.boards.get(group)
         const project = board?.name || projectSpaces[0].project || 'Other workspaces'
@@ -165,7 +191,66 @@ function Sidebar({ spaces, agents, active, choose, shelf, model, open, chat, nex
   </aside>
 }
 
-function ActivityEvent({ event }: { event: Activity }) {
+// Keep composition and quick keystrokes local. Only a committed query
+// changes the graph key, which remounts the React Flow provider.
+type SearchHandle = { focus: () => void; replace: (text: string) => void }
+
+function WorkspaceSearch({ ref, apply }: { ref: Ref<SearchHandle>; apply: (value: string) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState('')
+  const composing = useRef(false)
+  const timer = useRef<number | undefined>(undefined)
+  const cancel = () => { window.clearTimeout(timer.current); timer.current = undefined }
+  useEffect(() => cancel, [])
+  const replace = (value: string) => { cancel(); setText(value) }
+  const commit = (value: string) => { replace(value); apply(value) }
+  const edit = (value: string) => {
+    replace(value)
+    if (composing.current) return
+    if (!value) apply('')
+    else timer.current = window.setTimeout(() => commit(value), 120)
+  }
+  useImperativeHandle(ref, () => ({ focus: () => input.current?.select(), replace }))
+  return <label className="search-field">
+    <Search size={15} /><input ref={input} aria-label="Search workspaces or sessions" value={text}
+      placeholder="Search workspaces or sessions"
+      onCompositionStart={() => { composing.current = true; cancel() }}
+      onCompositionEnd={e => { composing.current = false; edit(e.currentTarget.value) }}
+      onChange={e => edit(e.currentTarget.value)}
+      onBlur={() => {
+        if (timer.current !== undefined) commit(text)
+      }}
+      onKeyDown={e => {
+        if (composing.current || e.nativeEvent.isComposing) return
+        if (e.key === 'Escape' && text) { e.preventDefault(); commit('') }
+        if (e.key === 'Enter' && timer.current !== undefined) { e.preventDefault(); commit(text) }
+      }}/>
+    {text ? <button type="button" className="search-clear" title="Clear search" aria-label="Clear search"
+      onClick={() => { commit(''); input.current?.focus() }}><X size={14} /></button>
+      : <kbd>{otherDesktop ? 'Ctrl K' : '⌘ K'}</kbd>}
+  </label>
+}
+
+// Drafts stay in this window and survive inspector switches. The composer
+// subscribes to its draft and dispatch always checks the latest snapshot.
+function sessionDrafts() {
+  let values: Record<string,string> = {}
+  const listeners = new Set<() => void>()
+  return {
+    read: () => values,
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+    write(key: string, value: string) {
+      if (values[key] === value) return
+      values = { ...values, [key]: value }
+      for (const listener of listeners) listener()
+    },
+  }
+}
+
+const ActivityEvent = memo(function ActivityEvent({ event }: { event: Activity }) {
   const isTool = event.kind === 'tool' || event.kind === 'result'
   return <article className={`event event-${event.kind}${event.error ? ' event-error' : ''}`}>
     <div className="event-heading">
@@ -178,21 +263,24 @@ function ActivityEvent({ event }: { event: Activity }) {
     {event.text && <div className="event-body">{event.text}</div>}
     {event.usage && <TurnUsage data={event.usage} preview={!native} />}
   </article>
-}
+})
 
 type Origin = { source: string; fresh: boolean }
-function Inspector({ managed, recipients, forward, origin, agent, space, draft, setDraft, close, locate, inspect, visit, count, compose, artifacts }: {
+function Inspector({ respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts }: {
+  respond?: () => void
   recipients: ReturnType<typeof runtime.read>
   forward: (target: string | null, text: string, fresh: boolean) => void
   origin?: Origin
   managed?: ReturnType<typeof runtime.read>[number]
+  proceed:()=>void
   artifacts: ReactNode
   compose: (id: string, excerpt: string) => void
   inspect: () => void; visit: (key: string) => void; count: number
-  agent: Agent | undefined; space: Space | undefined; draft: string; setDraft: (text: string) => void
+  agent: Agent | undefined; space: Space | undefined; drafts: ReturnType<typeof sessionDrafts>; setDraft: (text: string) => void
   close: () => void; locate: () => void
 }) {
   const id = agent?.id
+  const draft = useSyncExternalStore(drafts.subscribe, () => id ? drafts.read()[agentKey(id)] ?? '' : '')
   const [activity, setActivity] = useState<{ latest: Detail | null; older: Detail[]; retained: Activity[] }>({
     latest: null, older: [], retained: [],
   })
@@ -204,6 +292,8 @@ function Inspector({ managed, recipients, forward, origin, agent, space, draft, 
   const [handoffPending, setHandoffPending] = useState(false)
   const [handoffMessage, setHandoffMessage] = useState<{ text: string; error: boolean } | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState(false)
+  const [showLatest, setShowLatest] = useState(false)
   const followLatest = useRef(true)
   const loadAnchor = useRef<{ height: number; top: number } | null>(null)
   const alive = useRef(true)
@@ -255,7 +345,9 @@ function Inspector({ managed, recipients, forward, origin, agent, space, draft, 
     } else if (followLatest.current) {
       region.scrollTop = region.scrollHeight
     }
-  }, [latest, older, tab])
+    followLatest.current = region.scrollHeight - region.scrollTop - region.clientHeight < 16
+    setShowLatest(!followLatest.current)
+  }, [latest, older, tab, compact])
 
   const before = older.length ? older[0].before : latest?.before
 
@@ -310,11 +402,16 @@ function Inspector({ managed, recipients, forward, origin, agent, space, draft, 
 
   return <aside className="inspector" aria-label="Session details">
     <header className="inspector-bar">
-      <span><PanelRightOpen size={14} /> {agent?.kind === 'child' ? 'Subagent' : 'Session'} details</span>
+      {agent ? <button type="button" className="summary-toggle" aria-expanded={!compact}
+        title={compact ? 'Show session information' : 'Make more room for messages'}
+        onClick={() => setCompact(value => !value)}>
+        {compact ? <ChevronRight size={15}/> : <ChevronDown size={15}/>}
+        {agent.kind === 'child' ? 'Subagent' : 'Session'} details
+      </button> : <span>Session details</span>}
       <button className="icon-button" title="Hide details" aria-label="Hide details" onClick={close}><PanelRightClose size={16} /></button>
     </header>
     {!agent ? <div className="inspector-empty"><TextCursorInput size={22} /><p>Select an agent to see its details.</p></div> : <>
-      <div className="inspector-summary">
+      <div className={compact ? 'inspector-summary compact' : 'inspector-summary'}>
         <div className="summary-eyebrow">
           <span><Bot size={14} /> {agent.provider ? agent.provider.charAt(0).toUpperCase() + agent.provider.slice(1) : 'Agent'}</span>
           <span className="agent-status"><StatusDot status={agent.status} />{statusText[agent.status] ?? agent.status}</span>
@@ -334,6 +431,11 @@ function Inspector({ managed, recipients, forward, origin, agent, space, draft, 
           <div><dt>Context</dt><dd>{agent.context == null ? '—' : percent.format(agent.context / 100)}</dd></div>
           <div><dt>{['claude', 'antigravity'].includes(agent.provider.toLowerCase()) ? 'Page output' : 'Output'}</dt><dd>{formatCount(latest?.output)}</dd></div>
         </dl>}
+        {respond ? <button type="button" className="toolbar-button" onClick={respond}>
+          <MessageCircleQuestion size={14}/>Review request
+        </button> : !managed && agent.status==='waiting' && <p className="runtime-hint">
+          No live request connected. Check the original session for questions or approvals.
+        </p>}
         <div className="node-tools">
           {artifacts}
           <ForwardMessage title={agent.title} excerpt={latest?.events.slice().reverse().find(e => e.kind === 'assistant' && !e.error)?.text ?? ''}
@@ -346,21 +448,31 @@ function Inspector({ managed, recipients, forward, origin, agent, space, draft, 
         <button className={tab === 'tools' ? 'is-current' : ''} aria-pressed={tab === 'tools'} onClick={() => setTab('tools')}>Tools</button>
         <button onClick={inspect}>Interactions · {count}</button>
       </div>
-      <div className="events" ref={scroll} onScroll={(event) => {
-        const region = event.currentTarget
-        followLatest.current = region.scrollHeight - region.scrollTop - region.clientHeight < 16
-      }}>
-        {error && <p className="inline-notice is-error">{error}</p>}
-        {(latest?.warning ?? older[0]?.warning) && <p className="inline-notice">{latest?.warning ?? older[0]?.warning}</p>}
-        {!latest && !error && <p className="inspector-hint">Loading conversation…</p>}
-        {before != null && <button className="older-button" disabled={loadingOlder} onClick={() => void loadEarlier()}>
-          <Archive size={13} />{loadingOlder ? 'Loading…' : 'Load earlier'}
-        </button>}
-        {latest && events.length === 0 && <p className="inspector-hint">{tab === 'tools' ? 'No tool activity' : 'No messages yet'}</p>}
-        {managed?.note && tab==='all' && <RunNote note={managed.note} />}
-        {events.map((event, index) => <ActivityEvent key={`${event.at}-${event.kind}-${index}`} event={event} />)}
+      <div className="activity-pane">
+        <div className="events" ref={scroll} onScroll={(event) => {
+          const region = event.currentTarget
+          followLatest.current = region.scrollHeight - region.scrollTop - region.clientHeight < 16
+          setShowLatest(!followLatest.current)
+        }}>
+          {error && <p className="inline-notice is-error">{error}</p>}
+          {(latest?.warning ?? older[0]?.warning) && <p className="inline-notice">{latest?.warning ?? older[0]?.warning}</p>}
+          {!latest && !error && <p className="inspector-hint">Loading conversation…</p>}
+          {before != null && <button className="older-button" disabled={loadingOlder} onClick={() => void loadEarlier()}>
+            <Archive size={13} />{loadingOlder ? 'Loading…' : 'Load earlier'}
+          </button>}
+          {latest && events.length === 0 && <p className="inspector-hint">{tab === 'tools' ? 'No tool activity' : 'No messages yet'}</p>}
+          {managed?.note && tab==='all' && <RunNote note={managed.note} />}
+          {events.map((event, index) => <ActivityEvent key={`${event.at}-${event.kind}-${index}`} event={event} />)}
+        </div>
+        {showLatest && <button type="button" className="jump-latest" onClick={() => {
+          const region = scroll.current
+          if (region) region.scrollTop = region.scrollHeight
+          followLatest.current = true
+          setShowLatest(false)
+        }}><ArrowDown size={13}/>Latest</button>}
       </div>
-      {managed && <RuntimeComposer runner={managed} draft={draft} setDraft={setDraft}
+      {managed && !respond && !origin && tab === 'all' && <ReplyChoices thread={managed} draft={draft} fill={setDraft}/>}
+      {managed && <RuntimeComposer key={managed.id} proceed={proceed} runner={managed} draft={draft} setDraft={setDraft}
         context={origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
         act={(action, text, override) => runtime.act(managed.id, action, text, origin?.source, override, origin?.fresh)} preview={!native} />}
       {!managed && canHandoff(agent) && <form className="draft" onSubmit={handoff}>
@@ -389,6 +501,7 @@ function Inspector({ managed, recipients, forward, origin, agent, space, draft, 
 function App() {
   const [snapshot, setSnapshot] = useState(initialSnapshot)
   const [history, setHistory] = useState(false)
+  const device = useDeviceSettings()
   const preference = useSetupPreference(otherDesktop)
   const {local, setLocal} = preference
   const [olderChats, setOlderChats] = useState(false)
@@ -397,40 +510,58 @@ function App() {
   const [review, setReview] = useState<string | null>(null)
   const journal = useSyncExternalStore(runtime.journal.subscribe, runtime.journal.read)
   const retry = review ? runtime.retryDraft(review) : undefined
-  const [schedules, setSchedules] = useState<boolean | 'chat'>(!native && ['#chat','#chat-zh'].includes(location.hash) ? 'chat' : false)
-  const [settings, setSettings] = useState<boolean | 'assistant' | 'setup' | 'accounts' | 'profile'>(setupPreview ? 'setup' :
-    !native && location.hash==='#profile' ? 'profile' : !native && location.hash==='#planner')
-  const [nextOpen,openNext]=useState(!native && location.hash==='#next')
+  const [branchDraft,setBranchDraft]=useState<string>()
+  const [remote,setRemote]=useState<RemoteDraft|null>(!native&&location.hash==='#dispatch'?{title:'',prompt:''}:null)
+  const [schedules, setSchedules] = useState<boolean | 'chat' | 'send' | 'organize' | {book:string;goal?:string}>(
+    !native && location.hash==='#playbooks'?{book:'',goal:'Prepare a morning report'}:!native && ['#organize','#organize-zh'].includes(location.hash) ? 'organize' :
+    !native && ['#chat','#chat-zh'].includes(location.hash) ? 'chat' : false)
+  const chatting = schedules==='chat'||schedules==='send'
+  const [transfer,setTransfer]=useState<{source:ReturnType<typeof runtime.read>[number];draft:string}>()
+  const [settings, setSettings] = useState<boolean | 'assistant' | 'setup' | 'accounts' | 'profile' | 'planner'>(!native && location.hash==='#accounts' ? 'accounts' : setupPreview ? 'setup' :
+    !native && location.hash==='#profile' ? 'profile' : !native && ['#planner','#settings'].includes(location.hash))
+  useEffect(()=>{if(!settings){setTransfer(undefined);setBranchDraft(undefined)}},[settings])
+  const [libraryExample,showLibraryExample]=useState(!native && location.hash==='#library')
+  const [nextOpen,openNext]=useState<boolean|string>(!native && location.hash==='#next')
   const [skipped,skip]=useState(new Map<string,string>())
-  const [fix, setFix] = useState<{message:string; restoreKey?:string; undo?:()=>boolean} | null>(null)
+  const [automatic,setAutomatic]=useState(readAutoRepair)
+  const [fix, setFix] = useState<{id?:symbol; message:string; restoreKey?:string; undo?:()=>boolean} | null>(null)
   const managed = useSyncExternalStore(runtime.subscribe, runtime.read)
-  const [workingOnly, setWorkingOnly] = useState(false)
+  const [statusFilter, setStatusFilter] = useState<'' | 'working' | 'waiting'>('')
   const [filterOpen, setFilterOpen] = useState(false)
   const [workspace, setWorkspace] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string | null>(native ? null : agentKey('atlas-main'))
+  const [selected, setSelected] = useState<string | null>(native || taskPreview ? null : agentKey('atlas-main'))
   const [connections, setConnections] = useState<'all' | 'node' | null>(null)
   const [fileOwner, setFileOwner] = useState<{owner:string;title:string} | null>(null)
   const [composer, setComposer] = useState<{ id: string; excerpt: string } | null>(null)
   const [handoffView, setHandoffView] = useState<string | null>(null)
   const [traffic, setTraffic] = useState(false)
-  const [linkFilters, setLinkFilters] = useState(defaultFilters)
+  const [linkFilters, setLinkFilters] = useState(() => ({
+    ...defaultFilters, category: native ? '' : location.hash === '#waiting' ? 'wait'
+      : location.hash === '#artifact-paths' ? 'artifact' : '',
+  }))
+  const pathKind = traffic ? '' : linkFilters.category
   const [highlight, setHighlight] = useState<string | null>(null)
-  const [inspectorOpen, setInspectorOpen] = useState(!native)
-  const [query, setQuery] = useState('')
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [inspectorOpen, setInspectorOpen] = useState(!native && !taskPreview)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [query, commitQuery] = useState('')
+  const [drafts] = useState(sessionDrafts)
   const [focusTick, setFocusTick] = useState(0)
   const [busy, setBusy] = useState(native)
   const [scanError, setScanError] = useState<string | null>(null)
-  const search = useRef<HTMLInputElement>(null)
+  const search = useRef<SearchHandle>(null)
+  function setQuery(text: string) {
+    search.current?.replace(text)
+    commitQuery(text)
+  }
   const filter = useRef<HTMLDivElement>(null)
-  const refreshNow = useRef<() => void>(() => undefined)
+  const refreshNow = useRef<() => Promise<unknown>>(() => Promise.resolve(false))
   const scanQueue = useRef<Promise<unknown>>(Promise.resolve())
 
   useEffect(() => {
     let live = true
     let pending = false
     const refresh = () => {
-      if (pending) return
+      if (pending) return scanQueue.current
       pending = true
       setBusy(true)
       scanQueue.current = scanQueue.current.then(async () => {
@@ -440,6 +571,7 @@ function App() {
           if (live) {
             setSnapshot(result)
             setScanError(null)
+            return true
           }
         } catch (cause) {
           if (live) setScanError(formatError(cause))
@@ -448,6 +580,7 @@ function App() {
           if (live) setBusy(false)
         }
       })
+      return scanQueue.current
     }
     refreshNow.current = refresh
     refresh()
@@ -458,6 +591,17 @@ function App() {
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return
+      if ((event.metaKey || event.ctrlKey) && event.key===',' && !event.altKey && !event.shiftKey && !event.isComposing) {
+        event.preventDefault()
+        setFilterOpen(false)
+        setSettings(true)
+      }
+      if (event.isComposing || event.altKey || event.shiftKey) return
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b' &&
+          !(event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable]'))) {
+        event.preventDefault()
+        if (!event.repeat) setSidebarOpen(open => !open)
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         search.current?.focus()
@@ -477,20 +621,30 @@ function App() {
 
   const viewing = inspectorOpen && !connections && !composer && !handoffView && !settings &&
     !schedules && !nextOpen && !fileOwner && !retry ? selected : null
-  const updates = useAgentUpdates(managed,viewing,native)
-  const {notice,queue:notices} = updates
   const hasManaged = managed.length > 0
   const spaces = useMemo(() => {
     const rows = snapshot.spaces.filter(space => local || space.source.toLowerCase() === 'conductor')
     return hasManaged ? [managedSpace, ...rows] : rows
   }, [snapshot.spaces, local, hasManaged])
-  const agents = useMemo(() => {
+  const availableAgents = useMemo(() => {
     const visibleSpaces = new Set(spaces.map((space) => space.id))
     const rows = snapshot.agents.filter(agent => visibleSpaces.has(agent.space) && (history || !agent.history))
     return [...managed.map(asAgent), ...rows]
   }, [snapshot.agents, history, spaces, managed])
+  const questions = useQuestions(native, availableAgents)
+  const updates = useAgentUpdates(managed,viewing,native,questions.rows)
+  const {notice,queue:notices} = updates
+  const questionNodes = useMemo(() => new Set(questions.rows.map(r=>r.node)),[questions.rows])
+  const agents = useMemo(() => questionNodes.size
+    ? availableAgents.map(a=>questionNodes.has(a.id) ? {...a,status:'waiting' as const} : a)
+    : availableAgents, [availableAgents,questionNodes])
   const boards = useWorkbenches(spaces)
+  const playbooks=usePlaybooks(boards,updates.playbook,t=>{setSchedules(false);openWorkbench(t)})
   const board = boards.active
+  const task = boards.tasks.find(t=>t.id===board?.id)
+  const workers = useMemo(()=>task?projectWorkers(task.id,journal.records):new Set<string>(),[task,journal.records])
+  const historyTask = boards.tasks.find(t=>t.id===boards.historyId)
+  const outputKeys = useMemo(()=>new Set(task?.outputs?.map(spaceKey)),[task])
   const space = spaces.find((item) => item.id === workspace)
   const missingLocal = local && !space && workspace ? historySources[workspace] : null
   const canBrowseOlder = workspace === 'local:vscode' || workspace === 'local:copilot'
@@ -508,14 +662,49 @@ function App() {
     }
     preference.toggle()
   }
-  const artifacts = useMemo(() => projectArtifacts(library.items), [library.items])
+  const artifacts = useMemo(() => projectArtifacts(library.shown), [library.shown])
+  const hiddenOwnership=useMemo(()=>{
+    if(library.filter==='All')return []
+    const shown=new Set(library.shown)
+    return projectArtifacts(library.items.filter(item=>!shown.has(item))).links
+  },[library.filter,library.shown,library.items])
   const nodes = useMemo(() => indexNodes([...spaces, ...artifacts.roots], agents), [spaces, agents, artifacts])
   const links = useMemo(() => indexLinks([...snapshot.relations, ...artifacts.links, ...forwardLinks(managed, !native)], nodes), [snapshot.relations, nodes, artifacts, managed])
-  const selectedArtifact = library.items.find(item => spaceKey(item.id) === selected)
+  const reviewRelations=useMemo(()=>hiddenOwnership.length?[...links.direct,...hiddenOwnership]:links.direct,[links.direct,hiddenOwnership])
+  const selectedArtifact = library.shown.find(item => spaceKey(item.id) === selected)
+  const openedSample=useRef(false)
+  useEffect(()=>{
+    if(native || openedSample.current || !['#code','#viewer'].includes(location.hash))return
+    const address=location.hash==='#viewer'?'http://localhost:4173/release':'/demo/relay/src/Canvas.tsx'
+    const file=library.items.find(item=>item.address===address)
+    if(file){openedSample.current=true;setSelected(spaceKey(file.id));setFocusTick(n=>n+1)}
+  },[library.items])
   const handoffs = useHandoffs(agents, snapshot.scanned)
   const suggestions=useMemo(()=>nextTasks({agents,spaces,relations:snapshot.relations,handoffs:handoffs.records,
     forwards:journal.records,now:snapshot.scanned}),[agents,spaces,snapshot.relations,handoffs.records,journal.records,snapshot.scanned])
-  const activeSuggestions=suggestions.filter(r=>skipped.get(r.key)!==r.version)
+  const projectInput=useMemo(()=>({
+    incomplete:!!snapshot.warning,tasks:boards.tasks,boards:boards.boards,rows:suggestions,artifacts:new Set(library.bookmarks.map(b=>b.id)),
+  }),[boards.tasks,boards.boards,suggestions,library.bookmarks,snapshot.warning])
+  const runs=useSyncExternalStore(projectRuns.subscribe,projectRuns.read)
+  const projects=useMemo(()=>projectNext({...projectInput,records:journal.records}).map((p):ProjectNext=>{
+    const run=runs.get(p.source)
+    if(!run||!p.assignable)return p
+    return {...p,assignable:false,category:finished(run)?'review':'running',
+      title:finished(run)?'Check the project plan':'Follow the assignment',reason:'Review the current plan and its receipts.'}
+  }),[projectInput,journal.records,runs])
+  const heldProjects=useMemo(()=>new Set(projects.filter(p=>{
+    const run=runs.get(p.source)
+    return run?(!finished(run)||run.phase==='interrupted'||run.steps.some(s=>s.rating!=='accepted')):
+      projectReceipts(journal.records,p.source).some(r=>['Queued','Submitted','Stopped','Unconfirmed','Replied'].includes(r.steps.at(-1)?.state??''))
+  }).map(p=>p.source)),[projects,journal.records,runs])
+  const guardedSuggestions=useMemo(()=>guardProjectSessions(suggestions,projects,heldProjects),[suggestions,projects,heldProjects])
+  const activeSuggestions=guardedSuggestions.filter(r=>skipped.get(r.key)!==r.version)
+  const heldSessionKeys=useRef(new Set<string>())
+  useLayoutEffect(()=>{heldSessionKeys.current=new Set(projects.filter(p=>heldProjects.has(p.source)).flatMap(p=>p.related))},[projects,heldProjects])
+  const cleared=useMemo(()=>projectNext({...projectInput,records:journal.records.filter(r=>
+    !r.source.startsWith('agent:project:')||r.steps.at(-1)?.state!=='Replied')}),[projectInput,journal.records])
+  const lastProjects=useRef({boards,projectInput,history,local,olderChats})
+  useLayoutEffect(()=>{lastProjects.current={boards,projectInput,history,local,olderChats}})
   const lastHandoffs=useRef(handoffs.records)
   useLayoutEffect(()=>{lastHandoffs.current=handoffs.records},[handoffs.records])
   async function verifyTask(row:NextTask) {
@@ -529,12 +718,43 @@ function App() {
       const matched=nextTasks({agents:[...runtime.read().map(asAgent),...fresh.agents],spaces:[managedSpace,...fresh.spaces],
         relations:fresh.relations,handoffs:lastHandoffs.current,forwards:runtime.journal.read().records,now:fresh.scanned})
         .find(t=>t.key===row.key)
-      return !!matched && matched.version===row.version && (matched.assignable||!!matched.needsCheck)
+      return !heldSessionKeys.current.has(row.key) && !!matched && matched.version===row.version && (matched.assignable||!!matched.needsCheck)
     }catch{setScanError('Could not verify current tasks. Refresh before assigning.');return false}
+  }
+  async function verifyProject(row:ProjectNext,own:ReadonlySet<string>){
+    const before=lastProjects.current
+    const next=scanQueue.current.then(()=>readSnapshot(before.history,before.local,before.olderChats))
+    scanQueue.current=next.catch(()=>undefined)
+    try{
+      const fresh=await next
+      const latest=lastProjects.current
+      if(latest.history!==before.history||latest.local!==before.local||latest.olderChats!==before.olderChats||latest.boards.issue)return false
+      const tasks=native?parseTasks(localStorage.getItem(taskKey)):latest.boards.tasks
+      if(JSON.stringify(tasks)!==JSON.stringify(latest.boards.tasks))return false
+      const records=runtime.journal.read().records.filter(r=>!own.has(r.token)&&
+        (!r.source.startsWith('agent:project:')||r.steps.at(-1)?.state!=='Replied'))
+      const rows=nextTasks({agents:[...runtime.read().map(asAgent),...fresh.agents],spaces:[managedSpace,...fresh.spaces],
+        relations:fresh.relations,handoffs:lastHandoffs.current,forwards:records,now:fresh.scanned})
+      const project=projectNext({incomplete:!!fresh.warning,tasks,boards:workbenches(fresh.spaces,tasks).boards,artifacts:latest.projectInput.artifacts,
+        rows,records}).find(p=>p.source===row.source)
+      setSnapshot(fresh);setScanError(null)
+      return !!project?.assignable&&project.version===row.version
+    }catch{setScanError('Could not verify the project. Refresh and check saved tasks.');return false}
+  }
+  function showNext(project?:string){
+    setSchedules(false)
+    const name=project?.trim().toLowerCase()
+    const preferred=name?projects.find(p=>p.task.name.toLowerCase()===name):undefined
+    if(project!==undefined&&(!projects.length||name&&!preferred)){
+      // An unknown name is a new editable draft, never a similarly named target.
+      boards.edit({refs:[],draft:{name:project.length<=80?project:'',goal:project.length>80?project:''}})
+      return
+    }
+    openNext(preferred?.task.id??task?.id??projects[0]?.task.id??true)
   }
   const openRecord = handoffs.records.find(row => row.token === handoffView) ?? null
   const candidate = selected ? nodes.get(selected) : undefined
-  const selectedNode = !board || (candidate && (board.members.has(candidate.space.id) || selectedArtifact)) ? candidate : undefined
+  const selectedNode = !board || (candidate && (board.members.has(candidate.space.id) || workers.has(selected??'') || selectedArtifact)) ? candidate : undefined
   // A checkout can move the selected workspace away from a task during refresh.
   useEffect(() => {
     if (!board || !selected || selectedNode) return
@@ -548,22 +768,24 @@ function App() {
   const overview = traffic && (!highlighted || highlighted.kind === 'traffic')
   const allLinks = traffic ? links.traffic : links.direct
   const normalized = query.trim().toLowerCase()
-  const filtering = Boolean(normalized || workingOnly)
-  const visible = useMemo(() => {
-    if (missingLocal) return { nodes: [], spaces: [], working: 0 }
-    const scopedSpaces = board ? spaces.filter(item => board.members.has(item.id)) : space ? [space] : spaces
-    const scoped = board ? agents.filter(agent => board.members.has(agent.space))
+  const filtering = Boolean(normalized || statusFilter)
+  const baseVisible = useMemo(() => {
+    if (missingLocal) return { nodes: [], spaces: [], working: 0, waiting: 0 }
+    const scopedSpaces = board ? spaces.filter(item => board.members.has(item.id)||item.id===managedSpace.id&&workers.size>0) : space ? [space] : spaces
+    const scoped = board ? agents.filter(agent => board.members.has(agent.space)||workers.has(agentKey(agent.id)))
       : space ? agents.filter(agent => agent.space === space.id) : agents
     const byId = new Map(scoped.map((agent) => [agent.id, agent]))
     const bySpace = new Map(scopedSpaces.map((item) => [item.id, item]))
     const included = new Set<string>()
     let working = 0
+    let waiting = 0
     for (const agent of scoped) {
       const agentSpace = bySpace.get(agent.space)
       const fields = [agent.title, agent.provider, agent.model, statusText[agent.status], agent.sid, agent.id, agentSpace?.name, agentSpace?.project, agentSpace?.branch, agentSpace?.repoLabel]
-      if (workingOnly && agent.status !== 'working') continue
+      if (statusFilter && agent.status !== statusFilter) continue
       if (normalized && !fields.some((field) => field?.toLowerCase().includes(normalized))) continue
       if (agent.status === 'working') working++
+      if (agent.status === 'waiting') waiting++
       let ancestor: Agent | undefined = agent
       while (ancestor && !included.has(ancestor.id)) {
         included.add(ancestor.id)
@@ -573,23 +795,34 @@ function App() {
     const nodes = scoped.filter((agent) => included.has(agent.id))
     const populated = new Set(nodes.map((agent) => agent.space))
     const matchedSpaces = filtering ? scopedSpaces.filter((item) => populated.has(item.id) || (
-      normalized && !workingOnly &&
+      normalized && !statusFilter &&
       [item.name, item.project, item.branch, item.repoLabel].some((field) => field?.toLowerCase().includes(normalized))
     )) : scopedSpaces
-    return { nodes, spaces: matchedSpaces, working }
-  }, [agents, board, filtering, missingLocal, normalized, space, spaces, workingOnly])
+    return { nodes, spaces: matchedSpaces, working, waiting }
+  }, [agents, board, workers, filtering, missingLocal, normalized, space, spaces, statusFilter])
 
+  const streams=useWorkstreams({
+    snapshot,boards,spaces:baseVisible.spaces,agents:baseVisible.nodes,relations:reviewRelations,handoffs:handoffs.records,allSpaces:spaces,
+    scope:JSON.stringify([board?.id,workspace,normalized,history,local,statusFilter,olderChats]),
+    safe:!!snapshot.scanned && !scanError && !snapshot.warning,
+    refresh:()=>refreshNow.current(),
+    activate:()=>{boards.showHome(false);resetLinks();setLinkFilters(defaultFilters);setInspectorOpen(false);setFix(null)},
+    leaveTask:()=>openWorkbench(null),
+  })
+  const visible=useMemo(()=>filterStream(baseVisible,streams.focused),[baseVisible,streams.focused])
   const visibleSpaceKeys = new Set(visible.spaces.map(item => spaceKey(item.id)))
-  const inBoard = (key: string) => board?.members.has(nodes.get(key)?.space.id ?? '')
-  const scopedLinks = overview && (filtering || board)
+  const inBoard = (key: string) => workers.has(key)||board?.members.has(nodes.get(key)?.space.id ?? '')
+  const baseLinks = overview && (filtering || board)
     ? allLinks.filter(link => visibleSpaceKeys.has(link.source) && visibleSpaceKeys.has(link.target))
     : board ? allLinks.filter(link => inBoard(link.source) && (link.kind === 'artifact' || inBoard(link.target)))
     : space ? allLinks.filter(link =>
         nodes.get(link.source)?.space.id === space.id || nodes.get(link.target)?.space.id === space.id
       ) : allLinks
 
+  const admitted=streams.focused?new Set([...visibleSpaceKeys,...visible.nodes.map(a=>agentKey(a.id))]):null
+  const scopedLinks=admitted?baseLinks.filter(link=>admitted.has(link.source) && (link.kind==='artifact'||admitted.has(link.target))):baseLinks
   const scopeItems = connections === 'node' ? related : scopedLinks
-  const filteredLinks = connections ? filterLinks(scopeItems, nodes, linkFilters) : board ? scopedLinks : allLinks
+  const filteredLinks = connections ? filterLinks(scopeItems, nodes, linkFilters) : board || admitted ? scopedLinks : allLinks
   const graphLinks = highlighted ? [highlighted] : filteredLinks
   const matchingRoutes = overview && (highlighted || linkFilters.category || linkFilters.query.trim())
     ? new Set(graphLinks.flatMap(link => [link.source, link.target])) : null
@@ -599,10 +832,13 @@ function App() {
     if (overview || !artifacts.roots.length) return visible.spaces
     const owners = new Set([...visible.spaces.map(item => spaceKey(item.id)), ...visible.nodes.map(item => agentKey(item.id))])
     const linked = new Set(artifacts.links.filter(link => owners.has(link.source)).map(link => link.target))
-    const roots = artifacts.roots.filter(item => linked.has(spaceKey(item.id)) || (item.id === selectedArtifact?.id && !filtering && !space && !board))
+    const roots = artifacts.roots.filter(item => linked.has(spaceKey(item.id)) ||
+      (!filtering && outputKeys.has(spaceKey(item.id))) || (item.id === selectedArtifact?.id && !filtering && !space && !board))
     return [...visible.spaces, ...roots]
-  }, [matchingRoutes, missingLocal, visible, overview, artifacts, selectedArtifact, filtering, space, board])
-  const nodeCount = overview ? graphSpaces.length : visible.nodes.length + graphSpaces.length + (board && visible.spaces.length ? 1 : 0)
+  }, [matchingRoutes, missingLocal, visible, overview, artifacts, selectedArtifact, filtering, space, board, outputKeys])
+  const atHome = boards.home && !board && !workspace && !selected && !connections && !handoffView && !streams.focused
+  const taskRoot = !!task && !filtering && !overview && (!task.refs.length || graphSpaces.length>0)
+  const nodeCount = overview ? graphSpaces.length : visible.nodes.length + graphSpaces.length + (taskRoot || (board && visible.spaces.length) ? 1 : 0)
   const artifactLinks = selectedNode && !selectedArtifact
     ? <>
       <ArtifactLinks library={library} owner={selectedNode.key} visit={visit} />
@@ -620,19 +856,20 @@ function App() {
     }
     const key = agentKey(target)
     if (source === key || !runtime.read().some(row => row.id === target)) throw Error('Target no longer available.')
-    if (drafts[key]?.trim()) throw Error('This agent has an unsent draft. Choose another agent or clear the draft first.')
+    if (drafts.read()[key]?.trim()) throw Error('This agent has an unsent draft. Choose another agent or clear the draft first.')
     setOrigins(current => ({ ...current, [key]: { source, fresh } }))
-    setDrafts(current => ({ ...current, [key]: text }))
+    drafts.write(key, text)
     setWorkspace(null)
     visit(key)
   }
 
   function switchView(value: boolean) {
+    if(streams.focused)streams.choose(null)
     setHandoffView(null)
     if (value) {
       setWorkspace(null)
       setQuery('')
-      setWorkingOnly(false)
+      setStatusFilter('')
     }
     setHighlight(null)
     setLinkFilters(defaultFilters)
@@ -643,22 +880,31 @@ function App() {
 
   function resetLinks() {
     setHandoffView(null)
-    setLinkFilters(defaultFilters)
+    setLinkFilters({...defaultFilters, category:pathKind})
     setHighlight(null)
     setConnections(null)
     setTraffic(false)
   }
 
+  function taskHome() {
+    openWorkbench(null)
+    boards.showHome(true)
+  }
+
   function openWorkbench(item: Workbench | Task | null) {
+    boards.showHome(false)
+    if(streams.focused)streams.choose(null)
     close()
     setWorkspace(null)
     setSelected(null)
     setQuery('')
-    setWorkingOnly(false)
+    setStatusFilter('')
     boards.select(item && { id: item.id, name: item.name, kind: 'kind' in item ? item.kind : 'task' })
   }
 
   function chooseSpace(id: string | null) {
+    boards.showHome(false)
+    if(streams.focused)streams.choose(null)
     boards.select(null)
     resetLinks()
     if (id && selectedSpace?.id !== id) {
@@ -675,16 +921,20 @@ function App() {
   }
 
   function reveal(...keys: string[]) {
-    if (board && keys.some(key => !inBoard(key) &&
+    if(admitted && keys.some(k=>!admitted.has(k) && !scopedLinks.some(l=>l.kind==='artifact' && l.target===k)))streams.choose(null)
+    if (board && keys.some(key => !inBoard(key) && !outputKeys.has(key) &&
       !artifacts.links.some(link => link.target === key && inBoard(link.source)))) boards.select(null)
     if (workspace && keys.some(key => nodes.get(key)?.space.id !== workspace)) setWorkspace(null)
     if (filtering) {
       setQuery('')
-      setWorkingOnly(false)
+      setStatusFilter('')
     }
   }
 
   function visit(key: string) {
+    boards.showHome(false)
+    if (outputKeys.has(key) && traffic) setTraffic(false)
+    if(key.startsWith('space:artifact:') && !nodes.has(key))library.setFilter('All')
     reveal(key)
     selectNode(key)
     setFocusTick(tick => tick + 1)
@@ -692,11 +942,28 @@ function App() {
 
   function inspect(scope: 'all' | 'node') {
     setHandoffView(null)
-    if (scope !== connections) setLinkFilters(defaultFilters)
+    if (scope !== connections) setLinkFilters({...defaultFilters, category:overlayOnly(pathKind) ? '' : pathKind})
     setHighlight(null)
     setConnections(scope)
     if (scope === 'node') setTraffic(false)
     setInspectorOpen(true)
+  }
+
+  function choosePaths(category: string) {
+    setHighlight(null)
+    setHandoffView(null)
+    // A canvas-wide choice replaces a node-specific interaction search.
+    // Structural paths and handoffs do not have interaction-list records.
+    if (connections) setConnections(overlayOnly(category) ? null : 'all')
+    if ((handoffView || (connections && overlayOnly(category))) && !selectedNode) setInspectorOpen(false)
+    setLinkFilters({...defaultFilters, category})
+  }
+
+  function filterStatus(status: typeof statusFilter) {
+    boards.showHome(false)
+    setHighlight(null)
+    if (openRecord) setHandoffView('list')
+    setStatusFilter(status)
   }
 
   function openLink(link: Relation) {
@@ -711,6 +978,7 @@ function App() {
   function showHandoffs(record?: Handoff) {
     resetLinks()
     if (record) {
+      if (pathKind !== 'handoff') setLinkFilters(defaultFilters)
       reveal(agentKey(record.source), agentKey(record.target))
       setSelected(null)
     }
@@ -733,18 +1001,18 @@ function App() {
   }
 
   const historyCount = handoffs.records.length + journal.records.length
-  const activeFilters = Number(history) + Number(local) + Number(workingOnly) + Number(olderChats)
+  const activeFilters = Number(history) + Number(local) + Number(Boolean(statusFilter)) + Number(olderChats)
   const warning = scanError ?? snapshot.warning
   const restricted = Boolean(filtering || linkFilters.category || linkFilters.query.trim())
   // Restoring a filter may hide a newer search. Never replace an edited view.
-  const filterState = JSON.stringify([query, workingOnly, linkFilters, workspace, board?.id, overview])
+  const filterState = JSON.stringify([query, statusFilter, linkFilters, workspace, board?.id, overview])
   useEffect(() => { setFix(old => old?.restoreKey && old.restoreKey !== filterState ? null : old) }, [filterState])
-  function applyRepair(action: Repair) {
+  function applyRepair(action: Repair,id?:symbol) {
     if (action === 'clear') {
       if (!restricted) return false
-      setQuery(''); setWorkingOnly(false); setLinkFilters(defaultFilters)
-      setFix({message:'Search and interaction filters cleared.', restoreKey:JSON.stringify(['', false, defaultFilters, workspace, board?.id, overview]), undo:() => {
-        setQuery(query); setWorkingOnly(workingOnly); setLinkFilters(linkFilters)
+      setQuery(''); setStatusFilter(''); setLinkFilters(defaultFilters)
+      setFix({id,message:'Search and interaction filters cleared.', restoreKey:JSON.stringify(['', '', defaultFilters, workspace, board?.id, overview]), undo:() => {
+        setQuery(query); setStatusFilter(statusFilter); setLinkFilters(linkFilters)
         return true
       }})
     } else if (action === 'refresh') {
@@ -753,31 +1021,87 @@ function App() {
       setFix({message:'Refresh requested. Check the source status.'})
     } else {
       if (!repairView(action)) return false
-      setFix({message: action === 'fit' ? 'View recentered.' : 'Layout rebuilt. Check both ends of the link.', undo:()=>repairView('undo')})
+      setFix({id,message: action === 'fit' ? 'View recentered.' : 'Layout rebuilt. Check both ends of the link.', undo:()=>repairView('undo')})
     }
-    setSettings(false)
-    setPendingForward(null)
+    if(!id){
+      setSettings(false)
+      setPendingForward(null)
+    }
     return true
   }
 
-  return <div className={otherDesktop ? 'app native-title' : 'app'}>
+  const latest=useRef({restricted,warning,agents,filterState,fix,schedules})
+  useLayoutEffect(()=>{latest.current={restricted,warning,agents,filterState,fix,schedules}})
+  const checking=useRef(false)
+  const repairs:Repairs={
+    ...automatic,
+    toggle:on=>setAutomatic(setAutoRepair(on)),
+    current:fix?.id,
+    undo:id=>{
+      const last=latest.current.fix
+      if(last?.id!==id || !last.undo || last.restoreKey && latest.current.filterState!==last.restoreKey)return false
+      const ok=last.undo()
+      setFix(ok?null:{message:'The view changed. Kept your latest edits.'})
+      return ok
+    },
+    review:()=>{setSchedules(false);setSettings('assistant')},
+    account:()=>{setSchedules(false);setSettings('profile')},
+    view:()=>setSchedules(false),
+    async run(issue,zh,checkOnly){
+      const enabled=automatic.enabled && !checking.current
+      if(enabled)checking.current=true
+      try{
+        return await runCheck(issue,zh,version,enabled,{
+          inspect:()=>({...inspectView(),filtered:latest.current.restricted,warning:!!latest.current.warning,sources:latest.current.agents.length}),
+          apply:applyRepair,
+          refit:id=>{
+            const {fix:last,schedules:open,filterState:key}=latest.current
+            if(!open || last?.id!==id || last.restoreKey!==key || !last.undo || !repairView('fit'))return false
+            const revision=viewRevision()
+            const restore=last.undo
+            setFix({...last,message:'Filters cleared and view recentered.',undo:()=>{
+              if(viewRevision()!==revision || !repairView('undo'))return false
+              return restore()
+            }})
+            return true
+          },
+          refresh:()=>refreshNow.current(),
+          current:()=>latest.current.fix?.id,
+          revision:viewRevision,
+          send:getAccount(!native).captureBug(),
+        },checkOnly)
+      }finally{if(enabled)checking.current=false}
+    }
+  }
+
+  const canAddOutput = task && !task.done && (task.outputs?.length ?? 0)<100
+  return <QuestionContext.Provider value={questions}><div data-grid={device.values.hideGrid?'off':'on'} data-contrast={device.values.highContrast?'high':'normal'} className={otherDesktop ? 'app native-title' : 'app'}>
     <header className="titlebar" data-tauri-drag-region>
       {!native && <div className="traffic-lights" aria-hidden="true"><i /><i /><i /></div>}
       <div className="brand" data-tauri-drag-region>
+        <button className="icon-button sidebar-toggle" aria-expanded={sidebarOpen} aria-controls="workspace-sidebar"
+          aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+          title={`${sidebarOpen ? 'Hide' : 'Show'} sidebar · ${otherDesktop ? 'Ctrl' : '⌘'} B`}
+          onClick={() => setSidebarOpen(!sidebarOpen)}>
+          {sidebarOpen ? <PanelLeftClose size={17}/> : <PanelLeftOpen size={17}/>}
+        </button>
         <img src="/mark.svg" alt="" width="27" height="27" draggable="false" data-tauri-drag-region />
         <span data-tauri-drag-region>Agent Canvas</span><small className="app-version" data-tauri-drag-region>{version}</small>
       </div>
       <div className="toolbar">
-        <label className="search-field">
-          <Search size={15} /><input ref={search} aria-label="Search workspaces or sessions" value={query} onChange={(event) => { setHighlight(null); if (openRecord) setHandoffView('list'); setQuery(event.target.value) }} placeholder="Search workspaces or sessions" />
-          {query ? <button className="search-clear" title="Clear search" aria-label="Clear search" onClick={() => { setQuery(''); search.current?.focus() }}><X size={14} /></button> : <kbd>{otherDesktop ? 'Ctrl K' : '⌘ K'}</kbd>}
-        </label>
+        <WorkspaceSearch ref={search} apply={value => {
+          boards.showHome(false)
+          setHighlight(null)
+          if (openRecord) setHandoffView('list')
+          commitQuery(value)
+        }}/>
         <div className="filter-anchor" ref={filter}>
           <button className={`toolbar-button filter-button ${filterOpen || activeFilters ? 'is-active' : ''}`} aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
             <SlidersHorizontal size={15} /><span>Filter</span>{activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
           </button>
           {filterOpen && <div className="filter-menu">
-            <label><ActivityIcon size={15} /> Working only <input type="checkbox" checked={workingOnly} onChange={(event) => { setHighlight(null); if (openRecord) setHandoffView('list'); setWorkingOnly(event.target.checked) }} /></label>
+            <label><ActivityIcon size={15} /> Working only <input type="checkbox" checked={statusFilter==='working'} onChange={event => filterStatus(event.target.checked ? 'working' : '')} /></label>
+            <label title="Current waiting status, including ancestors for context"><Hourglass size={15} /> Waiting only <input type="checkbox" checked={statusFilter==='waiting'} onChange={event => filterStatus(event.target.checked ? 'waiting' : '')} /></label>
             <label><Monitor size={15} /> Standalone sessions <input type="checkbox" checked={local} onChange={(event) => {
               setLocal(event.target.checked)
               if (!event.target.checked) setOlderChats(false)
@@ -799,9 +1123,10 @@ function App() {
         <span className={`sync-label ${warning ? 'sync-warning' : ''}`} title={snapshot.scanned ? `Last refreshed ${time.format(snapshot.scanned)}` : undefined}>
           <StatusDot status={warning ? 'waiting' : 'working'} />{native ? (warning ? 'Read warning' : snapshot.scanned ? 'Live' : 'Connecting') : 'Demo mode'}
         </span>
+        <QuestionsButton inbox={questions} />
         <UpdatesButton updates={updates} />
         <button className="icon-button" title="Refresh" aria-label="Refresh" onClick={() => refreshNow.current()}><RefreshCw size={15} className={busy ? 'spin' : ''} /></button>
-        <button className="icon-button" title="Settings · Connect or create an agent" aria-label="Settings"
+        <button className="icon-button" title="Settings · Connect or create an agent (⌘ / Ctrl + ,)" aria-label="Settings"
           onClick={() => setSettings(true)}><Settings size={16} /></button>
         <span className="toolbar-divider" />
         <button className={`icon-button ${inspectorOpen ? 'is-active' : ''}`} title={inspectorOpen ? 'Hide details' : 'Show details'} aria-label={inspectorOpen ? 'Hide details' : 'Show details'} aria-pressed={inspectorOpen} onClick={() => inspectorOpen ? close() : setInspectorOpen(true)}>
@@ -809,12 +1134,24 @@ function App() {
         </button>
       </div>
     </header>
-    <div className={`app-body ${inspectorOpen ? 'with-inspector' : ''}`}>
-      <Sidebar next={<NextShortcut rows={activeSuggestions} open={()=>openNext(true)}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
-        shelf={<><ArtifactShelf library={library} active={selected} visit={visit} owner={selectedNode && !selectedArtifact ? selectedNode.key : undefined} />
+    {preference.welcome && checks.enabled && <div className="welcome-slot">
+      <SetupWelcome preview={!native} review={reviewSetup}
+        turnOff={toggleSetup} dismiss={preference.dismissWelcome} plan={()=>{preference.dismissWelcome();setSettings('planner')}}/>
+    </div>}
+    <div className={`app-body ${sidebarOpen ? '' : 'without-sidebar'} ${inspectorOpen ? 'with-inspector' : ''}`}>
+      <Sidebar home={taskHome} crowded={streams.suggest} next={<NextShortcut projects={projects} rows={activeSuggestions} open={()=>showNext()}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
+        shelf={<><ArtifactShelf library={library} change={kind=>{
+          if(library.filter===kind)return
+          if(highlighted?.kind==='artifact' || (selectedArtifact && kind!=='All' && codeAddress(selectedArtifact.address)!==(kind==='Code'))){
+            close()
+            setSelected(null)
+          }
+          library.setFilter(kind)
+        }} active={selected} visit={visit} owner={selectedNode && !selectedArtifact ? selectedNode.key : undefined} />
           <SetupShortcut checks={checks} open={reviewSetup}/>
           <SyncOffer preview={!native} open={()=>setSettings('profile')}/></>} />
       <main className="canvas">
+        {atHome ? <TaskHome projects={projects} plan={openNext} model={boards} bookmarks={library.bookmarks} agents={agents} open={openWorkbench} chat={()=>setSchedules('chat')}/> : <>
         <div className="canvas-heading">
           <div className="canvas-caption">
             {space ? <Folder size={17} /> : <Layers3 size={17} />}
@@ -825,6 +1162,7 @@ function App() {
             <span title="Workspaces, sessions, subagents and artifacts, including collapsed branches">{nodeCount.toLocaleString('en-US')} {nodeCount === 1 ? 'node' : 'nodes'}</span>
             {overview
               ? <span>{graphLinks.reduce((sum, link) => sum + link.count, 0)} messages</span>
+              : statusFilter === 'waiting' ? <span><StatusDot status="waiting" />{visible.waiting} waiting</span>
               : <span><StatusDot status="working" />{visible.working} working</span>}
             <button className="toolbar-button map-toggle" aria-pressed={overview}
               aria-label={overview ? 'Show session tree' : 'Show workspace map'} onClick={() => switchView(!overview)}>
@@ -832,33 +1170,48 @@ function App() {
             </button>
             <button className="toolbar-button interaction-button" aria-pressed={!!connections}
               title="Browse interactions, including collapsed nodes" onClick={() => inspect('all')}>
-              <Network size={13} />Interactions <b>{connections ? filteredLinks.length : scopedLinks.length}</b>
+              <Network size={13} />Interactions <b>{connections ? filteredLinks.length : pathKind && !overlayOnly(pathKind)
+                ? scopedLinks.filter(link=>link.kind===pathKind).length : scopedLinks.length}</b>
             </button>
+            {!traffic && <PathPicker items={scopedLinks} value={pathKind} change={choosePaths} />}
           </div>
         </div>
-        {preference.welcome && checks.enabled && <SetupWelcome preview={!native} review={reviewSetup}
-          turnOff={toggleSetup} dismiss={preference.dismissWelcome}/>}
         {preference.warning && !settings && <div className="canvas-warning" role="alert">{preference.warning}</div>}
         {board && <BoardBar model={boards} open={openWorkbench} />}
+        {task && <ProjectStrip repeat={()=>setSchedules({book:'',goal:task.goal||task.name})} plan={()=>openNext(task.id)} model={boards} task={task} bookmarks={library.bookmarks} home={taskHome}
+          link={()=>library.edit({taskId:task.id})} visit={id=>visit(spaceKey(id))}/>}
         {warning && <div className="canvas-warning" role="status"><CircleAlert size={15} /><span>{warning}</span>
           <button className="ca-shortcut" onClick={()=>setSettings('assistant')}>Troubleshoot</button></div>}
+        <StreamBar model={streams} open={()=>setSchedules('organize')} visit={visit}/>
         <div className="graph-shell">
-          <Graph workbench={board} onWorkbench={() => boards.configure(board)} spaces={graphSpaces} agents={visible.nodes} selected={selected} onSelect={key => overview || nodes.get(key)?.space.source === 'artifact' ? visit(key) : selectNode(key)}
+          <GraphRecovery enabled={automatic.enabled} review={repairs.review} begin={()=>{
+            const send=getAccount(!native).captureBug()
+            return recovered=>{if(automatic.enabled)void send({v:1,build:version,issue:'render',action:'remount',outcome:recovered?'verified':'failed'})}
+          }}>
+          <Graph taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board} onWorkbench={() => boards.configure(board)} spaces={graphSpaces} agents={visible.nodes} selected={selected} onSelect={key => overview || nodes.get(key)?.space.source === 'artifact' ? visit(key) : selectNode(key)}
             handoffs={connections ? undefined : handoffs.records} highlightedHandoff={openRecord} onHandoff={showHandoffs}
+            pathKind={pathKind} artifactRelations={artifacts.links} clearPaths={()=>choosePaths('')}
+            browsePaths={pathKind === 'handoff' ? () => showHandoffs() :
+              !connections && scopedLinks.some(link => link.kind === pathKind) ? () => inspect('all') : undefined}
             overview={overview} relations={graphLinks} highlighted={highlighted} onRelation={openLink}
-            viewKey={JSON.stringify([space?.id, normalized, history, local, workingOnly, overview && linkFilters.query.trim(), overview && linkFilters.category, overview && highlight, board?.id, board?.kind === 'task' && board.refs])} focusTick={focusTick} />
-          {!graphSpaces.length && <div className="canvas-empty">
+            viewKey={JSON.stringify([space?.id, normalized, history, local, statusFilter, overview && linkFilters.query.trim(), overview && linkFilters.category, overview && highlight, board?.id, board?.kind === 'task' && board.refs])} focusTick={focusTick} />
+          </GraphRecovery>
+          {!taskRoot && !graphSpaces.length && <div className="canvas-empty">
             <span><Layers3 size={25} /></span>
             <h2>{busy && (!snapshot.scanned || missingLocal) ? 'Loading workspaces…' : missingLocal ? canBrowseOlder && olderChats ? `No supported ${missingLocal} sessions found` : `No ${missingLocal} sessions found in the last 48 hours` : matchingRoutes ? 'No matching routes' : filtering ? 'No matching sessions' : board ? 'No linked workspaces available' : 'No sessions'}</h2>
             {missingLocal && canBrowseOlder && !olderChats && !busy && <button className="toolbar-button" onClick={() => setOlderChats(true)}>Include older VS Code &amp; Copilot chats</button>}
             {missingLocal && <button className="toolbar-button" onClick={() => chooseSpace(null)}>Show all workspaces</button>}
             {!board && !missingLocal && !filtering && !matchingRoutes && !busy && <button className="toolbar-button" onClick={() => setSettings(true)}>Connect an agent</button>}
-            {(filtering || matchingRoutes) && <button className="toolbar-button" onClick={() => { setQuery(''); setWorkingOnly(false); setLinkFilters(defaultFilters) }}>Clear filters</button>}
+            {(filtering || matchingRoutes) && <button className="toolbar-button" onClick={() => { setQuery(''); setStatusFilter(''); setLinkFilters(defaultFilters) }}>Clear filters</button>}
           </div>}
         </div>
+        </>}
+        <CanvasDock project={!!canAddOutput} open={setSchedules} next={
+          <NextShortcut dock projects={projects} rows={activeSuggestions} open={()=>showNext()}/>
+        }/>
       </main>
-      <DetailsPane>{inspectorOpen && (handoffView ? <HandoffPanel records={handoffs.records} record={openRecord} nodes={nodes}
-        forwards={<ForwardHistory journal={runtime.journal} nodes={nodes} visit={visit} preview={!native}
+      <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel records={handoffs.records} record={openRecord} nodes={nodes}
+        forwards={<ForwardHistory projects={boards.tasks} journal={runtime.journal} nodes={nodes} visit={visit} preview={!native}
           recoverable={token => !!runtime.retryDraft(token)} recover={setReview} />}
         open={showHandoffs} visit={visit} back={() => showHandoffs()} close={close} issue={handoffs.issue}
         preview={!native} simulate={handoffs.simulate} review={handoffs.review} forget={token => { handoffs.forget(token); showHandoffs() }} />
@@ -868,6 +1221,7 @@ function App() {
         setTraffic={switchView} open={openLink} visit={visit} close={close}
         back={back} />
         : selectedArtifact ? <ArtifactPanel key={JSON.stringify([selectedArtifact.id,selectedArtifact.address])} library={library} item={selectedArtifact} nodes={nodes}
+          relatedTasks={boards.tasks.filter(t=>t.outputs?.includes(selectedArtifact.id))} openTask={openWorkbench}
           visit={visit} close={close} remove={() => {
             library.save(library.bookmarks.filter(a => a.id !== selectedArtifact.id))
             setSelected(null)
@@ -875,7 +1229,13 @@ function App() {
           }} />
         : selectedNode?.kind === 'workspace' ? <WorkspacePanel artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
           visit={visit} count={related.length} inspect={() => inspect('node')} close={close} />
-        : <Inspector recipients={managed} origin={selected ? origins[selected] : undefined}
+        : <Inspector respond={selectedAgent && questionNodes.has(selectedAgent.id) ? ()=>questions.show(selectedAgent.id) : undefined}
+          recipients={managed} proceed={()=>{
+          const source=managed.find(r=>r.id===selectedAgent?.id)
+          if(!source||source.busy||source.queued||source.stopping)return
+          setTransfer({source,draft:drafts.read()[agentKey(source.id)]??''})
+          setSettings('planner')
+        }} origin={selected ? origins[selected] : undefined}
         forward={(target, text, fresh) => {
           if (!selected || !selectedAgent) throw Error('Source no longer available.')
           stageForward(selected, target, text, fresh)
@@ -883,15 +1243,16 @@ function App() {
         managed={managed.find(r => r.id === selectedAgent?.id)} artifacts={artifactLinks} key={JSON.stringify([selectedAgent?.id, selectedAgent?.provider, selectedAgent?.sid])} agent={selectedAgent} space={selectedSpace}
         visit={visit} count={related.length} inspect={() => inspect('node')}
         compose={(id, excerpt) => setComposer({ id, excerpt })}
-        draft={selected ? drafts[selected] ?? '' : ''} setDraft={(text) => { if (selected) {
-          setDrafts((previous) => ({ ...previous, [selected]: text }))
-          if (!text.trim()) setOrigins(current => ({ ...current, [selected]: undefined }))
+        drafts={drafts} setDraft={(text) => { if (selected) {
+          drafts.write(selected, text)
+          if (!text.trim() && origins[selected]) setOrigins(current => ({ ...current, [selected]: undefined }))
         } }}
         close={close} locate={() => selected && visit(selected)} />)}</DetailsPane>
     </div>
-    {updates.open && <UpdatesDialog updates={updates} visit={visit} />}
+    {questions.open && <QuestionsDialog inbox={questions} visit={visit} />}
+    {updates.open && <UpdatesDialog updates={updates} visit={visit} showBook={book=>setSchedules({book})} />}
     {notice && !library.notice && !settings && !schedules && !nextOpen && !retry && !composer && <div className="artifact-notice" role="status">
-      <button className="toolbar-button" onClick={() => { visit(agentKey(notice.id)); updates.dismiss(notice.id) }}>
+      <button className="toolbar-button" onClick={() => { if(notice.playbook)setSchedules({book:notice.playbook});else visit(agentKey(notice.id)); updates.dismiss(notice.id) }}>
         {notice.label} · {notice.title.slice(0, 40)}{notices.length > 1 && <span>+{notices.length - 1} more</span>}
       </button>
       <button className="icon-button" aria-label="Dismiss update" onClick={() => updates.dismiss(notice.id)}><X size={14} /></button>
@@ -899,26 +1260,64 @@ function App() {
     {retry && <ForwardDialog title={nodes.get(retry.source)?.agent?.title ?? 'Previous source · ' + retry.source.slice(-8)}
       retry={retry} targets={managed.filter(row => agentKey(row.id) !== retry.source)} excerpt="" preview={!native}
       close={() => setReview(null)} onDraft={(target, text, fresh) => stageForward(retry.source, target, text, fresh)} />}
-    {boards.editing && <TaskDialog model={boards} open={openWorkbench} editing={boards.editing} />}
-    {nextOpen && <NextUp spaces={spaces} rows={suggestions} boards={boards.boards} checks={checks}
+    {historyTask && <TaskHistory task={historyTask} restore={boards.update}
+      close={()=>boards.history(undefined)}/>}
+    {boards.editing && <TaskDialog bookmarks={library.bookmarks} model={boards} open={openWorkbench} editing={boards.editing} />}
+    {nextOpen && <NextUp projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
+      gate={{verify:verifyProject,drafts:drafts.read}}
+      openProject={row=>{openNext(false);openWorkbench(row.task)}} spaces={spaces} rows={guardedSuggestions} boards={boards.boards} checks={checks}
       skipped={skipped} skip={item=>{
         if(!item){skip(new Map());return}
         profiles.count('hidden')
         skip(old=>new Map([...old.entries(),[item.key,item.version] as const].slice(-500)))
-      }} drafts={drafts} recipients={managed} verify={verifyTask} detail={id=>readDetail(id,null)}
+      }} drafts={drafts.read()} recipients={managed} verify={verifyTask} detail={id=>readDetail(id,null)}
       failed={!!scanError} scanned={snapshot.scanned} refreshing={busy} refresh={()=>refreshNow.current()}
       local={local} includeLocal={()=>setLocal(true)}
       accounts={()=>{openNext(false);setSettings('accounts')}}
       history={()=>{openNext(false);showHandoffs()}}
       visit={key=>{openNext(false);visit(key)}} close={()=>openNext(false)}/>}
-    {schedules && <SchedulePanel startChat={schedules==='chat'} next={()=>{setSchedules(false);openNext(true)}} close={()=>setSchedules(false)}
+    {boards.cloud && <ForgePanel model={boards} preview={!native} spaces={spaces} agents={agents}
+      plan={text=>{boards.showCloud(false);setBranchDraft(text);setSettings('planner')}}
+      remote={draft=>{boards.showCloud(false);setRemote(draft)}}
+      visit={item=>{boards.showCloud(false);openWorkbench(item)}}/>}
+    {remote && <RemoteTasks draft={remote} preview={!native} close={()=>setRemote(null)}
+      login={()=>{setRemote(null);setSettings('profile')}}/>}
+    {schedules && <SchedulePanel onMergeReview={zh=>{
+      setSchedules(false)
+      boards.showCloud(zh?'merge-zh':'merge')
+    }} playbooks={playbooks} initialBook={typeof schedules==='object'?schedules:undefined} remote={draft=>{
+      setSchedules(false)
+      const context=draft?.plan&&task?.goal?'\n\nCanvas project context\n'+task.goal:''
+      setRemote({title:task?.name??'',prompt:(draft?.prompt||task?.goal||'')+context,plan:draft?.plan})
+    }} projectPanel={(task || atHome) && chatting ? zh=>
+      <ProjectChat model={boards} task={task} zh={zh} bookmarks={library.bookmarks}
+        close={()=>setSchedules(false)} visit={id=>visit(spaceKey(id))} open={openWorkbench}/> : undefined}
+      projectAction={canAddOutput ?
+      ()=>{setSchedules(false);library.edit({taskId:task.id})} : undefined} createTask={draft=>{
+      setSchedules(false)
+      boards.edit({ draft, refs: board?.kind==='repository' ? board.refs : [] })
+    }} repairs={repairs} streams={streams} startChat={chatting||schedules==='organize'} submitOnOpen={schedules==='send'} organize={schedules==='organize'} next={showNext} close={()=>setSchedules(false)}
       setup={checks} welcome={preference.welcome} reviewSetup={()=>{setSchedules(false);reviewSetup()}}/>}
-    {fix && <div className="ca-toast" role="status">{fix.message}
+    {fix && !schedules && <div className="ca-toast" role="status">{fix.message}
       {fix.undo && <button className="toolbar-button" onClick={()=>setFix(fix.undo!() ? null :
         {message:'The view changed. Kept your latest edits.'})}>Undo repair</button>}
       <button className="icon-button" aria-label="Dismiss repair" onClick={()=>setFix(null)}><X size={14}/></button>
     </div>}
-    {settings && <RuntimeSettings openAccounts={settings==='accounts'||settings==='profile'} openProfile={settings==='profile'} preview={!native} detect={detect} openAssistant={settings==='assistant'} openSetup={settings==='setup'}
+    {settings && <RuntimeSettings hub={{device,updates,boards,artifactWarning:sources.warning,leave:(action,id)=>{
+        const project=id?boards.tasks.find(t=>t.id===id):undefined
+        if(id&&!project)return
+        setSettings(false)
+        setPendingForward(null)
+        if(action==='git')boards.showCloud(true)
+        if(action==='remote')setRemote({title:'',prompt:''})
+        if(action==='new')boards.configure()
+        if(action==='edit'&&project)boards.edit({task:project,refs:project.refs})
+        if(action==='history'&&project)boards.history(project.id)
+        if(action==='artifact')library.edit({})
+        if(action==='home')taskHome()
+      }}} branchDraft={branchDraft} continuation={transfer?{draft:transfer.draft,from:transfer.source.name+' · '+(transfer.source.account?.label??'Default'),
+        identity:transfer.source.account?.identity,excerpt:recentExcerpt(transfer.source.detail.events),exclude:transfer.source.harness+':'+(transfer.source.account?.profile??'default')}:undefined}
+      openPlanner={settings==='planner'} openAccounts={settings==='accounts'||settings==='profile'} openProfile={settings==='profile'} preview={!native} detect={detect} openAssistant={settings==='assistant'} openSetup={settings==='setup'}
       setup={{...checks, warning:preference.warning, local, tasks:agents.filter(a=>!a.history).length,
         artifacts:library.items.length, discovery:sources.active, available:sources.available,
         toggleArtifacts:sources.toggle, toggle:toggleSetup,
@@ -932,14 +1331,22 @@ function App() {
         setLocal(true)
         boards.select(null)
         setWorkspace('local:' + provider)
-        setWorkingOnly(false)
+        setStatusFilter('')
         setQuery('')
         setFocusTick(tick => tick + 1)
       }}
       create={(setup,plan) => {
         if (plan && pendingForward) throw Error('Finish the forward before starting an independent task.')
-        const id = createManaged(setup,plan)
-        if(plan)profiles.remember(plan.record.task,plan.record.priority)
+        if(plan&&transfer){
+          const old=transfer.source
+          if(!runtime.read().includes(old)||old.busy||old.queued||old.stopping||runtime.assignmentIssue(agentKey(old.id))||
+            (setup.harness===old.harness&&((plan.account?.profile??'default')===(old.account?.profile??'default')||
+              (old.account?.identity&&old.account.identity===plan.account?.identity)))){
+            throw Error('The source or destination changed. Review the original conversation.')
+          }
+        }
+        const id = createManaged(setup,plan,plan&&transfer?agentKey(transfer.source.id):undefined)
+        if(plan?.rememberPriority)profiles.remember(plan.record.task,plan.record.priority,plan.rememberPriority==='override-memory')
         setSettings(false)
         if (pendingForward) {
           stageForward(pendingForward.source, id, pendingForward.text, true)
@@ -948,13 +1355,23 @@ function App() {
         }
         boards.select(null)
         setWorkspace(managedSpace.id)
-        setWorkingOnly(false)
+        setStatusFilter('')
         setQuery('')
         selectNode(agentKey(id))
         setFocusTick(tick => tick + 1)
       }} />}
     {fileOwner && <AgentFiles {...fileOwner} preview={!native} close={() => setFileOwner(null)} />}
-    {library.editing && <ArtifactDialog library={library} nodes={nodes} editing={library.editing} visit={visit} />}
+    {libraryExample && <LibraryDialog close={()=>showLibraryExample(false)}/>}
+    {library.editing && <ArtifactDialog deliver={async (taskId, id)=>{
+      const owner = boards.tasks.find(t=>t.id===taskId)
+      if (!owner) throw Error('This task is no longer available.')
+      if (!owner.outputs?.includes(id)) await boards.update({...owner, outputs:[...(owner.outputs ?? []),id]})
+      library.setFilter('All')
+      close()
+      setSelected(spaceKey(id))
+      setInspectorOpen(true)
+      setFocusTick(tick=>tick+1)
+    }} library={library} nodes={nodes} editing={library.editing} visit={visit} />}
     {library.notice && <div className="artifact-notice" role="status">{library.notice}
       <button className="icon-button" aria-label="Dismiss" onClick={library.dismiss}><X size={14} /></button>
     </div>}
@@ -980,7 +1397,7 @@ function App() {
         setComposer(null)
         showHandoffs(record)
       }} />}
-  </div>
+  </div></QuestionContext.Provider>
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<CanvasDraftProvider><App /></CanvasDraftProvider>)

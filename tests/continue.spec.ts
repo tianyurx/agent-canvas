@@ -2,13 +2,19 @@ import { test, expect, type Page } from '@playwright/test'
 
 type Call = { command: string; args: Record<string, string> }
 type Fixture = {
+  questionUntil?: number
+  submission?: unknown
   calls: Call[]
   result?: (status: string) => void
   prepare?: () => void
   stop: boolean
   holdReview: boolean
   wrongWorkspace: boolean
+  differentCheckout?: boolean
   failReview: boolean
+  wrongPrevious?: boolean
+  staleReceipt?: boolean
+  recovery?: boolean
   ttl: number
 }
 declare global { interface Window { continuationFixture: Fixture } }
@@ -31,7 +37,19 @@ async function nativeImport(page: Page) {
     }
     bridge.isTauri = true
     let review = 0
+    const checkout = {branch:'feature/verified-handoff',commit:'ac3ee15ac8edd987f53fb53ed0d9771b3a3d370b',index:true}
     bridge.__TAURI_INTERNALS__ = {async invoke(command,args) {
+      if (command === 'pending_questions') return !fixture.questionUntil ? [] : [{
+        node:'l:' + session, id:'callback-1', harness:'codex', expiresAt:fixture.questionUntil,
+        prompt:{title:'Choose format',detail:'',permission:false,fields:[{
+          question:'Which format?',options:[{label:'Compact',description:'',grant:false}],multi:false,free:false,
+        }]},
+      }]
+      if (command === 'answer_question') {
+        fixture.submission = args
+        fixture.questionUntil = undefined
+        return
+      }
       if (command === 'snapshot') return {
         agents: [{id:source,space:'w1',provider:'claude',kind:'session',title:'Synthetic import',
           status:'idle',updated:1,history:false,parent:null,model:'',linked:true,context:null,total:null,sid:''}],
@@ -39,23 +57,26 @@ async function nativeImport(page: Page) {
         scanned: Date.now(),relations:[],warning:null,
       }
       if (command === 'detail') return {events:[],before:null,source:'fixture',output:null,warning:null}
-      if (command === 'codex_import_preview') return {workspace,home:'/fixture/home',revision:'abc',bytes:512}
+      if (command === 'codex_import_preview') return {workspace,home:'/fixture/home',revision:'abc',bytes:512,checkout}
       if (command === 'codex_import') return session
       if (!command.startsWith('codex_continue_')) throw new Error('Unexpected command')
       fixture.calls.push({command,args})
       if (command === 'codex_continue_review') {
         if (fixture.holdReview) await new Promise<void>(resolve => { fixture.prepare = resolve })
         if (fixture.failReview) throw new Error('sensitive error')
-        return {ticket:'secret-' + (++review),account,model:'example-model',provider:'example-provider',
+        return {ticket:'secret-' + (++review),account,model:args.afterTurn && args.model || 'example-model',provider:'example-provider',
+          afterTurn:fixture.wrongPrevious ? 'unrelated-turn' : args.afterTurn,
+          checkout:fixture.differentCheckout ? {...checkout,branch:'switched'} : checkout,
           workspace:fixture.wrongWorkspace ? '/elsewhere' : workspace, expiresAt:Date.now()+fixture.ttl}
       }
       if (command === 'codex_continue_cancel') return fixture.stop
-      if (command === 'codex_continue_status') return {phase:'started',turn}
+      const current = review > 1 && fixture.recovery && !fixture.staleReceipt ? 'ac97be7f-45fe-4c38-b552-704cf6488aca' : turn
+      if (command === 'codex_continue_status') return {phase:'started',turn:current}
       if (command === 'codex_continue_send') return new Promise((resolve,reject) => {
         fixture.result = status => {
           if (status === 'disconnect') reject(new Error('sensitive error'))
           else if (status === 'different') resolve({status:'replied',turn:'other-turn',answer:'unrelated reply'})
-          else resolve({status,turn,answer:status === 'replied' ? answer : null})
+          else resolve({status,turn:current,recoverable:fixture.recovery && status==='interrupted',answer:status === 'replied' ? answer : null})
         }
       })
       throw new Error('Unknown command')
@@ -98,6 +119,8 @@ test('a separate review and explicit send bind one message to the imported sessi
   await expect(draft).toBeFocused()
   await expect(panel).toContainText(account)
   await expect(panel).toContainText(workspace)
+  await expect(panel.locator('.checkout-details')).toContainText('feature/verified-handoff')
+  await expect(panel.locator('.checkout-details')).toContainText('ac3ee15ac8ed')
   await expect(panel).toContainText('example-provider · example-model')
   await expect(panel).toContainText('may cost credits')
   await expect(panel).toContainText('asks Codex to stop after five minutes')
@@ -145,10 +168,82 @@ test('a stop request waits for the matching terminal receipt', async ({page}) =>
   await expect(modal.getByRole('button',{name:'Close handoff'})).toBeDisabled()
   await finish(page,'interrupted')
   await expect(panel).toContainText('Codex confirmed the interruption')
+  await expect(panel.getByRole('button',{name:'Review follow-up'})).toHaveCount(0)
   await expect(modal.getByRole('button',{name:'Close handoff'})).toBeEnabled()
   expect((await calls(page)).filter(x => x.command.endsWith('_cancel'))).toEqual([
     {command:'codex_continue_cancel',args:{ticket:'secret-1'}},
   ])
+})
+
+async function interrupted(page:Page) {
+  const ui = await nativeImport(page)
+  await page.evaluate(()=>{window.continuationFixture.recovery = true})
+  await ui.review.click()
+  await ui.draft.fill('Original instructions')
+  await ui.send.click()
+  await ui.stop.click()
+  const recover = ui.panel.getByRole('button',{name:'Review follow-up'})
+  await expect(recover).toHaveCount(0)
+  await finish(page,'interrupted')
+  await expect(recover).toBeInViewport()
+  await expect(ui.panel).toContainText(turn)
+  return {...ui,recover}
+}
+
+test('verified interruption allows an empty new draft in the same thread with a new model', async ({page})=>{
+  const {panel,recover,draft,send} = await interrupted(page)
+  await panel.locator('summary').click()
+  await panel.getByLabel('Codex model ID').fill('other-model:local')
+  await recover.evaluate(el=>{ (el as HTMLButtonElement).click(); (el as HTMLButtonElement).click() })
+  await expect(draft).toBeFocused()
+  await expect(draft).toHaveValue('')
+  await expect(send).toBeDisabled()
+  await expect(panel).toContainText('other-model:local')
+  await expect(panel).toContainText(turn)
+  await expect(panel).toContainText(session)
+  await expect(panel).toContainText('ac3ee15ac8ed')
+  expect((await calls(page)).filter(c=>c.command.endsWith('_send'))).toHaveLength(1)
+  expect((await calls(page)).filter(c=>c.command.endsWith('_review'))).toEqual([
+    {command:'codex_continue_review',args:{session}},
+    {command:'codex_continue_review',args:{session,model:'other-model:local',afterTurn:turn}}
+  ])
+  await draft.fill('Check partial work first')
+  await send.evaluate(el=>{ (el as HTMLButtonElement).click(); (el as HTMLButtonElement).click() })
+  await finish(page,'replied')
+  await expect(panel).toContainText('Reply received')
+  await expect(panel).toContainText('ac97be7f-45fe-4c38-b552-704cf6488aca')
+  await expect(recover).toHaveCount(0)
+  expect((await calls(page)).filter(c=>c.command.endsWith('_send')).map(c=>c.args)).toEqual([
+    {ticket:'secret-1',message:'Original instructions'},{ticket:'secret-2',message:'Check partial work first'}
+  ])
+  const saved = await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))
+  for(const secret of ['secret-2','Check partial work first',account,turn]) expect(saved).not.toContain(secret)
+})
+
+test('a changed interruption or checkout cancels the new review without another send',async({page})=>{
+  const {panel,recover,draft} = await interrupted(page)
+  for(const flag of ['wrongPrevious','differentCheckout'] as const) {
+    await page.evaluate(key=>{window.continuationFixture[key]=true},flag)
+    await recover.click()
+    await expect(panel.getByRole('alert')).toBeVisible()
+    await expect(draft).toHaveCount(0)
+    await page.evaluate(key=>{window.continuationFixture[key]=false},flag)
+  }
+  expect((await calls(page)).filter(c=>c.command.endsWith('_cancel')).map(c=>c.args.ticket)).toEqual(['secret-1','secret-2','secret-3'])
+  expect((await calls(page)).filter(c=>c.command.endsWith('_send'))).toHaveLength(1)
+})
+
+test('a repeated terminal ID cannot confirm the new turn',async({page})=>{
+  const {panel,recover,draft,send} = await interrupted(page)
+  await page.evaluate(()=>{window.continuationFixture.staleReceipt=true})
+  await recover.click()
+  await draft.fill('New instruction')
+  await send.click()
+  await finish(page,'replied')
+  await expect(panel).toContainText('Outcome unconfirmed')
+  await expect(panel).not.toContainText(answer)
+  await expect(recover).toHaveCount(0)
+  await expect(send).toHaveCount(0)
 })
 
 test('a lost stop request and disconnected send leave the outcome unknown without retrying', async ({page}) => {
@@ -189,6 +284,17 @@ test('a reply that wins a stop race remains a reply', async ({page}) => {
   await expect(panel).toContainText('Reply received')
   await expect(panel).not.toContainText('confirmed the interruption')
   await expect(panel.getByLabel('Codex reply')).toHaveText(answer)
+})
+
+test('a different branch at the same commit releases the ticket without sending or reimporting', async ({page})=>{
+  const {modal,panel,review,draft,send} = await nativeImport(page)
+  await expect(modal.locator('.codex-import-details .checkout-details')).toContainText('feature/verified-handoff')
+  await page.evaluate(()=>{window.continuationFixture.differentCheckout=true})
+  await review.click()
+  await expect(panel.getByRole('alert')).toContainText('Git checkout')
+  await expect(draft).toHaveCount(0)
+  await expect(send).toHaveCount(0)
+  await expect.poll(async()=> (await calls(page)).map(c=>c.command)).toEqual(['codex_continue_review','codex_continue_cancel'])
 })
 
 test('invalid and expired reviews cannot send and leaving the route releases unused tickets', async ({page}) => {
@@ -247,6 +353,32 @@ test('demo lets users try a continuation without calling any provider', async ({
   await expect(page.locator('[data-relation-kind="import"]')).toHaveCount(1)
 })
 
+test('the demo keeps both interruption and reply IDs on a single import timeline',async({page})=>{
+  await page.setViewportSize({width:970,height:640})
+  await page.goto('/')
+  const {panel,review,draft,send,stop} = await doImport(page,true)
+  await review.click()
+  await draft.fill('Check progress')
+  await send.click()
+  await stop.click()
+  const recover = panel.getByRole('button',{name:'Review follow-up'})
+  await expect(recover).toBeInViewport()
+  await recover.click()
+  await expect(draft).toHaveValue('')
+  await draft.fill('Continue from the last completed step')
+  await send.click()
+  await expect(panel).toContainText('Demo · Reply received')
+  const latest = await panel.locator('code').filter({hasText:/^Turn /}).innerText()
+  expect(latest).not.toBe('Turn demo-turn')
+  await page.getByRole('button',{name:'Show on canvas'}).click()
+  const timeline=page.getByRole('region',{name:'Latest Codex turn'})
+  await expect(timeline.getByRole('listitem')).toHaveCount(4)
+  await expect(timeline).toContainText('Previous turn interrupted')
+  await expect(timeline).toContainText('Reply recorded')
+  await expect(timeline.locator('code')).toHaveText([latest.slice(5),'demo-turn'])
+  await expect(page.locator('[data-relation-kind="import"]')).toHaveCount(1)
+})
+
 test('a model override must match the reviewed model and cannot trigger an automatic send', async ({page}) => {
   const {panel,review,draft} = await nativeImport(page)
   await panel.locator('summary').click()
@@ -264,4 +396,29 @@ test('a model override must match the reviewed model and cannot trigger an autom
   await review.click()
   await expect(draft).toBeFocused()
   expect((await calls(page)).at(-1)?.args).toEqual({session,model:'example-model'})
+})
+
+test('answer a live callback inside the locked import without sending a second turn', async ({page}) => {
+  const {panel,review,draft,send,stop} = await nativeImport(page)
+  await review.click()
+  await draft.fill('Build the report')
+  await send.click()
+  await expect(stop).toBeVisible()
+  await page.evaluate(() => {
+    window.continuationFixture.questionUntil = Date.now() + 60_000
+    window.dispatchEvent(new Event('canvas-questions-changed'))
+  })
+  await panel.getByRole('button',{name:'Answer question'}).click()
+  const modal = page.getByRole('dialog',{name:'Questions'})
+  await modal.getByRole('radio',{name:'Compact'}).check()
+  await modal.getByRole('button',{name:'Reply',exact:true}).click()
+  await expect(modal).toContainText('Reply forwarded to Codex')
+  expect(await page.evaluate(() => window.continuationFixture.submission)).toEqual({
+    id:'callback-1',answer:{cancel:false,fields:[{picks:[0],text:''}]},
+  })
+  await page.keyboard.press('Escape')
+  await expect(stop).toBeVisible()
+  await finish(page,'replied')
+  await expect(panel).toContainText(answer)
+  expect((await calls(page)).filter(call => call.command === 'codex_continue_send')).toHaveLength(1)
 })

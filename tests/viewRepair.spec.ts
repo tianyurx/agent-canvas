@@ -32,7 +32,7 @@ test('fit and layout undo restore moved cards and camera, preserving all connect
   const dropped = await position(page)
   expect(dropped).not.toBe(original)
   const state = await inspect(page)
-  expect(state).toEqual({ available: true, nodes: 10, edges: 11, moved: 1, offscreen: expect.any(Number), canUndo: false })
+  expect(state).toEqual({ available: true, nodes: 10, edges: 11, drawn: 11, overlap: false, moved: 1, offscreen: expect.any(Number), canUndo: false })
   expect(await repair(page, 'other')).toBe(false)
   for (const action of ['fit', 'layout']) {
     expect(await repair(page, action)).toBe(true)

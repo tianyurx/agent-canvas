@@ -79,6 +79,7 @@ pub(crate) fn import(
     source: &Path,
     workspace: &Path,
     home: &Path,
+    verify: impl FnOnce() -> Result<(), String> + Send + 'static,
 ) -> Result<String, String> {
     let path = |path: &Path| {
         path.to_str()
@@ -93,7 +94,19 @@ pub(crate) fn import(
     thread::Builder::new()
         .name("codex-import-rpc".into())
         .spawn(move || {
-            let result = exchange(input, BufReader::new(output), &source, &workspace, &home);
+            let result = exchange(
+                input,
+                BufReader::new(output),
+                &source,
+                &workspace,
+                &home,
+                || {
+                    verify()?;
+                    (Instant::now() < deadline)
+                        .then_some(())
+                        .ok_or_else(|| UNCONFIRMED.to_owned())
+                },
+            );
             let _ = send.send(result);
         })
         .map_err(|_| "Could not start the Codex import.")?;
@@ -104,6 +117,10 @@ pub(crate) fn import(
 
 #[derive(Debug, Serialize)]
 pub(crate) struct RoutingInfo {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) identity: Option<String>,
+    #[serde(skip)]
+    pub(crate) chatgpt: bool,
     models: Vec<RoutingModel>,
     windows: Vec<RoutingWindow>,
 }
@@ -123,42 +140,109 @@ struct RoutingWindow {
     resets_at: Option<u64>,
 }
 
+impl RoutingInfo {
+    pub(crate) fn supports_turn(&self, model: &str, effort: &str, now: u64) -> bool {
+        self.windows.iter().all(|window| {
+            window.used_percent < 100 && window.resets_at.is_none_or(|reset| reset > now)
+        }) && self.models.iter().any(|entry| {
+            (if model.is_empty() {
+                entry.default
+            } else {
+                entry.id == model
+            }) && (effort.is_empty() || entry.efforts.iter().any(|item| item == effort))
+        })
+    }
+}
+
 pub(crate) fn routing_info(cmd: &mut Command) -> Result<RoutingInfo, String> {
+    routing_info_for_home(cmd, None)
+}
+
+pub(crate) fn routing_info_for_home(
+    cmd: &mut Command,
+    home: Option<std::path::PathBuf>,
+) -> Result<RoutingInfo, String> {
     let deadline = Instant::now() + TIMEOUT;
     let mut server = AppServer::start(cmd)?;
     let (mut input, output) = server.take_pipes().ok_or(ROUTING_UNAVAILABLE)?;
-    let (send_models, receive_models) = mpsc::sync_channel(1);
-    let (send_windows, receive_windows) = mpsc::sync_channel(1);
+    let (tx, rx) = mpsc::sync_channel(1);
     thread::Builder::new()
         .name("codex-routing-rpc".into())
         .spawn(move || {
             let mut frames = Frames::new(BufReader::new(output));
-            let models = read_models(&mut input, &mut frames);
-            let catalog_available = models.is_ok();
-            if send_models.send(models).is_ok() && catalog_available {
-                let _ = send_windows.send(read_windows(&mut input, &mut frames));
-            }
+            let _ = tx.send(read_snapshot(&mut input, &mut frames, home.as_deref()));
         })
         .map_err(|_| ROUTING_UNAVAILABLE)?;
-    let remaining = || deadline.saturating_duration_since(Instant::now());
-    let models = receive_models
-        .recv_timeout(remaining())
+    rx.recv_timeout(deadline.saturating_duration_since(Instant::now()))
         .map_err(|_| ROUTING_UNAVAILABLE)?
-        .map_err(|_| ROUTING_UNAVAILABLE)?;
-    let windows = receive_windows
-        .recv_timeout(remaining())
-        .unwrap_or_default();
-    Ok(RoutingInfo { models, windows })
+        .map_err(|_| ROUTING_UNAVAILABLE.to_owned())
+}
+
+// Read through the same app-server connection on both sides of the model
+// catalog and limits. Never combine one user's model list with another's quota.
+fn read_account(
+    input: &mut impl Write,
+    frames: &mut Frames<impl BufRead>,
+    id: i64,
+) -> Result<Option<Option<String>>, String> {
+    write_frame(
+        input,
+        json!({"id":id,"method":"account/read","params":{"refreshToken":false}}),
+    )?;
+    crate::runtime_auth::identity::codex(&frames.response(id)?)
+        .map_err(|_| ROUTING_UNAVAILABLE.to_owned())
+}
+
+fn read_snapshot(
+    input: &mut impl Write,
+    frames: &mut Frames<impl BufRead>,
+    home: Option<&Path>,
+) -> Result<RoutingInfo, String> {
+    initialize_routing(input, frames, home)?;
+    let before = read_account(input, frames, RATE_LIMIT_REQUEST + 1)?;
+    let models = read_models(input, frames)?;
+    let windows = read_windows(input, frames);
+    if read_account(input, frames, RATE_LIMIT_REQUEST + 2)? != before {
+        return Err(ROUTING_UNAVAILABLE.into());
+    }
+    Ok(RoutingInfo {
+        models,
+        windows,
+        chatgpt: before.is_some(),
+        identity: before.flatten(),
+    })
+}
+
+fn initialize_routing(
+    input: &mut impl Write,
+    frames: &mut Frames<impl BufRead>,
+    home: Option<&Path>,
+) -> Result<(), String> {
+    initialize(input)?;
+    let initialized = frames.response(1)?;
+    if let Some(expected) = home {
+        let found = Path::new(
+            initialized["codexHome"]
+                .as_str()
+                .ok_or(ROUTING_UNAVAILABLE)?,
+        );
+        #[cfg(windows)]
+        let same = crate::platform::same_path(expected, found);
+        #[cfg(not(windows))]
+        let same = expected == found;
+        if !same {
+            return Err(ROUTING_UNAVAILABLE.into());
+        }
+    }
+    write_frame(input, json!({"method": "initialized", "params": {}}))?;
+
+    Ok(())
 }
 
 fn read_models(
     input: &mut impl Write,
     frames: &mut Frames<impl BufRead>,
 ) -> Result<Vec<RoutingModel>, String> {
-    initialize(input)?;
-    frames.response(1)?;
-    write_frame(input, json!({"method": "initialized", "params": {}}))?;
-
     let mut models = Vec::new();
     let mut cursor = Value::Null;
     for id in 2..RATE_LIMIT_REQUEST {
@@ -328,6 +412,7 @@ fn exchange(
     source: &str,
     workspace: &str,
     home: &str,
+    verify: impl FnOnce() -> Result<(), String>,
 ) -> Result<String, String> {
     let mut frames = Frames::new(output);
     initialize(&mut input)?;
@@ -335,6 +420,9 @@ fn exchange(
         return Err("Codex reported a different history location. Import canceled.".into());
     }
     write_frame(&mut input, json!({"method": "initialized", "params": {}}))?;
+    // Starting the installed CLI can take time. A changed checkout or transcript
+    // must stop the exchange before even the source path reaches the importer.
+    verify()?;
     write_frame(
         &mut input,
         json!({
@@ -422,7 +510,14 @@ mod tests {
 
     const SOURCE: &str = "/fixture/claude.jsonl";
     const WORKSPACE: &str = "/fixture/project";
+    #[cfg(not(windows))]
     const HOME: &str = "/fixture/codex";
+    #[cfg(windows)]
+    const HOME: &str = r"C:\fixture\codex";
+    #[cfg(not(windows))]
+    const OTHER_HOME: &str = "/other-home";
+    #[cfg(windows)]
+    const OTHER_HOME: &str = r"C:\fixture\other-home";
     const TARGET: &str = "aaaaaaaa-aaaa-4aaa-baaa-aaaaaaaaaaaa";
 
     fn completion(import_id: &str, source: &str) -> Value {
@@ -440,6 +535,96 @@ mod tests {
             writeln!(output, "{row}").unwrap();
         }
         Cursor::new(output)
+    }
+
+    #[test]
+    fn named_profile_refuses_other_or_unidentified_model_catalogs() {
+        for init in [json!({}), json!({"codexHome":OTHER_HOME})] {
+            let mut frames = Frames::new(wire(&[
+                json!({"id":1,"result":init}),
+                json!({"id":2,"result":{"data":[{"id":"gpt-test"}],"nextCursor":null}}),
+            ]));
+            let mut requests = Vec::new();
+            assert!(read_snapshot(&mut requests, &mut frames, Some(Path::new(HOME))).is_err());
+            assert!(!String::from_utf8(requests).unwrap().contains("model/list"));
+        }
+    }
+
+    #[test]
+    fn profile_route_rechecks_model_effort_quota_and_expiry() {
+        let mut info = RoutingInfo {
+            identity: None,
+            chatgpt: true,
+            models: vec![RoutingModel {
+                id: "gpt-test".into(),
+                default: true,
+                efforts: vec!["low".into()],
+            }],
+            windows: vec![],
+        };
+        assert!(info.supports_turn("", "", 100));
+        assert!(!info.supports_turn("other", "", 100));
+        assert!(!info.supports_turn("gpt-test", "high", 100));
+        info.windows.push(RoutingWindow {
+            used_percent: 99,
+            duration_mins: None,
+            resets_at: Some(101),
+        });
+        assert!(info.supports_turn("gpt-test", "low", 100));
+        assert!(!info.supports_turn("gpt-test", "low", 101));
+        info.windows.push(RoutingWindow {
+            used_percent: 100,
+            duration_mins: None,
+            resets_at: None,
+        });
+        assert!(!info.supports_turn("gpt-test", "low", 100));
+    }
+
+    #[test]
+    fn account_must_be_stable_across_the_whole_catalog_and_limit_read() {
+        let account = json!({"requiresOpenaiAuth":true,"userId":"test-user",
+            "account":{"type":"chatgpt","email":"synthetic@example.invalid","workspaceName":"studio"}});
+        let snapshot = |end: Value| {
+            let mut frames = Frames::new(wire(&[
+                json!({"id":1,"result":{"codexHome":HOME}}),
+                json!({"id":1001,"result":account}),
+                json!({"id":2,"result":{"data":[{"model":"test","isDefault":true}]}}),
+                json!({"id":1000,"result":{"rateLimits":{"primary":{"usedPercent":55}}}}),
+                json!({"id":1002,"result":end}),
+            ]));
+            let mut requests = Vec::new();
+            let result = read_snapshot(&mut requests, &mut frames, Some(Path::new(HOME)));
+            let out = String::from_utf8(requests).unwrap();
+            assert_eq!(out.matches("account/read").count(), 2);
+            assert_eq!(out.matches("\"refreshToken\":false").count(), 2);
+            assert!(!out.contains("test-user") && !out.contains("studio"));
+            result
+        };
+        let stable = snapshot(account.clone()).unwrap();
+        assert!(stable.chatgpt && stable.supports_turn("test", "", 0));
+        assert_eq!(stable.identity.as_deref().map(str::len), Some(64));
+        let payload = serde_json::to_string(&stable).unwrap();
+        for private in [
+            "synthetic",
+            "test-user",
+            "studio",
+            "workspaceName",
+            "email",
+            "chatgpt",
+        ] {
+            assert!(!payload.contains(private));
+        }
+        for (key, value) in [
+            ("/userId", json!("another")),
+            ("/account/email", Value::Null),
+            ("/account/workspaceName", json!("other")),
+            ("/account", Value::Null),
+        ] {
+            let mut end = account.clone();
+            *end.pointer_mut(key).unwrap() = value;
+            assert!(snapshot(end).is_err());
+        }
+        assert!(snapshot(json!({"requiresOpenaiAuth":true,"account":{"type":"apiKey"}})).is_err());
     }
 
     #[test]
@@ -470,10 +655,17 @@ mod tests {
                 }
             }}),
         ]));
+        initialize_routing(&mut requests, &mut frames, None).unwrap();
         let models = read_models(&mut requests, &mut frames).unwrap();
         let windows = read_windows(&mut requests, &mut frames);
         assert_eq!(
-            serde_json::to_value(RoutingInfo { models, windows }).unwrap(),
+            serde_json::to_value(RoutingInfo {
+                models,
+                windows,
+                identity: None,
+                chatgpt: true
+            })
+            .unwrap(),
             json!({
                 "models": [
                     {"id": "gpt-test", "efforts": ["low", "xhigh"], "default": true},
@@ -539,6 +731,7 @@ mod tests {
             SOURCE,
             WORKSPACE,
             HOME,
+            || Ok(()),
         )
         .unwrap();
         assert_eq!(result, TARGET);
@@ -562,6 +755,24 @@ mod tests {
     }
 
     #[test]
+    fn changed_checkout_after_initialization_sends_no_import_or_source_path() {
+        let mut requests = Vec::new();
+        let error = exchange(
+            &mut requests,
+            wire(&[json!({"id": 1, "result": {"codexHome": HOME}})]),
+            SOURCE,
+            WORKSPACE,
+            HOME,
+            || Err("checkout changed".into()),
+        )
+        .unwrap_err();
+        assert_eq!(error, "checkout changed");
+        let frames = String::from_utf8(requests).unwrap();
+        assert_eq!(frames.lines().count(), 2);
+        assert!(!frames.contains(SOURCE) && !frames.contains("externalAgentConfig/import"));
+    }
+
+    #[test]
     fn mismatched_home_stops_before_import() {
         let mut requests = Vec::new();
         let error = exchange(
@@ -570,6 +781,7 @@ mod tests {
             SOURCE,
             WORKSPACE,
             HOME,
+            || panic!("wrong home must stop before reading the checkout again"),
         )
         .unwrap_err();
         assert!(error.contains("different history location"));
@@ -602,6 +814,7 @@ mod tests {
                 SOURCE,
                 WORKSPACE,
                 HOME,
+                || Ok(()),
             )
             .unwrap_err();
             assert!(error.contains("Check Codex history"));
@@ -616,6 +829,7 @@ mod tests {
             SOURCE,
             WORKSPACE,
             HOME,
+            || Ok(()),
         )
         .unwrap_err();
         assert!(error.contains("rejected"));

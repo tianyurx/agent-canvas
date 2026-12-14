@@ -1,0 +1,36 @@
+.fg-grid[hidden]{display:none}
+.mg{flex:none;background:#211e2c;border-bottom:1px solid #393545}
+.mg[data-open=true]{display:flex;flex-direction:column;min-height:0;flex:1;background:#191a20}
+.mg-toggle{display:flex;align-items:center;width:100%;padding:11px 20px;gap:9px;color:#e3dafd;background:#252134;min-height:43px;text-align:left;border:none;font:inherit}
+.mg-toggle:hover{background:#2e2942}
+.mg-toggle strong{font-size:13px}
+.mg-toggle span{margin-left:auto;color:#ccbaff}
+.mg-toggle svg{flex:none;color:#c1abea}
+.mg-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.mg button:focus-visible{outline:2px solid #beabff;outline-offset:-3px}
+.mg-plan{padding:16px 20px 20px;overflow:auto}
+.mg-plan>p{font-size:12.5px;line-height:1.6;color:#c0bfce}
+.mg-plan ol{padding:0;list-style:none;margin:14px 0}
+.mg-plan li+li{border-top:1px solid #353540}
+.mg-plan li[data-first=true]{background:#212e30;border:1px solid #385450;border-radius:10px;margin-bottom:7px}
+.mg-plan li[data-first=true]+li{border-top:0}
+.mg-row,.mg-actions,.mg-path{display:flex;align-items:center;gap:9px}
+.mg-row{justify-content:space-between;padding:14px}
+.mg-detail{min-width:0;overflow-wrap:anywhere}
+.mg-detail strong{font-size:13px;line-height:1.4}
+.mg-detail strong svg{margin-right:6px;vertical-align:-2px;color:#b6a6f0}
+.mg-detail strong bdi{margin-left:5px}
+.mg-path{color:#cac3e4;flex-wrap:wrap;font:12px/1.4 ui-monospace,monospace;margin:6px 0}
+.mg-detail p{color:#c7c3d1;font-size:12px}
+.mg-plan li[data-first=true] :is(p,svg){color:#96deca}
+.mg-plan button{background:#282831;color:#e5e4f3;white-space:nowrap;font:inherit;font-weight:560;padding:8px 13px;border:1px solid #444454;border-radius:7px}
+.mg-plan button:hover{background:#353541}
+.mg-plan .mg-review{background:#c7b6ff;color:#211a33;border-color:#c7b6ff}
+.mg-plan .mg-review:hover{background:#d6c9ff}
+.forge .fg-pull:focus{outline:2px solid #bfabff;outline-offset:2px}
+@media(max-width:720px){
+  .mg-plan{padding:12px}
+  .mg-toggle{gap:7px;padding:10px 12px;flex-wrap:wrap}
+  .mg-row{flex-direction:column;align-items:stretch;padding:13px 10px}
+  .mg-actions{flex-wrap:wrap}
+}

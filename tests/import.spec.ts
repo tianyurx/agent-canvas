@@ -21,6 +21,7 @@ async function nativeComposer(page: Page, overrides: { previewError?: string; im
     windowBridge.importFixture = fixture
     windowBridge.__TAURI_INTERNALS__ = {
       async invoke(command, args) {
+        if (command === 'pending_questions') return []
         if (command === 'snapshot') return {
           agents: [{ id, space: 'w1', provider: 'claude', kind: 'session', title: 'Import fixture', status: 'idle',
             updated: 1, history: false, parent: null, model: '', linked: true, context: null, total: null, sid: '' }],
@@ -31,7 +32,8 @@ async function nativeComposer(page: Page, overrides: { previewError?: string; im
         fixture.requests.push({ command, args })
         if (command === 'codex_import_preview') {
           if (fixture.previewError) throw new Error(fixture.previewError)
-          return { workspace: '/fixture/workspace', home: '/fixture/codex-home', bytes: 2048, revision: 'fixture-revision' }
+          return { workspace: '/fixture/workspace', home: '/fixture/codex-home', bytes: 2048, revision: 'fixture-revision',
+            checkout:{branch:null,commit:'8a0f7c2effdf6915aef153e550bde15512bc34d9',index:false} }
         }
         if (command === 'codex_import') {
           if (fixture.importError) throw new Error(fixture.importError)
@@ -81,6 +83,8 @@ test('native import requires explicit review, uses the preview revision and lock
   await modal.getByRole('button', { name: 'Codex CLI', exact: true }).click()
   await expect(modal).toContainText('/fixture/workspace')
   await expect(modal).toContainText('/fixture/codex-home')
+  await expect(modal.locator('.checkout-details')).toContainText('Detached HEAD · 8a0f7c2effdf · No index')
+  await expect(modal).toContainText('Check unstaged changes and untracked files separately')
   await expect(modal).toContainText('2,048 bytes')
   expect(await requests(page)).toEqual([{ command: 'codex_import_preview', args: { id } }])
   const submit = modal.getByRole('button', { name: 'Import into Codex' })

@@ -168,7 +168,41 @@ fn publish_all(
         publish_all(rest, verify)
     })
 }
+pub(super) fn restore_field(
+    engine: &Engine,
+    data: &Inventory,
+    task: &super::Task,
+    active: bool,
+) -> Result<Inventory, String> {
+    let mut changes = Changes::new();
+    prepare(data, task, active, &mut changes)?;
+    commit(engine, &changes, if active { "active" } else { "paused" })
+}
 fn commit(engine: &Engine, changes: &Changes, state: &str) -> Result<Inventory, String> {
+    let current = inventory(engine);
+    let mut archives = vec![];
+    for (path, change) in changes {
+        for id in &change.ids {
+            let target = locate(&current, id)?;
+            let task = current.tasks.iter().find(|t| t.id == *id).ok_or(STALE)?;
+            if target.path != *path || target.read()? != change.before || task.state == state {
+                return Err(STALE.into());
+            }
+            let archive = super::versions::field(engine, target, task, false)?;
+
+            archives.push(archive);
+        }
+    }
+    use crate::setting_history::Field;
+    Field::batch(
+        &archives,
+        if state == "active" {
+            "paused"
+        } else {
+            "active"
+        },
+        "baseline",
+    )?;
     let files: Vec<_> = changes.iter().collect();
     let mut result = None;
     publish_all(&files, &mut || {
@@ -191,6 +225,7 @@ fn commit(engine: &Engine, changes: &Changes, state: &str) -> Result<Inventory, 
                 return Err(STALE.into());
             }
         }
+        Field::batch(&archives, state, "edit")?;
         result = Some(updated);
         Ok(())
     })

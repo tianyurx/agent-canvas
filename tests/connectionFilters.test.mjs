@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defaultFilters, filterLinks } from '../src/connectionFilters.ts'
+import { defaultFilters, filterLinks, pathOptions } from '../src/connectionFilters.ts'
 import { indexNodes } from '../src/relations.ts'
 
 const nodes = indexNodes([
@@ -14,6 +14,12 @@ const relation = (source, target, kind, count, at) => ({ source, target, kind, c
 const message = relation('agent:tokens', 'agent:export', 'message', 3, 100)
 const request = relation('agent:export', 'agent:tokens', 'request', 9, 90)
 const traffic = relation('space:design', 'space:release', 'traffic', 3, 100)
+
+test('paths keep common choices and the active type when the last matching record disappears', () => {
+  assert.deepEqual(pathOptions([message,request,request], 'fork'),
+    ['','wait','artifact','message','request','fork','handoff','structure'])
+  assert.deepEqual(pathOptions([], 'handoff'), ['','wait','artifact','message','handoff','structure'])
+})
 
 test('search is case-insensitive across source, target, workspace, project and category labels', () => {
   assert.deepEqual(filterLinks([message, request], nodes, { ...defaultFilters, query: 'ＴＯＫＥＮＳ Export RELEASE Atlas received' }), [message])

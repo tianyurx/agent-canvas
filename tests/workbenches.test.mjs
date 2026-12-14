@@ -44,3 +44,14 @@ test('task storage keeps minimal fields and rejects malformed, duplicated or ove
   assert.throws(() => parseTasks(' '.repeat(1_000_001)))
   assert.throws(() => parseTasks('{'))
 })
+
+test('task projects can precede a branch and accept only unique opaque deliverable references',()=>{
+  const item={...task,refs:[],goal:'Launch\nReview mobile layout',done:true,outputs:['artifact:'+'1'.repeat(32)]}
+  assert.deepEqual(parseTasks(JSON.stringify([item, {...task,id:'a'.repeat(32)}]))[0], item)
+  assert.equal(workbenches([], [item]).boards.get(item.id).members.size,0)
+  for(const fields of [{goal:null},{goal:'a'.repeat(501)},{done:'yes'},{outputs:'a'},{outputs:['/tmp/file.py']},
+    {outputs:[...item.outputs,...item.outputs]},{outputs:['artifact:'+'z'.repeat(32)]},
+    {outputs:Array.from({length:101},(_,i)=>'artifact:'+String(i).padStart(32,'0'))}]){
+    assert.throws(()=>parseTasks(JSON.stringify([{...item,...fields}])))
+  }
+})

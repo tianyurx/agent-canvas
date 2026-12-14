@@ -1,0 +1,9 @@
+[
+  "js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts", "vue", "svelte", "astro",
+  "css", "scss", "sass", "less",
+  "py", "pyi", "rs", "go", "swift", "m", "mm", "dart",
+  "c", "h", "cc", "hh", "cpp", "hpp", "cxx", "hxx", "c++", "h++", "cs", "fs", "fsx",
+  "java", "kt", "kts", "scala", "groovy",
+  "php", "rb", "lua", "pl", "r", "jl", "ex", "exs", "erl", "hs", "zig",
+  "sql", "graphql", "gql", "proto", "sh", "bash", "zsh"
+]

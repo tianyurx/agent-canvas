@@ -44,12 +44,13 @@ test('chat keeps the numbered list in context and hiding a category only affects
   await expect(input(page)).toBeVisible()
 })
 
-type Condition = 'success' | 'partial' | 'stale'
+type Condition = 'success' | 'mixed' | 'partial' | 'stale'
 const calls = (page: Page) => page.evaluate(() => Reflect.get(window, 'scheduleChatCalls'))
 
 async function nativeChat(page: Page, condition: Condition) {
   await page.addInitScript(mode => {
     Object.defineProperty(navigator, 'userAgent', { value: 'Macintosh' })
+    if (mode === 'mixed') localStorage.setItem('canvas.playbooks.v1', 'git')
     const trace: unknown[] = []
     const names = ['Daily build report', 'Morning build check', 'Build archive', 'Build local backup']
     const tasks = ['codex', 'claude', 'codex', 'launchd'].map((source, i) => ({
@@ -67,6 +68,10 @@ async function nativeChat(page: Page, condition: Condition) {
     Object.assign(window, { isTauri: true, scheduleChatCalls: trace, __TAURI_INTERNALS__: {
       async invoke(cmd: string, args: unknown) {
         if (cmd === 'snapshot') return { spaces: [], agents: [], relations: [], scanned: Date.now(), warning: null }
+        if (cmd === 'playbook_read' && mode === 'mixed') return { tip: 'a'.repeat(40), data: JSON.stringify([{
+          id: 'd'.repeat(32), goal: 'Daily build log', criteria: '', model: '', zone: 'UTC',
+          timing: {cadence:'daily', day:1, time:'11:00'}, next: Date.now() + 86400000, runs: [], approvals: 0, rejected: false,
+        }]) }
         if (cmd === 'schedule_inventory') return { tasks: current, sources }
         if (cmd.includes('schedule') || cmd === 'runtime_turn') trace.push([cmd, args])
         if (cmd === 'pause_schedules') {
@@ -138,3 +143,18 @@ for (const condition of ['stale', 'partial'] as const) {
     expect(await calls(page)).toHaveLength(1)
   })
 }
+
+test('external pause and undo retain one independent Canvas playbook', async ({page}) => {
+  await nativeChat(page, 'mixed')
+  await ask(page, 'pause the first group')
+  await expect(dialog(page)).toContainText('Daily build log')
+  await button(page, 'Confirm pause').click()
+  await button(page, 'Undo pause').click()
+  await expect(button(page, 'Undo pause')).toHaveCount(0)
+  const trace = await calls(page)
+  expect(trace.map(([name]: [string]) => name)).toEqual(['pause_schedules', 'undo_schedule_pause'])
+  expect(trace[0][1].targets.map(({id}: {id:string}) => id).sort()).toEqual(['t0','t1'])
+  await button(page, 'Browse schedules').click()
+  await expect(button(page, 'Playbooks · 1')).toBeVisible()
+  await expect(button(page, 'Active 4')).toBeVisible()
+})

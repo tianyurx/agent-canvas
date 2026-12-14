@@ -32,10 +32,13 @@ function ImportHistory({link}: {link: Relation}) {
     <h3>Latest Codex turn</h3>
     <ol>
       <li><strong>Transcript imported</strong><time>{turnTime.format(link.at)}</time></li>
+      {turn.previousInterruption && <li className="import-interruption"><strong>Previous turn interrupted</strong>
+        <time>{turnTime.format(turn.previousInterruption.at)}</time></li>}
       <li><strong>Turn started</strong><time>{turnTime.format(turn.started)}</time></li>
       {turn.status !== 'started' && <li><strong>{turnState[turn.status]}</strong><time>{turnTime.format(turn.at)}</time></li>}
     </ol>
     <details><summary>Turn ID</summary><code>{turn.id}</code></details>
+    {turn.previousInterruption && <details><summary>Interrupted turn ID</summary><code>{turn.previousInterruption.id}</code></details>}
     {turn.status === 'replied' && <ImportDecision key={key} id={key} />}
   </section>
 }

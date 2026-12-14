@@ -208,7 +208,7 @@ impl Engine {
                 }
                 LogFormat::Muse(sid)
             } else {
-                LogFormat::Standard
+                LogFormat::Standard(id.strip_prefix("l:").or_else(|| id.strip_prefix("cx:")))
             };
             if let Ok(detail) = read_log(path, before, format) {
                 return Ok(detail);
@@ -323,7 +323,7 @@ impl Engine {
 }
 
 enum LogFormat<'a> {
-    Standard,
+    Standard(Option<&'a str>),
     Antigravity,
     Muse(&'a str),
     Copilot(&'a str),
@@ -331,7 +331,88 @@ enum LogFormat<'a> {
 
 #[cfg(test)]
 fn file_detail(path: &Path, before: Option<u64>) -> io::Result<Detail> {
-    read_log(path, before, LogFormat::Standard)
+    read_log(path, before, LogFormat::Standard(None))
+}
+
+// Logs are paged newest first. A relative patch stays unresolved until the
+// preceding context is found on this same page. A missing or unreadable
+// boundary must never let another turn supply its directory.
+#[derive(Default)]
+struct PatchContext {
+    batches: Vec<usize>,
+    turn: Option<String>,
+}
+
+impl PatchContext {
+    fn observe(&mut self, row: &Value, offset: u64, sid: Option<&str>, page: &mut Page) {
+        let kind = row["type"].as_str();
+        let payload = &row["payload"];
+        let turn = payload["turn_id"]
+            .as_str()
+            .filter(|id| !id.is_empty() && id.len() <= 256);
+        if kind == Some("session_meta") {
+            let id = payload["id"].as_str().filter(|id| !id.is_empty());
+            if offset != 0 || id.is_none() || (sid.is_some() && id != sid) {
+                // Unexpected session boundaries invalidate even newer contexts.
+                for event in page
+                    .batches
+                    .iter_mut()
+                    .flatten()
+                    .filter(|e| !e.written.is_empty())
+                {
+                    event.cwd = None;
+                }
+                *self = Self::default();
+                return;
+            }
+        }
+        if !payload["turn_id"].is_null()
+            && (turn.is_none() || self.turn.as_deref().is_some_and(|id| Some(id) != turn))
+        {
+            *self = Self::default();
+            if turn.is_none() {
+                return;
+            }
+        }
+        match kind {
+            Some("turn_context" | "session_meta") => {
+                if self.turn.is_none()
+                    || (kind == Some("turn_context") && self.turn.as_deref() == turn)
+                {
+                    if let Some(cwd) = payload["cwd"].as_str().filter(|s| {
+                        s.len() <= 4096
+                            && Path::new(s).is_absolute()
+                            && !s.chars().any(char::is_control)
+                    }) {
+                        for &index in &self.batches {
+                            page.batches[index][0].cwd = Some(cwd.to_owned());
+                        }
+                    }
+                }
+            }
+            Some("response_item" | "event_msg")
+                if payload["type"].is_string()
+                    && !matches!(
+                        payload["type"].as_str(),
+                        Some(
+                            "task_started"
+                                | "task_complete"
+                                | "turn_started"
+                                | "turn_complete"
+                                | "turn_aborted"
+                                | "thread_rolled_back"
+                        )
+                    ) =>
+            {
+                if !self.batches.is_empty() && self.turn.is_none() {
+                    self.turn = turn.map(str::to_owned);
+                }
+                return;
+            }
+            _ => {}
+        }
+        *self = Self::default();
+    }
 }
 
 fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Result<Detail> {
@@ -379,14 +460,14 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
         LogFormat::Antigravity => "antigravity",
         LogFormat::Muse(_) => "muse",
         LogFormat::Copilot(_) => "copilot",
-        LogFormat::Standard
+        LogFormat::Standard(_)
             if path
                 .file_name()
                 .is_some_and(|name| name.to_string_lossy().starts_with("rollout-")) =>
         {
             "codex"
         }
-        LogFormat::Standard => "claude",
+        LogFormat::Standard(_) => "claude",
     };
     let (body, first) = if start == 0 {
         (buffer.as_slice(), 0)
@@ -399,6 +480,7 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
     };
 
     let mut page = Page::default();
+    let mut patches = PatchContext::default();
     let mut offset = first + body.len() as u64;
     // With no complete line in this window, step into the preceding window.
     let mut next = (start > 0).then_some(if first == end { start } else { first });
@@ -418,7 +500,7 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
                 }
                 LogFormat::Muse(sid) => crate::muse::events(&value, sid),
                 LogFormat::Copilot(sid) => crate::copilot::events(&value, sid),
-                LogFormat::Standard => match value["type"].as_str() {
+                LogFormat::Standard(_) => match value["type"].as_str() {
                     Some("response_item" | "event_msg" | "session_meta" | "turn_context") => {
                         source = "codex";
                         codex_events(&value, at, &mut page)
@@ -431,10 +513,20 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
                     }
                 },
             };
+            if let LogFormat::Standard(sid) = format {
+                if value["type"] == "event_msg"
+                    && events.first().is_some_and(|e| !e.written.is_empty())
+                {
+                    patches.batches.push(page.batches.len());
+                }
+                patches.observe(&value, offset, sid, &mut page);
+            }
             if page.push(events) {
                 next = (offset > 0).then_some(offset);
                 break;
             }
+        } else {
+            patches = PatchContext::default();
         }
         if offset > first {
             offset -= 1;
@@ -516,12 +608,21 @@ fn tool_result(value: &Value) -> String {
 
 fn claude_events(value: &Value, at: i64, include_user_text: bool) -> Vec<Activity> {
     let mut events = claude_content(value, at, include_user_text);
-    let result = &value["toolUseResult"];
+    // Conductor stores the Claude SDK envelope in snake_case. The local
+    // transcript uses camelCase. Both keep filePath and structuredPatch.
+    let result = value
+        .get("toolUseResult")
+        .unwrap_or(&value["tool_use_result"]);
     let changed = matches!(result["type"].as_str(), Some("create" | "update"))
         || result["structuredPatch"]
             .as_array()
             .is_some_and(|parts| !parts.is_empty());
-    if changed && result["error"].is_null() && result["success"] != false {
+    if value["type"] == "user"
+        && changed
+        && result["error"].is_null()
+        && result["is_error"] != true
+        && result["success"] != false
+    {
         if let (Some(path), [event]) = (result["filePath"].as_str(), events.as_mut_slice()) {
             if event.kind == "result" && !event.error && path.len() <= 4096 {
                 event.written.push(path.into());
@@ -909,6 +1010,115 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["Hello", "{}", "Done", "Ready"]
         );
+    }
+
+    #[test]
+    fn codex_relative_patches_use_their_own_turn_and_stay_private() {
+        let fixture = Fixture::new();
+        let root = if cfg!(windows) {
+            "C:/fixture"
+        } else {
+            "/fixture"
+        };
+        let context = |turn: &str| {
+            json!({"type":"turn_context","payload":{
+            "turn_id":turn,"cwd":format!("{root}/{turn}")}})
+        };
+        let patch = |turn: &str| {
+            json!({"type":"event_msg","payload":{
+            "type":"patch_apply_end","turn_id":turn,"success":true,
+            "changes":{"src/main.rs":{"type":"update"}}}})
+        };
+        fixture.log("rollout-test.jsonl", [
+            json!({"type":"session_meta","payload":{"id":"fixture","cwd":root}}),
+            json!({"type":"event_msg","payload":{"type":"patch_apply_end","success":true,
+                "changes":{"src/init.ts":{"type":"add"}}}}),
+            context("first"),
+            json!({"type":"response_item","payload":{"type":"function_call_output","output":"cwd=/wrong"}}),
+            patch("first"),
+            patch("first"),
+            json!({"type":"event_msg","payload":{"type":"task_complete","turn_id":"first"}}),
+            json!({"type":"event_msg","payload":{"type":"task_started","turn_id":"second"}}),
+            context("second"),
+            patch("second"),
+        ]);
+        let mut engine = Engine::default();
+        engine
+            .files
+            .insert("l:fixture".into(), fixture.0.join("rollout-test.jsonl"));
+        let detail = engine.detail("l:fixture", None).unwrap();
+        assert!(!serde_json::to_string(&detail).unwrap().contains(root));
+        assert_eq!(
+            detail
+                .events
+                .iter()
+                .filter_map(|e| e.cwd.clone())
+                .collect::<Vec<_>>(),
+            [
+                root.to_owned(),
+                format!("{root}/first"),
+                format!("{root}/first"),
+                format!("{root}/second")
+            ]
+        );
+        let owners = crate::artifact_sources::sources(&engine, vec!["l:fixture".into()]).unwrap();
+        let paths = owners[0]
+            .items
+            .iter()
+            .map(|i| i.address.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            paths,
+            [
+                format!("{root}/second/src/main.rs"),
+                format!("{root}/first/src/main.rs"),
+                format!("{root}/src/init.ts")
+            ]
+        );
+    }
+
+    #[test]
+    fn codex_patch_context_never_crosses_missing_turns_or_page_boundaries() {
+        let fixture = Fixture::new();
+        let path = fixture.0.join("rollout-test.jsonl");
+        let root = if cfg!(windows) {
+            "C:/fixture"
+        } else {
+            "/fixture"
+        };
+        let context = json!({"type":"turn_context","payload":{"turn_id":"one","cwd":root}});
+        let patch = json!({"type":"event_msg","payload":{"type":"patch_apply_end",
+            "success":true,"changes":{"src/main.rs":{"type":"add"}}}});
+        let unresolved = || {
+            let detail = file_detail(&path, None).unwrap();
+            let event = detail.events.last().unwrap();
+            assert_eq!(event.written, ["src/main.rs"]);
+            assert!(event.cwd.is_none());
+        };
+        for boundary in [
+            json!({"type":"event_msg","payload":{"type":"task_started"}}),
+            json!({"type":"event_msg","payload":{"type":"turn_aborted"}}),
+            json!({"type":"turn_context","payload":{"cwd":"relative"}}),
+            json!({"type":"turn_context","payload":{}}),
+            json!({"type":"session_meta","payload":{"id":"other","cwd":root}}),
+        ] {
+            fixture.log(
+                "rollout-test.jsonl",
+                [context.clone(), boundary, patch.clone()],
+            );
+            unresolved();
+        }
+        let mut foreign = patch.clone();
+        foreign["payload"]["turn_id"] = json!("other");
+        fixture.log("rollout-test.jsonl", [context.clone(), foreign]);
+        unresolved();
+        let mut file = fixture.log("rollout-test.jsonl", [context.clone()]);
+        writeln!(file, "{{bad json\n{patch}").unwrap();
+        unresolved();
+        let mut file = fixture.log("rollout-test.jsonl", [context]);
+        file.write_all(&vec![b'x'; FILE_WINDOW as usize]).unwrap();
+        writeln!(file, "\n{patch}").unwrap();
+        unresolved();
     }
 
     #[test]

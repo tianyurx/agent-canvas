@@ -1,4 +1,8 @@
 use crate::runtime::Worker;
+pub(crate) mod models;
+mod permissions;
+use permissions::Live;
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
     io::{BufRead, BufReader, Read, Write},
@@ -20,6 +24,34 @@ const REJECTED: &str = "The agent rejected the ACP request.";
 const UNSUPPORTED: &str = "The agent requested an unsupported client action.";
 const OUTPUT_LIMIT: &str = "The agent exceeded the ACP output limit.";
 const MAX_LINE: usize = 256 * 1024;
+const MAX_COMMANDS_LINE: usize = 1024 * 1024;
+
+// Some clients attach long, unused command descriptions. Read only the
+// envelope, never materialize the command list or relax the ordinary limits.
+fn command_notice(line: &[u8]) -> bool {
+    #[derive(Deserialize)]
+    struct Envelope {
+        jsonrpc: String,
+        method: String,
+        params: Params,
+        id: Option<serde::de::IgnoredAny>,
+    }
+    #[derive(Deserialize)]
+    struct Params {
+        update: Update,
+    }
+    #[derive(Deserialize)]
+    struct Update {
+        #[serde(rename = "sessionUpdate")]
+        kind: String,
+    }
+    serde_json::from_slice::<Envelope>(line).is_ok_and(|n| {
+        n.jsonrpc == "2.0"
+            && n.id.is_none()
+            && n.method == "session/update"
+            && n.params.update.kind == "available_commands_update"
+    })
+}
 const MAX_OUTPUT: usize = 4 * 1024 * 1024;
 const MAX_FRAMES: usize = 4096;
 const MAX_TEXT: usize = 128 * 1024;
@@ -28,10 +60,17 @@ const PROBE_TIMED_OUT: &str = "The agent did not complete ACP initialization in 
 const VERSION_UNSUPPORTED: &str = "The agent does not support ACP v1.";
 
 pub(crate) fn probe(cmd: &mut Command) -> Result<Value, String> {
-    probe_with_timeout(cmd, PROBE_TIMEOUT)
+    check_client(cmd, PROBE_TIMEOUT, None)
 }
 
-fn probe_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<Value, String> {
+pub(crate) fn model_choices(cmd: &mut Command, cwd: &str) -> Result<Value, String> {
+    check_client(cmd, Duration::from_secs(15), Some(cwd.to_owned()))
+}
+fn check_client(
+    cmd: &mut Command,
+    timeout: Duration,
+    cwd: Option<String>,
+) -> Result<Value, String> {
     let deadline = Instant::now() + timeout;
     let mut child = Worker(
         cmd.stdin(Stdio::piped())
@@ -46,7 +85,11 @@ fn probe_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<Value, Str
     thread::Builder::new()
         .name("acp-probe".into())
         .spawn(move || {
-            let _ = send.send(probe_exchange(input, BufReader::new(output)));
+            let result = match cwd {
+                Some(dir) => models::discover(&mut Peer::new(input, BufReader::new(output)), &dir),
+                None => probe_exchange(input, BufReader::new(output)),
+            };
+            let _ = send.send(result);
         })
         .map_err(|_| "Could not start the ACP probe.")?;
     receive
@@ -92,6 +135,7 @@ fn initialize_request() -> Value {
     })
 }
 
+#[cfg(test)]
 pub(crate) fn exchange(
     input: impl Write,
     output: impl BufRead,
@@ -99,14 +143,41 @@ pub(crate) fn exchange(
     prompt: &str,
     stop: Arc<AtomicBool>,
 ) -> Result<String, String> {
-    let stopped = || stop.load(Ordering::Acquire);
-    if stopped() {
-        return Err(NOT_SENT.into());
-    }
-    if prompt.trim().is_empty() || prompt.len() > MAX_TEXT {
-        return Err("Enter a nonempty prompt of at most 128 KB.".into());
-    }
     let mut peer = Peer::new(input, output);
+    let session = start(&mut peer, cwd, prompt, &stop, None)?;
+    turn(peer, &session, stop, None)
+}
+
+pub(crate) fn exchange_interactive(
+    input: impl Write + Send + 'static,
+    output: impl BufRead + Send + 'static,
+    cwd: &str,
+    prompt: &str,
+    stop: Arc<AtomicBool>,
+    route: crate::questions::Route,
+    pin: Option<models::Pin>,
+) -> Result<String, String> {
+    let mut peer = Peer::new(input, output);
+    let session = start(&mut peer, cwd, prompt, &stop, pin.as_ref())?;
+    // The reader keeps the handshake's byte and frame counts. The supervisor
+    // owns the child and closes its pipes when this turn exits.
+    let tx = Peer::new(peer.input, std::io::empty());
+    let rx = Peer {
+        input: std::io::sink(),
+        output: peer.output,
+        frames: peer.frames,
+        bytes: peer.bytes,
+    };
+    let live = Live::new(rx, route, cwd)?;
+    turn(tx, &session, stop, Some(live))
+}
+
+fn new_session(
+    peer: &mut Peer<impl Write, impl BufRead>,
+    cwd: &str,
+    stop: &AtomicBool,
+) -> Result<Value, String> {
+    let stopped = || stop.load(Ordering::Acquire);
     peer.send(initialize_request())?;
     let initialized = peer.response(1)?;
     if initialized["protocolVersion"].as_u64() != Some(1) {
@@ -120,10 +191,41 @@ pub(crate) fn exchange(
         "params": {"cwd": cwd, "mcpServers": []}
     }))?;
     let session = peer.response(2)?;
-    let session_id = session["sessionId"]
+    session["sessionId"]
         .as_str()
-        .filter(|id| !id.is_empty() && id.len() <= 256)
+        .filter(|id| permissions::valid_id(id))
         .ok_or(PROTOCOL_ERROR)?;
+    Ok(session)
+}
+
+fn start(
+    peer: &mut Peer<impl Write, impl BufRead>,
+    cwd: &str,
+    prompt: &str,
+    stop: &AtomicBool,
+    pin: Option<&models::Pin>,
+) -> Result<String, String> {
+    let stopped = || stop.load(Ordering::Acquire);
+    if stopped() {
+        return Err(NOT_SENT.into());
+    }
+    if prompt.trim().is_empty() || prompt.len() > MAX_TEXT {
+        return Err("Enter a nonempty prompt of at most 128 KB.".into());
+    }
+    let session = new_session(peer, cwd, stop).map_err(|e| {
+        if pin.is_some() && e != NOT_SENT {
+            models::UNAVAILABLE.to_owned()
+        } else {
+            e
+        }
+    })?;
+    let session_id = session["sessionId"].as_str().ok_or(PROTOCOL_ERROR)?;
+    if let Some(pin) = pin {
+        if stopped() {
+            return Err(NOT_SENT.into());
+        }
+        models::confirm(peer, &session, pin).map_err(|_| models::UNAVAILABLE)?;
+    }
     if stopped() {
         return Err(NOT_SENT.into());
     }
@@ -132,21 +234,40 @@ pub(crate) fn exchange(
         "params": {"sessionId": session_id, "prompt": [{"type": "text", "text": prompt}]}
     }))?;
 
+    Ok(session_id.to_string())
+}
+
+fn turn(
+    mut peer: Peer<impl Write, impl BufRead>,
+    session_id: &str,
+    stop: Arc<AtomicBool>,
+    mut live: Option<Live<'_>>,
+) -> Result<String, String> {
+    let stopped = || stop.load(Ordering::Acquire);
     let mut text = String::new();
     let mut cancel_requested = false;
     loop {
         if stopped() && !cancel_requested {
             peer.cancel(session_id).map_err(|_| CANCEL_UNCONFIRMED)?;
+            if let Some(live) = &mut live {
+                live.cancel(&mut peer).map_err(|_| CANCEL_UNCONFIRMED)?;
+            }
             cancel_requested = true;
         }
-        // The owner also enforces a deadline while a child is silent in read_until.
-        let frame = peer.next().map_err(|error| {
+        let incoming = match &mut live {
+            Some(live) => live.next(&mut peer, &stop),
+            None => peer.next().map(Some),
+        };
+        let Some(frame) = incoming.map_err(|error| {
             if stopped() {
                 CANCEL_UNCONFIRMED.into()
             } else {
                 error
             }
-        })?;
+        })?
+        else {
+            continue;
+        };
         if frame["method"].is_null() && frame["id"].as_i64() == Some(3) {
             if frame["result"]["stopReason"] == "cancelled" && frame["error"].is_null() {
                 return Err(CANCEL_CONFIRMED.into());
@@ -160,6 +281,20 @@ pub(crate) fn exchange(
             } else {
                 Err("The agent ended the turn without a completed text reply.".into())
             };
+        }
+        if let Some(live) = &mut live {
+            if !stopped() {
+                match live.handle(&frame, session_id, &mut peer) {
+                    Ok(true) => continue,
+                    Ok(false) => {}
+                    Err(error) => {
+                        let _ = live.cancel(&mut peer);
+                        let _ = peer.reject_callback(&frame);
+                        let _ = peer.cancel(session_id);
+                        return Err(error);
+                    }
+                }
+            }
         }
         if peer.reject_callback(&frame).map_err(|error| {
             if stopped() {
@@ -222,7 +357,7 @@ impl<W: Write, R: BufRead> Peer<W, R> {
     }
 
     fn next(&mut self) -> Result<Value, String> {
-        let limit = MAX_OUTPUT.saturating_sub(self.bytes).min(MAX_LINE);
+        let limit = MAX_OUTPUT.saturating_sub(self.bytes).min(MAX_COMMANDS_LINE);
         if limit == 0 || self.frames >= MAX_FRAMES {
             return Err(OUTPUT_LIMIT.into());
         }
@@ -231,7 +366,7 @@ impl<W: Write, R: BufRead> Peer<W, R> {
             .take((limit + 1) as u64)
             .read_until(b'\n', &mut line)
             .map_err(|_| IO_ERROR)?;
-        if size > limit {
+        if size > limit || (size > MAX_LINE && !command_notice(&line)) {
             return Err(OUTPUT_LIMIT.into());
         }
         if line.last() != Some(&b'\n') {
@@ -239,6 +374,12 @@ impl<W: Write, R: BufRead> Peer<W, R> {
         }
         self.bytes += size;
         self.frames += 1;
+        if size > MAX_LINE {
+            // The full wire size and frame still count against the same turn.
+            return Ok(
+                json!({"jsonrpc":"2.0","method":"session/update","params":{"update":{"sessionUpdate":"available_commands_update"}}}),
+            );
+        }
         let frame: Value = serde_json::from_slice(&line).map_err(|_| PROTOCOL_ERROR)?;
         if frame["jsonrpc"] != "2.0" {
             return Err(PROTOCOL_ERROR.into());
@@ -268,7 +409,7 @@ impl<W: Write, R: BufRead> Peer<W, R> {
     fn response(&mut self, id: i64) -> Result<Value, String> {
         loop {
             let frame = self.next()?;
-            if self.reject_callback(&frame)? {
+            if self.reject_callback(&frame)? || frame["method"] == "session/request_permission" {
                 return Err(UNSUPPORTED.into());
             }
             if frame["method"].is_null() && frame["id"].as_i64() == Some(id) {
@@ -392,7 +533,7 @@ mod tests {
     fn probe_bounds_silent_peers_and_rejects_invalid_replies() {
         let mut cmd = probe_fixture("IFS= read -r request; exec /bin/sleep 30");
         assert_eq!(
-            probe_with_timeout(&mut cmd, Duration::from_millis(200)).unwrap_err(),
+            check_client(&mut cmd, Duration::from_millis(200), None).unwrap_err(),
             PROBE_TIMED_OUT
         );
         let mut cmd =
@@ -525,6 +666,45 @@ mod tests {
         assert_eq!(frames[4]["result"]["outcome"]["outcome"], "cancelled");
     }
 
+    #[test]
+    fn large_command_notice_is_counted_without_accepting_large_callbacks_or_text() {
+        let mut notice = update(SESSION, "available_commands_update", &"x".repeat(670_000));
+        let mut peer = Peer::new(
+            Vec::new(),
+            fixture([
+                notice.clone(),
+                response(3, json!({"stopReason":"end_turn"})),
+            ]),
+        );
+        peer.response(1).unwrap();
+        peer.response(2).unwrap();
+        let frame = peer.next().unwrap();
+        assert!(frame.to_string().len() < 200);
+        assert!(peer.bytes > 670_000);
+        assert_eq!(peer.frames, 3);
+        assert_eq!(peer.response(3).unwrap()["stopReason"], "end_turn");
+        for (method, kind, id) in [
+            (
+                "session/request_permission",
+                "available_commands_update",
+                true,
+            ),
+            ("session/update", "available_commands_update", true),
+            ("session/update", "agent_message_chunk", false),
+        ] {
+            notice["method"] = json!(method);
+            notice["params"]["update"]["sessionUpdate"] = json!(kind);
+            if id {
+                notice["id"] = json!(5);
+            } else {
+                notice.as_object_mut().unwrap().remove("id");
+            }
+            let mut reader = Peer::new(Vec::new(), Cursor::new(format!("{notice}\n").into_bytes()));
+            assert_eq!(reader.next().unwrap_err(), OUTPUT_LIMIT);
+        }
+        let mut peer = Peer::new(Vec::new(), Cursor::new(vec![b'x'; MAX_COMMANDS_LINE + 1]));
+        assert_eq!(peer.next().unwrap_err(), OUTPUT_LIMIT);
+    }
     #[test]
     fn bounds_frames_and_never_surfaces_provider_error_data() {
         let output = fixture([json!({"jsonrpc":"2.0","id":3,"error":{

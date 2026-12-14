@@ -1,0 +1,13 @@
+{
+  "test": "Agent Canvas • Test alert. Confirm this destination in Canvas to enable future alerts.",
+  "question": "Agent Canvas • A question or approval is waiting. Review it in Canvas.",
+  "reply": "Agent Canvas • A managed agent has a new reply. Open Canvas to read it.",
+  "error": "Agent Canvas • A managed agent needs attention. Check its run in Canvas.",
+  "due": "Agent Canvas • A playbook is due. Check Canvas for the next step.",
+  "ready": "Agent Canvas • A playbook result is ready for your review in Canvas.",
+  "accepted": "Agent Canvas • You reviewed and accepted a completed playbook result.",
+  "completed": "Agent Canvas • A remote task or step completed. Check the result in Canvas.",
+  "failed": "Agent Canvas • A remote task or step failed. Check the run in Canvas.",
+  "cancelled": "Agent Canvas • A remote task or step was cancelled.",
+  "uncertain": "Agent Canvas • Remote status is unconfirmed. Check the queue before retrying."
+}

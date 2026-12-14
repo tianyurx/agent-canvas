@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { simulateImport, simulateReceipt } from './demo'
 import { invoke } from '@tauri-apps/api/core'
 import { ArrowLeftRight, ArrowRight, ArrowUpRight, Clipboard, FileText, GitBranch, Search, Settings2, Terminal, Workflow, X } from 'lucide-react'
-import { CodexImport, type ImportPreview, type ImportState } from './CodexImport'
+import { CodexImport, previewState, type ImportPreview, type ImportState, type PreviousImport } from './CodexImport'
+import { demoCheckpoint, type Checkpoint } from './CodexContinue'
 import { HandoffPreferencesPanel } from './HandoffPreferencesPanel'
 import { readHandoffPreferences, recommended, saveHandoffPreferences, type HandoffPreferences, type HandoffRoute } from './handoffPreferences'
 import { pendingRoute, revision, type RouteReview } from './handoffs'
@@ -52,6 +53,23 @@ function routeLabel(agent?: Agent | null, space?: Space) {
   return [agent?.provider, space?.project, space?.name, space?.branch, agent && shortId(agent.id)].filter(Boolean).join(' · ')
 }
 
+// Demo checkpoints, like demo imports, disappear with this page.
+const demoHistory = new Map<string, PreviousImport>()
+function demoPrevious(id: string) {
+  if (location.hash === '#checkpoint' && !demoHistory.has(id)) {
+    const session = simulateImport(id)
+    const turn = 'demo-interrupted-turn'
+    simulateReceipt(session, { status: 'interrupted', turn, answer: null })
+    demoHistory.set(id, { status: 'interrupted', session, turn, checkpoint: demoCheckpoint() })
+  }
+  return demoHistory.get(id)
+}
+
+function clearCheckpoint(state: ImportState, turn: string): ImportState {
+  if (state.status !== 'done' || !state.checkpoint) return state
+  return { ...state, checkpoint: undefined, receipt: undefined, previous: { status: 'interrupted', turn } }
+}
+
 export function HandoffComposer({ source, agents, spaces, records, excerpt, preview, onClose, onRevealImport, onPrepare }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -87,6 +105,22 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     setPending(busy)
     setContinuing(busy)
   }
+
+  function updateCheckpoint(turn: string, checkpoint?: Checkpoint) {
+    if (importState.status !== 'done' || !importState.session) return
+    if (preview) demoHistory.set(importState.id, {status:'interrupted', session:importState.session, turn, checkpoint})
+    setImportState(checkpoint ? { ...importState, checkpoint } : clearCheckpoint(importState, turn))
+  }
+
+  useEffect(() => {
+    if (pending || importState.status !== 'done' || !importState.checkpoint) return
+    const turn = importState.previous?.turn ?? importState.receipt?.turn
+    if (!turn) return
+    // Unmount the form to discard its draft and release any unused review.
+    const timer = window.setTimeout(() => setImportState(current => current === importState ? clearCheckpoint(current, turn) : current),
+      Math.max(0, importState.checkpoint.expiresAt - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [pending, importState])
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -248,9 +282,11 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     try {
       const id = currentSource.id
       const details = preview
-        ? { workspace: `/demo/workspaces/${sourceSpace?.name ?? 'sample'}`, home: '/demo/.codex', bytes: 32_768, revision: 'demo' }
+        ? { workspace: `/demo/workspaces/${sourceSpace?.name ?? 'sample'}`, home: '/demo/.codex', bytes: 32_768, revision: 'demo',
+            checkout: { branch: sourceSpace?.branch || 'main', commit:'79c31c39acb09577d7ceac6d608ab4254887eb20', index:true },
+            previous: demoPrevious(id) }
         : await invoke<ImportPreview>('codex_import_preview', { id })
-      setImportState({ status: 'review', id, details })
+      setImportState(previewState(id, source?.title, details))
     } catch (cause) {
       setImportState({ status: 'error', message: cause instanceof Error ? cause.message : String(cause) })
     } finally {
@@ -268,7 +304,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
       const session = preview
         ? simulateImport(id)
         : await invoke<string>('codex_import', { id, revision: details.revision })
-      setImportState({ status: 'done', details, session, title: source?.title })
+      setImportState({ status: 'done', id, details, session, title: source?.title })
       if (rememberImport && details.home) savePreferences({ ...preferences, approvedHome: details.home })
     } catch (cause) {
       setImportApproved(false)
@@ -281,7 +317,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   }
 
   async function showImport() {
-    if (importState.status !== 'done' || submitting.current) return
+    if (importState.status !== 'done' || !importState.session || submitting.current) return
     submitting.current = true
     setPending(true)
     setRevealIssue('')
@@ -326,7 +362,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
           </button>
           {showImportRoute && <button type="button" aria-label="Codex CLI" aria-pressed={importing}
             disabled={pending || !importAvailable} onClick={() => void previewImport()}>
-            <Terminal size={14} aria-hidden="true" /><span><strong>Codex CLI</strong><small>Import the transcript</small></span>
+            <Terminal size={14} aria-hidden="true" /><span><strong>Codex CLI</strong><small>{importState.status === 'done' ? 'View import' : 'Import the transcript'}</small></span>
           </button>}
         </div>
         {!sourceAvailable && <p className="handoff-problem" role="alert">The source session is unavailable. Close this draft and select an active Conductor session.</p>}
@@ -336,9 +372,16 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
             <p className="handoff-problem" role="alert">This route requires a Claude session.</p>}
           <CodexImport title={source?.title} state={importState} preview={preview} available={importAvailable} approved={importApproved}
             approvalSaved={approvalSaved} remember={rememberImport} setRemember={setRememberImport}
-            lock={lockContinuation} onReceipt={(session, receipt) => {
-              if (preview) simulateReceipt(session, receipt)
-              setImportState(current => current.status === 'done' && current.session === session ? { ...current, receipt } : current)
+            lock={lockContinuation} onCheckpoint={updateCheckpoint} onReceipt={(session, receipt) => {
+              if (preview) {
+                simulateReceipt(session, receipt)
+                if (importState.status === 'done' && demoHistory.has(importState.id)) {
+                  demoHistory.set(importState.id, {session, turn:receipt.turn ?? undefined,
+                    status:receipt.status === 'interrupted' ? 'interrupted' : 'replied'})
+                }
+              }
+              setImportState(current => current.status === 'done' && current.session === session
+                ? { ...current, receipt, checkpoint: undefined, previous: undefined } : current)
             }}
             pending={pending} setApproved={setImportApproved} revoke={revokeApproval} reload={() => void previewImport()} />
         </> : sameChat ? <section className="handoff-switch" aria-label="Switch agent in the same chat">
@@ -436,7 +479,8 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
       <footer className="handoff-footer">
         <div className="handoff-transfer-info">
           {importing && importState.status === 'done'
-            ? <p role={revealIssue ? 'alert' : undefined}>{revealIssue || 'Showing this link enables Standalone sessions.'}</p>
+            ? <p role={revealIssue ? 'alert' : undefined}>{revealIssue || (importState.session
+              ? 'Showing this link enables Standalone sessions.' : 'No verified session to show. No new import was created.')}</p>
             : importing ? <p>{preview ? 'This route uses a simulated Codex session.' : 'After import, review a first message here or resume in Terminal.'}</p>
           : sameChat ? <>
             <p>{preview ? 'Simulation changes the provider display here only.' : 'This action opens the current chat. Check for replies and work results in Conductor.'}</p>
@@ -454,7 +498,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
           <button type="button" className="toolbar-button" disabled={pending} onClick={onClose}>
             {importing && importState.status === 'done' ? 'Done' : 'Cancel'}
           </button>
-          {importing && importState.status === 'done'
+          {importing && importState.status === 'done' && importState.session
             ? <button className="handoff-button" type="button" disabled={pending} onClick={() => void showImport()}>
               <Workflow size={14} />{pending && !continuing ? 'Finding import…' : 'Show on canvas'}
             </button>

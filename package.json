@@ -1,6 +1,6 @@
 {
   "name": "universal-agent-canvas",
-  "version": "0.17.0",
+  "version": "0.40.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,21 +8,25 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "desktop": "cargo tauri dev",
-    "package": "cargo tauri build",
+    "package": "node scripts/packaging/build-paths.mjs build",
     "test:ui": "playwright test"
   },
   "dependencies": {
     "@blockrun/router-core": "https://codeload.github.com/BlockRunAI/router-core/tar.gz/75b5563ca8f156a87a95d51140797506e13e1fd6",
+    "@dagrejs/graphlib": "4.1.0",
     "@tauri-apps/api": "^2.13.0",
     "@xyflow/react": "^12.12.1",
+    "@xyflow/system": "0.0.84",
     "croner": "11.1.0",
     "lucide-react": "^0.577.0",
+    "rbush": "4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rrule": "2.8.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
+    "@types/rbush": "4.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",

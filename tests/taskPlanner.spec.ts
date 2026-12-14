@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 const code = 'Implement a function to parse CSV files'
 const prose = '请用中文润色这段文案'
-type Scenario = 'ready' | 'limit' | 'offline' | 'uncertain' | 'changed'
+type Scenario = 'ready' | 'limit' | 'offline' | 'uncertain' | 'changed' | 'fresh'
 type Turn = { harness: string; model: string; effort: string; prompt: string; history: unknown[] }
 type Trace = { checks: string[]; turns: Turn[] }
 
@@ -12,7 +12,7 @@ async function plan(page: Page, scenario: Scenario) {
   await page.addInitScript(mode => {
     const w = window as any
     // Isolate manual actions from the recurring startup inventory.
-    localStorage.setItem('canvas.auto-setup.v1', 'off')
+    if (mode !== 'fresh') localStorage.setItem('canvas.auto-setup.v1', 'off')
     w.isTauri = true
     const log: Trace = w.plannerTrace = { checks: [], turns: [] }
     w.__TAURI_INTERNALS__ = { async invoke(name: string, args: any) {
@@ -21,7 +21,8 @@ async function plan(page: Page, scenario: Scenario) {
       if (name === 'runtime_turn') {
         log.turns.push(args.request)
         if (mode === 'uncertain') throw { delivery: 'unconfirmed', message: 'No receipt from the provider.' }
-        return { text: 'Synthetic planner reply', model: args.request.model, effort: args.request.effort,
+        const model = mode === 'fresh' && args.request.model === 'sonnet' ? 'claude-sonnet-4-6' : args.request.model
+        return { text: 'Synthetic planner reply', model, effort: args.request.effort,
           input: 75, output: 11, cached: 0, cacheWrite: 0, costUsd: null }
       }
       log.checks.push(args?.harness ? name + ':' + args.harness : name)
@@ -39,6 +40,10 @@ async function plan(page: Page, scenario: Scenario) {
     } }
   }, scenario)
   await page.goto('/')
+  return openPlanner(page)
+}
+
+async function openPlanner(page: Page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Plan a task', exact: true }).click()
   const panel = page.locator('.task-plan')
@@ -48,6 +53,58 @@ async function plan(page: Page, scenario: Scenario) {
   await panel.getByRole('button', { name: 'Check available models', exact: true }).click()
   return { panel, task, chosen: panel.locator('.tp-chosen'), start: panel.getByRole('button', { name: /^Start with / }) }
 }
+
+test('default local history learns from rated plans, then respects a persistent account-panel opt-out', async ({ page }) => {
+  test.setTimeout(60_000)
+  const button = (name: string) => page.getByRole('button', {name, exact:true})
+  const saved = () => page.evaluate(() => localStorage.getItem('canvas.insights.v1'))
+  const tracking = page.getByRole('checkbox', {name:'Track model performance on this device'})
+  let planner = await plan(page, 'fresh')
+  expect(await saved()).toBeNull()
+  for (let i=0; i<6; i++) {
+    // Keep the same task and effort for each provider. With just two ratings
+    // on one side, the cold-start suggestion must still win.
+    await expect(planner.chosen).toContainText('Codex')
+    const claude = i%2 === 1
+    if (claude) await planner.panel.getByLabel('Compare or override').selectOption('claude/sonnet')
+    await planner.start.click()
+    await expect(page.getByText('Synthetic planner reply', {exact:true})).toBeVisible()
+    expect((await trace(page)).turns).toHaveLength(1)
+    await button('Settings').click()
+    await button('Canvas assistant').click()
+    await button('Model insights').click()
+    await expect(tracking).toBeChecked()
+    const reply = page.getByRole('group', {name:'Reply 1', exact:true})
+    await expect(reply).toContainText(claude ? 'claude-sonnet-4-6' : 'gpt-5.4')
+    await reply.getByRole('button', {name:claude?'Accepted':'Rework'}).click()
+    const raw = await saved()
+    expect(raw).not.toContain(code)
+    expect(raw).not.toContain('Synthetic planner reply')
+    expect(JSON.parse(raw!).rows).toHaveLength(i+1)
+    await page.reload()
+    planner = await openPlanner(page)
+  }
+  await expect(planner.chosen).toContainText('Claude Code')
+  await expect(planner.chosen).toContainText('Local ratings · 3/3 accepted')
+  expect((await trace(page)).turns).toHaveLength(0)
+  await button('Accounts & usage').click()
+  await page.locator('.canvas-profile .cp-heading').click()
+  await page.getByText('Preferences & local history', {exact:true}).click()
+  const record = page.getByRole('checkbox', {name:'Record model performance'})
+  await expect(record).toBeChecked()
+  await record.uncheck()
+  expect(await saved()).toBe('{"enabled":false}')
+  await page.reload()
+  planner = await openPlanner(page)
+  await expect(planner.chosen).toContainText('Codex')
+  await planner.start.click()
+  await expect(page.getByText('Synthetic planner reply', {exact:true})).toBeVisible()
+  await button('Settings').click()
+  await button('Canvas assistant').click()
+  await button('Model insights').click()
+  await expect(tracking).not.toBeChecked()
+  expect(await saved()).toBe('{"enabled":false}')
+})
 
 test('task edits change the proposal locally and only the approved model gets the original task', async ({ page }) => {
   const { task, chosen, start } = await plan(page, 'ready')

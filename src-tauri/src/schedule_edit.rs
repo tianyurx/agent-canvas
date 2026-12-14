@@ -17,6 +17,9 @@ use std::{
 #[path = "schedule_pause.rs"]
 mod batch;
 pub(crate) use batch::{pause, undo_pause};
+#[path = "schedule_versions.rs"]
+mod versions;
+pub(crate) use versions::{recover, versions};
 
 const STALE: &str =
     "Schedules changed or cannot be verified. Refresh and review the original task.";
@@ -136,6 +139,16 @@ impl Target {
         text: String,
     ) -> Result<Inventory, String> {
         let after = Document { exists: true, text };
+        let data = inventory(engine);
+        let task = data.tasks.iter().find(|t| t.id == id).ok_or(STALE)?;
+        let found = locate(&data, id)?;
+        if found.path != self.path || found.hash != self.hash {
+            return Err(STALE.into());
+        }
+        let archive = versions::field(engine, self, task, true)?;
+        let clock = |s: &str| schedule_formats::clock_value(task.source, s, &self.key).ok_or(STALE);
+        let saved = clock(&after.text)?;
+        archive.record(&clock(&before.text)?, "baseline")?;
         let hash = digest(after.text.as_bytes());
         let mut result = None;
         text_io::publish_schedule(&self.path, before, &after, || {
@@ -144,6 +157,7 @@ impl Target {
             if found.path != self.path || found.hash != hash || found.read()? != after {
                 return Err(FAILED.into());
             }
+            archive.record(&saved, "edit")?;
             result = Some(updated);
             Ok(())
         })

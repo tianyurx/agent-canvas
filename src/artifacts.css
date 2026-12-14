@@ -62,3 +62,22 @@
 .artifact-info .summary-eyebrow { justify-content:space-between; }
 .artifact-info [role=alert] { font-size:12px; color:#ffc0bd; }
 .artifact-preview { display:block; width:100%; max-height:40vh; object-fit:contain; background:#101117; border:1px solid var(--line); border-radius:9px; margin:8px 0 12px; }
+
+.artifact-kinds {display:flex;gap:2px;background:#111217;margin-bottom:6px;padding:3px;border:1px solid #303139;border-radius:8px}
+.artifact-kinds button {flex:1;white-space:nowrap;border:0;background:transparent;padding:4px;border-radius:5px;color:#acaabc;font-size:11px}
+.artifact-kinds button:hover {color:var(--text)}
+.artifact-kinds button[aria-pressed=true] {background:#353049;color:#e1d9ff}
+.artifact-shelf .shelf-items:has(.shelf-row:nth-child(5)){max-height:18vh}
+.source-editor {padding:12px;margin:14px 0;background:#201f2e;border:1px solid #39364e;border-radius:11px}
+.source-heading,.source-choice,.copy-source-path {display:flex;align-items:center;gap:7px}
+.source-heading {font-size:12px;font-weight:600;color:#e3ddff;margin-bottom:10px}
+.source-heading svg {color:#bbaaff}
+.source-heading .icon-button {margin-left:auto;height:22px;width:24px}
+.source-choice {flex-wrap:wrap}
+.source-choice select {flex:1;min-width:104px;height:31px;font:inherit;font-size:12px;background:#15151e;border-radius:7px;color:#eceafb;border:1px solid #464258;padding:4px}
+.source-choice .toolbar-button {justify-content:center;flex:1 0 auto;min-height:31px}
+.source-editor p {margin:9px 0 0;font-size:12px;color:#bfbfd3;line-height:1.5;overflow-wrap:anywhere}
+.source-editor p[role=status] {color:#93e2cb}
+.source-editor p.source-caution {color:#f2d29d}
+.copy-source-path {border:0;background:none;padding:0;color:#c7b9ff;font:inherit;font-size:12px;margin-top:10px}
+.copy-source-path:hover {color:#fff}

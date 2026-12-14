@@ -1,6 +1,6 @@
 [package]
 name = "universal-agent-canvas"
-version = "0.17.0"
+version = "0.40.0"
 license = "Apache-2.0"
 edition = "2021"
 authors = ["Universal Agent Canvas"]
@@ -9,6 +9,9 @@ default-run = "universal-agent-canvas"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[target.'cfg(target_os = "macos")'.build-dependencies]
+cc = "1"
 
 [dependencies]
 libc = "0.2"

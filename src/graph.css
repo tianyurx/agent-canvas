@@ -133,9 +133,9 @@
 .canvas-card__title {
   overflow: hidden;
   color: #eeedf5;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 640;
-  line-height: 1.4;
+  line-height: 1.3;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -153,15 +153,10 @@
   gap: 4px;
   min-width: 0;
   margin-top: 4px;
-  color: #a6a5bb;
-  font-size: 11px;
+  color: #bbbad0;
+  font-size: 11.5px;
   line-height: 1.3;
   white-space: nowrap;
-}
-
-.canvas-card__meta > svg {
-  color: #b39eef;
-  flex-shrink: 0;
 }
 
 .canvas-card__scope {
@@ -254,7 +249,7 @@
 }
 
 .agent-canvas .canvas-connection .react-flow__edge-path {
-  stroke: #4c4862;
+  stroke: #635e82;
   stroke-width: calc(1.4 * var(--canvas-px));
 }
 
@@ -466,4 +461,36 @@
 .canvas-card__artifacts:focus-visible {
   color: #ffe9fe;
   background: #ec9fea33;
+}
+
+.agent-canvas .react-flow { --xy-background-color: #101116; }
+.canvas-card__status-dot { width:6px; height:6px; }
+.canvas-card__branch { min-height:24px; }
+.canvas-relation-badge { font-size:11px; font-weight:550; }
+.canvas-controls__zoom { color:#d4d4e3; font-size:12px; }
+.agent-canvas .canvas-controls button { min-height:30px; }
+@container (max-width:720px) {
+  .agent-canvas .canvas-controls { margin:0 0 10px 10px; }
+  .canvas-card { padding:7px 8px; gap:7px; }
+  .canvas-card__title { font-size:16px; line-height:1.2; }
+  .canvas-card__meta { font-size:12.5px; }
+  .canvas-card__icon { flex-basis:29px; height:29px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .canvas-card { transition:none; }
+}
+
+.agent-canvas[data-small-scale] .canvas-card { padding:5px 8px; gap:7px; }
+.agent-canvas[data-small-scale] .canvas-card__title { font-size:18px; line-height:1.18; }
+.agent-canvas[data-small-scale] .canvas-card__meta { font-size:14px; margin-top:3px; }
+.agent-canvas[data-small-scale] .canvas-card__icon { flex-basis:26px; height:26px; }
+.agent-canvas[data-small-scale] .canvas-card__branch { font-size:13px; min-height:27px; }
+.agent-canvas[data-small-scale] .canvas-relation-badge { font-size:13px; height:25px; }
+
+.canvas-outside {
+  padding:2px 5px; border-radius:5px; color:#d5c8ff; background:#382f51;
+  font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+@container (max-width:510px) {
+  .canvas-outside span { display:none; }
 }

@@ -1,5 +1,5 @@
 //! Canvas owns only fresh, one-turn workers. Never attach to a discovered PID or chat.
-use crate::managed_acp;
+use crate::{managed_acp, runtime_auth::profiles::Account};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -10,7 +10,7 @@ use std::{
     process::{Child, Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
-        mpsc, Arc, Mutex,
+        mpsc, Arc, Mutex, OnceLock,
     },
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -24,6 +24,10 @@ const STOP: &str = "Local request stopped. Remote cancellation is unconfirmed.";
 const MAX_OUTPUT: u64 = 4 * 1024 * 1024;
 const MAX_TEXT: usize = 128 * 1024;
 type Flag = Arc<AtomicBool>;
+// One binding per node, bounded by the existing process-local token limit.
+// Legacy default accounts have no review pin. Bind those at first preflight.
+type Destination = (String, Option<Account>, Option<managed_acp::models::Pin>);
+type NodeBinding = Arc<OnceLock<Destination>>;
 
 #[derive(Deserialize)]
 struct Adapter {
@@ -45,10 +49,13 @@ pub(crate) struct Request {
     token: String,
     harness: String,
     model: String,
+    #[serde(rename = "modelConfigId")]
+    model_config_id: Option<String>,
     #[serde(default)]
     effort: String,
     prompt: String,
     history: Vec<Pair>,
+    account: Option<Account>,
 }
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -66,11 +73,12 @@ pub(crate) struct Reply {
 pub(crate) struct Jobs {
     active: HashMap<String, (String, Flag)>,
     seen: HashSet<String>,
+    destinations: HashMap<String, NodeBinding>,
 }
 
 type Registry = Mutex<Jobs>;
 impl Jobs {
-    fn begin(&mut self, r: &Request) -> Result<Flag, String> {
+    fn begin(&mut self, r: &Request) -> Result<(Flag, NodeBinding), String> {
         if self.active.len() >= 8 || self.active.contains_key(&r.node) {
             return Err("Another request is active. Wait for it to finish.".into());
         }
@@ -80,7 +88,8 @@ impl Jobs {
         let stop = Arc::new(AtomicBool::new(false));
         self.active
             .insert(r.node.clone(), (r.token.clone(), stop.clone()));
-        Ok(stop)
+        let binding = self.destinations.entry(r.node.clone()).or_default().clone();
+        Ok((stop, binding))
     }
     fn stop(&self, node: &str, token: &str) -> Result<(), String> {
         let (_, flag) = self
@@ -152,7 +161,7 @@ fn find(binary: &str) -> Option<PathBuf> {
         .map(|dir| dir.join(&name))
         .find(|path| executable(path))
 }
-fn curl() -> Option<PathBuf> {
+pub(crate) fn curl() -> Option<PathBuf> {
     #[cfg(windows)]
     let path = PathBuf::from(env::var_os("SystemRoot")?).join("System32/curl.exe");
     #[cfg(unix)]
@@ -355,8 +364,19 @@ fn validate(r: &Request) -> Result<Adapter, String> {
         .into_iter()
         .find(|h| h.id == r.harness && h.supported)
         .ok_or("Unsupported connection.")?;
+    if let Some(account) = &r.account {
+        account.validate(&r.harness)?;
+    }
     let model = &r.model;
-    if (!model.is_empty()
+    if let Some(key) = &r.model_config_id {
+        if adapter.protocol != "ACP"
+            || adapter.id == "openclaw"
+            || !managed_acp::models::valid(key)
+            || !managed_acp::models::valid_model(model)
+        {
+            return Err("Invalid ACP model selection.".into());
+        }
+    } else if (!model.is_empty()
         && (adapter.model == "default"
             || model.len() > 128
             || !model.as_bytes()[0].is_ascii_alphanumeric()
@@ -540,6 +560,18 @@ fn acp_args(cmd: &mut Command, adapter: &Adapter) {
 
 #[tauri::command]
 pub(crate) async fn runtime_acp_probe(harness: String) -> Result<Value, String> {
+    inspect_acp(harness, false).await
+}
+
+#[tauri::command]
+pub(crate) async fn runtime_acp_models(harness: String) -> Result<Value, String> {
+    if harness == "openclaw" {
+        return Err("The gateway requires a dedicated session.".into());
+    }
+    inspect_acp(harness, true).await
+}
+
+async fn inspect_acp(harness: String, models: bool) -> Result<Value, String> {
     static CHECK: Mutex<()> = Mutex::new(());
     tauri::async_runtime::spawn_blocking(move || {
         let _check = CHECK
@@ -551,7 +583,11 @@ pub(crate) async fn runtime_acp_probe(harness: String) -> Result<Value, String> 
         let cwd = private_provider_dir()?;
         let result = cli_command(&path, &harness, &cwd).and_then(|mut cmd| {
             acp_args(&mut cmd, &adapter);
-            managed_acp::probe(&mut cmd)
+            if models {
+                managed_acp::model_choices(&mut cmd, cwd.to_str().ok_or(PROVIDER_CWD_ERROR)?)
+            } else {
+                managed_acp::probe(&mut cmd)
+            }
         });
         let _ = fs::remove_dir(&cwd);
         result
@@ -589,13 +625,25 @@ fn command(adapter: &Adapter, path: &Path, r: &Request, cwd: &Path) -> Result<Co
         "claude" => {
             cmd.args([
                 "--print",
+                "--input-format",
+                "stream-json",
                 "--output-format",
-                "json",
+                "stream-json",
+                "--verbose",
+                "--permission-prompt-tool",
+                "stdio",
+                "--tools",
+                "AskUserQuestion",
                 "--no-session-persistence",
                 "--strict-mcp-config",
-                "--tools",
+                "--disable-slash-commands",
+                "--no-chrome",
+                "--setting-sources",
                 "",
             ]);
+            if let Some(account) = &r.account {
+                account.set_claude_budget(&mut cmd);
+            }
             if !r.effort.is_empty() {
                 cmd.args(["--effort", &r.effort]);
             }
@@ -631,7 +679,7 @@ fn command(adapter: &Adapter, path: &Path, r: &Request, cwd: &Path) -> Result<Co
         }
         _ => return Err("Unsupported harness.".into()),
     }
-    if !r.model.is_empty() && r.harness != "ollama" {
+    if !r.model.is_empty() && r.harness != "ollama" && r.model_config_id.is_none() {
         cmd.args(["--model", &r.model]);
     }
     if r.harness == "codex" {
@@ -734,6 +782,7 @@ impl Drop for Worker {
     }
 }
 
+#[cfg(test)]
 fn supervise(
     cmd: &mut Command,
     adapter: Adapter,
@@ -741,8 +790,28 @@ fn supervise(
     body: String,
     stop: Flag,
 ) -> Result<Reply, String> {
+    supervise_turn(cmd, adapter, cwd, body, stop, "managed:test", None)
+}
+fn supervise_turn(
+    cmd: &mut Command,
+    adapter: Adapter,
+    cwd: String,
+    body: String,
+    stop: Flag,
+    node: &str,
+    pin: Option<managed_acp::models::Pin>,
+) -> Result<Reply, String> {
     if stop.load(Ordering::Acquire) {
         return Err(managed_acp::NOT_SENT.into());
+    }
+    // Under Linux translation an absent executable can yield a child that exits
+    // 127 instead of a spawn error. Only a pre-launch check can prove non-send.
+    #[cfg(target_os = "linux")]
+    {
+        let program = Path::new(cmd.get_program());
+        if program.is_absolute() && !executable(program) {
+            return Err(LAUNCH_ERROR.into());
+        }
     }
     let mut child = Worker(
         cmd.stdin(Stdio::piped())
@@ -756,16 +825,42 @@ fn supervise(
     let (tx, rx) = mpsc::sync_channel(1);
     let interrupted = stop.clone();
     let acp = adapter.protocol == "ACP";
+    let deadline = Instant::now() + Duration::from_secs(300);
+    let route = crate::questions::Route::new(node, &adapter.id, stop.clone(), deadline);
+    // The supervisor owns the lifetime, even when the reader is still blocked.
+    struct Retire(crate::questions::Route);
+    impl Drop for Retire {
+        fn drop(&mut self) {
+            self.0.invalidate()
+        }
+    }
+    let _retire = Retire(route.clone());
     thread::Builder::new()
         .name("managed-turn".into())
         .spawn(move || {
             let result = if acp {
-                managed_acp::exchange(input, BufReader::new(output), &cwd, &body, interrupted).map(
-                    |text| Reply {
-                        text,
-                        ..Reply::default()
-                    },
+                managed_acp::exchange_interactive(
+                    input,
+                    BufReader::new(output),
+                    &cwd,
+                    &body,
+                    interrupted,
+                    route,
+                    pin,
                 )
+                .map(|text| Reply {
+                    text,
+                    ..Reply::default()
+                })
+            } else if adapter.id == "claude" {
+                crate::managed_claude::exchange(
+                    input,
+                    BufReader::new(output),
+                    &body,
+                    interrupted,
+                    route,
+                )
+                .and_then(|raw| decode("claude", &raw))
             } else {
                 (|| -> Result<Reply, String> {
                     if interrupted.load(Ordering::Acquire) {
@@ -787,7 +882,6 @@ fn supervise(
             let _ = tx.send(result);
         })
         .map_err(|_| "Could not start the local reader.")?;
-    let deadline = Instant::now() + Duration::from_secs(300);
     let mut grace = None;
     loop {
         if Instant::now() > deadline {
@@ -855,7 +949,9 @@ impl TurnFailure {
     }
     fn supervisor(message: String) -> Self {
         let delivery = match message.as_str() {
-            LAUNCH_ERROR | managed_acp::NOT_SENT => Delivery::NotSent,
+            LAUNCH_ERROR | managed_acp::NOT_SENT | managed_acp::models::UNAVAILABLE => {
+                Delivery::NotSent
+            }
             managed_acp::CANCEL_CONFIRMED => Delivery::Canceled,
             STOP | managed_acp::CANCEL_UNCONFIRMED => Delivery::Stopped,
             _ => Delivery::Unknown,
@@ -864,9 +960,43 @@ impl TurnFailure {
     }
 }
 
-fn execute(r: Request, adapter: Adapter, root: PathBuf, stop: Flag) -> Result<Reply, TurnFailure> {
+fn execute(
+    r: Request,
+    adapter: Adapter,
+    root: PathBuf,
+    stop: Flag,
+    binding: &OnceLock<Destination>,
+) -> Result<Reply, TurnFailure> {
     let dir = root.join("turns").join(&r.token);
     let err = "Cannot create a private working folder.";
+    // Keep this profile reserved through the child exit. A login from
+    // another window must not replace the reviewed connection mid-turn.
+    let profile = match &r.account {
+        Some(account) => Some(
+            account
+                .verify(&root, &r.harness, &r.model, &r.effort, &stop)
+                .map(|guard| (guard, account.clone())),
+        ),
+        None if matches!(r.harness.as_str(), "codex" | "claude") => Some(Account::verify_default(
+            &r.harness, &r.model, &r.effort, &stop,
+        )),
+        None => None,
+    }
+    .transpose()
+    .map_err(TurnFailure::before)?;
+    // Do this before constructing a message or starting any worker. A new
+    // profile, changed method or loss of a known identity requires a new node.
+    let pin = r.model_config_id.clone().map(|key| (key, r.model.clone()));
+    let destination = (
+        r.harness.clone(),
+        profile.as_ref().map(|(_, account)| account.clone()),
+        pin.clone(),
+    );
+    if binding.get_or_init(|| destination.clone()) != &destination {
+        return Err(TurnFailure::before(
+            "Account changed. Check the sign-in and start a new agent.",
+        ));
+    }
     let prepare = || -> Result<Command, String> {
         let binary =
             resolve(&adapter).ok_or("Client unavailable. Recheck the installed command.")?;
@@ -875,7 +1005,10 @@ fn execute(r: Request, adapter: Adapter, root: PathBuf, stop: Flag) -> Result<Re
                 "Choose an installed local tag from Ollama. No model was downloaded.".into(),
             );
         }
-        let cmd = command(&adapter, &binary, &r, &dir)?;
+        let mut cmd = command(&adapter, &binary, &r, &dir)?;
+        if let Some((profile, _)) = &profile {
+            profile.bind(&mut cmd)?;
+        }
         fs::create_dir_all(dir.parent().ok_or(err)?).map_err(|_| err)?;
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
@@ -891,8 +1024,8 @@ fn execute(r: Request, adapter: Adapter, root: PathBuf, stop: Flag) -> Result<Re
         .ok_or_else(|| TurnFailure::before(err))?
         .to_owned();
     let mut cmd = prepare().map_err(TurnFailure::before)?;
-    let result =
-        supervise(&mut cmd, adapter, cwd, message(&r), stop).map_err(TurnFailure::supervisor);
+    let result = supervise_turn(&mut cmd, adapter, cwd, message(&r), stop, &r.node, pin)
+        .map_err(TurnFailure::supervisor);
     // Never recursively delete files a user or a tool may have created.
     let _ = fs::remove_dir(dir);
     result
@@ -910,7 +1043,7 @@ pub(crate) async fn runtime_turn(
         .path()
         .app_local_data_dir()
         .map_err(|_| TurnFailure::before("No local app directory."))?;
-    let stop = registry
+    let (stop, binding) = registry
         .lock()
         .map_err(|_| TurnFailure::unknown())?
         .begin(&request)
@@ -918,8 +1051,10 @@ pub(crate) async fn runtime_turn(
             delivery: Delivery::Unknown,
             message,
         })?;
-    let res =
-        tauri::async_runtime::spawn_blocking(move || execute(request, adapter, root, stop)).await;
+    let res = tauri::async_runtime::spawn_blocking(move || {
+        execute(request, adapter, root, stop, &binding)
+    })
+    .await;
     registry
         .lock()
         .map_err(|_| TurnFailure::unknown())?

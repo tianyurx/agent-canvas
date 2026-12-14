@@ -1,4 +1,4 @@
-// Opt-in packaged-WebView smoke test. Return counts and booleans only.
+// Opt-in Conductor WebView smoke test. Return counts and booleans only.
 (() => {
   if (window.__canvasCheck) return
   window.__canvasCheck = true
@@ -6,7 +6,7 @@
   const count = selector => document.querySelectorAll(selector).length
   let composer = false, targets = 0, same = false, importer = false
   let files = false, artifacts = false, divider = false
-  let stage = 0, attempts = 0, cards = 0, edges = 0, links = 0
+  let stage = -2, attempts = 0, cards = 0, edges = 0, links = 0
   let workbenches = 0, branch_links = 0, task_preview = null
   let selected = false, evidence = false, overview = false
   const finish = () => {
@@ -16,8 +16,22 @@
   }
   // Hidden WKWebViews can batch timer ticks. Advance on new DOM evidence as it renders.
   function advance() {
-    if (stage === 0) {
-      const target = one('.canvas-card[data-kind="session"]') || one('.canvas-card:not(.canvas-card--root):not(.canvas-card--more)')
+    if (stage === -2 && one('.filter-button')) {
+      // The diagnostic window uses ephemeral storage. Show the Conductor
+      // roots before the first expansion, even with many standalone sources.
+      stage = -1
+      one('.filter-button').click()
+    } else if (stage === -1 && one('.filter-menu')) {
+      const label = [...document.querySelectorAll('.filter-menu label')].find(el => el.textContent.includes('Standalone sessions'))
+      const local = label?.querySelector('input')
+      if (!local) return
+      if (local.checked) local.click()
+      one('.filter-button').click()
+      stage = 0
+    } else if (stage === 0) {
+      // Standalone sessions can now precede Conductor. Only an actual
+      // Conductor session can exercise the workspace file and handoff checks.
+      const target = one('.react-flow__node[data-id^="agent:s:"] .canvas-card[data-kind="session"]')
       if (!target) return
       target.click()
       stage++

@@ -169,11 +169,17 @@ export function createInsights(storage: Pick<Storage, 'getItem' | 'setItem' | 'r
     finish(proof: object | null, turn: Turn) {
       if (!proof || !pending.delete(proof) || !current()) return
       const row = sample(turn)
-      if (row) save(true, [row, ...state.rows].slice(0, limit))
+      if (!row) return
+      save(true, [row, ...state.rows].slice(0, limit))
+      // Identity stays local to this window. Simultaneous turns may have
+      // identical metrics, labels and timing, but remain independently ratable.
+      return state.rows.includes(row) ? row : undefined
     },
     rate(row: Sample, check: Check) {
       if (!current() || row.outcome !== 'replied' || !checks.includes(check) || !state.rows.includes(row)) return
-      save(true, state.rows.map(item => item === row ? { ...item, check } : item))
+      const replacement = { ...row, check }
+      save(true, state.rows.map(item => item === row ? replacement : item))
+      return state.rows.includes(replacement) ? replacement : undefined
     },
   }
 }

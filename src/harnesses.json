@@ -14,7 +14,7 @@
     "command": "claude",
     "protocol": "CLI",
     "model": "optional",
-    "description": "Uses Claude Code sign-in. Built-in tools, MCP and session storage are disabled. Your installed client may run configured hooks.",
+    "description": "Uses Claude Code sign-in. Supports questions in Canvas. Only AskUserQuestion is requested. MCP, slash commands and session storage are disabled.",
     "supported": true
   },
   {
@@ -65,7 +65,7 @@
     "command": "opencode acp",
     "protocol": "ACP",
     "model": "default",
-    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas can review one-time permission requests. Enabled tools may still run.",
     "supported": true
   },
   {
@@ -83,7 +83,7 @@
     "command": "hermes acp",
     "protocol": "ACP",
     "model": "default",
-    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas can review one-time permission requests. Enabled tools may still run.",
     "supported": true
   },
   {
@@ -111,7 +111,7 @@
     "command": "qwen --acp --approval-mode default",
     "protocol": "ACP",
     "model": "default",
-    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas can review one-time permission requests. Enabled tools may still run.",
     "supported": true,
     "aliases": "Alibaba 阿里 千问 通义"
   },
@@ -121,7 +121,7 @@
     "command": "kimi acp",
     "protocol": "ACP",
     "model": "default",
-    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas can review one-time permission requests. Enabled tools may still run.",
     "supported": true,
     "aliases": "Moonshot 月之暗面"
   },
@@ -208,7 +208,7 @@
     "aliases": "Block Goose",
     "protocol": "ACP",
     "model": "default",
-    "description": "Requests manual approval for tools. Canvas declines permission prompts.",
+    "description": "Requests manual approval for tools. Review eligible one-time prompts in Canvas.",
     "setup": "Install Goose CLI and configure its provider before use.",
     "supported": true
   },
@@ -361,7 +361,7 @@
     "command": "claude-agent-acp",
     "protocol": "ACP",
     "model": "default",
-    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas can review one-time permission requests. Enabled tools may still run.",
     "supported": true
   },
   {
@@ -370,7 +370,7 @@
     "command": "codex-acp",
     "protocol": "ACP",
     "model": "default",
-    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas declines interactive permission requests. Enabled tools may still run.",
+    "description": "Uses the installed ACP adapter’s model, permissions and storage. Canvas can review one-time permission requests. Enabled tools may still run.",
     "supported": true
   },
   {

@@ -88,6 +88,8 @@
 .import-history li::before { content:""; position:absolute; top:3px; left:-4px; border-radius:50%; width:7px; height:7px; background:#9186bb; }
 .import-history li:last-child { border-color:transparent; padding-bottom:0; color:var(--turn-accent); }
 .import-history li:last-child::before { background:var(--turn-accent); }
+.import-history .import-interruption { color:#edba78; }
+.import-history .import-interruption::before { background:#edba78; }
 .import-history time, .import-history details { display:block; font-size:11px; color:#b2b1c6; margin:4px 0; }
 .import-history summary { cursor:pointer; width:fit-content; }
 .import-history code { display:block; user-select:text; overflow-wrap:anywhere; padding-top:6px; }

@@ -233,3 +233,43 @@ fn wire_request_distinguishes_same_named_profiles_and_cowork() {
     restore_batch(&home.0, &receipt.undo, &mut latest).unwrap();
     assert_eq!(fs::read_to_string(cowork).unwrap(), DESKTOP);
 }
+
+#[test]
+fn git_can_recover_one_row_of_a_previous_batch_without_copying_the_manifest() {
+    let (home, a, b) = sample();
+    let requests = requests(&home);
+    apply_batch(&home.0, &requests, &mut None).unwrap();
+    let task = inventory(&home.0)
+        .tasks
+        .into_iter()
+        .find(|t| t.source == "claude" && t.name.contains("Build"))
+        .unwrap();
+    let id = task.id;
+    let log = super::super::versions(&home.0, &id).unwrap();
+    assert!(log.time.is_empty());
+    assert_eq!(log.state.len(), 2);
+    assert_eq!(log.state[1].value, "active");
+    assert_eq!(log.state[0].value, "paused");
+    let text = serde_json::to_string(&log).unwrap();
+    assert!(!text.contains("private-grant") && !text.contains("account/org"));
+    super::super::recover(
+        &home.0,
+        &id,
+        &log.revision,
+        &log.state[1].revision.id,
+        false,
+        600,
+    )
+    .unwrap();
+    assert_eq!(
+        fs::read_to_string(&b).unwrap(),
+        DESKTOP.replace(
+            "\"report\",\"enabled\": true",
+            "\"report\",\"enabled\": false"
+        )
+    );
+    assert_eq!(
+        fs::read_to_string(a).unwrap(),
+        TOML.replace("'ACTIVE'", "'PAUSED'")
+    );
+}

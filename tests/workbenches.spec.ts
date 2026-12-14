@@ -91,6 +91,7 @@ async function nativeFixture(page: Page) {
     const space = { id:'same', source:'conductor', name:'PR', project:'Website', repository:'project:abcd', branch:'feat/team' }
     Object.assign(window, { isTauri:true, __TAURI_INTERNALS__: {
       async invoke(command:string) {
+        if (command === 'task_record' || command === 'task_archive') return 'f'.repeat(40)
         if (command === 'snapshot') {
           const switched = localStorage.getItem('fixture-switch') === 'yes'
           return { spaces:[switched ? {...space, branch:'main'} : space], agents:[], relations:[], scanned:1, warning:null }
@@ -154,6 +155,7 @@ test('page 24 branches, recover from a storage failure and clear a stale inspect
       original.call(this, key, value)
     }
     Object.assign(window, { isTauri:true, __TAURI_INTERNALS__:{ async invoke(command:string) {
+      if (command === 'task_record') return 'f'.repeat(40)
       if (command !== 'snapshot') throw Error('Unexpected call')
       const changed = Number(sessionStorage.getItem('switched'))
       const rows = spaces.map((s,i) => i < changed ? {...s,branch:'new-' + s.branch} : s)
@@ -166,9 +168,12 @@ test('page 24 branches, recover from a storage failure and clear a stale inspect
   const lines = page.locator('.canvas-membership')
   await expect(lines).toHaveCount(8)
   for (const count of [16, 24]) {
-    await page.locator('.canvas-card--more').click()
+    const more = page.locator('.canvas-card--more')
+    await expect(more).toBeInViewport({ratio:0.95})
+    await more.click()
     await expect(lines).toHaveCount(count)
   }
+  await expect(page.locator(member).last()).toBeInViewport({ratio:0.95})
   await button('Create task').click()
   await page.getByLabel('Task name').fill('All branches')
   await page.evaluate(() => sessionStorage.setItem('quota','full'))

@@ -1,18 +1,21 @@
+import { userDispatch } from './dispatch'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronDown, Cloud, UserRound, X } from 'lucide-react'
 import { profiles, productReport, validProfile, type Profile, type ProductReport } from './profileData'
 import { insights } from './canvasInsights'
+import { bugChannel, type Bug } from './bugReports'
 import { cloudHost, createCloud } from './profileCloud'
 import { taskLabels, priorityLabels, type PlanPriority, type TaskKind } from './taskKinds'
 import './canvasProfile.css'
+import { canvasMemory } from './canvasMemory'
 
 type CloudClient = NonNullable<ReturnType<typeof createCloud>>
 type Snapshot = { version:number; data:Profile|null }
 type Session = {
   account:string; googlePending:boolean; auto:boolean; busy:boolean; choices:boolean; review:Snapshot|null
-  shared:boolean; reportProblem:boolean; status:string; error:string
+  bugs:boolean; bugStatus:string; shared:boolean; reportProblem:boolean; status:string; error:string
 }
-const empty:Session = {account:'',googlePending:false,auto:false,busy:false,choices:false,review:null,shared:false,reportProblem:false,status:'',error:''}
+const empty:Session = {bugs:false,bugStatus:'',account:'',googlePending:false,auto:false,busy:false,choices:false,review:null,shared:false,reportProblem:false,status:'',error:''}
 const taskKinds = Object.keys(taskLabels) as TaskKind[]
 const languages = {system:'System',en:'English',zh:'Chinese'}
 const groups = {topic:'Topic',source:'Source',frequency:'Frequency',state:'State'}
@@ -29,6 +32,7 @@ function demoCloud(){
       if(code!=='248613')throw Error('That sample code did not match. Try the code in the demo.')
       active=true
     },async logout(){active=false},
+    async dispatch(){throw Error('Remote execution unavailable in account preview.')},
     async load(){return remote},
     async save(data,expected){
       if(!validProfile(data)||(remote?.version??0)!==expected)throw Error('Reload the latest preferences.')
@@ -39,7 +43,7 @@ function demoCloud(){
       if(remote?.version!==expected)throw Error('Reload the latest preferences.')
       remote=null
     },
-    async share(){}, async unshare(){},
+    async shareBug(){}, async removeBug(){}, async share(){}, async unshare(){},
   }
   return {client, edit(){
     const data=remote?.data
@@ -54,6 +58,7 @@ function makeAccount(preview:boolean){
   const demo=preview?demoCloud():null
   const cloud=demo?.client??createCloud()
   const host=preview?'demo':cloudHost()
+  const bugs=bugChannel(cloud,host,preview)
   const listeners=new Set<()=>void>()
   let state=empty, key='', baseline='', version=0, remembered=false
   let timer:ReturnType<typeof setTimeout>|undefined, expiry:ReturnType<typeof setTimeout>|undefined
@@ -85,6 +90,7 @@ function makeAccount(preview:boolean){
   async function reset(message:string){
     clearTimeout(timer)
     clearTimeout(expiry)
+    bugs.disconnect()
     key=baseline=''
     version=0
     update({...empty,busy:true,status:message})
@@ -115,6 +121,7 @@ function makeAccount(preview:boolean){
   }
   profiles.subscribe(plan)
   if(!preview)window.addEventListener('storage',event=>{
+    if(bugs.revokeIfChanged(event.key))update({bugs:false,bugStatus:''})
     if(state.auto&&(event.key===null||event.key===key)&&!consent())plan()
   })
   async function run(action:()=>Promise<void>){
@@ -179,7 +186,7 @@ function makeAccount(preview:boolean){
     if(!id){await reset('Sign in to Canvas again.');return}
     key='canvas.sync.v1.'+host+'.'+id
     const auto=consent()&&profiles.read().enabled
-    update({...empty,busy:true,account:email,choices:!auto,auto})
+    update({...empty,busy:true,account:email,bugs:bugs.connect(),choices:!auto,auto})
     if(!preview)expiry=setTimeout(()=>void run(()=>reset('Session expired. Sign in again to resume.')),Math.max(0,cloud.expiresAt()-Date.now()))
     if(auto)await sync()
   }
@@ -200,6 +207,10 @@ function makeAccount(preview:boolean){
   }
   return {
     available:!!cloud,host,read:()=>state,
+    dispatch:cloud && !preview && import.meta.env.VITE_CANVAS_DISPATCH==='1' ? userDispatch(async(action,payload)=>{
+      try{return await cloud.dispatch(action,payload)}
+      finally{if(state.account&&!cloud.userId())await reset('Sign in to Canvas again.')}
+    }):undefined,
     googleEnabled:!!cloud?.googleEnabled,signupEnabled:!!cloud?.signupEnabled,
     google,cancel:async()=>{
       if(!state.googlePending)return
@@ -242,6 +253,29 @@ function makeAccount(preview:boolean){
       await check().remove(expected)
       update({status:'No preferences remain in your cloud account.'})
     }),
+    captureBug(){
+      const send=bugs.capture()
+      const current=key
+      return async (report:Bug)=>{
+        const status=await send(report)
+        if(current && current===key && state.bugs){
+          if(status==='sent'||status==='demo')update({bugStatus:preview?'Demo report simulated.':'Latest bug report received.'})
+          if(status==='unconfirmed')update({bugStatus:'Bug report unconfirmed. No retry scheduled.'})
+        }
+        return status
+      }
+    },
+    setBugs(on:boolean){
+      try{
+        bugs.choose(on)
+        update({bugs:on,bugStatus:on?'Future repairs will be reported while signed in.':'Reports off. Earlier uploads may remain.'})
+      }catch(e){update({bugs:false,bugStatus:(e as Error).message})}
+    },
+    removeBug:()=>run(async()=>{
+      update({bugs:false,bugStatus:''})
+      await bugs.remove()
+      update({status:preview?'Demo report deleted.':'Bug report deleted.'})
+    }),
     unshare:()=>run(async()=>{
       await check().unshare()
       update({shared:false,reportProblem:false,status:'Shared report deleted.'})
@@ -251,7 +285,7 @@ function makeAccount(preview:boolean){
 }
 type Account=ReturnType<typeof makeAccount>
 let account:Account|undefined, demoAccount:Account|undefined
-function getAccount(preview:boolean){
+export function getAccount(preview:boolean){
   return preview ? (demoAccount??=makeAccount(true)) : (account??=makeAccount(false))
 }
 
@@ -331,7 +365,7 @@ function SignIn({service,preview}:{service:Account;preview:boolean}){
     {!sent&&service.googleEnabled&&<div className="cp-login-method">
       {preview?<button type="button" className="cp-primary" onClick={()=>void service.google()}>Sign in to demo</button>:
         <button type="button" className="cp-google" onClick={()=>void service.google()}>
-          <img src={undefined} alt="Sign in with Google" width={180} height={40}/>
+          Sign in with Google
         </button>}
       <p>{preview?'Simulate Google in this window.':'Opens your browser. First use may create a Canvas account. This is separate from model sign-ins.'}</p>
     </div>}
@@ -428,6 +462,13 @@ function Connected({service,session,preview}:{service:Account;session:Session;pr
     </div>}
     {session.choices&&<Choices service={service} session={session} key={String(auto)}/>}
     {preview&&auto&&!review&&<button type="button" onClick={service.simulate}>Simulate another device</button>}
+    <details>
+      <summary>Automatic bug reports · {session.bugs?'On':'Off'}</summary>
+      <p>Help improve Canvas. Share only the schema version, app version, issue category, attempted fix and result with {preview?'the offline simulation':service.host}. No messages, file paths, logs or memory. Your account keeps only the latest report and its receipt time.</p>
+      <label><input type="checkbox" checked={session.bugs} onChange={e=>service.setBugs(e.target.checked)}/>Automatically share future bug reports</label>
+      <p>Applies while signed in on this device, independently of preference sync. Turning it off stops new reports. A request already in progress may finish.</p>
+      {session.bugStatus&&<p role="status">{session.bugStatus}</p>}
+    </details>
     <details><summary>Manage cloud data</summary>
       <p>Stopping sync keeps your cloud copy. Deleting cloud records leaves local data intact.</p>
       <div className="cp-row">
@@ -436,6 +477,7 @@ function Connected({service,session,preview}:{service:Account;session:Session;pr
           <button type="button" onClick={()=>setDeletion(null)}>Cancel</button>
           <button className="cp-danger" type="button" onClick={()=>{void service.remove(deletion.version);setDeletion(null)}}>Confirm delete cloud preferences</button>
         </div>:<button type="button" onClick={()=>service.inspect(setDeletion)}>Delete cloud preferences</button>}
+        <Confirm label="Delete bug report" detail="Stop automatic bug reports on this device and delete the latest report?" act={service.removeBug}/>
         <Confirm label="Delete shared report" detail="Remove the latest contribution from your account?" act={service.unshare}/>
       </div>
     </details>
@@ -452,6 +494,7 @@ function Select<T extends string>({label,options,value,change}:{label:string;opt
 function LocalPreferences({auto}:{auto:boolean}){
   const local=useSyncExternalStore(profiles.subscribe,profiles.read)
   const history=useSyncExternalStore(insights.subscribe,insights.read)
+  const style=useSyncExternalStore(canvasMemory.subscribe,canvasMemory.read).workStyle
   const {data}=local
   return <details><summary>Preferences &amp; local history</summary>
     <p>Local preferences include {local.assignments} assignments and {local.hidden} hidden suggestions. Counts stay here unless you share a report.</p>
@@ -463,6 +506,8 @@ function LocalPreferences({auto}:{auto:boolean}){
         <Select label="Schedule grouping" options={groups} value={data.axis} change={axis=>profiles.update({axis})}/>
         <Select label="Plan priority" options={priorityLabels} value={data.priority} change={priority=>profiles.update({priority})}/>
       </div>
+      {style && <p>When Plan priority is Balanced, Canvas uses work preferences from Memory &amp; skills.
+        Task-specific priorities take precedence. The description stays on this device.</p>}
       <details><summary>Priorities by task</summary>
         <div className="cp-fields">{taskKinds.map(kind=><Select key={kind} label={taskLabels[kind]} value={data.byTask[kind]??''}
           options={{'':'Use default',...priorityLabels}} change={(priority:PlanPriority|'')=>{

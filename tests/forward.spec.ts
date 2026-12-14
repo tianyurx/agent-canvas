@@ -31,6 +31,7 @@ test('native detection does not launch a client and sends only the user-approved
     w.isTauri = true
     w.ops = []
     w.__TAURI_INTERNALS__ = { invoke: async (name:string,args:any) => {
+      if (name === 'pending_questions') return []
       if (name === 'snapshot') return { agents:[], spaces:[], relations:[], scanned:1, warning:null }
       w.ops.push({ name, args })
       if (name === 'runtime_detect') return ['codex']

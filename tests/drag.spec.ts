@@ -80,7 +80,7 @@ test('an artifact stays pinned to a visible owner and reopens its other linked b
   await page.goto('/')
   await page.getByRole('button', { name: 'Add artifact' }).click()
   const form = page.getByRole('dialog', { name: 'Link artifact' })
-  await form.getByPlaceholder('https://example.com or /Users/…/index.html').fill('https://example.invalid/')
+  await form.getByLabel('URL or absolute file path').fill('https://example.invalid/')
   const current = form.getByRole('checkbox', { name: /Build the session canvas/ })
   await expect(current).toBeChecked()
   await current.uncheck()

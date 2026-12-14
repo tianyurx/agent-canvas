@@ -1,0 +1,6 @@
+.setting-history { min-width:0; margin:8px 0 4px; }
+.setting-history .setting-log { display:inline-flex; align-items:center; gap:5px; color:var(--accent); background:transparent; font-size:12px; padding:3px 0; border:0; cursor:pointer; }
+.setting-history > div { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; border-left:2px solid var(--accent); padding:4px 9px; margin-top:6px; }
+.setting-history select { width:100%; max-width:100%; background:#1b1c25; color:inherit; border:1px solid #444451; border-radius:5px; font-size:12px; padding:6px; }
+.setting-history p { margin:2px 0; font-size:12px; overflow-wrap:anywhere; line-height:1.45; }
+.setting-history .toolbar-button { justify-self:start; }

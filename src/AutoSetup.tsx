@@ -4,6 +4,7 @@ import { profiles } from './profileData'
 import catalog from './harnesses.json' with { type: 'json' }
 import type { SetupChecks, Client } from './useAutoSetup'
 import './autoSetup.css'
+import { StyleWelcome } from './WorkStylePanel'
 
 const label = (id:string) => catalog.find(h => h.id === id)?.name ?? (id === 'cowork' ? 'Cowork' : id)
 const methods = { 'api-key':'API key', account:'Account', subscription:'Subscription', unknown:'Signed in' }
@@ -12,8 +13,8 @@ export type SetupView = SetupChecks & {
   warning:string; local:boolean; tasks:number; artifacts:number; discovery:boolean; available:boolean
   toggle:()=>void; toggleArtifacts:()=>void; schedules:()=>void
 }
-export function SetupWelcome({preview, review, dismiss, turnOff}:{
-  preview:boolean; review:()=>void; dismiss:()=>void; turnOff:()=>void
+export function SetupWelcome({preview, review, dismiss, turnOff, plan}:{
+  preview:boolean; review:()=>void; dismiss:()=>void; turnOff:()=>void; plan:()=>void
 }) {
   const language = useSyncExternalStore(profiles.subscribe, profiles.read).data.language
   const zh = language==='zh' || (language==='system' && navigator.language.startsWith('zh'))
@@ -30,6 +31,7 @@ export function SetupWelcome({preview, review, dismiss, turnOff}:{
       <button type="button" className="toolbar-button" onClick={turnOff}>{zh?'关闭自动检查':'Turn off'}</button>
     </div>
     <button type="button" className="icon-button" onClick={dismiss} aria-label={zh?'收起自动设置提示':'Dismiss setup message'}><X size={15}/></button>
+    <StyleWelcome zh={zh} preview={preview} plan={plan}/>
   </section>
 }
 
@@ -72,7 +74,7 @@ export function AutomaticSetup({setup:s, preview, accounts, extensions, choose}:
       <h3>Connect once, keep your canvas up to date</h3>
       <p>Use your existing Codex or Claude Code login, a key saved by the CLI, or an installed Ollama model.</p>
       <div className="auto-list">
-        <div><Network/><div><strong>Map local work</strong><small>Show recent standalone sessions and link images and sites where discovery is enabled.</small></div></div>
+        <div><Network/><div><strong>Map local work</strong><small>Show recent standalone sessions and link code, images and sites where discovery is enabled.</small></div></div>
         <div><CalendarClock/><div><strong>Check schedules</strong><small>Compare app and system jobs for matching instructions and nearby starts.</small></div></div>
         <div><Component/><div><strong>Compare extensions</strong><small>Spot differences in plugins, MCP servers and skills across clients.</small></div></div>
       </div>

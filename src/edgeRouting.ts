@@ -1,11 +1,12 @@
-import { clearPath, roundedPath } from './clearPath.ts'
-import { CARD_HEIGHT, CARD_WIDTH, type Point } from './layout.ts'
+import { indexedPath, roundedPath } from './clearPath.ts'
+import { getOverlappingArea, type Rect } from '@xyflow/system'
+import { CardIndex, CARD_HEIGHT, CARD_WIDTH, type Point } from './cardGeometry.ts'
 
 type Cubic = readonly [Point, Point, Point, Point]
 export type EdgeRoute = { path: string; labelX: number; labelY: number }
 type Badge = Point & { width: number }
 type Candidate = { id: string; curve: Cubic }
-export type RoutingBounds = Point & { width: number; height: number }
+export type RoutingBounds = Rect
 
 const point = (x: number, y: number): Point => ({ x, y })
 const badgeHalfHeight = 11
@@ -80,19 +81,13 @@ function routeCandidates(source: Point, target: Point): Candidate[] {
   return routes
 }
 
-function badgeOnCard(badge: Badge, card: Point) {
-  return badge.x + badge.width / 2 + 2 > card.x && badge.x - badge.width / 2 - 2 < card.x + CARD_WIDTH
-    && badge.y + badgeHalfHeight + 2 > card.y && badge.y - badgeHalfHeight - 2 < card.y + CARD_HEIGHT
-}
-
 function badgesOverlap(a: Badge, b: Badge) {
   return Math.abs(a.x - b.x) < (a.width + b.width) / 2 + 4
     && Math.abs(a.y - b.y) < 2 * badgeHalfHeight + 3
 }
 
 function cardInBounds(card: Point, bounds: RoutingBounds) {
-  return card.x < bounds.x + bounds.width && card.x + CARD_WIDTH > bounds.x
-    && card.y < bounds.y + bounds.height && card.y + CARD_HEIGHT > bounds.y
+  return getOverlappingArea({ ...card, width: CARD_WIDTH, height: CARD_HEIGHT }, bounds) > 0
 }
 
 function badgeInBounds(badge: Badge, bounds: RoutingBounds) {
@@ -100,8 +95,9 @@ function badgeInBounds(badge: Badge, bounds: RoutingBounds) {
     && badge.y - badgeHalfHeight >= bounds.y && badge.y + badgeHalfHeight <= bounds.y + bounds.height
 }
 
-export function edgeRouter(positions: ReadonlyMap<string, Point>, bounds?: RoutingBounds) {
-  const cards = [...positions]
+export function edgeRouter(positions: ReadonlyMap<string, Point>, bounds?: RoutingBounds, cards = new CardIndex(positions)) {
+  const badgeOnCard = ({ x, y, width }: Badge) =>
+    cards.hits(x - width / 2 - 2, y - badgeHalfHeight - 2, x + width / 2 + 2, y + badgeHalfHeight + 2)
   const badges: Badge[] = []
   const routesByPair = new Map<string, Set<string>>()
 
@@ -111,25 +107,30 @@ export function edgeRouter(positions: ReadonlyMap<string, Point>, bounds?: Routi
     const useBounds = bounds && cardInBounds(source, bounds) && cardInBounds(target, bounds)
     const pair = JSON.stringify([sourceKey, targetKey].sort())
     const used = routesByPair.get(pair) ?? new Set<string>()
-    const obstacles = cards.filter(([key]) => key !== sourceKey && key !== targetKey)
     let best: { score: number; route: Candidate; badge: Badge; obstructed: boolean } | undefined
 
     for (const [index, route] of routeCandidates(source, target).entries()) {
+      // Index alone is a lower bound on all remaining scores. Keep the
+      // first winner on ties, without testing every outside lane on a drag.
+      if (best && index >= best.score) break
       const lanePenalty = used.has(route.id) ? 60 : 0
+      if (best && index + lanePenalty >= best.score) continue
       let pathPenalty = 0
       for (const t of [0.16, 0.28, 0.4, 0.5, 0.6, 0.72, 0.84]) {
         const p = onCurve(route.curve, t)
-        if (obstacles.some(([, card]) => p.x > card.x && p.x < card.x + CARD_WIDTH
-          && p.y > card.y && p.y < card.y + CARD_HEIGHT)) pathPenalty += 9
+        // An outside arc can fold back through one of its own endpoints.
+        if (cards.hits(p.x, p.y, p.x, p.y)) pathPenalty += 9
       }
       if (best && index + lanePenalty + pathPenalty >= best.score) continue
 
       for (const t of [0.5, 0.37, 0.63, 0.26, 0.74]) {
+        const base = index + lanePenalty + pathPenalty + 22 * Math.abs(t - 0.5)
+        if (best && base >= best.score) break
         const badge = { ...onCurve(route.curve, t), width: badgeWidth }
-        const cardPenalty = cards.some(([, card]) => badgeOnCard(badge, card)) ? 240 : 0
+        const cardPenalty = badgeOnCard(badge) ? 240 : 0
         const badgePenalty = badges.some(other => badgesOverlap(other, badge)) ? 160 : 0
         const clipPenalty = useBounds && !badgeInBounds(badge, bounds) ? 100 : 0
-        const score = index + lanePenalty + pathPenalty + 22 * Math.abs(t - 0.5) + cardPenalty + badgePenalty + clipPenalty
+        const score = base + cardPenalty + badgePenalty + clipPenalty
         if (!best || score < best.score) best = { score, route, badge, obstructed: pathPenalty > 0 }
       }
     }
@@ -137,7 +138,7 @@ export function edgeRouter(positions: ReadonlyMap<string, Point>, bounds?: Routi
     const { route, badge, obstructed } = best!
     if (obstructed) {
       const lane = laneOffsets[used.size % laneOffsets.length]
-      const detour = clearPath(source, target, obstacles.map(([, card]) => card), lane)
+      const detour = indexedPath(positions, cards, sourceKey, targetKey, lane)
       if (detour) {
         const segments = detour.slice(1).map((p, i) => {
           const q = detour[i]
@@ -146,7 +147,7 @@ export function edgeRouter(positions: ReadonlyMap<string, Point>, bounds?: Routi
         })
         const label = segments.sort((a,b) => b.length - a.length).find(p =>
           (!useBounds || badgeInBounds(p, bounds)) && !badges.some(other => badgesOverlap(other,p))
-          && !cards.some(([, card]) => badgeOnCard(p,card)))
+          && !badgeOnCard(p))
         if (label) {
           used.add('detour:' + lane)
           routesByPair.set(pair, used)

@@ -1,6 +1,7 @@
 import { newIdentifier } from './identifier.ts'
 import { agentKey, spaceKey } from './nodes.ts'
 import type { Space, Relation } from './types.ts'
+import extensions from './codeExtensions.json' with { type: 'json' }
 
 export type Found = { address: string; at: number; kind: 'output' | 'reference' }
 export type SourceGroup = { id: string; items: Found[] }
@@ -11,6 +12,22 @@ export type Artifact = {
   links: { key: string; at: number; kind?: Found['kind'] }[]
 }
 
+const codeExtensions = new Set(extensions)
+function codeExtension(path: string) {
+  const dot = path.lastIndexOf('.')
+  return dot > path.lastIndexOf('/') && codeExtensions.has(path.slice(dot + 1).toLowerCase())
+}
+
+// Source paths can only be passed to the dedicated desktop editor command.
+// Leave existing document and web bookmarks on their original validation path.
+function validSourcePath(input: string, drive: boolean) {
+  const path = input.slice(drive ? 3 : 1)
+  if (input.includes('//') || /[:#?*<>"|\u0080-\u009f\u202a-\u202e\u2066-\u2069]/.test(path)) return false
+  return path.split('/').every(part =>
+    (!part.startsWith('.') || part === '.context') && !/[. ]$/.test(part) &&
+    !(drive && /^(?:con|prn|aux|nul|conin\$|conout\$|com[\d¹²³]|lpt[\d¹²³]) *(?:\.|$)/i.test(part)))
+}
+
 export function addressOf(value: string) {
   const raw = value.trim()
   const drive = /^[a-z]:[\\/]/i.test(raw)
@@ -19,8 +36,10 @@ export function addressOf(value: string) {
     input.slice(3).split('/').some(part => /[. ]$/.test(part) || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(part)))) return null
   if (!input || input.length > 4096 || /[\u0000-\u001f\u007f\\]/.test(input)) return null
   if (drive || input.startsWith('/')) {
-    if (input.startsWith('//') || input.split('/').some(p => p === '..' || p === '.')
-      || !/\.(?:html?|pdf|png|jpe?g|webp|gif|txt|md)$/i.test(input)) return null
+    if (input.startsWith('//') || input.split('/').some(p => p === '..' || p === '.')) return null
+    if (codeExtension(input)) {
+      if (!validSourcePath(input, drive) || /[\u0000-\u001f\u007f]/.test(value)) return null
+    } else if (!/\.(?:html?|pdf|png|jpe?g|webp|gif|txt|md)$/i.test(input)) return null
     const path = input.replace(/\/+/g, '/')
     return { value: path, label: path.substring(path.lastIndexOf('/') + 1), local: true }
   }
@@ -30,6 +49,11 @@ export function addressOf(value: string) {
     if (url.username || url.password || url.href.length > 4096) return null
     return { value: url.href, label: url.host, local: false }
   } catch { return null }
+}
+
+export function codeAddress(address: string): boolean {
+  const parsed = addressOf(address)
+  return !!parsed?.local && codeExtension(parsed.value)
 }
 
 export function saveArtifact(items: Artifact[], draft: { id?: string; address: string; name: string; keys: string[] }): Artifact[] {
@@ -104,12 +128,21 @@ export function artifactEvidence(kind?: Found['kind']) {
 export function joinArtifacts(bookmarks: Artifact[], groups: SourceGroup[], ids: Map<string,string>, hidden: Set<string>) {
   const byAddress = new Map(bookmarks.map(item => [item.address, {...item, links: [...item.links]}]))
   const reserved = new Set(bookmarks.map(a=>a.id))
-  const sorted = groups.flatMap(({id,items}) => items.slice(0,12).map(item => ({ id, item })))
+  const seen = new Map<string, { code: Set<string>; other: Set<string> }>()
+  const sorted = groups.flatMap(({id,items}) => items.map(item => ({ id, item })))
     .sort((a,b) => b.item.at - a.item.at)
   for (const { id, item } of sorted) {
     const address = addressOf(item.address)
     if (!address || hidden.has(address.value) || (!address.local && /[?#]/.test(address.value))) continue
     if (!['reference','output'].includes(item.kind) || !Number.isSafeInteger(item.at) || item.at < 0 || item.at > 8.64e15) continue
+    // Independent per-owner budgets keep code-heavy jobs from displacing
+    // images or web previews. A repeat can still upgrade a mention to a write.
+    const counts = seen.get(id) ?? { code: new Set<string>(), other: new Set<string>() }
+    seen.set(id,counts)
+    const code = address.local && codeExtension(address.value)
+    const bucket = code ? counts.code : counts.other
+    if (bucket.size >= (code ? 8 : 12) && !bucket.has(address.value)) continue
+    bucket.add(address.value)
     let target = byAddress.get(address.value)
     if (!target) {
       const prior = ids.get(address.value)
@@ -134,7 +167,9 @@ export function projectArtifacts(items: Artifact[]) {
   const links: Relation[] = []
   for (const item of items) {
     const address = addressOf(item.address)!
-    roots.push({ id: item.id, source: 'artifact', name: item.name, project: 'Artifacts', branch: imageAddress(item.address) ? 'Image' : address.local ? (/\.html?$/i.test(item.address) ? 'Web page' : 'Local file') : address.label })
+    const branch = imageAddress(item.address) ? 'Image' : !address.local ? address.label
+      : codeExtension(address.value) ? 'Source code' : /\.html?$/i.test(item.address) ? 'Web page' : 'Local file'
+    roots.push({ id: item.id, source: 'artifact', name: item.name, project: 'Artifacts', branch })
     for (const { key, at, kind } of item.links) links.push({
       source: key, target: spaceKey(item.id), kind: 'artifact', count: 1, at,
       evidence: artifactEvidence(kind),

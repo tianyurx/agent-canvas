@@ -1,4 +1,4 @@
-//! Small local Markdown and subagent TOML only. No shell, network, symlink traversal or in-place truncation.
+//! Bounded local text I/O. No shell, network, symlink traversal or in-place truncation.
 use std::{
     fs::{self, File},
     io::{ErrorKind, Read},
@@ -151,9 +151,13 @@ pub(crate) fn open_read(_path: &Path) -> Result<File, String> {
 }
 
 fn read_existing(path: &Path) -> Result<Document, String> {
+    read_regular(path, safe)
+}
+
+fn read_regular(path: &Path, permitted: fn(&fs::Metadata) -> bool) -> Result<Document, String> {
     let file = open_read(path)?;
     let meta = file.metadata().map_err(|_| BAD)?;
-    if !safe(&meta) || meta.len() > LIMIT {
+    if !permitted(&meta) || meta.len() > LIMIT {
         return Err(BAD.into());
     }
     let mut text = String::new();
@@ -207,7 +211,7 @@ pub(crate) fn publish(
     after: &Document,
     record: impl FnOnce() -> Result<(), String>,
 ) -> Result<(), String> {
-    exchange(path, before, after, read, record)
+    exchange(path, before, after, read, None, record)
 }
 
 // A narrower path for existing schedule files. Keep editable agent-file extensions unchanged.
@@ -229,7 +233,47 @@ pub(crate) fn publish_schedule(
         return Err(WRITE.into());
     }
     validate(&after.text)?;
-    exchange(path, before, after, read_existing, record)
+    exchange(path, before, after, read_existing, None, record)
+}
+
+// A script can be an executable editor argument. Never copy special bits,
+// create a missing source directory or publish a deletion through this path.
+#[cfg(target_os = "macos")]
+fn source_file(meta: &fs::Metadata) -> bool {
+    meta.is_file() && meta.nlink() == 1 && meta.mode() & 0o7000 == 0
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn read_code(path: &Path) -> Result<Document, String> {
+    const INVALID: &str =
+        "Choose a local UTF-8 source file up to 256 KiB without links or hidden, sensitive or dependency paths.";
+    if !crate::code_editor::history_path(path) {
+        return Err(INVALID.into());
+    }
+    match path.symlink_metadata() {
+        Ok(meta) if source_file(&meta) => {
+            read_regular(path, source_file).map_err(|_| INVALID.into())
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(Document {
+            text: String::new(),
+            exists: false,
+        }),
+        _ => Err(INVALID.into()),
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn publish_code(
+    path: &Path,
+    parent: &File,
+    before: &Document,
+    after: &Document,
+    record: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    if !after.exists || validate(&after.text).is_err() {
+        return Err(WRITE.into());
+    }
+    exchange(path, before, after, read_code, Some(parent), record)
 }
 
 #[cfg(target_os = "macos")]
@@ -238,13 +282,14 @@ fn exchange(
     before: &Document,
     after: &Document,
     current: fn(&Path) -> Result<Document, String>,
+    source_parent: Option<&File>,
     record: impl FnOnce() -> Result<(), String>,
 ) -> Result<(), String> {
     if &current(path)? != before {
         return Err(CHANGED.into());
     }
     let parent = path.parent().ok_or(WRITE)?;
-    if !before.exists {
+    if !before.exists && source_parent.is_none() {
         fs::DirBuilder::new()
             .recursive(true)
             .mode(0o700)
@@ -256,6 +301,16 @@ fn exchange(
         .custom_flags(libc::O_NOFOLLOW_ANY | libc::O_DIRECTORY)
         .open(parent)
         .map_err(|_| WRITE)?;
+    let permitted: fn(&fs::Metadata) -> bool = if let Some(expected) = source_parent {
+        let expected = expected.metadata().map_err(|_| CHANGED)?;
+        let actual = dir.metadata().map_err(|_| CHANGED)?;
+        if (actual.dev(), actual.ino()) != (expected.dev(), expected.ino()) {
+            return Err(CHANGED.into());
+        }
+        source_file
+    } else {
+        safe
+    };
     let staging = parent.join(format!(
         ".canvas-{}-{}.tmp",
         std::process::id(),
@@ -263,7 +318,7 @@ fn exchange(
     ));
     let mode = if before.exists {
         let meta = path.symlink_metadata().map_err(|_| CHANGED)?;
-        if !safe(&meta) || meta.permissions().readonly() {
+        if !permitted(&meta) || meta.permissions().readonly() {
             return Err(WRITE.into());
         }
         meta.mode() & 0o777
@@ -304,7 +359,7 @@ fn exchange(
         return Err(err);
     }
     // An exchange preserves the exact bytes displaced even if a peer won a race.
-    let prior_ok = !before.exists || read_existing(&staging).as_ref() == Ok(before);
+    let prior_ok = !before.exists || read_regular(&staging, permitted).as_ref() == Ok(before);
     let result = if prior_ok {
         record()
     } else {
@@ -320,6 +375,11 @@ fn exchange(
         return Err(err);
     }
     if before.exists {
+        // An editor with the old inode still open may have written to the
+        // displaced file while Git ran. Leave those bytes for inspection.
+        if source_parent.is_some() && read_regular(&staging, permitted).as_ref() != Ok(before) {
+            return Err("Concurrent change during restore. Inspect the source file and its .canvas-*.tmp backup.".into());
+        }
         fs::remove_file(&staging)
             .map_err(|_| "Saved with Git history. A temporary backup could not be removed.")?;
     }

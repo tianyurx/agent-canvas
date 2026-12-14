@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 
 const key = 'canvas.details.width.v1'
@@ -10,27 +10,28 @@ function initialWidth() {
   } catch { return null }
 }
 
-function bounds() {
+function bounds(sidebarOpen: boolean) {
   const style = getComputedStyle(document.documentElement)
   const standard = parseInt(style.getPropertyValue('--inspector'))
-  const sidebar = parseInt(style.getPropertyValue('--sidebar'))
+  const sidebar = sidebarOpen ? parseInt(style.getPropertyValue('--sidebar')) : 0
   const min = Math.min(286, standard)
   return { standard, min, max: Math.max(min, window.innerWidth - sidebar - 365) }
 }
 
 // Keep the preferred width when resizing a small window or hiding the inspector.
-export function DetailsPane({ children }: { children: ReactNode }) {
+export function DetailsPane({ children, sidebarOpen }: { children: ReactNode; sidebarOpen: boolean }) {
   const [preferred, setPreferred] = useState(initialWidth)
-  const [limits, setLimits] = useState(bounds)
+  const [limits, setLimits] = useState(() => bounds(sidebarOpen))
   const drag = useRef<{ x: number; width: number; id: number } | null>(null)
   const { standard, min, max } = limits
   const clamp = (n: number) => Math.round(Math.max(min, Math.min(max, n)))
   const width = clamp(preferred ?? standard)
-  useEffect(() => {
-    const resize = () => setLimits(bounds())
+  useLayoutEffect(() => {
+    const resize = () => setLimits(bounds(sidebarOpen))
+    resize()
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
-  }, [])
+  }, [sidebarOpen])
   useEffect(() => {
     if (!isTauri()) return
     const timer = setTimeout(() => {

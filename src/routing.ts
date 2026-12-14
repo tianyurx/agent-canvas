@@ -5,6 +5,7 @@ import { rates } from './modelRates.ts'
 
 type Choice = { id: string; efforts: string[]; default: boolean }
 export type RoutingInfo = {
+  identity?: string
   models: Choice[]
   windows: { usedPercent: number; durationMins: number | null; resetsAt: number | null }[]
 }

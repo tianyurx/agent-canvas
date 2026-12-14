@@ -1,0 +1,11 @@
+.remote-dialog {
+  width:min(1080px,96vw);max-width:96vw;max-height:92vh;margin:auto;
+  background:#111218;border:1px solid #343441;border-radius:16px;padding:0;
+  overflow:hidden;color:#eeeef5;box-shadow:0 15px 80px #0006
+}
+.remote-dialog::backdrop {background:#06060db8}
+.remote-dialog[open] {display:flex;flex-direction:column}
+.remote-dialog .dispatch-panel {max-height:calc(92vh - 48px)}
+.remote-caption {background:#272339;text-align:center;padding:9px;color:#d6ceff;font-size:13px;overflow-wrap:anywhere}
+.remote-intro {padding:24px;line-height:1.5}
+.remote-intro p{margin:12px 0;color:#c2c3cf}

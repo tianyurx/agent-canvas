@@ -1,3 +1,6 @@
+import { QuestionShortcut } from './QuestionShortcut'
+import { ProjectPlanner, type ProjectProps } from './ProjectPlanner'
+import type { ProjectNext } from './projectNext'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, Check, ChevronRight, CircleAlert, EyeOff, FilePlus2, ListChecks, RefreshCw, Search, Send, X } from 'lucide-react'
 import { isTauri } from '@tauri-apps/api/core'
@@ -11,12 +14,15 @@ import type { Workbench } from './workbenches'
 import type { SetupChecks } from './useAutoSetup'
 import type { Detail, Space } from './types'
 import type { NextTask } from './nextTasks'
+import { findManaged } from './managedLibrary'
+import { usePlanningHints } from './usePlanningHints'
+import { LibraryButton } from './AgentLibraryView'
 import './nextUp.css'
 
 const preview=!isTauri()
 type Category=NextTask['category']
 type Target=ReturnType<typeof runtime.read>[number]
-type Props={
+type Props=ProjectProps & {
   rows:NextTask[]; spaces:Space[]; boards:Map<string,Workbench>; checks:SetupChecks
   skipped:Map<string,string>; skip:(row:NextTask|null)=>void
   drafts:Record<string,string>; recipients:Target[]
@@ -32,13 +38,14 @@ function available(t:Target,drafts:Props['drafts']){
   return !(t.stopping||t.paused||t.busy||t.error||t.queued||drafts[agentKey(t.id)]?.trim())
 }
 
-export function NextShortcut({rows,open}:{rows:NextTask[];open:()=>void}) {
+export function NextShortcut({rows,open,projects,dock}:{dock?:boolean;projects:ProjectNext[];rows:NextTask[];open:()=>void}) {
   const first=rows.find(t=>t.assignable)??rows.find(t=>t.needsCheck)
-  const count=rows.filter(t=>t.assignable).length
-  return <button type="button" className="nu-shortcut" aria-label="Next up" onClick={open}
+  const project=projects.find(t=>t.assignable)
+  const count=rows.filter(t=>t.assignable).length+projects.filter(t=>t.assignable).length
+  return <button type="button" className={dock?'dock-next':'nu-shortcut'} aria-label={dock?'Next up in Canvas chat':'Next up'} onClick={open}
     title={first?first.title+' · '+first.agent.title:'Review detected tasks'}>
-    <ListChecks size={16}/><span>Next up</span><b aria-live="polite">{count||<ChevronRight size={14}/>}</b>
-    {first && <small>{first.agent.title}</small>}
+    <ListChecks size={16}/><span>Next up</span>{(!!count||!dock) && <b aria-live={dock?undefined:'polite'}>{count||<ChevronRight size={14}/>}</b>}
+    {!dock && (project?<small>{project.task.name}</small>:first && <small>{first.agent.title}</small>)}
   </button>
 }
 
@@ -54,10 +61,14 @@ function Assignment({row,live,p,onBusy}:{row:NextTask;live:boolean;p:Props;onBus
   const current=useRef({p,live})
   useLayoutEffect(()=>{current.current={p,live}})
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[])
-  const choices=p.recipients.filter(t=>t.id!==row.agent.id)
+  const {kind:taskKind,localOnly,stillCurrent}=usePlanningHints(message)
+  const choices=p.recipients.filter(t=>t.id!==row.agent.id && (!localOnly||t.harness==='ollama'))
+  const hold=runtime.assignmentIssue(row.key,target?'agent:'+target.id:undefined)
+  const {match}=findManaged(row.key,taskKind,choices.filter(t=>
+    !runtime.assignmentIssue(row.key,'agent:'+t.id)),runtime.journal.read().records,p.drafts)
   const targetOk=!target||choices.some(t=>t.id===target.id&&t.at===target.at&&available(t,p.drafts))
   const eligible=live&&!p.failed&&(row.assignable||row.needsCheck&&checked)
-  const blocked=!eligible||!targetOk||!message.trim()||message.length>8000
+  const blocked=!eligible||!targetOk||!!hold||!message.trim()||message.length>8000
   const busy=loading||pending
   function planBusy(v:boolean){locked.current=v;setPending(v);onBusy(v)}
   async function excerpt(){
@@ -99,10 +110,11 @@ function Assignment({row,live,p,onBusy}:{row:NextTask;live:boolean;p:Props;onBus
         warn('The source changed or could not be checked. Refresh and review it again. Nothing sent.');return
       }
       if(!mounted.current)return
+      if(!stillCurrent()){warn('Planning preferences changed. Review this assignment again. Nothing sent.');return}
       let id:string
       if(plan){
         id=createManaged({harness:plan.record.selected,model:plan.route.model,title:row.title+' · '+row.agent.title},plan,row.key)
-        profiles.remember(plan.record.task,plan.record.priority)
+        if(plan.rememberPriority)profiles.remember(plan.record.task,plan.record.priority,plan.rememberPriority==='override-memory')
       }else if(target){
         if(current.current.p.drafts[agentKey(target.id)]?.trim())throw Error()
         runtime.assign(target.id,message,row.key,target.at)
@@ -126,6 +138,12 @@ function Assignment({row,live,p,onBusy}:{row:NextTask;live:boolean;p:Props;onBus
       onChange={e=>{edit(e.target.value);warn('')}}/>
     <div className="nu-line"><small>{attached?'Review the excerpt for sensitive content.':'Only the text above is sent. No project files.'}</small>
       <button disabled={busy||!live} onClick={()=>{edit(row.prompt);attach('');warn('')}}>Reset</button></div>
+    <div className="library-suggestion">
+      <LibraryButton disabled={busy}/>
+      <span>{hold || (match ? match.reason+' New context only.' : 'No eligible match. Start fresh.')}</span>
+      {match && !target && <button type="button" disabled={busy||!live}
+        onClick={()=>{pick(match.runner);warn('')}}>Review {match.runner.title}</button>}
+    </div>
     <label className="nu-destination">Assign to
       <select aria-label="Assignment destination" disabled={busy||!live} value={target?.id??''} onChange={e=>{pick(choices.find(t=>t.id===e.target.value)??null);warn('')}}>
         <option value="">New agent · choose a model</option>
@@ -146,6 +164,7 @@ function Assignment({row,live,p,onBusy}:{row:NextTask;live:boolean;p:Props;onBus
 
 export function NextUp(p:Props) {
   const dialog=useRef<HTMLDialogElement>(null),details=useRef<HTMLDivElement>(null)
+  const [projectMode,showProjects]=useState(!!p.initialProject)
   const [filter,filterBy]=useState<Category|'all'>('all')
   const [scope,setScope]=useState('')
   const [query,search]=useState('')
@@ -172,14 +191,19 @@ export function NextUp(p:Props) {
   function reset(){select(undefined);setPage(60)}
   return <dialog ref={dialog} className="next-dialog" aria-label="Next up" onCancel={e=>{if(busy)e.preventDefault();else p.close()}}>
     <header className="nu-head">
-      <ListChecks size={19}/><h2>Next up</h2><small>{preview?'Demo · ':''}{p.rows.length} detected · {p.rows.filter(r=>r.assignable).length} ready to assign</small>
+      <ListChecks size={19}/><h2>Next up</h2><small>{preview?'Demo · ':''}{projectMode?p.projects.length+' projects':p.rows.length+' detected · '+p.rows.filter(r=>r.assignable).length+' ready to assign'}</small>
       <div/>
+      <QuestionShortcut/>
       <button disabled={busy} onClick={p.history}>Handoff history</button>
       <button className="icon-button" aria-label="Refresh tasks" title="Refresh tasks" disabled={busy||p.refreshing} onClick={p.refresh}><RefreshCw size={15} className={p.refreshing?'spin':''}/></button>
       <button className="icon-button" aria-label="Close next up" disabled={busy} onClick={p.close}><X size={17}/></button>
     </header>
     {p.failed && <div className="nu-alert" role="alert">Discovery failed. Refresh before assigning from this list.</div>}
-    <div className="nu-body">
+    {!!p.projects.length&&<div className="pp-switch">
+      <button disabled={busy} aria-pressed={projectMode} onClick={()=>showProjects(true)}>Projects · {p.projects.length}</button>
+      <button disabled={busy} aria-pressed={!projectMode} onClick={()=>showProjects(false)}>Sessions · {p.rows.length}</button>
+    </div>}
+    {projectMode&&p.projects.length?<ProjectPlanner {...p}/>:<div className="nu-body">
       <section className="nu-index">
         <div className="nu-tools">
           <label><Search size={14}/><input placeholder="Search all detected tasks" aria-label="Search detected tasks" disabled={busy}
@@ -232,6 +256,6 @@ export function NextUp(p:Props) {
           <p>Inspect available workspaces and sessions. Choose a task to see its next step.</p>
           {scope.startsWith('t:')&&!!board?.missing&&<p>{board.missing} linked branches are unavailable.</p>}</div>}
       </div>
-    </div>
+    </div>}
   </dialog>
 }

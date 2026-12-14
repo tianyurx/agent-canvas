@@ -1,19 +1,21 @@
 //! A successful import authorizes no model turns. Only an explicit review can
 //! open its new thread, and a separate single-use ticket can dispatch once.
-use super::{Plan, LIMIT};
+pub(crate) mod checkpoint;
+use super::{
+    checked_files::{digest, optional_file, stamp, Stamp},
+    Plan,
+};
 use crate::{agent_files::trusted_dir, codex_rpc::resume, discovery::uuid, import_links, Shared};
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 use std::{
     fs,
-    io::{self, Read},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex,
     },
     thread,
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, Instant},
 };
 use tauri::State;
 
@@ -62,91 +64,19 @@ fn find_rollout(home: &Path, sid: &str) -> Option<PathBuf> {
     found
 }
 
-#[derive(PartialEq, Eq)]
-struct Stamp {
-    #[cfg(unix)]
-    id: (u64, u64),
-    modified: Option<SystemTime>,
-    bytes: u64,
-}
-fn stamp(path: &Path, directory: bool) -> Option<Stamp> {
-    let m = path.symlink_metadata().ok()?;
-    if (if directory { !m.is_dir() } else { !m.is_file() }) || path.canonicalize().ok()? != path {
-        return None;
-    }
-    #[cfg(unix)]
-    let id = {
-        use std::os::unix::fs::MetadataExt;
-        (m.dev(), m.ino())
-    };
-    Some(Stamp {
-        #[cfg(unix)]
-        id,
-        modified: if directory {
-            None
-        } else {
-            Some(m.modified().ok()?)
-        },
-        bytes: if directory { 0 } else { m.len() },
-    })
-}
-
-// Reuse the editor's validated .git worktree backlink. Never execute Git
-// helpers or open a path named by a transcript.
-fn optional_file(path: &Path) -> Option<Option<Stamp>> {
-    match path.symlink_metadata() {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Some(None),
-        _ => Some(Some(stamp(path, false)?)),
-    }
-}
-
 fn context(plan: &Plan) -> Option<Vec<Option<Stamp>>> {
-    use crate::agent_files::{primary_checkout, small_pointer};
     if plan.workspace.parent().is_none()
         || plan.workspace == plan.base
         || plan.home == plan.workspace
     {
         return None;
     }
-    let mut files = vec![
+    let files = vec![
         Some(stamp(&plan.workspace, true)?),
         Some(stamp(&plan.home, true)?),
         Some(stamp(&plan.binary, false)?),
     ];
-    let dot = plan.workspace.join(".git");
-    if matches!(dot.symlink_metadata(),Err(e) if e.kind()==io::ErrorKind::NotFound) {
-        return Some(files);
-    }
-    let primary = primary_checkout(&plan.workspace)?.join(".git");
-    let private = if primary == dot {
-        dot
-    } else {
-        files.push(Some(stamp(&dot, false)?));
-        let dir = plan
-            .workspace
-            .join(small_pointer(&dot)?.strip_prefix("gitdir: ")?)
-            .canonicalize()
-            .ok()?;
-        if dir.parent()? != primary.join("worktrees") {
-            return None;
-        }
-        dir
-    };
-    let head = private.join("HEAD");
-    files.push(Some(stamp(&head, false)?));
-    let value = small_pointer(&head)?;
-    if let Some(name) = value.strip_prefix("ref: refs/heads/") {
-        if name
-            .split('/')
-            .any(|part| part.is_empty() || part.starts_with('.') || part.contains(['\\', ':']))
-        {
-            return None;
-        }
-        files.push(optional_file(&primary.join("refs/heads").join(name))?);
-        files.push(optional_file(&primary.join("packed-refs"))?);
-    } else if !matches!(value.len(), 40 | 64) || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
+    // Plan::preview now verifies the checkout from the original consent onward.
     Some(files)
 }
 
@@ -161,25 +91,9 @@ fn profile(plan: &Plan) -> Option<Profile> {
     ])
 }
 
-fn digest(path: &Path, n: u64) -> Option<[u8; 32]> {
-    if n == 0 || n > LIMIT {
-        return None;
-    }
-    let mut file = crate::text_io::open_read(path).ok()?.take(n);
-    let mut hash = Sha256::new();
-    let mut buffer = [0; 65536];
-    loop {
-        let read = file.read(&mut buffer).ok()?;
-        if read == 0 {
-            break;
-        }
-        hash.update(&buffer[..read]);
-    }
-    (file.limit() == 0).then(|| hash.finalize().into())
-}
-
 struct Grant {
     plan: Plan,
+    checkout: Option<super::checkout::View>,
     session: String,
     revision: String,
     source_sha: String,
@@ -188,6 +102,9 @@ struct Grant {
     original: Stamp,
     prefix: [u8; 32],
     context: Vec<Option<Stamp>>,
+    after_turn: Option<String>,
+    native_turns: usize,
+    saved: Option<checkpoint::Saved>,
 }
 
 impl Grant {
@@ -201,6 +118,7 @@ impl Grant {
         let grant = Self {
             prefix: digest(&rollout, original.bytes)?,
             context: context(&plan)?,
+            checkout: preview.checkout,
             plan,
             session: session.into(),
             revision: revision.into(),
@@ -208,31 +126,62 @@ impl Grant {
             issued: Instant::now(),
             rollout,
             original,
+            after_turn: None,
+            native_turns: 0,
+            saved: None,
         };
-        grant.pristine().then_some(grant)
+        grant.history(None)?;
+        Some(grant)
     }
 
-    fn pristine(&self) -> bool {
-        let Some(before) = stamp(&self.rollout, false) else {
-            return false;
-        };
+    // A review can append settings, but no intervening user turn. Advancing
+    // the checkpoint requires exactly one new turn with our text and receipt.
+    fn history(&self, advance: Option<(&str, &str)>) -> Option<Stamp> {
+        let before = stamp(&self.rollout, false)?;
         #[cfg(unix)]
         if before.id != self.original.id {
-            return false;
+            return None;
         }
-        // thread/resume may append settings. No other activity is admissible.
-        before.bytes >= self.original.bytes
-            && digest(&self.rollout, self.original.bytes) == Some(self.prefix)
-            && import_links::confirmed(
+        if before.bytes < self.original.bytes
+            || digest(&self.rollout, self.original.bytes) != Some(self.prefix)
+            || !import_links::confirmed(
                 &self.plan.home,
                 &self.session,
                 &self.plan.source,
                 &self.source_sha,
             )
-            && import_links::inspect(&self.rollout, &self.session).is_some_and(|p| {
-                p.state == import_links::State::Pristine && p.cwd == self.plan.workspace
-            })
-            && stamp(&self.rollout, false) == Some(before)
+        {
+            return None;
+        }
+        let record = import_links::inspect_request(&self.rollout, &self.session, advance)?;
+        let expected = advance.map(|(id, _)| id).or(self.after_turn.as_deref());
+        let state = if expected.is_some() {
+            import_links::State::Interrupted
+        } else {
+            import_links::State::Pristine
+        };
+        (record.cwd == self.plan.workspace
+            && record.state == state
+            && record.turn_id.as_deref() == expected
+            && record.native_turns == self.native_turns + usize::from(advance.is_some())
+            && stamp(&self.rollout, false)? == before)
+            .then_some(before)
+    }
+
+    fn interrupted(mut self, engine: &Shared, turn: &str, message: &str) -> Option<Self> {
+        let boundary = self.history(Some((turn, message)))?;
+        let prefix = digest(&self.rollout, boundary.bytes)?;
+        if stamp(&self.rollout, false)? != boundary {
+            return None;
+        }
+        // Do not extend the original import lifetime, rebase the checkout or
+        // retain the user's text. A fresh account/model review is mandatory.
+        self.original = boundary;
+        self.prefix = prefix;
+        self.after_turn = Some(turn.to_owned());
+        self.native_turns += 1;
+        self.saved = None;
+        self.validate(engine).then_some(self)
     }
     fn validate(&self, engine: &Shared) -> bool {
         let current = engine
@@ -245,7 +194,9 @@ impl Grant {
                 .preview()
                 .is_ok_and(|p| p.revision == self.revision)
             && context(&self.plan).as_ref() == Some(&self.context)
-            && self.pristine()
+            && find_rollout(&self.plan.home, &self.session).as_ref() == Some(&self.rollout)
+            && self.saved_is_live()
+            && self.history(None).is_some()
             && self.issued.elapsed() < IMPORT_TTL
     }
 }
@@ -254,6 +205,8 @@ impl Grant {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Review {
     pub(crate) ticket: String,
+    after_turn: Option<String>,
+    checkout: Option<super::checkout::View>,
     account: String,
     provider: String,
     model: String,
@@ -292,6 +245,7 @@ pub(crate) struct Controller(Mutex<Slot>);
 fn not_sent() -> resume::Outcome {
     resume::Outcome {
         status: "notSent",
+        recoverable: false,
         answer: None,
         turn: None,
     }
@@ -311,8 +265,20 @@ impl Controller {
         engine: &Shared,
         sid: &str,
         model: Option<&str>,
+        after_turn: Option<&str>,
     ) -> Result<Review, String> {
-        let grant = {
+        self.review_with_checkpoint(engine, sid, model, after_turn, None)
+    }
+
+    pub(crate) fn review_with_checkpoint(
+        self: &Arc<Self>,
+        engine: &Shared,
+        sid: &str,
+        model: Option<&str>,
+        after_turn: Option<&str>,
+        reopen: Option<&checkpoint::Reopen>,
+    ) -> Result<Review, String> {
+        let current = {
             let mut slot = self.0.lock().map_err(|_| UNAVAILABLE)?;
             if slot.closing {
                 return Err(EXPIRED.into());
@@ -320,16 +286,19 @@ impl Controller {
             if slot.preparing || slot.ready.is_some() || slot.active.is_some() {
                 return Err(BUSY.into());
             }
-            let grant = slot
-                .grant
-                .as_ref()
-                .filter(|g| g.session == sid)
-                .cloned()
-                .ok_or(EXPIRED)?;
             slot.preparing = true;
-            grant
+            slot.grant
+                .as_ref()
+                .filter(|g| {
+                    g.saved.is_none() && g.session == sid && g.after_turn.as_deref() == after_turn
+                })
+                .cloned()
         };
         let prepare = || {
+            let grant = match reopen {
+                Some(request) => request.restore(engine, sid, after_turn)?,
+                None => current.ok_or(EXPIRED)?,
+            };
             if !grant.validate(engine) {
                 return Err(CHANGED.to_owned());
             }
@@ -348,23 +317,32 @@ impl Controller {
             if !grant.validate(engine) || profile(&grant.plan).as_ref() != Some(&settings) {
                 return Err(CHANGED.into());
             }
-            Ok((process, settings))
+            Ok((process, settings, grant))
         };
         let result = prepare();
         let mut slot = self.0.lock().map_err(|_| UNAVAILABLE)?;
         slot.preparing = false;
-        let (process, settings) = result?;
+        let (process, settings, grant) = result?;
         if slot.closing {
             return Err(EXPIRED.into());
         }
         let ticket = uuid::Uuid::new_v4().to_string();
-        let ttl = REVIEW_TTL.min(IMPORT_TTL.saturating_sub(grant.issued.elapsed()));
+        let mut ttl = REVIEW_TTL.min(IMPORT_TTL.saturating_sub(grant.issued.elapsed()));
+        if let Some(saved) = &grant.saved {
+            let remaining = saved
+                .expires_at
+                .saturating_sub(chrono::Utc::now().timestamp_millis())
+                .max(0) as u64;
+            ttl = ttl.min(Duration::from_millis(remaining));
+        }
         if ttl.is_zero() {
             return Err(EXPIRED.into());
         }
         let deadline = Instant::now() + ttl;
         let response = Review {
             ticket: ticket.clone(),
+            after_turn: grant.after_turn.clone(),
+            checkout: grant.checkout.clone(),
             account: process.account.clone(),
             model: process.model.clone(),
             provider: process.provider.clone(),
@@ -389,6 +367,7 @@ impl Controller {
                 }
             })
             .map_err(|_| UNAVAILABLE)?;
+        slot.grant = Some(grant);
         slot.ready = Some(Box::new(Ready {
             ticket,
             deadline,
@@ -428,10 +407,12 @@ impl Controller {
             });
             (*ready, grant)
         };
+        let mut started = None;
         let result = ready.process.send(
             message,
             &cancel,
             |id| {
+                started = Some(id.to_owned());
                 if let Ok(mut slot) = self.0.lock() {
                     if let Some(active) = slot.active.as_mut() {
                         active.turn = Some(id.into())
@@ -442,12 +423,27 @@ impl Controller {
                 grant.validate(engine)
                     && profile(&grant.plan).as_ref() == Some(&ready.profile)
                     && Instant::now() < ready.deadline
+                    && grant.consume()
             },
         );
+        let mut outcome = result.unwrap_or_else(|_| not_sent());
+        let checkpoint = if outcome.status == "interrupted" && started == outcome.turn {
+            started.and_then(|id| {
+                Arc::try_unwrap(grant)
+                    .ok()?
+                    .interrupted(engine, &id, message)
+            })
+        } else {
+            None
+        };
         if let Ok(mut slot) = self.0.lock() {
-            slot.active = None
+            slot.active = None;
+            if !slot.closing {
+                slot.grant = checkpoint.map(Arc::new);
+                outcome.recoverable = slot.grant.is_some();
+            }
         }
-        result.unwrap_or_else(|_| not_sent())
+        outcome
     }
     pub(crate) fn cancel(&self, ticket: &str) -> bool {
         self.cancel_inner(ticket, true)
@@ -521,10 +517,22 @@ pub(crate) async fn codex_continue_review(
     control: State<'_, Arc<Controller>>,
     session: String,
     model: Option<String>,
+    after_turn: Option<String>,
+    reopen: Option<checkpoint::Reopen>,
 ) -> Result<Review, String> {
     let (engine, controller) = (state.inner().clone(), control.inner().clone());
     tauri::async_runtime::spawn_blocking(move || {
-        controller.review(&engine, &session, model.as_deref())
+        if let Some(req) = reopen {
+            controller.review_with_checkpoint(
+                &engine,
+                &session,
+                model.as_deref(),
+                after_turn.as_deref(),
+                Some(&req),
+            )
+        } else {
+            controller.review(&engine, &session, model.as_deref(), after_turn.as_deref())
+        }
     })
     .await
     .map_err(|_| UNAVAILABLE.to_owned())?

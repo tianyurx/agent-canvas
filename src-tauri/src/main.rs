@@ -4,28 +4,44 @@ mod agent_files;
 mod antigravity;
 mod artifact;
 mod artifact_sources;
+#[cfg(target_os = "macos")]
+mod background_check;
 mod canvas_auth;
+mod code_editor;
+mod code_history;
 mod codex_import;
 mod codex_rpc;
 mod copilot;
 mod detail;
+mod device_settings;
 mod discovery;
 mod extension_json;
 mod extension_switch;
 mod extensions;
 mod file_history;
+mod forge;
 mod handoff;
 mod import_links;
 mod managed_acp;
+mod managed_claude;
+mod memory_history;
 mod muse;
 mod platform;
+mod playbook_background;
+mod playbook_history;
+mod playbook_share;
 mod preflight;
+mod push_alerts;
+mod questions;
 mod relations;
 mod runtime;
 mod runtime_auth;
 #[cfg(any(target_os = "macos", test))]
 mod schedule_formats;
 mod schedules;
+#[cfg(target_os = "macos")]
+mod setting_history;
+mod task_history;
 #[cfg(test)]
 mod tests;
 mod text_io;
@@ -226,6 +242,68 @@ async fn reveal_schedule(id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn setting_versions(
+    state: State<'_, Shared>,
+    kind: String,
+    id: String,
+    enabled: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    blocking(&state, move |engine| {
+        #[cfg(target_os = "macos")]
+        {
+            let rows = match kind.as_str() {
+                "schedule" => serde_json::to_value(schedules::versions(engine, &id)?),
+                "plugin" | "mcp" => serde_json::to_value(extension_switch::versions(
+                    engine,
+                    &kind,
+                    &id,
+                    enabled.ok_or("Refresh the setting.")?,
+                )?),
+                _ => return Err("Unsupported setting.".into()),
+            };
+            rows.map_err(|_| "Could not read Git revisions.".to_string())
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (engine, id, kind, enabled);
+            Err("Settings history requires macOS.".into())
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+async fn restore_schedule_version(
+    state: State<'_, Shared>,
+    id: String,
+    revision: String,
+    commit: String,
+    clock: bool,
+) -> Result<schedules::Inventory, String> {
+    blocking(&state, move |engine| {
+        #[cfg(target_os = "macos")]
+        {
+            use chrono::Timelike;
+            let now = chrono::Local::now();
+            schedules::recover(
+                engine,
+                &id,
+                &revision,
+                &commit,
+                clock,
+                (now.hour() * 60 + now.minute()) as u16,
+            )
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (engine, id, revision, commit, clock);
+            Err("Settings history requires macOS.".into())
+        }
+    })
+    .await
+}
+
+#[tauri::command]
 async fn schedule_apply(
     state: State<'_, Shared>,
     id: String,
@@ -350,7 +428,7 @@ async fn codex_import_preview(
     id: String,
 ) -> Result<codex_import::Preview, String> {
     let plan = blocking(&state, move |engine| engine.import_plan(&id)).await?;
-    tauri::async_runtime::spawn_blocking(move || plan.preview())
+    tauri::async_runtime::spawn_blocking(move || plan.import_preview())
         .await
         .map_err(|_| "Unable to check this transcript.".to_string())?
 }
@@ -520,6 +598,9 @@ fn ui_checked(app: tauri::AppHandle, report: UiReport) {
 #[tauri::command]
 fn portable_progress(step: u32, cards: u32, error: bool) {
     if std::env::args().any(|a| a == "--portable-check") {
+        if step == 82 {
+            questions::portable::probe();
+        }
         eprintln!("Portable UI step={step} sessions={cards} warning={error}");
     }
 }
@@ -527,13 +608,50 @@ fn portable_progress(step: u32, cards: u32, error: bool) {
 #[tauri::command]
 fn portable_checked(app: tauri::AppHandle) {
     if std::env::args().any(|a| a == "--portable-check") {
+        if !questions::portable::passed() {
+            eprintln!("Missing packaged question receipt.");
+            app.exit(2);
+            return;
+        }
+        eprintln!("Packaged question reply verified.");
+        #[cfg(target_os = "macos")]
+        {
+            unsafe extern "C" {
+                fn canvas_rendered_fixture() -> bool;
+            }
+            // SAFETY: the native helper reads one process-local atomic flag.
+            if !unsafe { canvas_rendered_fixture() } {
+                eprintln!("The built-in viewer did not decode the sample.");
+                app.exit(2);
+                return;
+            }
+            eprintln!("Built-in WebKit viewer verified the packaged sample.");
+        }
         println!("Portable WebView passed");
         app.exit(0);
     }
 }
 
 fn ui_smoke() -> bool {
+    #[cfg(target_os = "macos")]
+    if background_check::requested() {
+        return true;
+    }
     std::env::args().any(|arg| matches!(arg.as_str(), "--portable-check" | "--ui-check"))
+}
+
+fn shutdown(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        #[cfg(target_os = "macos")]
+        playbook_background::stop(app);
+        runtime::shutdown(app);
+        app.state::<playbook_share::Shares>().clear();
+        runtime_auth::shutdown();
+        canvas_auth::shutdown();
+        app.state::<Arc<Controller>>().shutdown();
+    });
 }
 
 fn main() {
@@ -582,6 +700,10 @@ fn main() {
     }
     let portable = std::env::args().any(|a| a == "--portable-check");
     let smoke = ui_smoke();
+    #[cfg(target_os = "macos")]
+    let background = background_check::requested();
+    #[cfg(not(target_os = "macos"))]
+    let background = false;
     let mut context = tauri::generate_context!();
     if smoke {
         // The hidden diagnostics window needs timers even while the app is in the background.
@@ -589,13 +711,16 @@ fn main() {
         // Diagnostic launches must not consume the user's first-run message
         // or inherit opt-outs from the regular WebView profile.
         window.incognito = true;
-        window.visible = portable;
-        window.background_throttling =
-            Some(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
+        window.visible = portable || background;
+        if !background {
+            window.background_throttling =
+                Some(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
+        }
         // An unfocused WKWebView can advance at just one timer tick per
         // second. Keep a finite deadline longer than the checked steps.
-        let deadline = if portable && cfg!(target_os = "macos") {
-            40
+        let deadline = if portable || background {
+            // All platforms run the settings, scans and question round trip.
+            120
         } else {
             25
         };
@@ -607,6 +732,12 @@ fn main() {
     }
     tauri::Builder::default()
         .setup(move |app| {
+            #[cfg(target_os = "macos")]
+            if background {
+                background_check::start(app.handle().clone());
+                return Ok(());
+            }
+            questions::install(app.handle().clone());
             if portable {
                 use tauri::Manager;
                 if let Some(window) = app.get_webview_window("main") {
@@ -623,10 +754,23 @@ fn main() {
             Ok(())
         })
         .on_page_load(move |webview, payload| {
+            #[cfg(target_os = "macos")]
+            use tauri::Manager;
+            #[cfg(target_os = "macos")]
+            if webview.label() == "main"
+                && payload.event() == tauri::webview::PageLoadEvent::Started
+            {
+                playbook_background::stop(webview.app_handle());
+            }
             if portable {
                 eprintln!("Portable navigation {:?}", payload.event());
             }
             if smoke && payload.event() == tauri::webview::PageLoadEvent::Finished {
+                #[cfg(target_os = "macos")]
+                if background {
+                    let _ = webview.eval(include_str!("background_check.js"));
+                    return;
+                }
                 let _ = webview.eval(if portable {
                     include_str!("portable_check.js")
                 } else {
@@ -634,26 +778,66 @@ fn main() {
                 });
             }
         })
+        .manage(push_alerts::Alerts::default())
+        .manage(playbook_background::Background::default())
+        .manage(playbook_share::Shares::default())
         .manage(Arc::new(Controller::default()))
         .manage(Mutex::new(runtime::Jobs::default()))
         .on_window_event(|window, event| {
             use tauri::Manager;
-            if matches!(event, tauri::WindowEvent::Destroyed) {
-                runtime::shutdown(window.app_handle());
-                runtime_auth::shutdown();
-                canvas_auth::shutdown();
-                window.state::<Arc<Controller>>().shutdown();
+            #[cfg(target_os = "macos")]
+            playbook_background::window_event(window, event);
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                shutdown(window.app_handle());
             }
         })
         .manage(Arc::new(Mutex::new(Engine::new())))
         .invoke_handler(tauri::generate_handler![
+            playbook_background::set_playbook_background,
+            forge::forge_accounts,
+            forge::forge_repos,
+            forge::forge_read,
+            forge::forge_activity,
+            forge::forge_reveal,
+            forge::forge_local,
+            forge::forge_preview,
+            forge::forge_apply,
+            forge::forge_cancel,
+            device_settings::device_settings,
+            device_settings::save_device_settings,
+            memory_history::memory_record,
+            memory_history::memory_history,
+            memory_history::memory_revision,
+            memory_history::memory_erase,
+            code_history::code_snapshot,
+            code_history::code_compare,
+            code_history::code_restore,
+            task_history::task_archive,
+            task_history::archived_tasks,
+            task_history::task_record,
+            task_history::task_history,
+            task_history::task_revision,
+            playbook_history::playbook_save,
+            playbook_history::playbook_read,
+            playbook_history::playbook_history,
+            playbook_share::playbook_share,
+            push_alerts::alert_test,
+            push_alerts::alert_enable,
+            push_alerts::alert_disconnect,
+            push_alerts::alert_send,
+            questions::pending_questions,
+            questions::answer_question,
             runtime::runtime_turn,
             runtime::runtime_stop,
             runtime::runtime_detect,
             runtime::runtime_acp_probe,
+            runtime::runtime_acp_models,
             canvas_auth::canvas_google_sign_in,
             canvas_auth::canvas_google_cancel,
             runtime_auth::connector_status,
+            runtime_auth::profiles::account_check,
+            runtime_auth::profiles::account_login,
+            runtime_auth::profiles::account_cancel,
             runtime_auth::provider_status,
             runtime_auth::provider_login,
             runtime_auth::provider_cancel,
@@ -675,19 +859,27 @@ fn main() {
             apply_extension_switch,
             schedule_inventory,
             reveal_schedule,
+            setting_versions,
+            restore_schedule_version,
             schedule_apply,
             schedule_undo,
             pause_schedules,
             undo_schedule_pause,
             open_schedule_app,
             artifact::preview_artifact,
+            #[cfg(target_os = "macos")]
+            artifact::view_artifact,
             artifact::reply_artifacts,
             open_artifact,
+            code_editor::code_editors,
+            code_editor::edit_source,
             handoff,
             prepare_handoff,
             handoff_status,
             codex_import_preview,
             codex_import,
+            continuation::checkpoint::codex_checkpoint_save,
+            continuation::checkpoint::codex_checkpoint_forget,
             continuation::codex_continue_review,
             continuation::codex_continue_send,
             continuation::codex_continue_cancel,
@@ -696,6 +888,16 @@ fn main() {
             portable_checked,
             ui_checked
         ])
-        .run(context)
-        .expect("Cannot launch Universal Agent Canvas");
+        .build(context)
+        .expect("Cannot launch Universal Agent Canvas")
+        .run(|app, event| match event {
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } => playbook_background::reopen(app),
+            // Quit may end the app without Destroyed for a hidden window.
+            tauri::RunEvent::Exit => shutdown(app),
+            _ => {}
+        });
 }

@@ -27,14 +27,26 @@ pub(crate) struct Progress {
     pub(crate) turn_id: Option<String>,
     pub(crate) at: i64,
     pub(crate) started: i64,
+    pub(crate) native_turns: usize,
+    pub(super) previous_interruption: Option<crate::relations::InterruptedTurn>,
 }
 
 pub(crate) fn inspect(path: &Path, sid: &str) -> Option<Progress> {
+    inspect_request(path, sid, None)
+}
+
+// Recovery requires one matching native user instruction in the observed
+// interrupted turn. Historical requests and the imported transcript don't count.
+pub(crate) fn inspect_request(
+    path: &Path,
+    sid: &str,
+    request: Option<(&str, &str)>,
+) -> Option<Progress> {
     if !uuid(sid) {
         return None;
     }
     let bytes = super::read_regular(path, MAX_ROLLOUT)?;
-    parse(&bytes, sid)
+    parse(&bytes, sid, request)
 }
 
 fn frame(line: &[u8]) -> Option<(i64, Value)> {
@@ -46,7 +58,7 @@ fn frame(line: &[u8]) -> Option<(i64, Value)> {
     (at > 0 && row["payload"].is_object()).then_some((at, row))
 }
 
-fn parse(bytes: &[u8], sid: &str) -> Option<Progress> {
+fn parse(bytes: &[u8], sid: &str, request: Option<(&str, &str)>) -> Option<Progress> {
     // Never infer an untouched thread by skipping a torn last line or a bad row.
     let mut lines = bytes.strip_suffix(b"\n")?.split(|b| *b == b'\n');
     let (first, meta) = frame(lines.next()?)?;
@@ -68,6 +80,8 @@ fn parse(bytes: &[u8], sid: &str) -> Option<Progress> {
         turn_id: None,
         at: first,
         started: 0,
+        native_turns: 0,
+        previous_interruption: None,
     };
     let mut imported = 0u32;
     let mut inside_import = false;
@@ -130,12 +144,24 @@ fn parse(bytes: &[u8], sid: &str) -> Option<Progress> {
             if !marked || !uuid(id) || !turns.insert(id.to_owned()) {
                 return None;
             }
+            // Keep only the immediately preceding interruption. A later reply
+            // cannot prove who initiated a new turn or why it was sent.
+            result.previous_interruption = if result.state == State::Interrupted {
+                Some(crate::relations::InterruptedTurn {
+                    id: result.turn_id.take()?,
+                    started: result.started,
+                    at: result.at,
+                })
+            } else {
+                None
+            };
             started = true;
             user = false;
             reply = None;
             result.started = at;
             result.state = State::Started;
             result.turn_id = Some(id.into());
+            result.native_turns = turns.len();
             result.at = at;
             continue;
         }
@@ -160,7 +186,12 @@ fn parse(bytes: &[u8], sid: &str) -> Option<Progress> {
         }
         match event {
             "user_message" => {
-                user = !p["message"].as_str()?.trim().is_empty();
+                let text = p["message"].as_str()?;
+                if request.is_some_and(|(turn, expected)| id == turn && (user || text != expected))
+                {
+                    return None;
+                }
+                user = !text.trim().is_empty();
                 reply = None;
             }
             "agent_message" if user => {
@@ -194,6 +225,11 @@ fn parse(bytes: &[u8], sid: &str) -> Option<Progress> {
             }
             _ => {}
         }
+    }
+    if request.is_some_and(|(turn, _)| {
+        result.state != State::Interrupted || result.turn_id.as_deref() != Some(turn)
+    }) {
+        return None;
     }
     (marked && !inside_import && (!started || user)).then_some(result)
 }

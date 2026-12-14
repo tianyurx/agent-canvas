@@ -11,7 +11,7 @@ export const providerNames = { codex:'Codex', claude:'Claude Code', ollama:'Olla
 export type PlanProvider = keyof typeof providerNames
 const reasons = {
   primary:'First choice', missing:'CLI missing', 'signed-out':'CLI signed out', unknown:'Access unconfirmed',
-  quota:'Usage limit reached', catalog:'Model list unavailable or expired', 'local-only':'Local only',
+  quota:'Usage limit reached', billing:'API billing excluded', catalog:'Model list unavailable or expired', 'local-only':'Local only',
   model:'Preferred model unavailable', manual:'Your selection',
 }
 export type PlanReason = keyof typeof reasons
@@ -57,6 +57,7 @@ export function planNote(plan:PlanRecord) {
     case 'primary': return to + ' was the first choice for this task.'
     case 'manual': return 'You chose ' + to + '. Compare the result with the suggested option on a similar task.'
     case 'local-only': return 'Kept this task on Ollama. Compare installed chat models locally before changing the privacy setting.'
+    case 'billing': return from+' uses API billing. Automatic selection skips paid API profiles.'
     case 'quota': return from + ' reached its usage limit. Recheck after reset before the next task.'
     case 'missing': return from + ' CLI was not found. Check installation before the next task.'
     case 'signed-out': return from + ' CLI was signed out. Reconnect it in Accounts & usage for the next task.'

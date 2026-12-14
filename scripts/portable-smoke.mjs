@@ -27,7 +27,7 @@ const copilotId = '66666666-6666-4666-8666-666666666666'
 
 function run(flag) {
   return execFileSync(binary, [flag], {
-    cwd: home, encoding: 'utf8', timeout: 45000, stdio: ['ignore', 'pipe', 'inherit'],
+    cwd: home, encoding: 'utf8', timeout: flag === '--portable-check' ? 130000 : 45000, stdio: ['ignore', 'pipe', 'inherit'],
     env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex') },
   }).trim().split('\n').at(-1)
 }
@@ -44,15 +44,23 @@ try {
   const day = ['2026', '12', '13']
   const createdAt = '2026-12-13T00:00:00Z'
   const hidden = 'Canvas hidden fixture:'
+  const codeAware = empty.artifacts?.local_code === 0
+  const sample = 'Canvas source.ts'
+  const file = join(home,sample)
+  const original = '// '+hidden+' local file body'
+  if (codeAware) writeFileSync(file,original)
   const imagePath = join(home,'Canvas sample.png')
   writeFileSync(imagePath,readFileSync(new URL('../src-tauri/icons/32x32.png',import.meta.url)))
   const output = '![Sample](' + imagePath.replaceAll('\\','/') + ')\nPreview https://canvas.invalid/preview'
   writeRows(join(home, '.claude', 'projects', '-test'), `${claudeId}.jsonl`, [
     { type: 'user', message: { role: 'user', content: 'Claude portable message' } },
     { type: 'assistant', message: { role: 'assistant', content: output } },
+    ...(codeAware ? [{type:'user',cwd:home,toolUseResult:{type:'update',filePath:sample},
+      message:{content:[{type:'tool_result',content:'saved'}]}}] : []),
   ])
   writeRows(join(home, '.codex', 'sessions', ...day), `rollout-${codexId}.jsonl`, [
     { type: 'session_meta', payload: { id: codexId, cwd: home } },
+    ...(codeAware ? [{type:'event_msg',payload:{type:'patch_apply_end',success:true,changes:{[sample]:{type:'update'}}}}] : []),
     { type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{type:'output_text',text:output}] } },
     { type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Codex portable message' }] } },
   ])
@@ -148,7 +156,12 @@ try {
   if (found.artifacts) {
     assert.equal(found.artifacts.local_images,1)
     assert.equal(found.artifacts.web_links,1)
-    assert.equal(found.artifacts.shared,2)
+    assert.equal(found.artifacts.shared,codeAware?3:2)
+    if(codeAware){
+      assert.equal(found.artifacts.local_code,1)
+      assert.equal(found.artifacts.write_links,2)
+      console.log('Verified one local source with two recorded writes.')
+    }
     console.log('Verified shared local image and preview URL from two synthetic sessions.')
   }
   if (!legacy) {
@@ -157,6 +170,7 @@ try {
     }
   }
   assert.equal(run('--portable-check'), 'Portable WebView passed')
+  if(codeAware)assert.equal(readFileSync(file,'utf8'),original)
   assert.equal(readFileSync(config,'utf8'),settings)
   console.log(process.platform, 'passed empty state, discovery, transcript and WebView interaction', { sessions: count })
 } finally {

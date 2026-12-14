@@ -7,7 +7,21 @@ const OTHER: &str = "01a26ff0-17ec-75d2-a26a-84e348645840";
 fn wire() -> (Transport, mpsc::Sender<Value>, mpsc::Receiver<Value>) {
     let (outgoing, requests) = mpsc::sync_channel(4);
     let (events, incoming) = mpsc::channel();
-    (Transport { outgoing, incoming }, events, requests)
+    let write: Output = Box::new(move |value, receipt| {
+        outgoing.try_send(value).map_err(|_| UNAVAILABLE)?;
+        if let Some(ack) = receipt {
+            ack.submitted()
+        }
+        Ok(())
+    });
+    (
+        Transport {
+            outgoing: write,
+            incoming,
+        },
+        events,
+        requests,
+    )
 }
 
 fn ack() -> Value {
@@ -238,7 +252,7 @@ fn transport_rechecks_identity_and_last_file_guard_before_dispatch() {
         let mut started = false;
         let out = route.send(
             "reviewed",
-            &AtomicBool::new(stop),
+            &std::sync::Arc::new(AtomicBool::new(stop)),
             |_| started = true,
             || valid,
         );
@@ -269,4 +283,136 @@ fn rejects_redirected_busy_or_unsupported_threads() {
         input["thread"][field] = bad;
         assert!(verify(&input, SID, "/b", "/a", true).is_err());
     }
+}
+
+fn callback(sid: &str) -> Value {
+    json!({"id":0,"method":"item/tool/requestUserInput","params":{
+        "threadId":sid,"turnId":TURN,"itemId":"call-1","autoResolutionMs":null,"isBlocking":false,
+        "questions":[
+            {"header":"Layout","id":"format","question":"Layout?","isOther":false,"isSecret":false,
+             "options":[{"label":"Compact","description":"Short"}]},
+            {"header":"Name","id":"name","question":"Name?","isOther":true,"isSecret":false,"options":null}
+        ]
+    }})
+}
+
+#[test]
+fn live_callback_returns_exact_fields_on_one_started_turn() {
+    use crate::questions::{testing, Answer, Response};
+    let sid = "01a26fef-fe22-7703-878d-72c0a4a18477";
+    let node = format!("l:{sid}");
+    let (io, events, output) = wire();
+    let reader = std::thread::spawn(move || observe(&io, sid, &AtomicBool::new(false), |_| {}));
+    for frame in [ack(), event(sid, TURN, "inProgress"), callback(sid)] {
+        events.send(frame).unwrap();
+    }
+    let end = Instant::now() + Duration::from_secs(4);
+    let row = loop {
+        if let Some(row) = testing::by_node(&node) {
+            break row;
+        }
+        assert!(Instant::now() < end);
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    assert_eq!(row.harness, "codex");
+    assert!(!row.prompt.permission);
+    let ack = testing::submit(
+        &row.id,
+        Answer {
+            cancel: false,
+            fields: vec![
+                Response {
+                    picks: vec![0],
+                    text: String::new(),
+                },
+                Response {
+                    picks: vec![],
+                    text: "周报".into(),
+                },
+            ],
+        },
+    );
+    ack.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(
+        output.recv_timeout(Duration::from_secs(2)).unwrap(),
+        json!({"id":0,"result":{"answers":{"format":{"answers":["Compact"]},"name":{"answers":["周报"]}}}})
+    );
+    events.send(item(sid, TURN, None, "done")).unwrap();
+    events.send(event(sid, TURN, "completed")).unwrap();
+    let result = reader.join().unwrap();
+    assert_eq!(result.status, "replied");
+    assert_eq!(result.answer.as_deref(), Some("done"));
+    assert!(testing::by_node(&node).is_none());
+    assert!(output.try_recv().is_err());
+}
+
+#[test]
+fn secret_wrong_or_unconfirmed_turns_and_unsupported_methods_cannot_ask() {
+    let wrong = callback(OTHER);
+    let mut stale = callback(SID);
+    stale["params"]["turnId"] = json!(OTHER);
+    let mut secret = callback(SID);
+    secret["params"]["questions"][1]["isSecret"] = json!(true);
+    let mut duplicate = callback(SID);
+    duplicate["params"]["questions"][1]["id"] = json!("format");
+    let mut command = callback(SID);
+    command["method"] = json!("item/permissions/requestApproval");
+    for row in [wrong, stale, secret, duplicate, command] {
+        let (outcome, _, requests) = scripted(
+            vec![
+                ack(),
+                event(SID, TURN, "inProgress"),
+                row,
+                event(SID, TURN, "completed"),
+            ],
+            false,
+        );
+        assert_eq!(outcome.status, "unconfirmed");
+        assert!(requests.is_empty());
+    }
+    let (outcome, _, requests) = scripted(
+        vec![ack(), callback(SID), event(SID, TURN, "completed")],
+        false,
+    );
+    assert_eq!(outcome.status, "unconfirmed");
+    assert!(requests.is_empty());
+}
+
+#[test]
+fn withdrawn_or_duplicate_requests_cannot_answer_and_cancel_returns_no_fields() {
+    use crate::questions::{testing, Answer};
+    let route = Route::new(
+        "l:fixture",
+        "codex",
+        std::sync::Arc::new(AtomicBool::new(false)),
+        Instant::now() + Duration::from_secs(10),
+    );
+    let (io, _, out) = wire();
+    let mut requests = questions::Requests::default();
+    let mut row = callback(SID);
+    requests.begin(&row, &route, SID, TURN).unwrap();
+    let cancel = || Answer {
+        cancel: true,
+        fields: vec![],
+    };
+    let id = testing::list(&route)[0].id.clone();
+    let receipt = testing::submit(&id, cancel());
+    requests.withdraw(&json!(0));
+    requests.flush(&io).unwrap();
+    assert!(receipt.try_recv().is_err());
+    assert!(out.try_recv().is_err());
+    assert!(testing::reply(&route, &id, cancel()).is_err());
+    assert!(requests.begin(&row, &route, SID, TURN).is_err());
+    row["id"] = json!("next");
+    assert!(requests.begin(&row, &route, SID, TURN).is_err());
+    row["id"] = json!("final");
+    row["params"]["itemId"] = json!("call-2");
+    requests.begin(&row, &route, SID, TURN).unwrap();
+    let id = testing::list(&route)[0].id.clone();
+    testing::reply(&route, &id, cancel()).unwrap();
+    requests.flush(&io).unwrap();
+    assert_eq!(
+        out.try_recv().unwrap(),
+        json!({"id":"final","result":{"answers":{}}})
+    );
 }

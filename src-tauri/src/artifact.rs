@@ -8,6 +8,11 @@ use std::{
 };
 use tauri::Url;
 
+#[cfg(target_os = "macos")]
+mod viewer;
+#[cfg(target_os = "macos")]
+pub(crate) use viewer::*;
+
 const INVALID: &str = "Enter an HTTP(S) URL without credentials or a supported absolute file path.";
 const UNSAFE: &str = "Choose a supported, regular document without executable permissions or a symbolic link at its final path.";
 const OPEN_FAILED: &str = "Could not open this artifact with the system viewer.";
@@ -188,7 +193,18 @@ fn path_error(error: io::Error) -> &'static str {
 }
 
 fn document(address: &str) -> Result<PathBuf, &'static str> {
+    checked_file(address, supported_document, safe_metadata)
+}
+
+pub(crate) fn checked_file(
+    address: &str,
+    supported: fn(&Path) -> bool,
+    safe: fn(&fs::Metadata) -> bool,
+) -> Result<PathBuf, &'static str> {
     let path = Path::new(address);
+    if !valid_text(address) || address != address.trim() || !path.is_absolute() {
+        return Err(INVALID);
+    }
     #[cfg(windows)]
     let local_path = crate::platform::local_path(path)
         && !address.starts_with('\\')
@@ -202,22 +218,22 @@ fn document(address: &str) -> Result<PathBuf, &'static str> {
         || address
             .split(['/', '\\'])
             .any(|part| part == "." || part == "..")
-        || !supported_document(path)
+        || !supported(path)
     {
         return Err(INVALID);
     }
     // Inspect the requested file before resolution so final symlinks are rejected.
     let original = fs::symlink_metadata(path).map_err(path_error)?;
-    if !safe_metadata(&original) {
+    if !safe(&original) {
         return Err(UNSAFE);
     }
 
     let resolved = path.canonicalize().map_err(path_error)?;
-    if !resolved.to_str().is_some_and(valid_text) || !supported_document(&resolved) {
+    if !resolved.to_str().is_some_and(valid_text) || !supported(&resolved) {
         return Err(UNSAFE);
     }
     let canonical = fs::symlink_metadata(&resolved).map_err(path_error)?;
-    if !safe_metadata(&canonical) {
+    if !safe(&canonical) {
         return Err(UNSAFE);
     }
     #[cfg(unix)]
@@ -388,15 +404,7 @@ mod tests {
 pub(crate) fn reply_artifacts(
     replies: Vec<(String, i64)>,
 ) -> Vec<crate::artifact_sources::ObservedArtifact> {
-    let mut seen = std::collections::HashSet::new();
-    replies
-        .into_iter()
-        .take(12)
-        .filter(|(text, _)| text.len() <= 48 * 1024)
-        .flat_map(|(text, at)| crate::artifact_sources::reply_artifacts(&text, at))
-        .filter(|item| seen.insert(item.address.clone()))
-        .take(12)
-        .collect()
+    crate::artifact_sources::managed_replies(replies)
 }
 
 const PREVIEW_LIMIT: u64 = 6 * 1024 * 1024;
@@ -428,7 +436,6 @@ pub(crate) async fn preview_artifact(
 }
 
 fn read_preview(address: &str) -> Result<Vec<u8>, &'static str> {
-    use std::io::Read;
     let ext = Path::new(address)
         .extension()
         .and_then(|e| e.to_str())
@@ -437,6 +444,22 @@ fn read_preview(address: &str) -> Result<Vec<u8>, &'static str> {
     if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif") {
         return Err(IMAGE_ONLY);
     }
+    let bytes = read_bounded(address, IMAGE_ONLY)?;
+    let matches = match ext.as_str() {
+        "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        "jpg" | "jpeg" => bytes.starts_with(b"\xff\xd8\xff"),
+        "gif" => bytes.starts_with(b"GIF89a") || bytes.starts_with(b"GIF87a"),
+        "webp" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
+        _ => false,
+    };
+    if !matches {
+        return Err(IMAGE_ONLY);
+    }
+    Ok(bytes)
+}
+
+fn read_bounded(address: &str, too_large: &'static str) -> Result<Vec<u8>, &'static str> {
+    use std::io::Read;
     let path = document(address)?;
     #[cfg(windows)]
     let reader = crate::platform::open_regular(&path).map_err(path_error)?;
@@ -444,9 +467,13 @@ fn read_preview(address: &str) -> Result<Vec<u8>, &'static str> {
     let reader = {
         use std::os::unix::fs::OpenOptionsExt;
         let original = fs::symlink_metadata(address).map_err(path_error)?;
+        #[cfg(target_os = "macos")]
+        let nofollow = libc::O_NOFOLLOW_ANY;
+        #[cfg(not(target_os = "macos"))]
+        let nofollow = libc::O_NOFOLLOW;
         let file = fs::OpenOptions::new()
             .read(true)
-            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .custom_flags(nofollow | libc::O_NONBLOCK)
             .open(&path)
             .map_err(path_error)?;
         let checked = file.metadata().map_err(path_error)?;
@@ -459,22 +486,15 @@ fn read_preview(address: &str) -> Result<Vec<u8>, &'static str> {
         file
     };
     if reader.metadata().map_err(path_error)?.len() > PREVIEW_LIMIT {
-        return Err(IMAGE_ONLY);
+        return Err(too_large);
     }
     let mut bytes = Vec::new();
     reader
         .take(PREVIEW_LIMIT + 1)
         .read_to_end(&mut bytes)
         .map_err(path_error)?;
-    let matches = match ext.as_str() {
-        "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
-        "jpg" | "jpeg" => bytes.starts_with(b"\xff\xd8\xff"),
-        "gif" => bytes.starts_with(b"GIF89a") || bytes.starts_with(b"GIF87a"),
-        "webp" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
-        _ => false,
-    };
-    if !matches || bytes.len() as u64 > PREVIEW_LIMIT {
-        return Err(IMAGE_ONLY);
+    if bytes.len() as u64 > PREVIEW_LIMIT {
+        return Err(too_large);
     }
     Ok(bytes)
 }

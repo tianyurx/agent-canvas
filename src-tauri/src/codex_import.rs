@@ -1,5 +1,7 @@
 //! Hand one confirmed, idle Claude transcript to the installed Codex importer.
 //! No caller-supplied paths, transcript conversion, shell interpolation or model turn.
+mod checked_files;
+mod checkout;
 pub(crate) mod continuation;
 use crate::discovery::{uuid, Engine};
 use serde::Serialize;
@@ -13,7 +15,8 @@ use std::{
 };
 
 const MISSING: &str = "No matching local Claude transcript. Try Same chat or Another chat instead.";
-const CHANGED: &str = "The transcript or destination changed. Review the import again.";
+const CHANGED: &str =
+    "The transcript, destination or Git checkout changed. Review the import again.";
 const LIMIT: u64 = 256 * 1024 * 1024;
 
 #[derive(Clone, PartialEq, Eq)]
@@ -32,7 +35,10 @@ pub(crate) struct Preview {
     workspace: PathBuf,
     home: PathBuf,
     bytes: u64,
+    checkout: Option<checkout::View>,
     pub(crate) revision: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    previous: Option<continuation::checkpoint::Previous>,
     #[serde(skip)]
     source_sha: String,
 }
@@ -183,6 +189,8 @@ impl Plan {
             count += n as u64;
             reader.consume(n);
         }
+        let checkout =
+            checkout::inspect(&self.workspace, &mut hash).ok_or(checkout::UNAVAILABLE)?;
         let end = fs::symlink_metadata(&self.source).map_err(|_| CHANGED)?;
         if count != bytes
             || !end.is_file()
@@ -195,20 +203,40 @@ impl Plan {
             home: self.home.clone(),
             workspace: self.workspace.clone(),
             bytes,
+            checkout,
+            previous: None,
             source_sha: crate::agent_files::hex(&content.finalize()),
             revision: crate::agent_files::hex(&hash.finalize()),
         })
     }
 
-    pub(crate) fn run(&self, revision: &str) -> Result<String, String> {
-        if revision != self.preview()?.revision {
+    fn verify(&self, revision: &str) -> Result<(), String> {
+        let preview = self.preview()?;
+        if revision != preview.revision {
             return Err(CHANGED.into());
         }
+        if !matches!(
+            crate::import_links::prior(&self.home, &self.source, &preview.source_sha),
+            crate::import_links::Prior::None
+        ) {
+            return Err(
+                "Previous import or unreadable Codex history. Review the existing thread first."
+                    .into(),
+            );
+        }
+        Ok(())
+    }
+
+    pub(crate) fn run(&self, revision: &str) -> Result<String, String> {
+        self.verify(revision)?;
+        let approved = self.clone();
+        let revision = revision.to_owned();
         crate::codex_rpc::import(
             &mut self.command(),
             &self.source,
             &self.workspace,
             &self.home,
+            move || approved.verify(&revision),
         )
     }
 

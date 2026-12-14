@@ -3,7 +3,7 @@ use crate::{
     discovery::{uuid, Agent},
     relations::Relation,
 };
-pub(crate) use progress::{inspect, Progress, State};
+pub(crate) use progress::{inspect, inspect_request, Progress, State};
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -15,7 +15,7 @@ use std::{
 };
 
 impl Progress {
-    fn turn(&self) -> Option<crate::relations::ImportTurn> {
+    fn turn(&self, imported_at: i64) -> Option<crate::relations::ImportTurn> {
         let status = match self.state {
             State::Pristine => return None,
             State::Started => "started",
@@ -28,6 +28,11 @@ impl Progress {
             status,
             started: self.started,
             at: self.at,
+            previous_interruption: self
+                .previous_interruption
+                .as_ref()
+                .filter(|previous| previous.started >= imported_at)
+                .cloned(),
         })
     }
 
@@ -90,31 +95,122 @@ fn read_ledger(home: &Path) -> Option<Ledger> {
     serde_json::from_slice(&bytes).ok()
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Prior {
+    None,
+    Exact(String),
+    Changed,
+    Ambiguous,
+    Unverified,
+}
+
+fn valid_sha(sha: &str) -> bool {
+    sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+// The caller hashes the selected transcript. Never open a source path from
+// the ledger, or infer a new import is safe from an unreadable ledger.
+pub(crate) fn prior(home: &Path, source: &Path, expected_sha: &str) -> Prior {
+    let Some(source_id) = native_sid(source) else {
+        return Prior::Unverified;
+    };
+    if !valid_sha(expected_sha)
+        || !crate::agent_files::trusted_dir(home)
+        || !source.parent().is_some_and(crate::agent_files::trusted_dir)
+        || !source.symlink_metadata().is_ok_and(|m| m.is_file())
+    {
+        return Prior::Unverified;
+    }
+    match home.join(LEDGER).symlink_metadata() {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Prior::None,
+        Ok(m) if m.is_file() => {}
+        _ => return Prior::Unverified,
+    }
+    let Some(ledger) = read_ledger(home) else {
+        return Prior::Unverified;
+    };
+    // A structurally readable but corrupt record must not silently disappear
+    // from the search. Older rows can lack a digest, so check those on match.
+    let now = chrono::Utc::now().timestamp();
+    if ledger.records.iter().any(|r| {
+        !r.source_path.is_absolute()
+            || r.source_path.file_name().is_none()
+            || !uuid(&r.imported_thread_id)
+            || !(1..=now).contains(&r.imported_at)
+            || r.content_sha256.as_deref().is_some_and(|s| !valid_sha(s))
+    }) {
+        return Prior::Unverified;
+    }
+
+    // A moved transcript or a copy is evidence of a possible import, but
+    // only one byte-for-byte path match may identify a thread for reuse.
+    let mut matching = ledger.records.iter().filter(|r| {
+        r.source_path.as_os_str() == source.as_os_str()
+            || native_sid(&r.source_path).is_some_and(|id| id.eq_ignore_ascii_case(source_id))
+            || r.content_sha256
+                .as_deref()
+                .is_some_and(|sha| sha.eq_ignore_ascii_case(expected_sha))
+    });
+    let Some(record) = matching.next() else {
+        return Prior::None;
+    };
+    let target = &record.imported_thread_id;
+    if matching.next().is_some()
+        || record.source_path.as_os_str() != source.as_os_str()
+        || ledger
+            .records
+            .iter()
+            .filter(|r| r.imported_thread_id.eq_ignore_ascii_case(target))
+            .count()
+            != 1
+    {
+        return Prior::Ambiguous;
+    }
+    let Some(sha) = record.content_sha256.as_deref() else {
+        return Prior::Unverified;
+    };
+    if source_id.eq_ignore_ascii_case(target) {
+        return Prior::Unverified;
+    }
+    if sha == expected_sha {
+        Prior::Exact(target.clone())
+    } else if sha.eq_ignore_ascii_case(expected_sha) {
+        Prior::Unverified
+    } else {
+        Prior::Changed
+    }
+}
+
 // A directed control requires stronger evidence than the historical graph.
 // Neither the path nor the digest supplied by the ledger is trusted on its own.
 pub(crate) fn confirmed(home: &Path, sid: &str, source: &Path, expected_sha: &str) -> bool {
+    confirmed_at(home, sid, source, expected_sha).is_some()
+}
+
+pub(crate) fn confirmed_at(
+    home: &Path,
+    sid: &str,
+    source: &Path,
+    expected_sha: &str,
+) -> Option<i64> {
     if !uuid(sid)
         || !source.is_absolute()
         || native_sid(source).is_none_or(|source_id| source_id == sid)
-        || expected_sha.len() != 64
-        || !expected_sha.bytes().all(|b| b.is_ascii_hexdigit())
+        || !valid_sha(expected_sha)
     {
-        return false;
+        return None;
     }
-    let Some(ledger) = read_ledger(home) else {
-        return false;
-    };
+    let ledger = read_ledger(home)?;
     let mut matching = ledger
         .records
         .iter()
         .filter(|r| r.imported_thread_id == sid);
-    let Some(record) = matching.next() else {
-        return false;
-    };
-    matching.next().is_none()
+    let record = matching.next()?;
+    (matching.next().is_none()
         && record.source_path.as_os_str() == source.as_os_str()
         && record.content_sha256.as_deref() == Some(expected_sha)
-        && (1..=chrono::Utc::now().timestamp()).contains(&record.imported_at)
+        && (1..=chrono::Utc::now().timestamp()).contains(&record.imported_at))
+    .then_some(record.imported_at)
 }
 
 fn native_sid(path: &Path) -> Option<&str> {
@@ -227,7 +323,7 @@ pub fn collect(home: &Path, files: &HashMap<String, PathBuf>, agents: &[Agent]) 
                 kind: "import".into(),
                 count,
                 at,
-                import_turn: observation.as_ref().and_then(Progress::turn),
+                import_turn: observation.as_ref().and_then(|progress| progress.turn(at)),
                 evidence: observation
                     .as_ref()
                     .map(Progress::evidence)
@@ -250,6 +346,7 @@ mod tests {
     const SOURCE: &str = "d687527a-f1cf-4c89-939d-a05814fa07a4";
     const TARGET: &str = "01a26e8a-20cf-7340-9ed0-b7eaa2a3342c";
     const SECOND: &str = "4cb74852-6a6f-4ca8-8909-42d24c531f15";
+    const SHA: &str = "70171174cea928310108e01c6fcbe27c5c5827a60862e39c10e66b0a67f7221f";
 
     struct Fixture(PathBuf);
 
@@ -299,11 +396,130 @@ mod tests {
     fn import(path: &Path, target: &str, at: i64) -> Value {
         json!({
             "source_path": path,
-            "content_sha256": "70171174cea928310108e01c6fcbe27c5c5827a60862e39c10e66b0a67f7221f",
+            "content_sha256": SHA,
             "imported_thread_id": target,
             "imported_at": at,
             "title": "Ignored synthetic title",
         })
+    }
+
+    #[test]
+    fn prior_distinguishes_absent_unrelated_exact_and_changed_imports() {
+        let f = Fixture::new();
+        let source = f.source(SOURCE);
+        let check = || prior(&f.0, &source, SHA);
+        assert_eq!(check(), Prior::None);
+        f.ledger(&[]);
+        assert_eq!(check(), Prior::None);
+        let mut other = import(&f.source(SECOND), TARGET, 1);
+        other["content_sha256"] = json!("0".repeat(64));
+        f.ledger(std::slice::from_ref(&other));
+        assert_eq!(check(), Prior::None);
+        f.ledger(&[other, import(&source, SECOND, 1)]);
+        assert_eq!(check(), Prior::Exact(SECOND.into()));
+        assert!(confirmed(&f.0, SECOND, &source, SHA));
+        assert_eq!(prior(&f.0, &source, &"1".repeat(64)), Prior::Changed);
+    }
+
+    #[test]
+    fn prior_rejects_duplicate_paths_targets_and_moved_or_copied_sources() {
+        let f = Fixture::new();
+        let source = f.source(SOURCE);
+        let exact = import(&source, TARGET, 1);
+        let mut reused = import(&f.source(SECOND), &TARGET.to_uppercase(), 1);
+        reused["content_sha256"] = json!("0".repeat(64));
+        for duplicate in [exact.clone(), import(&source, SECOND, 2), reused] {
+            f.ledger(&[exact.clone(), duplicate]);
+            assert_eq!(prior(&f.0, &source, SHA), Prior::Ambiguous);
+        }
+        let mut moved = import(
+            &f.0.join("missing").join(source.file_name().unwrap()),
+            SECOND,
+            1,
+        );
+        moved["content_sha256"] = json!("0".repeat(64));
+        for alternate in [moved, import(&f.source(SECOND), TARGET, 1)] {
+            f.ledger(std::slice::from_ref(&alternate));
+            assert_eq!(prior(&f.0, &source, SHA), Prior::Ambiguous);
+            f.ledger(&[exact.clone(), alternate]);
+            assert_eq!(prior(&f.0, &source, SHA), Prior::Ambiguous);
+        }
+    }
+
+    #[test]
+    fn prior_rejects_invalid_ids_dates_and_digests() {
+        let f = Fixture::new();
+        let source = f.source(SOURCE);
+        let check = || prior(&f.0, &source, SHA);
+        for record in [
+            import(&source, "invalid", 1),
+            import(&source, &SOURCE.to_uppercase(), 1),
+            import(&source, TARGET, 0),
+            import(&source, TARGET, i64::MAX),
+        ] {
+            f.ledger(&[record]);
+            assert_eq!(check(), Prior::Unverified);
+        }
+        let mut record = import(&source, TARGET, 1);
+        for sha in [
+            Value::Null,
+            json!("short"),
+            json!("z".repeat(64)),
+            json!(SHA.to_uppercase()),
+        ] {
+            record["content_sha256"] = sha;
+            f.ledger(std::slice::from_ref(&record));
+            assert_eq!(check(), Prior::Unverified);
+        }
+        assert_eq!(prior(&f.0, &source, "short"), Prior::Unverified);
+        assert_eq!(prior(&f.0, &f.source("invalid"), SHA), Prior::Unverified);
+    }
+
+    #[test]
+    fn prior_never_treats_an_unreadable_ledger_as_a_first_import() {
+        let f = Fixture::new();
+        let source = f.source(SOURCE);
+        let ledger = f.0.join(LEDGER);
+        let check = || prior(&f.0, &source, SHA);
+        for bytes in ["", "{", "{}", r#"{"records":[{}]}"#] {
+            fs::write(&ledger, bytes).unwrap();
+            assert_eq!(check(), Prior::Unverified);
+        }
+        let mut corrupt = import(Path::new(""), TARGET, 1);
+        corrupt["content_sha256"] = json!("0".repeat(64));
+        f.ledger(&[corrupt]);
+        assert_eq!(check(), Prior::Unverified);
+        fs::File::create(&ledger)
+            .unwrap()
+            .set_len(MAX_LEDGER + 1)
+            .unwrap();
+        assert_eq!(check(), Prior::Unverified);
+        fs::remove_file(&ledger).unwrap();
+        fs::create_dir(&ledger).unwrap();
+        assert_eq!(check(), Prior::Unverified);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn prior_rejects_linked_ledgers_and_source_substitution() {
+        let f = Fixture::new();
+        let source = f.source(SOURCE);
+        f.ledger(&[import(&source, TARGET, 1)]);
+        let ledger = f.0.join(LEDGER);
+        let other = f.0.join("alternate.json");
+        let check = || prior(&f.0, &source, SHA);
+        fs::hard_link(&ledger, &other).unwrap();
+        assert_eq!(check(), Prior::Unverified);
+        fs::remove_file(&ledger).unwrap();
+        std::os::unix::fs::symlink(&other, &ledger).unwrap();
+        assert_eq!(check(), Prior::Unverified);
+        fs::remove_file(&other).unwrap();
+        assert_eq!(check(), Prior::Unverified);
+        fs::remove_file(&ledger).unwrap();
+        f.ledger(&[import(&source, TARGET, 1)]);
+        fs::remove_file(&source).unwrap();
+        std::os::unix::fs::symlink(f.source(SECOND), &source).unwrap();
+        assert_eq!(check(), Prior::Unverified);
     }
 
     #[test]

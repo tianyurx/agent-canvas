@@ -5,6 +5,9 @@ import { examples, type ExtensionsData } from './extensions'
 import { demoInventory, type Inventory } from './schedules'
 import { summarizeExtensions, summarizeSchedules, taskProviders } from './setupSummary'
 import { setSnapshot } from './routing'
+import { validMarker } from './accountSelection'
+import { accountPool } from './accountPool'
+import { profiles } from './profileData'
 import type { Agent } from './types'
 
 const native = isTauri()
@@ -17,7 +20,7 @@ const clients = ['codex', 'claude'] as const
 export type Client = typeof clients[number]
 type Status = 'signed-in' | 'signed-out' | 'unknown'
 type Method = 'account' | 'api-key' | 'subscription' | 'unknown'
-type Auth = {state: Status; method: Method; at: number}
+type Auth = {identity?:string; state: Status; method: Method; at: number}
 type Options = 'on' | 'without-sessions' | 'off' | 'off-without-sessions'
 const isOn = (mode:Options) => mode === 'on' || mode === 'without-sessions'
 
@@ -87,7 +90,8 @@ export async function checkConnector(harness: Client, demo: Set<Client>): Promis
     if (auth.state === 'signed-out') return {...unavailable(), state:'signed-out'}
     if (auth.state === 'signed-in') {
       const method = (['account','api-key','subscription'] as const).find(key => key === auth.method)
-      return {state:'signed-in', method:method ?? 'unknown', at:Date.now()}
+      if(!validMarker(auth.identity,method))return unavailable()
+      return {state:'signed-in', method:method ?? 'unknown', at:Date.now(),identity:auth.identity}
     }
   } catch { /* Provider errors and account data never belong in the view. */ }
   return unavailable()
@@ -137,8 +141,22 @@ export function useAutoSetup(enabled: boolean, agents: Agent[], scanned: boolean
       if (running) { if (force) queued = true; return }
       running = true
       setBusy(true)
+      const initial=accountPool.read().rows.find(r=>r.harness==='claude'&&r.profile==='default')
       const result = await inspect(demo.current, () => active)
       if (!active) return
+      // Keep default-only installations on the light status check. Additional
+      // profiles require opt-in and a visible window for recurring probes.
+      const canCheck=()=>active && native && !document.hidden && profiles.read().data.priority!=='local'
+      if(canCheck()){
+        const enabledProviders=new Set(accountPool.read().rows.filter(r=>r.auto&&r.profile!=='default').map(r=>r.harness))
+        if(enabledProviders.size)await accountPool.checkAll(r=>canCheck()&&r.auto&&enabledProviders.has(r.harness)&&
+          !!result.connections?.installed.includes(r.harness))
+      }
+      if(!active)return
+      const claude=result.connections?.auth.claude
+      if(claude&&initial&&(claude.identity||initial.identity)&&accountPool.read().rows.includes(initial)){
+        accountPool.observe('claude',{...claude,info:null},claude.at)
+      }
       running = false
       if (queued) { queued = false; void run(true); return }
       last = result.at

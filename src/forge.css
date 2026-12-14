@@ -1,0 +1,77 @@
+.cloud-branches-link {background:none;border:0;width:100%;display:flex;align-items:center;gap:8px;color:#b5b7c8;font-size:12px;padding:7px 6px;border-radius:6px}
+.cloud-branches-link:hover{background:#23242b;color:var(--text)}
+.cloud-branches-link svg,.fg-icon,.fg-block h4 svg,.fg-branch svg {color:#baa7ff}
+dialog.forge {width:min(906px,96vw);height:min(738px,94vh);max-width:96vw;max-height:94vh;overflow:hidden;margin:auto;padding:0;color:#ededf5;background:#191a20;border:1px solid #41404e;border-radius:16px;box-shadow:0 28px 90px #0009;line-height:1.5;font-size:12px;color-scheme:dark}
+.forge[open]{display:flex;flex-direction:column}
+.forge::backdrop{background:#08080dc9;backdrop-filter:blur(3px)}
+.forge h2,.forge h3,.forge h4,.forge p{margin:0}
+.forge h2{font-size:17px;font-weight:630;letter-spacing:-.35px}
+.forge h3{font-size:18px;font-weight:600}
+.forge h4{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.forge small,.forge p,.fg-links,.fg-meta{font-size:11.5px;color:#a9abbf}
+.forge code{font-size:11.5px;color:#b9bad2}
+.forge fieldset{margin:0;border:none;min-width:0}
+.fg-heading,.fg-line,.fg-buttons,.fg-links,.fg-branch,.fg-status,.fg-meta{display:flex;align-items:center;gap:8px;min-width:0}
+.fg-buttons,.fg-links{flex-wrap:wrap}
+.fg-heading{padding:14px 20px;gap:12px;border-bottom:1px solid #33333d;background:#1e1f27}
+.fg-icon{display:grid;place-items:center;width:39px;height:39px;border-radius:11px;border:1px solid #4b426b;background:#302942}
+.forge :is(.fg-heading,.fg-side,.fg-controls,.fg-review,.fg-status) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #424252;background:#252630;border-radius:7px;min-height:31px;font-size:12px;font-weight:530;color:#e4e4f1;padding:5px 11px;white-space:nowrap}
+.forge button:disabled{cursor:default;opacity:.48}
+.forge :is(.fg-heading,.fg-side,.fg-controls,.fg-review,.fg-status) button:not(:disabled):hover{background:#38374a;border-color:#625e7a}
+.forge .fg-heading button{margin-left:auto;border:none;padding:7px;background:none;color:#aaaac0}
+.forge :is(.fg-controls,.fg-review) button.fg-primary{background:#af9bff;border-color:#baa7ff;color:#19142b;font-weight:620}
+.forge :is(.fg-controls,.fg-review) button.fg-primary:hover:not(:disabled){background:#c5b6ff}
+.forge .fg-review .fg-warn{background:#ffca87;color:#321d10;border-color:#ffca87}
+.forge .fg-review button.fg-warn:hover:not(:disabled){background:#ffdcaf}
+.fg-controls{padding:12px 20px 10px;border-bottom:1px solid #33333d!important}
+.fg-controls .fg-line{align-items:flex-end}
+.fg-controls label,.fg-edit label{display:flex;flex-direction:column;gap:4px;color:#bdbdd0;font-size:11.5px;min-width:0}
+.fg-controls label:nth-child(2){max-width:24%}
+.fg-controls .fg-repo{flex:1;max-width:none!important}
+.forge :is(.fg-controls,.fg-side) :is(input,select,textarea){border-radius:7px;background:#111217;border:1px solid #3b3d4a;color:inherit;font:inherit;font-size:12px;min-height:32px;min-width:0;padding:5px 9px;width:100%}
+.forge .fg-controls select{min-width:117px}
+.forge .fg-controls .fg-links select{width:auto;max-width:225px;min-height:24px;font-size:11px;background:transparent;border:0;color:#b6b2ce;padding:0 4px}
+.forge .fg-controls .fg-links button{border:none;background:none;min-height:24px;font-size:11.5px;padding:3px 0;color:#c0adff}
+.fg-links{margin-top:5px;gap:15px}
+.fg-catalog{margin:8px 0 1px}
+.fg-meta{margin-left:auto;gap:5px}
+.fg-empty,.fg-review{margin:auto;padding:32px;max-width:530px;overflow:auto;overflow-wrap:anywhere}
+.fg-empty{text-align:center}
+.fg-empty svg{color:#b49df9;margin-bottom:10px}
+.fg-empty p,.fg-review p{margin:10px 0 15px;font-size:13px;line-height:1.65}
+.fg-grid{display:grid;grid-template-columns:46% minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;flex:1}
+.fg-grid .fg-side{min-height:0;padding:0;overflow:auto;border-left:1px solid #353540}
+.fg-agent {display:flex;align-items:center;gap:6px;color:#baaaff;margin-top:5px}
+.fg-activity {margin-top:12px;color:#bbaaff}
+.fg-activity summary{cursor:pointer}
+.fg-scroll{padding:18px 21px;overflow-wrap:anywhere}
+.fg-branch{font-size:15px;font-weight:600;margin-bottom:4px}
+.fg-branch svg{flex-shrink:0}
+.fg-branch code{margin-left:auto;font-weight:450}
+.fg-block{margin-top:14px;padding-top:13px;border-top:1px solid #31313b}
+.fg-block p{margin:5px 0 8px}
+.fg-block input+.fg-buttons,.fg-pull+.fg-buttons{margin-top:8px}
+.fg-pull{margin:7px 0 11px;padding:9px 12px;border:1px solid #373846;background:#1f2029;border-radius:9px}
+.fg-pull b{font-size:12.5px;font-weight:600}
+.fg-edit{display:grid;gap:8px;margin:10px 0}
+.fg-edit textarea{resize:vertical}
+.fg-status{padding:8px 18px;border-bottom:1px solid #413d54;color:#ccc2ff;background:#282635;overflow-wrap:anywhere}
+.forge .fg-error{color:#ffb0b1}
+.fg-success{color:#97e0c4;background:#1e3130}
+.fg-review{width:100%;max-width:650px}
+.fg-review dl{display:grid;grid-template-columns:105px 1fr;margin:15px 0;padding:18px;gap:10px 8px;border-radius:12px;border:1px solid #393945;background:#121319}
+.fg-review dt{color:#a9a9ba}
+.fg-review dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.fg-review code{display:block}
+.fg-review .fg-buttons{justify-content:flex-end}
+@media(max-width:720px){
+  .forge[open]{overflow:auto;display:block}
+  .fg-grid{display:block}
+  .fg-grid .branch-map{height:320px}
+  .fg-line{flex-wrap:wrap}
+  .fg-controls .fg-repo{flex-basis:100%}
+  .fg-controls label:nth-child(2){max-width:55%}
+  .fg-side{border-top:1px solid #383844}
+  .fg-review dl{grid-template-columns:1fr}
+  .fg-review{padding:15px}
+}

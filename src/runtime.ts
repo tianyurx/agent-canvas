@@ -1,26 +1,35 @@
+import { clientModels, modelClient, suggestModel, type ClientModels, type ModelSelection } from './clientModels.ts'
+import { agentHold, profileOf, sameAccount, type AgentAccount } from './accountRoutes.ts'
+import type { AccountRow } from './accountSelection.ts'
 import { isPlanRecord } from './taskKinds.ts'
+import type { Sample } from './canvasInsights.ts'
 import type { Decision, PlannedStart } from './taskPlanner.ts'
 
-import { evidence, recommend, routable, routeHold, type Reply, type Override, type Route } from './routing.ts'
+import { evidence, recommend, routable, routeHold, type Reply, type Route } from './routing.ts'
 import type { Activity, Agent, Detail, Space, Relation } from './types.ts'
 import { makeJournal, validSource, type ForwardJournal, type ForwardState } from './forwardJournal.ts'
 import { newIdentifier } from './identifier.ts'
+import { assignmentHold } from './managedLibrary.ts'
 
 export type Harness = { id: string; name: string; installed: boolean; command: string; description: string
   aliases?: string; desktopInstalled?: boolean; setup?: string
   protocol: string; model: 'required'|'optional'|'default'; supported: boolean }
-export type Setup = { harness: string; model: string; title: string; auto?: boolean }
+export type Setup = { choices?:ClientModels; account?:AgentAccount; effort?:'low'|'medium'|'high'; harness: string; model: string; title: string; auto?: boolean }
 export type RunNote = Decision & { outcome:'running'|'replied'|'stopped'|'unconfirmed'|'notSent' }
 export type Runner = Setup & { note?:RunNote; route?: Route; id: string; paused: boolean; busy: boolean; stopping: boolean; queued: number; error: string; started: boolean }
 export type Action = 'send'|'pause'|'resume'|'stop'|'clear'
 type Pair = { input: string; output: string }
-export type Request = { node: string; token: string; harness: string; model: string; effort: string; prompt: string; history: Pair[] }
+export type Request = { modelConfigId?:string; account?:Omit<AgentAccount,'label'|'harness'>; node: string; token: string; harness: string; model: string; effort: string; prompt: string; history: Pair[] }
 export type Transport = { turn: (request: Request) => Promise<Reply | string>; stop: (node: string, token: string) => Promise<void> }
 type Receipt = { source: string; at: number; state: ForwardState }
-type Queued = { token: string; prompt: string; source: string; fresh: boolean }
+export type PlannedOutcome = { state: Exclude<RunNote['outcome'],'running'>; text:string; sample?:Sample }
+export type PlannedHandle = { id:string; done:Promise<PlannedOutcome>; stop:()=>void }
+type ReviewedTarget = { id:string; at:number }
+type Settle = (result:PlannedOutcome)=>void
+type Queued = { token: string; prompt: string; source: string; fresh: boolean; settle?:Settle }
 type RetryDraft = { prompt: string; source: string; target: string; state: ForwardState }
 type Thread = Runner & { name: string; at: number; detail: Detail; receipts: Receipt[] }
-type State = { view: Thread; active: string; queue: Queued[]; history: Pair[]; last?: { prompt:string; at:number } }
+type State = { view: Thread; planned?:string; active: string; queue: Queued[]; history: Pair[]; last?: { prompt:string; at:number } }
 const empty: Detail = { events: [], before: null, source: 'Canvas', output: null, warning: null }
 
 // Keep only recent complete exchanges. A failed, uncertain or queued turn is never replayed.
@@ -47,14 +56,39 @@ function failure(cause: unknown) {
 }
 
 type Meter = Pick<typeof import('./canvasInsights.ts').insights, 'begin' | 'finish'>
-export function makeRuntime(transport: Transport, journal: ForwardJournal = makeJournal(null), meter?: Meter) {
+export function makeRuntime(transport: Transport, journal: ForwardJournal = makeJournal(null), meter?: Meter,
+  accounts:()=>readonly AccountRow[]=()=>[]) {
+  function hold(view:Setup,route?:Route){
+    if(view.account){
+      if(view.account.harness!==view.harness)return 'The selected profile does not match this provider.'
+      return agentHold(accounts(),view.account,Date.now(),route??(view.model?{
+        model:view.model,effort:view.effort??'',reason:'Manual',level:'standard'}:undefined))
+    }
+    return route||view.auto?routeHold(view.harness,route):''
+  }
   const states = new Map<string, State>()
   const listeners = new Set<() => void>()
   let views: Thread[] = []
   const retries = new Map<string, RetryDraft>()
+  // A user can clear history while a request is running. Hold live assignments
+  // independently until a receipt arrives, without keeping a copy of the prompt.
+  const reserved = new Map<string,string>()
+  const uncertain = new Set<string>()
+  function assignmentIssue(source:string,target?:string){
+    if(reserved.has(source) || (target && reserved.has(target)))return 'Follow the pending assignment.'
+    if(uncertain.has(source) || (target && uncertain.has(target)))
+      return 'Verify prior delivery in the original session. Automatic reassignment is paused in this window.'
+    return assignmentHold(journal.read().records,source,target)
+  }
+  function checkAssignment(source:string, target?:string) {
+    const hold=assignmentIssue(source,target)
+    if(hold)throw Error(hold)
+  }
   function refresh() {
     views = [...states.values()].map(s => s.view)
-    listeners.forEach(f => f())
+    for (const listener of listeners) {
+      try { listener() } catch { /* An observer must not interrupt an approved turn. */ }
+    }
   }
 
   // Graph edges project active, dispatched attempts only. A recovered receipt
@@ -79,6 +113,11 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     refresh()
   })
   function log(state: State, item: Queued, status: ForwardState) {
+    if(item.source && (status==='Unconfirmed'||status==='Stopped')){
+      uncertain.add(item.source)
+      uncertain.add('agent:'+state.view.id)
+    }
+    if(status!=='Queued' && status!=='Submitted' && reserved.get(item.source)===item.token)reserved.delete(item.source)
     if (item.source) journal.record({ token: item.token, source: item.source,
       target: 'agent:' + state.view.id, harness: state.view.harness, at: Date.now(), state: status })
   }
@@ -90,33 +129,89 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       detail: event ? { ...detail, events: [...detail.events.slice(-99), { ...event, at, name: '' }] } : detail }
     refresh()
   }
+  function eligible(id:string,at:number,source:string) {
+    const state = states.get(id)
+    if (!state || state.view.at !== at || state.planned || state.active || state.queue.length ||
+      state.view.busy || state.view.paused || state.view.stopping || state.view.error) {
+      throw Error('This agent changed or is unavailable. Review the target again.')
+    }
+    checkAssignment(source,'agent:'+id)
+    return state
+  }
   function create(setup: Setup, harness: Harness, plan?: PlannedStart, source = '') {
+    return start(setup,harness,plan,source).id
+  }
+  // Bind a reviewed step to the actual request token. Looking up a runner's
+  // most recent answer or sample later could attribute another turn to it.
+  function runPlanned(setup:Setup, harness:Harness, plan:PlannedStart, source:string, reuse?:ReviewedTarget):PlannedHandle {
+    if (!plan || !source || (reuse !== undefined && !reuse?.id)) throw Error('Review the task and destination.')
+    let settle!:Settle
+    const done = new Promise<PlannedOutcome>(resolve => { settle=resolve })
+    const {id,token}=start(setup,harness,plan,source,{settle,reuse})
+    return { id, done, stop() {
+      const state=states.get(id)
+      if (state?.active===token && !state.view.stopping) act(id,'stop')
+    } }
+  }
+  function start(setup: Setup, harness: Harness, plan: PlannedStart | undefined, source: string,
+    invocation?: {settle:Settle;reuse?:ReviewedTarget}) {
     if (typeof source !== 'string' || (source && (!plan || !validSource(source)))) {
       throw Error('Review the assignment source and plan before starting.')
     }
+    if(plan?.account)setup={...setup,account:plan.account}
+    if((plan&&!sameAccount(setup.account,plan.account))||(setup.effort&&(!setup.account||setup.auto||plan||
+       !setup.model||!['low','medium','high'].includes(setup.effort))))throw Error('Check the account and effort before starting.')
+    if(setup.account){
+      const blocked=hold(setup,plan?.route)
+      if(blocked)throw Error(blocked)
+    }
     if (plan) {
+      if(source)checkAssignment(source)
       if (setup.auto || !isPlanRecord(plan.record) || plan.record.selected !== setup.harness ||
         !plan.prompt.trim() || plan.prompt.length>8000 || !setup.model || plan.route.model!==setup.model ||
-        (plan.route.effort && (setup.harness==='ollama' || !['low','medium','high'].includes(plan.route.effort)))) {
+        typeof plan.route.effort!=='string' || (plan.route.effort && (setup.harness==='ollama' || !['low','medium','high'].includes(plan.route.effort)))) {
         throw Error('Review the task plan before starting.')
       }
-      const hold = routeHold(setup.harness,plan.route)
-      if (hold) throw Error(hold)
+      const blocked=hold(setup,plan.route)
+      if(blocked)throw Error(blocked)
     }
     if (!harness.installed || !harness.supported || setup.harness !== harness.id) throw Error('Check this connection again.')
+    if (setup.choices) {
+      const list=setup.choices
+      const verified=clientModels(harness.id,harness.id==='ollama'?list.models:list)
+      if (setup.model || setup.auto || setup.effort || setup.account || plan || list.harness!==harness.id ||
+        !modelClient(harness.id,harness.protocol) || !verified || (harness.id==='ollama' && list.configId!==undefined)) {
+        throw Error('Check model choices for this client before creating the agent.')
+      }
+      setup={...setup,choices:verified}
+    }
     if (setup.auto && (setup.model || !routable(setup.harness))) throw Error('Use automatic selection only on eligible agents without a manual model.')
-    if (states.size >= 32) throw Error('This window already has 32 agents.')
-    if ((harness.model === 'required' && !setup.model) || (harness.model === 'default' && setup.model) ||
+    const reuse=invocation?.reuse
+    const previous=reuse && eligible(reuse.id,reuse.at,source)
+    if (previous && (!sameAccount(previous.view.account,setup.account)||previous.view.harness!==setup.harness || previous.view.model!==setup.model ||
+      (previous.view.route?.effort ?? '')!==plan?.route.effort)) {
+      throw Error('The reviewed model or effort no longer matches this agent.')
+    }
+    if (!previous && states.size >= 32) throw Error('This window already has 32 agents.')
+    if ((harness.model === 'required' && !setup.model && !setup.choices) || (harness.model === 'default' && setup.model) ||
       (setup.model && !/^[a-zA-Z0-9][a-zA-Z0-9._:/@+-]{0,127}$/.test(setup.model))) throw Error('Enter a valid model ID.')
-    const id = 'managed:' + newIdentifier()
+    const id = previous?.view.id ?? 'managed:' + newIdentifier()
     const title = setup.title.trim().slice(0, 90) || harness.name + ' · ' + (states.size + 1)
-    const state: State = { active: '', history: [], queue: [], view: { ...setup, title, id, name: harness.name,
+    let token=''
+    const state: State = previous ?? { active: '', history: [], queue: [], view: { ...setup, title, id, name: harness.name,
       started: false, paused: false, busy: false, stopping: false, queued: 0, error: '', at: Date.now(), detail: empty, receipts: [] } }
     if (plan) {
-      const {record,route,basis,prompt} = plan
-      state.view = {...state.view, auto:setup.harness!=='ollama', route, note:{record,route,basis,outcome:'running'}}
-      // Validate the entire initial request before exposing a new thread.
-      const item = prepare(state, prompt, source, 'auto', true)
+      const route = {...plan.route}
+      const note:RunNote={account:plan.account,accountSummary:plan.accountSummary,record:{...plan.record},route,basis:plan.basis,outcome:'running'}
+      const view = {...state.view, auto:setup.harness!=='ollama', route, note}
+      // Validate before changing an existing runner or exposing a new one.
+      const item = prepare({...state,view}, plan.prompt, source, 'auto', true)
+      state.view = view
+      if (invocation) {
+        item.settle=invocation.settle
+        token=state.planned=item.token
+      }
+      if(source)reserved.set(source,item.token)
       states.set(id, state)
       enqueue(state, item)
       drain(state)
@@ -124,24 +219,34 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       states.set(id, state)
       publish(state, {})
     }
-    return id
+    return {id,token}
   }
   function drain(state: State) {
     if (state.view.paused || state.active || !state.queue.length) return
     const { id: node, harness, model, route } = state.view
-    const hold = route && routeHold(harness, route)
-    if (hold) {
-      publish(state, { paused: true, error: hold })
+    const pausedBy=hold(state.view, route)
+    if (pausedBy) {
+      // The snapshot may expire between recording 'Queued' and pickup.
+      // Never leave a batch step queued for an unreviewed later resume.
+      if (state.queue[0].settle) {
+        const item=state.queue.shift()!
+        log(state,item,'Cleared')
+        state.planned=undefined
+        const note=state.view.note
+        if (note) state.view={...state.view,note:{...note,outcome:'notSent'}}
+        item.settle!({state:'notSent',text:''})
+      }
+      publish(state, { paused: true, error: pausedBy })
       return
     }
-    // Attach the decision to this first request only. Follow-ups can be different tasks.
-    const note = state.view.started ? undefined : state.view.note
     const item = state.queue.shift()!
+    // Only the initial request or an explicitly reviewed reuse gets the decision.
+    const note = state.view.started && !item.settle ? undefined : state.view.note
     const { prompt, source, token, fresh } = item
     state.active = token
     log(state, item, 'Submitted')
     publish(state, { started: true, error: '' }, { kind: 'user', text: prompt, error: false })
-    const effort = route?.effort ?? ''
+    const effort = route?.effort ?? state.view.effort ?? ''
     const start = performance.now()
     const proof = meter?.begin() ?? null
     const measure = (outcome: 'replied'|'stopped'|'unconfirmed'|'notSent', usage?: Activity['usage']) => {
@@ -149,7 +254,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       if (!proof || !meter) return
       // A planned first turn contributes one comparable sample. Source attribution
       // stays in the forward journal, outside local model statistics.
-      meter.finish(proof, { harness, requestedModel: model, requestedEffort: effort, category: source && !note ? 'forward' : 'chat',
+      return meter.finish(proof, { harness, requestedModel: model, requestedEffort: effort, category: source && !note ? 'forward' : 'chat',
         elapsedMs: performance.now() - start, outcome, usage, ...(note ? {plan:note.record} : {}) })
     }
     const history = fresh ? [] : recent(state.history)
@@ -160,13 +265,28 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       if (source && journal.read().records.some(r => r.token === token)) {
         retries.set(token, { source, target: node, prompt, state: outcome.state })
       }
-      measure(outcome.state === 'Not sent' ? 'notSent' : outcome.state === 'Unconfirmed' ? 'unconfirmed' : 'stopped')
+      const result = outcome.state === 'Not sent' ? 'notSent' : outcome.state === 'Unconfirmed' ? 'unconfirmed' : 'stopped'
+      const sample = measure(result)
       log(state, item, outcome.state)
+      state.planned=undefined
+      item.settle?.({state:result,text:'',sample})
       publish(state, { paused: true, stopping: false, error: outcome.text },
         { kind: 'system', text: outcome.text, error: true })
     }
     try {
-      void transport.turn({ node, token, harness, model, effort, prompt, history }).then(reply => {
+      const blocked=hold(state.view,route)
+      if (blocked) {
+        failed({delivery:'not_sent',message:blocked})
+        return
+      }
+      const pin=state.view.account
+      // Keep account labels and review notes out of transport and local telemetry.
+      const binding=pin?{account:{profile:pin.profile,method:pin.method,
+        ...(pin.identity?{identity:pin.identity}:{}),
+        ...(pin.budgetCents?{budgetCents:pin.budgetCents}:{}),...(pin.apiConsent?{apiConsent:true as const}:{})}}:{}
+      const modelConfigId=state.view.choices?.configId
+      void transport.turn({ node, token, harness, model, effort, prompt, history, ...binding,
+        ...(modelConfigId?{modelConfigId}:{}) }).then(reply => {
         if (state.active !== token) return
         const output = typeof reply === 'string' ? reply : reply?.text
         if (typeof output !== 'string' || !output.trim()) {
@@ -178,23 +298,30 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
         // Starting with a brief also excludes older turns from future follow-ups.
         // A failed attempt never changes the prior context.
         state.history = recent([...history, { input: prompt, output }])
-        measure('replied', usage)
+        const sample = measure('replied', usage)
         log(state, item, 'Replied')
+        state.planned=undefined
+        item.settle?.({state:'replied',text:output,sample})
         publish(state, { stopping: false, error: '' }, { kind: 'assistant', text: output, error: false, usage })
         drain(state)
       }).catch(failed)
     } catch (cause) { failed(cause) }
   }
-  function prepare(state: State, text: string, source: string, override: Override, fresh: boolean): Queued {
+  function prepare(state: State, text: string, source: string, override: ModelSelection, fresh: boolean): Queued {
     if (!text.trim() || text.length > 8000) throw Error('Enter a message of up to 8,000 characters.')
     if (state.queue.length >= 5) throw Error('Queue full.')
     if (source && (!validSource(source) || source === 'agent:' + state.view.id)) throw Error('Select a different source.')
     if (state.last?.prompt === text && Date.now() - state.last.at < 650) throw Error('This message was just submitted.')
-    if (state.view.auto) {
-      const hold = routeHold(state.view.harness, state.view.route)
-      if (hold) throw Error(hold)
+    const blocked=hold(state.view,state.view.route)
+    if(blocked)throw Error(blocked)
+    if (state.view.choices && !state.view.route) {
+      const route=suggestModel(state.view.choices,text,override)
+      state.view={...state.view,route,model:route.model}
+    } else if (state.view.auto) {
+      if(typeof override!=='string')throw Error('Check the routing preference.')
       if (!state.view.route) {
-        const route = recommend(state.view.harness, text, override)
+        const info=state.view.account?profileOf(accounts(),state.view.account)?.info??null:undefined
+        const route = recommend(state.view.harness, text, override,info)
         state.view = { ...state.view, route, model: route.model }
       }
     }
@@ -207,37 +334,42 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     if (state.active || state.view.paused) publish(state, {})
   }
   function assign(id: string, text: string, source: string, expectedAt: number) {
-    const state = states.get(id)
     if (typeof source !== 'string' || !source) throw Error('Review the assignment source.')
-    if (!state || state.view.at !== expectedAt || state.active || state.queue.length ||
-      state.view.busy || state.view.paused || state.view.stopping || state.view.error) {
-      throw Error('This agent changed or is unavailable. Review the target again.')
-    }
-    act(id, 'send', text, source, 'auto', true)
+    const state=eligible(id,expectedAt,source)
+    if(state.view.choices && !state.view.route)throw Error('Review the first model in the agent composer.')
+    const item=prepare(state,text,source,'auto',true)
+    reserved.set(source,item.token)
+    enqueue(state,item)
+    drain(state)
   }
-  function act(id: string, action: Action, text = '', source = '', override: Override = 'auto', fresh = false) {
+  function act(id: string, action: Action, text = '', source = '', override: ModelSelection = 'auto', fresh = false) {
     const state = states.get(id)
-    if (!state || state.view.stopping) throw Error('Wait for the current request to settle.')
+    if (!state || state.view.stopping || (state.planned && action!=='stop')) {
+      throw Error('Wait for the current request to settle.')
+    }
     if (action === 'send') {
+      if (source && reserved.has(source)) throw Error('Follow the pending assignment.')
       enqueue(state, prepare(state, text, source, override, fresh))
     } else if (action === 'stop') {
       const token = state.active
       if (!token) return
       publish(state, { paused: true, stopping: true })
-      void transport.stop(id, token).catch(() => {
+      const unconfirmed = () => {
         if (state.active === token) publish(state, { stopping: false, error: 'Stop unconfirmed. Wait for the result or try Stop again.' })
-      })
+      }
+      try { void transport.stop(id, token).catch(unconfirmed) }
+      catch { unconfirmed() }
     } else if (action === 'clear') {
       for (const queued of state.queue) log(state, queued, 'Cleared')
       state.queue = []
-      if (!state.view.started && state.view.auto) state.view = { ...state.view, route: undefined, model: '' }
+      if (!state.view.started && (state.view.auto || state.view.choices)) state.view = { ...state.view, route: undefined, model: '' }
       publish(state, {})
     } else {
       publish(state, { paused: action === 'pause', error: action === 'resume' ? '' : state.view.error })
     }
     drain(state)
   }
-  return { create, act, assign, journal,
+  return { create, runPlanned, act, assign, journal, assignmentIssue,
     retryDraft(token: string) { const draft = retries.get(token); return draft && { ...draft } },
     read: () => views, subscribe(listener: () => void) {
     listeners.add(listener)

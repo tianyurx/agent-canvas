@@ -1,5 +1,6 @@
 //! Project evidence already present in an indexed activity page. No network,
 //! filesystem enumeration, destination metadata or transcript text in IPC.
+use crate::code_editor::is_code_path;
 use crate::discovery::{Engine, Snapshot};
 use serde::Serialize;
 use std::collections::HashSet;
@@ -7,6 +8,7 @@ use tauri::Url;
 
 const MAX_SOURCES: usize = 6;
 const MAX_ITEMS: usize = 12;
+const MAX_CODE: usize = 8;
 const IMAGE: &[&str] = &["png", "jpg", "jpeg", "webp", "gif"];
 
 #[derive(Debug, Serialize)]
@@ -74,13 +76,21 @@ pub(crate) fn summary(engine: &Engine, snapshot: &Snapshot) -> serde_json::Value
         }
     }
     let local_images = counts.keys().filter(|a| absolute(a) && image(a)).count();
-    let local_pages = counts.keys().filter(|a| absolute(a) && !image(a)).count();
+    let local_code = counts
+        .keys()
+        .filter(|a| absolute(a) && is_code_path(a))
+        .count();
+    let local_pages = counts
+        .keys()
+        .filter(|a| absolute(a) && !image(a) && !is_code_path(a))
+        .count();
     serde_json::json!({
         "sampled":sampled,
         "with_links":with_links,
         "local_images":local_images,
         "local_pages":local_pages,
-        "web_links":counts.len()-local_images-local_pages,
+        "local_code":local_code,
+        "web_links":counts.len()-local_images-local_pages-local_code,
         "shared":counts.values().filter(|&&v| v > 1).count(),
         "write_links":write_links
     })
@@ -94,7 +104,7 @@ pub(crate) fn observed_image(engine: &Engine, id: &str, address: &str) -> bool {
 
 fn for_id(engine: &Engine, id: &str) -> Option<Vec<ObservedArtifact>> {
     let events = engine.artifact_activity(id)?;
-    let mut items = Vec::new();
+    let mut items = Artifacts::default();
     for row in events.iter().rev() {
         if row.error {
             continue;
@@ -103,29 +113,60 @@ fn for_id(engine: &Engine, id: &str) -> Option<Vec<ObservedArtifact>> {
             references(&mut items, &row.text, row.at, row.cwd.as_deref());
         }
         for path in &row.written {
-            if let Some(address) = local(path, row.cwd.as_deref()) {
-                add(&mut items, address, row.at, "output");
+            if let Some(address) = local(path, row.cwd.as_deref(), Origin::Write) {
+                items.add(address, row.at, "output");
             }
         }
     }
-    Some(items)
+    Some(items.rows)
 }
 
-pub(crate) fn reply_artifacts(text: &str, at: i64) -> Vec<ObservedArtifact> {
-    let mut items = vec![];
-    references(&mut items, text, at, None);
-    items
-}
-
-fn add(items: &mut Vec<ObservedArtifact>, address: String, at: i64, kind: &'static str) {
-    if let Some(previous) = items.iter_mut().find(|i| i.address == address) {
-        // Keep the timestamp of a recorded write when it is also linked in a reply.
-        if kind == "output" && previous.kind != "output" {
-            previous.kind = kind;
-            previous.at = at;
+pub(crate) fn managed_replies(replies: Vec<(String, i64)>) -> Vec<ObservedArtifact> {
+    let mut items = Artifacts::default();
+    for (text, at) in replies.into_iter().take(12) {
+        if text.len() <= 48 * 1024 {
+            references(&mut items, &text, at, None);
         }
-    } else if items.len() < MAX_ITEMS {
-        items.push(ObservedArtifact { address, at, kind });
+    }
+    items.rows
+}
+
+// A large code change must not evict a website or an image. Within the
+// separate code allowance, retain successful writes ahead of references.
+#[derive(Default)]
+struct Artifacts {
+    rows: Vec<ObservedArtifact>,
+    code: usize,
+}
+
+impl Artifacts {
+    fn add(&mut self, address: String, at: i64, kind: &'static str) {
+        if let Some(previous) = self.rows.iter_mut().find(|i| i.address == address) {
+            // Keep the timestamp of a recorded write when it is also linked in a reply.
+            if kind == "output" && previous.kind != "output" {
+                previous.kind = kind;
+                previous.at = at;
+            }
+            return;
+        }
+        if absolute(&address) && is_code_path(&address) {
+            if self.code == MAX_CODE {
+                if kind != "output" {
+                    return;
+                }
+                let Some(index) = self.rows.iter().rposition(|i| {
+                    i.kind == "reference" && absolute(&i.address) && is_code_path(&i.address)
+                }) else {
+                    return;
+                };
+                self.rows.remove(index);
+            } else {
+                self.code += 1;
+            }
+        } else if self.rows.len() - self.code >= MAX_ITEMS {
+            return;
+        }
+        self.rows.push(ObservedArtifact { address, at, kind });
     }
 }
 
@@ -155,14 +196,88 @@ fn unsafe_text(text: &str) -> bool {
         })
 }
 
-fn local(path: &str, cwd: Option<&str>) -> Option<String> {
-    if unsafe_text(path) || !supported(path) {
+enum Origin {
+    Write,
+    Markdown,
+    Other,
+}
+
+pub(crate) fn skip_code_component(part: &str, windows: bool) -> bool {
+    if part.starts_with('.') || part.contains(['<', '>', '"', '|']) {
+        return true;
+    }
+    let lower = part.to_ascii_lowercase();
+    if windows {
+        let stem = lower.split('.').next().unwrap_or_default().trim_end();
+        if matches!(stem, "con" | "prn" | "aux" | "nul" | "conin$" | "conout$")
+            || stem
+                .strip_prefix("com")
+                .or_else(|| stem.strip_prefix("lpt"))
+                .is_some_and(|n| n.chars().count() == 1 && "0123456789¹²³".contains(n))
+        {
+            return true;
+        }
+    }
+    matches!(
+        lower.as_str(),
+        "node_modules"
+            | "vendor"
+            | "target"
+            | "dist"
+            | "build"
+            | "coverage"
+            | "__pycache__"
+            | "venv"
+            | "site-packages"
+            | "deriveddata"
+    ) || lower.split(['.', '_', '-']).any(|s| {
+        matches!(
+            s,
+            "secret"
+                | "secrets"
+                | "credential"
+                | "credentials"
+                | "password"
+                | "passwords"
+                | "apikey"
+                | "token"
+                | "tokens"
+        )
+    }) || [
+        "private_key",
+        "private-key",
+        "api_key",
+        "api-key",
+        "id_rsa",
+        "id_ed25519",
+    ]
+    .iter()
+    .any(|marker| lower.contains(marker))
+        || lower.ends_with(".min.js")
+        || lower.ends_with(".min.css")
+}
+
+fn local(path: &str, cwd: Option<&str>, origin: Origin) -> Option<String> {
+    if unsafe_text(path) {
         return None;
     }
+    let backslash = path.contains('\\');
     let mut path = path.replace('\\', "/");
+    let code = is_code_path(&path);
+    // Avoid guessing from commands, prose, or relative links in a reply.
+    // Only a completed write can resolve a source path against its own cwd.
+    if code {
+        if matches!(origin, Origin::Other)
+            || (matches!(origin, Origin::Markdown) && !absolute(&path))
+        {
+            return None;
+        }
+    } else if !supported(&path) {
+        return None;
+    }
     if !absolute(&path) {
         let base = cwd?.replace('\\', "/");
-        if !absolute(&base) || path.starts_with('~') || path.contains(':') {
+        if !absolute(&base) || base.contains("//") || path.starts_with('~') || path.contains(':') {
             return None;
         }
         path = format!(
@@ -174,12 +289,24 @@ fn local(path: &str, cwd: Option<&str>) -> Option<String> {
     if unsafe_text(&path) || path.contains("//") {
         return None;
     }
+    let windows = !path.starts_with('/');
+    if code && !windows && backslash {
+        // A POSIX filename can itself contain a backslash. Never silently
+        // redirect such an edit to a different path.
+        return None;
+    }
     let bare = path.strip_prefix('/').unwrap_or_else(|| &path[3..]);
     if bare.contains(':')
         || bare.split('/').any(|s| {
-            (s.starts_with('.') && s != ".context")
-                || s.ends_with([' ', '.'])
-                || s.contains(['*', '{', '}', '[', ']'])
+            if s.ends_with([' ', '.']) || s.contains('*') {
+                return true;
+            }
+            if code {
+                // Next.js and similar frameworks use [slug] in literal names.
+                skip_code_component(s, windows)
+            } else {
+                (s.starts_with('.') && s != ".context") || s.contains(['{', '}', '[', ']'])
+            }
         })
     {
         return None;
@@ -299,11 +426,12 @@ fn web(text: &str, preview: bool) -> Option<String> {
 }
 
 fn candidate(
-    items: &mut Vec<ObservedArtifact>,
+    items: &mut Artifacts,
     text: &str,
     at: i64,
     cwd: Option<&str>,
     preview: bool,
+    origin: Origin,
 ) {
     let text = text.trim().trim_matches(['<', '>']);
     if unsafe_text(text) {
@@ -328,10 +456,10 @@ fn candidate(
                 }
             })
             .unwrap_or(text);
-        decode(text).and_then(|v| local(&v, cwd))
+        decode(text).and_then(|v| local(&v, cwd, origin))
     };
     if let Some(address) = address {
-        add(items, address, at, "reference")
+        items.add(address, at, "reference")
     }
 }
 
@@ -361,7 +489,7 @@ fn markdown_target(tail: &str) -> Option<(&str, &str)> {
     None
 }
 
-fn references(items: &mut Vec<ObservedArtifact>, text: &str, at: i64, cwd: Option<&str>) {
+fn references(items: &mut Artifacts, text: &str, at: i64, cwd: Option<&str>) {
     let mut fence = false;
     for line in text.lines() {
         if line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~") {
@@ -398,13 +526,18 @@ fn references(items: &mut Vec<ObservedArtifact>, text: &str, at: i64, cwd: Optio
             } else {
                 cwd
             };
-            candidate(items, target, at, base, preview_context(before));
+            let origin = if marker == ']' && before.contains('[') {
+                Origin::Markdown
+            } else {
+                Origin::Other
+            };
+            candidate(items, target, at, base, preview_context(before), origin);
             rest = after;
         }
     }
 }
 
-fn prose(items: &mut Vec<ObservedArtifact>, text: &str, at: i64, cwd: Option<&str>) {
+fn prose(items: &mut Artifacts, text: &str, at: i64, cwd: Option<&str>) {
     let preview = preview_context(text);
     for token in
         text.split(|c: char| c.is_whitespace() || "，。；：、！？《》「」（）【】<>".contains(c))
@@ -418,7 +551,7 @@ fn prose(items: &mut Vec<ObservedArtifact>, text: &str, at: i64, cwd: Option<&st
             || raw.contains("://")
             || raw.as_bytes().get(1) == Some(&b':')
         {
-            candidate(items, raw, at, cwd, preview);
+            candidate(items, raw, at, cwd, preview, Origin::Other);
         }
     }
 }

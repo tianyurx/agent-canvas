@@ -1,0 +1,50 @@
+/* Reserve a row below the graph so paths, controls and the task list remain usable. */
+.canvas-dock {
+  display:flex; align-items:center; gap:8px; flex:none; align-self:center;
+  width:min(790px,calc(100% - 32px)); padding:8px; margin:0 0 14px;
+  background:#1b1c24; border:1px solid #40414f; border-radius:16px;
+  box-shadow:0 4px 14px #0002;
+}
+.canvas-dock:focus-within { border-color:#a99bff; box-shadow:0 0 0 3px #a99bff1a; }
+.canvas-dock button {
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  gap:7px; border-radius:9px; height:34px; font-size:12px; font-weight:600; white-space:nowrap;
+}
+.dock-expand { color:#dcd8f4; background:none; border:0; padding:0 7px; }
+.dock-expand svg { color:#a19bbd; }
+.dock-expand:hover { background:#303040; }
+.canvas-dock textarea {
+  flex:1; min-width:0; min-height:22px; max-height:66px; field-sizing:content;
+  outline:none; resize:none; background:none; color:var(--text); font-size:14px;
+  line-height:22px; border:0; border-left:1px solid #40414f; padding:0 0 0 14px;
+}
+.canvas-dock textarea::placeholder { color:#acaebe; }
+.canvas-dock textarea:focus::placeholder { color:#d2c9ff; }
+.dock-hint { color:#aba8c1; font-size:11px; margin-right:6px; white-space:nowrap; }
+.dock-next { color:#c4f4e6; background:#1e3433; border:1px solid #365853; padding:0 10px; }
+.dock-next b { font-variant-numeric:tabular-nums; color:var(--mint); }
+.dock-next svg { color:var(--mint); }
+.dock-next:hover { background:#27433f; border-color:#528c80; }
+.canvas-dock button[type=submit] { border:0; width:34px; background:#b5a7ff; color:#171526; }
+.canvas-dock button[type=submit]:disabled { cursor:default; }
+.canvas-dock button[type=submit]:enabled:hover { background:#c9c0ff; }
+@container (max-width: 570px) {
+  .dock-hint,.dock-expand svg { display:none; }
+  .canvas-dock { gap:6px; width:calc(100% - 16px); padding:6px; margin-bottom:8px; }
+  .canvas-dock textarea { padding-left:8px; font-size:13px; }
+  .dock-expand { padding:0 4px; }
+}
+@container (max-width: 465px) {
+  .dock-expand span { display:none; }
+}
+@container (max-width: 380px) {
+  .dock-next { padding:0 6px; gap:4px; }
+  .dock-next svg { display:none; }
+}
+@container (max-width: 315px) {
+  .dock-next span { display:none; }
+  .dock-next svg { display:block; }
+}
+@supports not (container-type:inline-size) {
+  .dock-expand span,.dock-expand svg,.dock-hint { display:none; }
+}

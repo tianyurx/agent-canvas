@@ -6,7 +6,10 @@ export type Agent = {
 }
 export type Relation = {
   source: string; target: string; kind: string; count: number; at: number; evidence: string
-  importTurn?: { id: string; status: 'started' | 'replied' | 'failed' | 'interrupted'; started: number; at: number }
+  importTurn?: {
+    id: string; status: 'started' | 'replied' | 'failed' | 'interrupted'; started: number; at: number
+    previousInterruption?: { id: string; started: number; at: number }
+  }
   timeline?: { at: number; state: string }[]
 }
 export type ReviewResult = 'accepted' | 'rework'
@@ -26,9 +29,12 @@ export type ReceiptPage = {
   messages: { index: number; at: number; text: string }[]; before: number | null
 }
 export type GraphProps = {
+  streamKey?:string
+  pathKind: string; artifactRelations: Relation[]; clearPaths: () => void; browsePaths?: () => void
   spaces: Space[]; agents: Agent[]; selected: string | null; onSelect: (key: string) => void
   relations: Relation[]; onRelation: (relation: Relation) => void; highlighted: Relation | null
   handoffs?: Handoff[]; highlightedHandoff?: Handoff | null; onHandoff?: (record: Handoff) => void
+  taskRoot?: boolean; outputs?: ReadonlySet<string>
   workbench?: { id: string; kind: 'repository' | 'task'; name: string }
   onWorkbench?: () => void
   overview?: boolean; viewKey: string; focusTick: number

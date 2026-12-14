@@ -1,8 +1,10 @@
 //! One reviewed turn on the same server that resolved the imported session.
 //! No resume-by-path, fallbacks to a "latest" thread, or resubmission.
+mod questions;
 use super::{
     initialize, response_result, uuid, write_frame, AppServer, Frames, MAX_FRAMES, TIMEOUT,
 };
+use crate::questions::{Route, Submission};
 use serde_json::{json, Value};
 use std::{
     io::BufReader,
@@ -42,19 +44,22 @@ pub(crate) struct Outcome {
     pub(crate) status: &'static str,
     pub(crate) answer: Option<String>,
     pub(crate) turn: Option<String>,
+    // Only the controller can attest both a live interruption and its local record.
+    pub(crate) recoverable: bool,
 }
 
 // Both directions use bounded queues. Neither a stalled read nor a full stdin
 // pipe may prevent the controller from timing out or interrupting the child.
+type Output = Box<dyn Fn(Value, Option<Submission>) -> Result<(), String> + Send>;
 struct Transport {
-    outgoing: mpsc::SyncSender<Value>,
+    outgoing: Output,
     incoming: mpsc::Receiver<Value>,
 }
 
 impl Transport {
     fn start(server: &mut AppServer) -> Result<Self, String> {
         let (mut input, output) = server.take_pipes().ok_or(UNAVAILABLE)?;
-        let (to, commands) = mpsc::sync_channel(4);
+        let (to, commands) = mpsc::sync_channel::<(Value, Option<Submission>)>(4);
         let (responses, from) = mpsc::sync_channel(8);
         thread::Builder::new()
             .name("canvas-codex-writer".into())
@@ -62,9 +67,12 @@ impl Transport {
                 if initialize(&mut input).is_err() {
                     return;
                 }
-                for request in commands {
+                for (request, receipt) in commands {
                     if write_frame(&mut input, request).is_err() {
                         break;
+                    }
+                    if let Some(submitted) = receipt {
+                        submitted.submitted()
                     }
                 }
             })
@@ -86,15 +94,15 @@ impl Transport {
             })
             .map_err(|_| UNAVAILABLE)?;
         Ok(Self {
-            outgoing: to,
+            outgoing: Box::new(move |value, ack| {
+                to.try_send((value, ack)).map_err(|_| UNAVAILABLE.into())
+            }),
             incoming: from,
         })
     }
 
     fn write(&self, value: Value) -> Result<(), String> {
-        self.outgoing
-            .try_send(value)
-            .map_err(|_| UNAVAILABLE.into())
+        (self.outgoing)(value, None)
     }
 
     fn response(&self, id: i64, deadline: Instant) -> Result<Value, String> {
@@ -232,7 +240,7 @@ pub(crate) fn prepare(
         "thread/resume",
         json!({
             "threadId":sid,"excludeTurns":true,"sandbox":"read-only","approvalPolicy":"never","model":requested_model,
-            "config":{"web_search":"disabled"}
+            "config":{"web_search":"disabled","features.default_mode_request_user_input":true}
         }),
         deadline,
     )?;
@@ -266,7 +274,7 @@ impl Prepared {
     pub(crate) fn send(
         self,
         message: &str,
-        cancel: &AtomicBool,
+        cancel: &std::sync::Arc<AtomicBool>,
         on_started: impl FnOnce(&str),
         revalidate: impl FnOnce() -> bool,
     ) -> Result<Outcome, String> {
@@ -294,7 +302,13 @@ impl Prepared {
         }
         self.io.write(start)?;
         // From here a write may have reached Codex even if no response arrives.
-        Ok(observe(&self.io, &self.sid, cancel, on_started))
+        Ok(observe_live(
+            &self.io,
+            &self.sid,
+            cancel,
+            on_started,
+            cancel.clone(),
+        ))
     }
 }
 
@@ -307,16 +321,35 @@ fn reply(item: &Value) -> Option<&str> {
     item["text"].as_str().filter(|s| !s.trim().is_empty())
 }
 
+#[cfg(test)]
 fn observe(
     io: &Transport,
     sid: &str,
     cancel: &AtomicBool,
     on_started: impl FnOnce(&str),
 ) -> Outcome {
+    observe_live(
+        io,
+        sid,
+        cancel,
+        on_started,
+        std::sync::Arc::new(AtomicBool::new(false)),
+    )
+}
+fn observe_live(
+    io: &Transport,
+    sid: &str,
+    cancel: &AtomicBool,
+    on_started: impl FnOnce(&str),
+    stop: std::sync::Arc<AtomicBool>,
+) -> Outcome {
+    let mut route = None;
+    let mut requests = questions::Requests::default();
     let mut outcome = Outcome {
         status: "unconfirmed",
         answer: None,
         turn: None,
+        recoverable: false,
     };
     let mut callback = Some(on_started);
     let mut deadline = Instant::now() + TIMEOUT;
@@ -327,6 +360,8 @@ fn observe(
         let now = Instant::now();
         if callback.is_none() && !interrupt && (cancel.load(Ordering::Acquire) || now >= deadline) {
             if let Some(turn) = outcome.turn.as_deref() {
+                requests = questions::Requests::default();
+                route = None;
                 interrupt = true;
                 deadline = now + GRACE;
                 let request = json!({
@@ -346,14 +381,34 @@ fn observe(
         } else {
             match io.incoming.recv_timeout(WAIT.min(deadline - now)) {
                 Ok(row) => row,
-                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    // Drain queued withdrawals, cancellation and terminal frames
+                    // before forwarding anything to the pipe.
+                    if !cancel.load(Ordering::Acquire)
+                        && Instant::now() < deadline
+                        && requests.flush(io).is_err()
+                    {
+                        return outcome;
+                    }
+                    continue;
+                }
                 Err(_) => return outcome,
             }
         };
         if row.get("id").is_some() {
-            // Any server request needing a decision is left unapproved.
             if row.get("method").is_some() {
-                return outcome;
+                // A tool input is distinct from an execution or permission grant.
+                // Keep sandbox and approvalPolicy unchanged for the entire turn.
+                if interrupt || cancel.load(Ordering::Acquire) {
+                    continue;
+                }
+                let (Some(active), Some(turn)) = (&route, outcome.turn.as_deref()) else {
+                    return outcome;
+                };
+                if requests.begin(&row, active, sid, turn).is_err() {
+                    return outcome;
+                }
+                continue;
             }
             if row["id"] == INTERRUPT && interrupt {
                 continue;
@@ -372,6 +427,10 @@ fn observe(
             continue;
         }
         let params = &row["params"];
+        if row["method"] == "serverRequest/resolved" && params["threadId"] == sid {
+            requests.withdraw(&params["requestId"]);
+            continue;
+        }
         if params["threadId"] != sid
             || !matches!(
                 row["method"].as_str(),
@@ -408,6 +467,12 @@ fn observe(
             if let Some(started) = callback.take() {
                 started(id);
                 deadline = Instant::now() + Duration::from_secs(300);
+                route = Some(Route::new(
+                    &format!("l:{sid}"),
+                    "codex",
+                    stop.clone(),
+                    deadline,
+                ));
             }
             continue;
         }

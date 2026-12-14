@@ -1,0 +1,13 @@
+export type Host='github.com'|'gitlab.com'|'gitee.com'|'bitbucket.org'
+export type Target={host:Host;repo:string;account:string}
+export type Account={login:string;active:boolean}
+export type Repository={repo:string;private:boolean;ownerType:string}
+export type Branch={name:string;sha:string}
+export type Pull={number:number;title:string;head:string;base:string;sha:string;baseSha:string;state:string;review:string;draft:boolean}
+export type Snapshot={branches:Branch[];pulls:Pull[];defaultBranch:string;ownerType:string;private:boolean;truncated:boolean}
+export type Inventory={key:string;snapshot:Snapshot}
+export type Local={path:string;sha:string}
+export type Action='checkout'|'push'|'create'|'merge'|'agent'
+export type Intent={action:Action;target:Target;branch:Branch;base?:Branch;pr?:Pull;message?:string;localSha?:string}
+export type Receipt={outcome:string;reference:string}
+export type Ticket={id:string;intent:Intent;path:string}

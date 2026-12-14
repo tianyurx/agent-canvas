@@ -122,11 +122,12 @@ export function createProfileStore(storage:Pick<Storage,'getItem'|'setItem'>|nul
     update(patch:Partial<Profile>){
       if(fields(patch,profileKeys,true))restore({...state.data,...patch})
     },
-    remember(kind:TaskKind,priority:PlanPriority){
+    remember(kind:TaskKind,priority:PlanPriority,overrideDefault=false){
       if(!oneOf(kind,kinds)||!oneOf(priority,priorities))return
       // Using the default should not create an override or a sync invitation.
       const active=state.data.priority==='local'?'local':state.data.byTask[kind]??state.data.priority
-      if(priority!==active)restore({...state.data,byTask:{...state.data.byTask,[kind]:priority}})
+      if(priority!==active || (overrideDefault && !state.data.byTask[kind] && active==='balanced'))
+        restore({...state.data,byTask:{...state.data.byTask,[kind]:priority}})
     },
     count(event:'assignments'|'hidden'){
       if((event==='assignments'||event==='hidden')&&state.enabled&&current()&&state[event]<max)

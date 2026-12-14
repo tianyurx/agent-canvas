@@ -1,0 +1,42 @@
+export type TaskDraft = { name: string; goal: string }
+
+// Only explicit creation requests open the task editor. A title or goal is
+// always data, even when it contains words like "pause" or "delete".
+const createEn = /^(?:(?:can|could|would) you )?(?:please )?(?:(?:create|add|start|make) (?:me )?(?:(?:a|one) )?(?:new )?|new )(?:(?:main|canvas) )?(?:task|project)\b/i
+const createZh = /^(?:请)?(?:帮我|给我|为我)?(?:创建|新建|新增|建立|建)(?:一个|个)?(?:新的?)?(?:主任务|任务|项目)/
+const recurrence = /\b(?:schedule[dr]?|scheduling|recurring|daily|weekly|monthly|hourly|cron|every (?:\d+ |other )?(?:morning|afternoon|night|evening|minutes?|hours?|days?|weeks?|months?|weekdays?|monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b|定时|排期|每天|每周|每月|每小时|每隔|每日|每星期|每分钟/i
+const goalLabel = /(?:^|[,，。;；]\s*|\s+)(?:(?:goal|deliverables?|outcome)\s*(?:[:：]|is\b)|(?:目标|交付物|成果)\s*[:：是])/i
+
+function unquote(value: string) {
+  const pair = ['""', "''", '“”', '「」', '《》']
+  return value.length >= 2 && pair.includes(value[0] + value.at(-1)) ? value.slice(1, -1).trim() : value
+}
+
+export function taskDraft(text: string): TaskDraft | null {
+  const raw = text.trim()
+  if (raw.length > 800) return null
+  const command = createEn.exec(raw) ?? createZh.exec(raw)
+  if (!command) return null
+  const payload = raw.slice(command[0].length).trim()
+  const named = /^(?:(?:named|called|titled)\b|(?:名称|名字)(?:叫做?|是|为)|叫做?|命名为)\s*/i
+  const details = payload.replace(named, '').replace(/^[:：,，]\s*/, '')
+  const label = goalLabel.exec(details)
+  const title = label ? details.slice(0, label.index) : details
+  // A project or explicitly named task may itself be about scheduling.
+  if (!/(?:project|项目)$/i.test(command[0]) && !named.test(payload) && recurrence.test(title)) return null
+  return {
+    name: unquote(title.trim().replace(/\s+/g, ' ')),
+    goal: label ? details.slice(label.index + label[0].length).trim() : '',
+  }
+}
+
+// A fixed vocabulary keeps private schedule and agent text out of the input.
+export function nextMessage(context: {
+  zh: boolean; project?: boolean; selected: boolean; grouped: boolean; reviewing: boolean
+}) {
+  if (context.reviewing) return ''
+  if (context.selected) return context.zh ? '查看所有分类' : 'Show all groups'
+  if (context.grouped) return context.zh ? '第一类有哪些' : 'Show group 1'
+  if (context.project) return context.zh ? '添加交付物' : 'Add a deliverable'
+  return context.zh ? '创建任务' : 'Create a task'
+}

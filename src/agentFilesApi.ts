@@ -3,7 +3,7 @@ import { newIdentifier } from './identifier'
 
 export type FileEntry = {
   key: string; name: string; path: string; scope: 'workspace'|'personal'|'project'
-  kind: 'memory'|'instructions'|'skill'|'profile'; exists: boolean; provider: string
+  kind: 'memory'|'instructions'|'skill'|'profile'; exists: boolean; recoverable?: boolean; provider: string
 }
 export type Revision = { id: string; at: number; kind: string }
 export type FileState = { text: string; revision: string; history: Revision[]; exists: boolean }
@@ -98,7 +98,7 @@ const simulation: typeof desktop = {
     }
     if (!history.length) record(item.state, 'baseline')
     record(next, commit ? 'restore' : 'edit')
-    item.entry = { ...item.entry, exists: next.exists }
+    item.entry = { ...item.entry, exists: next.exists, recoverable: !next.exists }
     item.state = { ...next, revision: newIdentifier(), history: history.slice(0,100) }
     return item.state
   },

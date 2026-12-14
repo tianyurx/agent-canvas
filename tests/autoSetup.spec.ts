@@ -19,6 +19,7 @@ async function startDesktop(page: Page, scenario: 'ready' | 'task' | 'schedule' 
       status: 'working', provider: 'codex', model: '', kind: 'local', history: false,
       total: null, context: null, linked: true, updated: Date.now() }
     w.__TAURI_INTERNALS__ = { async invoke(name: string, args: any) {
+      if (name === 'pending_questions') return []
       if (name === 'snapshot') {
         if (mode === 'slow-scan' && !state.finish) await new Promise<void>(resolve=>{state.finish=resolve})
         if (args.local) state.calls.push('local')

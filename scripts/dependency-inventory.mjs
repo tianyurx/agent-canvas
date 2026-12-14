@@ -12,13 +12,16 @@ const { values } = parseArgs({ options: {
   'link-map': { type: 'string' },
   'build-json': { type: 'string' },
   'notices': { type: 'string' },
+  'windows-notices': { type: 'string' },
   'verify-mpl': { type: 'boolean' },
 } })
 const root = fileURLToPath(new URL('../', import.meta.url))
 const target = values.target ?? 'aarch64-apple-darwin'
-if (!['aarch64-apple-darwin', 'x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu'].includes(target)) {
+const crossWindows = target === 'x86_64-pc-windows-gnullvm'
+if (!crossWindows && !['aarch64-apple-darwin', 'x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu'].includes(target)) {
   throw new Error('Unsupported inventory target.')
 }
+if (crossWindows !== Boolean(values['windows-notices'])) throw new Error('Only the Windows GNU LLVM pilot requires --windows-notices.')
 if (values['link-map'] && target !== 'aarch64-apple-darwin') throw new Error('Only Apple arm64 link maps are supported.')
 const manifest = 'src-tauri/Cargo.toml'
 const cargoArgs = ['--offline', '--locked', '--manifest-path', manifest]
@@ -126,20 +129,47 @@ for (const pkg of metadata.packages) {
     directory: dirname(pkg.manifest_path), repository: pkg.repository,
   })
 }
-// The MSVC loader ships inside a Rust crate. Its SDK notices are separate from the bindings.
-if (target === 'x86_64-pc-windows-msvc') {
+// Both loaders ship inside the Rust crate. SDK notices are separate from the bindings.
+if (crossWindows || target === 'x86_64-pc-windows-msvc') {
   const binding = metadata.packages.find(pkg => pkg.name === 'webview2-com-sys' && pkg.version === '0.39.1')
-  const loader = binding && join(dirname(binding.manifest_path),'x64','WebView2LoaderStatic.lib')
-  if (!loader || createHash('sha256').update(readFileSync(loader)).digest('hex') !==
-    '89c6b872783b8f6c3cedbff618adb42082d455c615453ae10cfc753f1e8f25d8') {
+  const loader = binding && join(dirname(binding.manifest_path), 'x64', crossWindows ? 'WebView2Loader.dll' : 'WebView2LoaderStatic.lib')
+  const expected = crossWindows ? '86545b66cdb0603bc26b626fb9ad610cb6e71f28d468f5ea66df23b03dda96d5'
+    : '89c6b872783b8f6c3cedbff618adb42082d455c615453ae10cfc753f1e8f25d8'
+  if (!loader || createHash('sha256').update(readFileSync(loader)).digest('hex') !== expected) {
     throw new Error('Review the Windows loader and update its SDK notices before bundling.')
   }
   rows.push({
-    ecosystem: 'Native SDK', name: 'Microsoft.Web.WebView2 (x64 static loader)', version: '1.0.3800.47',
+    ecosystem: 'Native SDK', name: 'Microsoft.Web.WebView2 (x64 ' + (crossWindows ? 'dynamic' : 'static') + ' loader)', version: '1.0.3800.47',
     scope: 'native-runtime-candidate', include: true, license: 'BSD-3-Clause', citeUpstream: true,
     upstream: 'https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47',
     directory: join(root,'docs/webview2'), noticeFiles: ['LICENSE.txt','NOTICE.txt'],
   })
+}
+if (crossWindows) {
+  const directory = resolve(values['windows-notices'])
+  const add = (name, version, license, upstream, pins, scope = 'native-runtime-candidate') => {
+    const entries = Object.entries(pins).map(([file, digest]) => {
+      const bytes = readFileSync(join(directory, file))
+      if (createHash('sha256').update(bytes).digest('hex') !== digest) throw new Error('Unexpected notice ' + file)
+      return [file, bytes.toString('utf8')]
+    })
+    rows.push({ ecosystem: 'Windows', name, version, license, scope, upstream, include: true, citeUpstream: true, entries })
+  }
+  add('LLVM MinGW', '20261202', 'Apache-2.0 WITH LLVM-exception', 'https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202', {
+    'LLVM.txt': '8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee',
+  })
+  const ref = '44440eafbd82db5accf0d0adb7ae07caf405a816'
+  add('MinGW-w64', ref, 'Mixed (see runtime notices)', 'https://github.com/mingw-w64/mingw-w64/tree/' + ref, {
+    'COPYING.MinGW-w64-runtime.txt': '1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f',
+    'COPYING.MinGW-w64.txt': 'f38e6194bd3bfa1b654f118e5acefe0aead437bbe669eee43957ccc65a7127f1',
+  })
+  add('NSIS', '3.09-4', 'Mixed (see package copyright)', 'https://packages.ubuntu.com/noble/nsis', {
+    'NSIS.txt': 'd2b03d11801736ff4fda2a1e215a13c324dca7fd76eb948ae7d835000fe339d3',
+  }, 'installer')
+  add('nsis-tauri-utils', '0.6.1', 'MIT OR Apache-2.0', 'https://github.com/tauri-apps/nsis-tauri-utils/releases/tag/nsis_tauri_utils-v0.6.1', {
+    'LICENSE_APACHE-2.0': 'eb3d7b5485466acbd81f2b496f595ab637d2792e268206b27d99e793bdb67549',
+    'LICENSE_MIT': '29ac80422dbee6104256b5ce1d45950511fc2a17536f230936daf4c6ac05be39',
+  }, 'installer')
 }
 // The baseline checkout in installer comparisons predates this data.
 if (existsSync(join(root, 'vendor/skills/roots.rs'))) {
@@ -209,6 +239,7 @@ if (values.notices) {
     return 'Text ' + texts.get(id).number
   }
   const noticeRows = await Promise.all(reviewed.map(async row => {
+    if (row.entries) return row.entries
     if (!row.license) throw new Error('Missing license metadata: ' + key(row.name, row.version))
     if (row.noticeFiles) return row.noticeFiles.map(name => [name, read(join(row.directory, name))])
     const files = readdirSync(row.directory, { withFileTypes: true })

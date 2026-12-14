@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { PlaybookPanel, type BookView } from './PlaybookPanel'
+import { addSchedules } from './playbooks'
+import type { Playbooks } from './usePlaybooks'
+import { SettingHistory } from './SettingHistory'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { ArrowUpRight, CalendarClock, Check, ChevronRight, Clock3, MessageCircle, List, RefreshCw, Search, X } from 'lucide-react'
 import { analyse, compare, demoInventory, isSystem, offsets, project, safeShift, shiftRule, suggestShift, type Inventory, type Clash, type Projection, type Schedule } from './schedules'
@@ -51,11 +55,14 @@ function readBack(data:Inventory,expected:Schedule){
     t.state==='active' && !t.timeZone && t.ruleType===expected.ruleType && t.rule===expected.rule
 }
 type Mode='Review'|'Active'|'Paused'|'All'|'Local system'|'Check a time'
-export function SchedulePanel({close,startChat=false,next,setup,welcome,reviewSetup}:SetupChatProps & {close:()=>void;startChat?:boolean;next:()=>void}){
+export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,remote,close,createTask,projectAction,projectPanel,streams,organize,startChat=false,next,setup,welcome,reviewSetup,repairs}:SetupChatProps & {playbooks:Playbooks; initialBook?:{book:string;goal?:string};createTask:(draft:{name:string;goal:string})=>void;close:()=>void;startChat?:boolean;next:(project?:string)=>void}){
   const [chat,setChat]=useState(startChat)
   const [chatMounted,setChatMounted]=useState(startChat)
   const dialog=useRef<HTMLDialogElement>(null)
-  const [inventory,setInventory]=useState(initial)
+  const [sourceInventory,setInventory]=useState(initial)
+  const [books,viewBooks]=useState<BookView|undefined>(()=>initialBook&&{zh:false,book:initialBook.book,
+    draft:initialBook.goal?{goal:initialBook.goal,criteria:'',model:'',timing:{cadence:'daily',day:1,time:'08:00'}}:undefined})
+  const inventory=useMemo(()=>addSchedules(sourceInventory,playbooks.books),[sourceInventory,playbooks.books])
   const [busy,setBusy]=useState(true)
   const [error,setError]=useState('')
   const [now,setNow]=useState(()=>Date.now())
@@ -136,11 +143,11 @@ export function SchedulePanel({close,startChat=false,next,setup,welcome,reviewSe
   const partial=inventory.sources.filter(s=>s.status==='partial'||s.status==='unavailable')
   const incomplete=!!(partial.some(s=>!isSystem(s.id))||unknown)
   const limitedSystem=partial.some(s=>isSystem(s.id)) || uncertain.length>unknown
-  const shiftable=pair?[pair.left,pair.right].filter(r=>!isSystem(r.task.source)):[]
+  const shiftable=pair?[pair.left,pair.right].filter(r=>r.task.source!=='canvas' && !isSystem(r.task.source)):[]
 
   const option=useMemo(()=>{
     if(!pair?.first)return null
-    const targets=[pair.right,pair.left].filter(r=>!isSystem(r.task.source) && (!moving || r.task.id===moving))
+    const targets=[pair.right,pair.left].filter(r=>r.task.source!=='canvas' && !isSystem(r.task.source) && (!moving || r.task.id===moving))
       .sort((a,b)=>Number(editable(b.task))-Number(editable(a.task)))
     const choices=targets.map(target=>({target,suggestion:incomplete?null:suggestShift(target,rows,now,margin)}))
     return choices.find(o=>o.suggestion!=null)??choices[0]
@@ -164,8 +171,12 @@ export function SchedulePanel({close,startChat=false,next,setup,welcome,reviewSe
     inventory.sources.some(s=>s.id===shiftTarget.task.source && s.status==='ok')
     ?safeShift(shiftTarget,rows,now,margin,shift):null,[inventory,shiftTarget,incomplete,rows,now,margin,shift])
   function replace(data:Inventory){
-    setInventory(data);setNow(Date.now());mark(new Set());move('');setShift(null);setError('');message('')
+    // The external snapshot identifies a provider undo receipt. Never store
+    // projected Canvas rows in that snapshot, even when simulating a pause.
+    const source={tasks:data.tasks.filter(t=>t.source!=='canvas'),sources:data.sources.filter(t=>t.id!=='canvas')}
+    setInventory(source);setNow(Date.now());mark(new Set());move('');setShift(null);setError('');message('')
     if(scroll.current)scroll.current.scrollTop=0
+    return source
   }
   async function apply(){
     if(locked.current || busy || !candidate?.next || !shiftTarget?.next)return
@@ -191,6 +202,15 @@ export function SchedulePanel({close,startChat=false,next,setup,welcome,reviewSe
       setInventory(initial);setRestore(null)
       setError('Change unconfirmed. Check the original schedule and refresh before trying again.')
     }finally{locked.current=false;setSaving(false)}
+  }
+  async function restoreSaved(task:Schedule,commit:string,revision:string,clock:boolean) {
+    if(locked.current||busy)throw Error()
+    locked.current=true;setSaving(true);setNotice('');setRestore(null)
+    try {
+      const data=await invoke<Inventory>('restore_schedule_version',{id:task.id,commit,revision,clock})
+      replace(data)
+      setNotice('Local setting restored and recorded. Verify the next run in the original app. '+task.name)
+    } finally {locked.current=false;setSaving(false)}
   }
   async function undo(){
     if(!restore || locked.current || busy)return
@@ -235,6 +255,7 @@ export function SchedulePanel({close,startChat=false,next,setup,welcome,reviewSe
       {isSystem(t.source) && <small>Local system · Read only</small>}
       {t.source==='crontab' && <small>Find this line with <code>crontab -l</code> in Terminal.</small>}
       {mac && t.source==='launchd' && <button className="sc-link" onClick={()=>void reveal(t)}>Show in Finder <ArrowUpRight size={13}/></button>}
+      {t.source==='canvas' && <button className="sc-link" onClick={()=>viewBooks({book:t.id.slice(9),zh:false})}>Manage playbook <ArrowUpRight size={13}/></button>}
       {t.timeZone && <small>Rule zone · {t.timeZone}</small>}
       {r.issue && <p className="sc-warn">{r.issue}</p>}
       {t.state==='active' && (!r.issue||r.next) && <div className="sc-upcoming"><span>Next estimate</span><b>{date(r.next)}</b></div>}
@@ -260,21 +281,23 @@ export function SchedulePanel({close,startChat=false,next,setup,welcome,reviewSe
     setSaving(value)
   }
   return <dialog className="sc-dialog" ref={dialog} aria-label="Schedules" onCancel={e=>{if(locked.current)e.preventDefault();else close()}}>
-    <header className="sc-head">
+    {books && <PlaybookPanel model={playbooks} view={books} back={()=>viewBooks(undefined)} close={close} inventory={inventory} incomplete={!!error||incomplete||busy}/>}
+    {!books && <header className="sc-head">
       {chat?<MessageCircle size={20}/>:<CalendarClock size={20}/>}<h2>{chat?'Canvas chat':'Schedules'}</h2><span className="sc-local">{native?'Local review':'Sample data'}</span>
       <div className="sc-spacer"/>
       <button className="toolbar-button sc-chat-toggle" aria-label={chat?'Browse schedules':'Open schedule chat'} disabled={saving} onClick={()=>{setChatMounted(true);setChat(!chat)}}>
         {chat?<><List size={15}/>Schedules</>:<><MessageCircle size={14}/>Canvas chat</>}
       </button>
+      {!chat && <button className="toolbar-button" disabled={saving} onClick={()=>viewBooks({book:'',zh:false})}>Playbooks{playbooks.books.length?' · '+playbooks.books.length:''}</button>}
       {!chat && <button className={'toolbar-button sc-check'+(trial?' is-active':'')} onClick={()=>choose('Check a time')}><Clock3 size={14}/>Check a time</button>}
       <button className="icon-button" aria-label="Refresh schedules" disabled={busy||saving} onClick={()=>setRevision(n=>n+1)}><RefreshCw size={15} className={busy?'spin':''}/></button>
       <button className="icon-button" aria-label="Close schedules" disabled={saving} onClick={close}><X size={18}/></button>
-    </header>
-    {chatMounted && <ScheduleChat open={chat} next={next} inventory={inventory} busy={busy||saving} error={error}
+    </header>}
+    {chatMounted && <ScheduleChat submitOnOpen={submitOnOpen} repeat={viewBooks} onMergeReview={onMergeReview} remote={remote} projectPanel={projectPanel} projectAction={projectAction} createTask={createTask} streams={streams} organize={organize} repairs={repairs} open={chat&&!books} next={next} sourceInventory={sourceInventory} inventory={inventory} busy={busy||saving} error={error}
       setup={setup} welcome={welcome} reviewSetup={startChat && !restore && !saving ? reviewSetup : undefined}
-      lock={chatLock} replace={data=>{replace(data);setRestore(null);setNotice('');select('')}} refresh={()=>setRevision(n=>n+1)}
+      lock={chatLock} replace={data=>{setRestore(null);setNotice('');select('');return replace(data)}} refresh={()=>setRevision(n=>n+1)}
       failed={()=>{setInventory(initial);setRestore(null);setNotice('');setError('Schedule change unconfirmed. Check the source apps and refresh before continuing.')}}/>}
-    {!chat && <><div className="sc-overview">
+    {!chat && !books && <><div className="sc-overview">
       <div className="sc-tabs">{tabs.map((tab,i)=><button key={tab} aria-pressed={tab===mode} onClick={()=>choose(tab)}>{tab} <b>{amounts[i]}</b></button>)}</div>
       <label>Starts <select aria-label="Time overlap window" value={margin} onChange={e=>{setMargin(+e.target.value);mark(new Set())}}>
         <option value="0">Same time</option>{[5,15,30,60].map(n=><option key={n} value={n}>Within {n} min</option>)}</select></label>
@@ -329,7 +352,7 @@ export function SchedulePanel({close,startChat=false,next,setup,welcome,reviewSe
             {pair.shared && 'Both list the same working folder set.'}</p>
           {reviewed.has(key(pair)) && <p className="sc-good">Reviewed until refreshed or closed. Both tasks remain enabled.</p>}
           <div className="sc-cards">{taskCard(pair.left)}{taskCard(pair.right)}</div>
-          {!shiftable.length && <p>Both schedules belong to the operating system. Review their timing in the source and refresh after any changes.</p>}
+          {!shiftable.length && <p>{[pair.left,pair.right].some(r=>r.task.source==='canvas')?'Manage Canvas reminders in Playbooks.':'Both schedules belong to the operating system. Review their timing in the source and refresh after any changes.'}</p>}
           {pair.first && shiftTarget && <section className="sc-adjust">
             <div className="sc-between"><span className="sc-kicker">{suggestion===shift?'Suggested change':'Try a later start'}</span>
               {suggestion && suggestion!==shift && <button className="sc-link" onClick={()=>setShift(null)}>Use suggested +{suggestion} min</button>}</div>
@@ -346,6 +369,9 @@ export function SchedulePanel({close,startChat=false,next,setup,welcome,reviewSe
             </div>:<p>{!suggestion && !incomplete?'No verified later start. Check the current run and the time window. ':''}Preview only. Verify the account and adjust the schedule in the original app.</p>}
           </section>}
         </>:row?<><div className="sc-kicker">Schedule details</div>{taskCard(row)}
+          {mac && ['codex','claude','cowork'].includes(row.task.source) && ['cron','rrule'].includes(row.task.ruleType) &&
+            <SettingHistory key={JSON.stringify([row.task.id,row.task.state,row.task.rule,revision])} task={row.task} disabled={busy||saving}
+              restore={(commit,token,clock)=>restoreSaved(row.task,commit,token,clock)}/>}
           {related.length>0 && <section className="sc-impact"><h3>Pairs to review · {related.length}</h3>
             {related.map(c=>{
               const t=(c.left===row?c.right:c.left).task

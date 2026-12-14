@@ -1,10 +1,12 @@
 import type { SetupChecks } from './useAutoSetup'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Activity, KeyRound, LogIn, RefreshCw, Square } from 'lucide-react'
 import type { Harness } from './runtime'
 import { setSnapshot, getSnapshot, type RoutingInfo } from './routing'
+import { AccountProfiles } from './AccountProfiles'
+import { accountPool } from './accountPool'
 import './accounts.css'
 
 const providers = [
@@ -56,14 +58,16 @@ function windowLabel(minutes: number | null) {
 }
 
 export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:()=>void; setup:SetupChecks; preview: boolean; harnesses: Harness[] }) {
-  const [accounts, setAccounts] = useState<Record<Provider, Account>>(() => ({ ...recent }))
+  const [manual, setAccounts] = useState<Record<Provider, Account>>(() => ({ ...recent }))
   const actions = useRef(new Map<Provider, Action>())
   const readTask = useRef<symbol | null>(null)
   const snapshotVersion = useRef(0)
-  const [snapshot, setVisibleSnapshot] = useState<Snapshot | null>(getSnapshot)
+  const [catalog, setVisibleSnapshot] = useState<Snapshot | null>(getSnapshot)
   const [reading, setReading] = useState(false)
   const [readError, setReadError] = useState('')
-  const [now, setNow] = useState(() => Date.now())
+  const [, setNow] = useState(() => Date.now())
+  const now = Date.now()
+  const pool = useSyncExternalStore(accountPool.subscribe, accountPool.read)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15_000)
@@ -100,7 +104,29 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
     }
   },[auth])
 
-  const installed = (id: Provider) => preview || harnesses.some(harness => harness.id === id && harness.installed)
+  // Reconcile the two views of the default CLI. A named profile never
+  // replaces the default session, its sign-in method or its usage windows.
+  const accounts = { ...manual }
+  let snapshot = catalog
+  const rows = pool.rows.map(row => {
+    if (row.profile !== 'default') return row
+    const id = row.harness
+    const local = manual[id]
+    if (!local.busy && row.at > (local.at ?? 0)) {
+      accounts[id] = { ...unchecked, status:row.state, at:row.at }
+    }
+    if (id === 'codex') {
+      if (row.at && row.at >= (catalog?.at ?? 0)) snapshot = row.info
+      if (row.busy || (row.note && !row.at) || (accounts[id].status === 'signed-out' && (accounts[id].at ?? 0) >= (snapshot?.at ?? 0))) snapshot = null
+    }
+    const current = accounts[id]
+    const check = auth?.[id]
+    const method = current.at === row.at ? row.method : check?.at === current.at ? check.method : 'unknown'
+    const identity=current.at===row.at?row.identity:check?.at===current.at?check.identity:undefined
+    return { ...row, identity, method, state:current.status, at:current.at ?? 0, info:id === 'codex' ? snapshot : null }
+  })
+  const profileBusy = pool.rows.some(row => !!row.busy)
+  const installed = (id: Provider | 'ollama') => preview || harnesses.some(harness => harness.id === id && harness.installed)
   const stale = (at: number) => now < at || now - at >= staleAfter
   const loginPending = Object.values(accounts).some(account => account.busy === 'login' || account.busy === 'cancel')
 
@@ -121,6 +147,7 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
     if (!installed(harness) || actions.current.has(harness)) return
     const action: Action = { kind: 'check' }
     actions.current.set(harness, action)
+    const initial=accountPool.read().rows.find(r=>r.harness===harness&&r.profile==='default')
     update(harness, { busy: 'check', note: '' })
     let status: Status = 'unknown'
     try {
@@ -134,6 +161,12 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
     }
     if (actions.current.get(harness) !== action) return
     actions.current.delete(harness)
+    // A slower status-only probe cannot invalidate a newer profile check.
+    if(initial&&!accountPool.read().rows.includes(initial)){
+      update(harness,{busy:null})
+      return
+    }
+    if (status !== 'signed-in') accountPool.invalidate(harness)
     if (harness === 'codex' && status === 'signed-out') invalidateSnapshot()
     const at = Date.now()
     setNow(at)
@@ -147,6 +180,7 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
       || actions.current.has(harness) || [...actions.current.values()].some(action => action.kind === 'login')) return
     const action: Action = { kind: 'login' }
     actions.current.set(harness, action)
+    accountPool.invalidate(harness)
     if (harness === 'codex') invalidateSnapshot()
     update(harness, { busy: 'login', note: '' })
     let status: Status = 'unknown'
@@ -185,10 +219,18 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
     setReadError('')
     try {
       const at = Date.now()
+      const initial=accountPool.read().rows.find(r=>r.harness==='codex'&&r.profile==='default')
       const info = preview ? demoRouting(at) : await invoke<RoutingInfo>('codex_routing_info')
       if (readTask.current !== task || snapshotVersion.current !== version) return
+
+      // A catalog refresh cannot renew an older sign-in check.
+      const row=accountPool.read().rows.find(r=>r.harness==='codex'&&r.profile==='default')
+      if(row!==initial||row?.busy)return
       setSnapshot(info)
       const receivedAt = Date.now()
+      if(row?.at && row.at<=at && row.state==='signed-in' && !row.busy){
+        accountPool.observe('codex',{state:row.state,method:row.method,info},row.at)
+      }
       setVisibleSnapshot({ ...info, at: receivedAt })
       setNow(receivedAt)
     } catch {
@@ -228,9 +270,9 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
             ? <>Checked <Timestamp millis={account.at} />{expired && <span className="accounts-stale"> · Stale</span>}</>
             : available ? 'Check the local CLI for sign-in status.' : 'Install the CLI, then recheck harnesses.'}</p>
           <div className="accounts-actions">
-            <button type="button" className="toolbar-button" disabled={!available || account.busy !== null}
+            <button type="button" className="toolbar-button" disabled={profileBusy || !available || account.busy !== null}
               onClick={() => void checkStatus(id)}><RefreshCw size={13} aria-hidden="true" />{account.busy === 'check' ? 'Checking…' : 'Check status'}</button>
-            <button type="button" className="toolbar-button accounts-sign-in" disabled={!available || account.status !== 'signed-out' || expired || account.busy !== null || loginPending}
+            <button type="button" className="toolbar-button accounts-sign-in" disabled={profileBusy || !available || account.status !== 'signed-out' || expired || account.busy !== null || loginPending}
               onClick={() => void signIn(id)}><LogIn size={13} aria-hidden="true" />Sign in</button>
             {signingIn && <button type="button" className="toolbar-button" disabled={account.busy === 'cancel'}
               onClick={() => void cancel(id)}><Square size={11} aria-hidden="true" />{account.busy === 'cancel' ? 'Canceling…' : 'Cancel sign-in'}</button>}
@@ -247,7 +289,7 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
     <section className="accounts-card accounts-routing" aria-label="Codex models and limits">
       <header className="accounts-heading">
         <h3><Activity size={15} aria-hidden="true" />Codex models &amp; limits</h3>
-        <button type="button" className="toolbar-button" disabled={!installed('codex') || reading || accounts.codex.busy === 'login' || accounts.codex.busy === 'cancel'}
+        <button type="button" className="toolbar-button" disabled={profileBusy || !installed('codex') || reading || accounts.codex.busy === 'login' || accounts.codex.busy === 'cancel'}
           onClick={() => void readRouting()}><RefreshCw size={13} aria-hidden="true" />{reading ? 'Reading…' : 'Read models & limits'}</button>
       </header>
       {readError && <p className="runtime-error" role="alert">{readError}</p>}
@@ -281,5 +323,7 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
         </div>
       </> : <p className="runtime-hint">{installed('codex') ? 'Read model availability and usage windows from the local Codex CLI.' : 'Install Codex to read its models and limits.'}</p>}
     </section>
+    <AccountProfiles rows={rows} issue={pool.issue} available={installed} preview={preview}
+      defaultBusy={reading || Object.values(accounts).some(account => !!account.busy)}/>
   </div>
 }

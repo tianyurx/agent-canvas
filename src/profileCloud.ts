@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { validBug } from './bugReports.ts'
 import { validProfile, validReport } from './profileData.ts'
 
 type Config = { url:string; key:string; signup?:string; google?:string }
@@ -190,6 +191,7 @@ export function createCloud(config:Config=builtIn, request:typeof fetch=fetch, n
     expiresAt:()=>session?.expires??0,
     requestCode:(email:string,create=false)=>authenticate(email,undefined,create),
     login:(email:string,code:string)=>authenticate(email,code),
+    dispatch:(action:string,payload:Record<string,unknown>)=>rpc('dispatch',{action,payload}),
     async logout(){
       generation++
       const previous=session
@@ -220,6 +222,12 @@ export function createCloud(config:Config=builtIn, request:typeof fetch=fetch, n
     },
     async share(data:unknown){
       if (await rpc('report_share',{payload:checked(data,validReport)})!==true) throw Error(failed)
+    },
+    async shareBug(data:unknown){
+      if (await rpc('bug_share',{payload:checked(data,validBug)})!==true) throw Error(failed)
+    },
+    async removeBug(){
+      if (await rpc('bug_remove',{})!==true) throw Error(failed)
     },
     async unshare(){
       if (await rpc('report_remove',{})!==true) throw Error(failed)

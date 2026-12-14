@@ -86,6 +86,16 @@ test('new workspace skill stays a draft until saved and can be restored to missi
   await dialog.getByRole('button', { name: 'Remove file and record revision' }).click()
   await expect(dialog.getByRole('status')).toContainText('File removed')
   await expect(dialog.getByText('File does not exist. Saving creates it at this path.')).toBeVisible()
+  await dialog.getByRole('button',{name:'Close agent files'}).click()
+  await openAgentFiles(page)
+  await dialog.getByLabel('File type').selectOption('deleted')
+  await dialog.getByRole('button',{name:/release-review.*Recoverable/}).click()
+  await dialog.getByRole('button',{name:'Review last saved version'}).click()
+  await expect(dialog.getByLabel('Diff preview')).toContainText('release-review')
+  await dialog.getByRole('button',{name:'Restore as new revision'}).click()
+  await expect(dialog.getByRole('status')).toContainText('Restored as a new revision')
+  await dialog.getByRole('button',{name:'Editor', exact:true}).click()
+  await expect(dialog.getByLabel('File contents')).toHaveValue(/name: release-review/)
 })
 
 test('a stale save keeps the draft and reloading uses the new disk baseline', async ({ page }) => {

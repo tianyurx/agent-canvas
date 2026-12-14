@@ -3,12 +3,24 @@ use rusqlite::{params, Connection, Params, Row};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct InterruptedTurn {
+    pub id: String,
+    pub started: i64,
+    pub at: i64,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct ImportTurn {
     pub id: String,
     pub status: &'static str,
     pub started: i64,
     pub at: i64,
+    #[serde(
+        rename = "previousInterruption",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub previous_interruption: Option<InterruptedTurn>,
 }
 
 #[derive(Clone, Debug, Serialize)]

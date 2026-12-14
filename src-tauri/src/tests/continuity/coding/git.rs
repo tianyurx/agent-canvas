@@ -2,7 +2,7 @@
 use super::super::{import_fixture, CID, SID};
 use super::*;
 
-fn git(project: &Path, args: &[&str]) -> Vec<u8> {
+pub(super) fn git(project: &Path, args: &[&str]) -> Vec<u8> {
     let home = project.parent().unwrap();
     let output = Command::new("/usr/bin/git")
         .env_clear()
@@ -32,8 +32,131 @@ fn git(project: &Path, args: &[&str]) -> Vec<u8> {
     output.stdout
 }
 
+#[test]
+fn checkout_changes_block_an_already_reviewed_import() {
+    let (fixture, _, _) = import_fixture();
+    let project = fixture.e.home.join("project");
+    git(&project, &["init", "-b", "main"]);
+    fs::write(project.join("example.py"), "previous work\n").unwrap();
+    git(&project, &["add", "example.py"]);
+    git(&project, &["commit", "-m", "fixture"]);
+    let plan = fixture.e.import_plan(&format!("s:{CID}")).unwrap();
+    for args in [
+        &["switch", "-c", "another"] as &[&str],
+        &["commit", "--allow-empty", "-m", "same tree"],
+        &["add", "example.py"],
+    ] {
+        let before = plan.preview().unwrap().revision;
+        if args[0] == "add" {
+            fs::write(project.join("example.py"), "staged correction\n").unwrap();
+        }
+        git(&project, args);
+        let after = plan.preview().unwrap().revision;
+        assert!(before != after, "stale revision for {}", args[0]);
+        assert!(plan.run(&before).unwrap_err().contains("changed"));
+        assert!(fixture
+            .e
+            .home
+            .join(".codex")
+            .read_dir()
+            .unwrap()
+            .next()
+            .is_none());
+    }
+}
+
+#[test]
+fn checkout_resolves_only_the_current_ref_and_preserves_unstaged_files() {
+    let (fixture, _, _) = import_fixture();
+    let root = fixture.e.home.join("project");
+    let plan = fixture.e.import_plan(&format!("s:{CID}")).unwrap();
+    let preview = || serde_json::to_value(plan.preview().unwrap()).unwrap();
+    let initial = preview();
+    assert!(initial["checkout"].is_null());
+    git(&root, &["init", "-b", "feature/one"]);
+    assert_ne!(initial["revision"], preview()["revision"]);
+    assert!(preview()["checkout"]["commit"].is_null());
+    git(&root, &["commit", "--allow-empty", "-m", "test"]);
+    git(&root, &["branch", "unrelated-branch"]);
+    git(&root, &["pack-refs", "--all", "--prune"]);
+    assert!(!root.join(".git/refs/heads/feature/one").exists());
+    let head = String::from_utf8(git(&root, &["rev-parse", "HEAD"])).unwrap();
+    let packed = preview();
+    assert_eq!(packed["checkout"]["branch"], "feature/one");
+    assert_eq!(packed["checkout"]["commit"], head.trim());
+    assert!(!packed.to_string().contains("unrelated-branch"));
+    fs::write(root.join("scratch.txt"), "keep").unwrap();
+    assert_eq!(packed, preview());
+    git(&root, &["switch", "--detach", "HEAD"]);
+    let detached = preview();
+    assert!(detached["checkout"]["branch"].is_null());
+    assert_eq!(detached["checkout"]["commit"], head.trim());
+    assert_ne!(packed["revision"], detached["revision"]);
+    assert_eq!(
+        fs::read_to_string(root.join("scratch.txt")).unwrap(),
+        "keep"
+    );
+}
+
+#[test]
+fn checkout_uses_a_linked_worktrees_private_index_and_rejects_unverifiable_metadata() {
+    let (fixture, _, _) = import_fixture();
+    let root = fixture.e.home.join("project");
+    let common = fixture.e.home.join("primary/.git");
+    let private = common.join("worktrees/fixture");
+    fs::create_dir_all(&private).unwrap();
+    fs::create_dir_all(common.join("refs/heads")).unwrap();
+    fs::write(
+        root.join(".git"),
+        "gitdir: ../primary/.git/worktrees/fixture\n",
+    )
+    .unwrap();
+    fs::write(private.join("commondir"), "../..\n").unwrap();
+    fs::write(
+        private.join("gitdir"),
+        root.join(".git").as_os_str().as_encoded_bytes(),
+    )
+    .unwrap();
+    fs::write(private.join("HEAD"), "ref: refs/heads/active\n").unwrap();
+    fs::write(common.join("refs/heads/active"), "a".repeat(64)).unwrap();
+    let plan = fixture.e.import_plan(&format!("s:{CID}")).unwrap();
+    let state = || plan.preview().map(|p| p.revision);
+    let index = private.join("index");
+    fs::write(&index, "A").unwrap();
+    let before = state().unwrap();
+    fs::write(common.join("index"), "elsewhere").unwrap();
+    assert_eq!(state().unwrap(), before);
+    let mtime = index.metadata().unwrap().modified().unwrap();
+    fs::write(&index, "B").unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&index)
+        .unwrap()
+        .set_modified(mtime)
+        .unwrap();
+    assert_ne!(state().unwrap(), before);
+    let lock = private.join("index.lock");
+    fs::write(&lock, "").unwrap();
+    assert!(state().is_err());
+    fs::remove_file(lock).unwrap();
+    fs::File::create(&index)
+        .unwrap()
+        .set_len(64 * 1024 * 1024 + 1)
+        .unwrap();
+    assert!(state().is_err());
+    fs::remove_file(&index).unwrap();
+    std::os::unix::fs::symlink(common.join("index"), &index).unwrap();
+    assert!(state().is_err());
+    fs::remove_file(index).unwrap();
+    fs::write(private.join("HEAD"), "ref: refs/heads/../outside\n").unwrap();
+    assert!(state().is_err());
+    fs::write(private.join("HEAD"), "ref: refs/heads/active\n").unwrap();
+    fs::write(private.join("gitdir"), "/missing").unwrap();
+    assert!(state().is_err());
+}
+
 #[derive(PartialEq)]
-struct Checkout {
+pub(super) struct Checkout {
     branch: Vec<u8>,
     head: Vec<u8>,
     index: Vec<u8>,
@@ -43,7 +166,7 @@ struct Checkout {
 }
 
 impl Checkout {
-    fn read(project: &Path) -> Self {
+    pub(super) fn read(project: &Path) -> Self {
         Self {
             branch: git(project, &["symbolic-ref", "HEAD"]),
             head: git(project, &["rev-parse", "--verify", "HEAD"]),
@@ -55,6 +178,13 @@ impl Checkout {
     }
 
     // Single writer, fixed paths and disposable files. No live apply endpoint.
+    pub(super) fn apply_once(&mut self, project: &Path, candidate: Vec<u8>) {
+        self.apply(project, &candidate).unwrap();
+        assert_eq!(self.apply(project, &candidate), Err("duplicate"));
+        self.target = candidate;
+        assert!(*self == Self::read(project));
+    }
+
     fn apply(&self, project: &Path, candidate: &[u8]) -> Result<(), &'static str> {
         let current = Self::read(project);
         if current.target == candidate {
@@ -199,11 +329,9 @@ fn real_local_git_continuity() {
         }
         let candidate = fs::read(home.join("candidate.py")).unwrap();
         checkout.check_stale(&project, &candidate);
-        checkout.apply(&project, &candidate).unwrap();
-        assert_eq!(checkout.apply(&project, &candidate), Err("duplicate"));
+        checkout.apply_once(&project, candidate);
         let result = evaluate(case, &tests, home, &reference, &target);
         assert!(accepted(&result));
-        checkout.target = candidate;
         assert_eq!(
             status(),
             b" M example.py\nMM prior-work.txt\n?? scratch.txt\n"

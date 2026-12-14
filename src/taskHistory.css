@@ -1,0 +1,31 @@
+.artifact-dialog.task-history {
+  width: min(640px, 94vw);
+  max-height: 90vh;
+  padding: 14px 18px 17px;
+  font-size: 12px;
+}
+.task-history[open] { display: flex; flex-direction: column; gap: 12px; }
+.task-history section { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: auto; padding: 5px 3px; }
+.task-history label { width: 100%; }
+.task-history table {
+  table-layout: fixed; border-spacing: 0;
+  border: 1px solid #343540; border-radius: 8px;
+  line-height: 1.45; width: 100%; overflow: hidden;
+}
+.task-history th, .task-history td {
+  padding: 8px 10px; vertical-align: top; text-align: left;
+  overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.task-history th { color: #bbbdce; font-weight: 550; }
+.task-history thead { background: #23242e; }
+.task-history thead th:first-child { width: 23%; }
+.task-history tbody :is(td, th) { border-top: 1px solid var(--line); }
+.task-history [data-changed=true] td:last-child { background: #242239; }
+.task-history th small { display: block; color: #bdb1ff; }
+.task-history footer { justify-content: flex-end; }
+.task-history-note { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.task-history-note p { flex: 1 1 180px; }
+.removed-tasks dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 18px; margin: 0; padding: 14px; line-height: 1.5; background: #121318; border-radius: 8px; }
+.removed-tasks dt { color: var(--muted); }
+.removed-tasks dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.removed-tasks footer:empty { display: none; }

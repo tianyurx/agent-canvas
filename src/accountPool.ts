@@ -1,0 +1,209 @@
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import { newIdentifier } from './identifier.ts'
+import { setSnapshot, type RoutingInfo } from './routing.ts'
+import { validMarker, accountHold, type AccountRow, type Provider } from './accountSelection.ts'
+export type { AccountRow, Provider } from './accountSelection.ts'
+
+export const accountKey='canvas.provider-profiles.v1'
+type Entry=Pick<AccountRow,'harness'|'profile'|'label'|'auto'>
+type Result=Pick<AccountRow,'state'|'method'|'identity'> & {info:RoutingInfo|null}
+type Action='check'|'login'|'cancel'
+type Driver=(action:Action,id:Pick<Entry,'profile'|'harness'>)=>Promise<unknown>
+type StorageLike=Pick<Storage,'getItem'|'setItem'>
+const labelKey=(s:string)=>s.normalize('NFKC').trim().toLowerCase()
+const validName=(s:unknown):s is string=>typeof s==='string'&&!!s.trim()&&s.length<=40&&s.trim()===s&&
+  !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(s)&&!/^default$/i.test(labelKey(s))&&!/^(?:sk-|ghp_|bearer )/i.test(s)
+const validProvider=(s:unknown):s is Provider=>s==='codex'||s==='claude'
+const blank=(harness:Provider,profile='default',label='Default',auto=true):AccountRow=>({
+  harness,profile,label,auto,at:0,state:'unknown',method:'unknown',info:null,busy:'',note:'',
+})
+const empty=()=>[blank('codex'),blank('claude')]
+const maximum=12
+function decode(raw:string|null){
+  const rows=empty()
+  if(raw===null)return rows
+  const list:Entry[]=JSON.parse(raw)
+  if(!Array.isArray(list)||list.length>maximum)throw Error()
+  for(const e of list){
+    if(!e||!validProvider(e.harness)||!validName(e.label)||typeof e.profile!=='string'||!/^[a-f0-9]{32}$/.test(e.profile)||
+      typeof e.auto!=='boolean'||Object.keys(e).length!==4||rows.some(r=>r.profile===e.profile||
+        r.harness===e.harness&&labelKey(r.label)===labelKey(e.label)))throw Error()
+    rows.push(blank(e.harness,e.profile,e.label,e.auto))
+  }
+  return rows
+}
+function response(value:unknown,row:AccountRow,at:number):Pick<AccountRow,'state'|'method'|'info'|'at'|'identity'>{
+  const data=value as Result
+  if(!data||!['signed-in','signed-out','unknown'].includes(data.state))throw Error()
+  const state=data.state
+  const catalogIdentity=row.harness==='codex'?data.info?.identity:undefined
+  if(!validMarker(data.identity,data.method)||!validMarker(catalogIdentity,data.method)||
+    (data.identity&&catalogIdentity&&data.identity!==catalogIdentity))throw Error()
+  const identity=state==='signed-in'?data.identity??catalogIdentity:undefined
+  const method=state==='signed-in'&&['api-key','subscription','account'].includes(data.method)?data.method:'unknown'
+  const info=row.harness==='codex'&&state==='signed-in'&&data.info&&Array.isArray(data.info.models)&&
+    Array.isArray(data.info.windows)&&data.info.windows.every(w=>w&&Number.isFinite(w.usedPercent)&&w.usedPercent>=0&&
+      (w.resetsAt===null||Number.isSafeInteger(w.resetsAt)))&&data.info.models.every(m=>m&&typeof m.id==='string'&&
+      typeof m.default==='boolean'&&Array.isArray(m.efforts)&&m.efforts.every(s=>typeof s==='string'))
+    ? {...(identity?{identity}:{}),models:data.info.models.map(m=>({id:m.id,default:m.default,efforts:[...m.efforts]})),
+       windows:data.info.windows.map(w=>({usedPercent:w.usedPercent,durationMins:Number.isFinite(w.durationMins)?w.durationMins:null,resetsAt:w.resetsAt})),at}:null
+  return {state,method,info,at,identity}
+}
+
+// Persist labels, opaque IDs and routing consent only. Credentials stay in each CLI.
+// A saved association never implies a current login or a fresh quota report.
+export function makeAccountPool(storage:StorageLike|null,driver:Driver,updateCatalog:(v:RoutingInfo|null)=>void=()=>{}){
+  let snapshot={rows:empty(),issue:''}, revision:string|null=null
+  const invalidated={codex:0,claude:0}
+  // Retain the last successful observation across temporary CLI errors. A failed
+  // check clears the public row, but cannot reset the identity behind Auto.
+  const observed=new Map<string,Pick<AccountRow,'identity'|'method'>>()
+  const unsavedRevocations=new Set<string>()
+  const listeners=new Set<()=>void>()
+  function publish(rows:AccountRow[],issue=snapshot.issue){
+    snapshot={rows,issue}
+    for(const cb of listeners)cb()
+  }
+  function reload(){
+    if(!storage)return
+    try{
+      const raw=storage.getItem(accountKey)
+      if(raw===revision&&!snapshot.issue)return
+      const rows=decode(raw).map(r=>unsavedRevocations.has(r.profile)?{...r,auto:false}:r)
+      revision=raw
+      publish(rows,'')
+    }catch{
+      publish(empty(),'Could not verify saved profiles. Check local storage before making changes.')
+    }
+  }
+  reload()
+  function save(rows:AccountRow[]){
+    const raw=JSON.stringify(rows.filter(r=>r.profile!=='default').map(({harness,profile,label,auto})=>({harness,profile,label,auto})))
+    if(storage){
+      let saved
+      try{saved=storage.getItem(accountKey)}catch{reload();throw Error('Cannot verify the profile list on this device.')}
+      if(snapshot.issue||saved!==revision){reload();throw Error('Profiles changed. Review this list again.')}
+      try{storage.setItem(accountKey,raw)}catch{throw Error('Could not save the profile on this device.')}
+    }
+    revision=raw
+    unsavedRevocations.clear()
+    publish(rows)
+  }
+  function replace(row:AccountRow,patch:Partial<AccountRow>,persist=false){
+    if(!snapshot.rows.includes(row))throw Error('The profile changed. Check the current entry.')
+    const next={...row,...patch}
+    const rows=snapshot.rows.map(r=>r===row?next:r)
+    if(persist)save(rows);else publish(rows)
+    return next
+  }
+  function add(harness:Provider,input:string){
+    const label=input.trim()
+    if(!validProvider(harness)||!validName(label))throw Error('Use a label up to 40 characters. Default is reserved. Never use a key.')
+    if(snapshot.rows.length>=maximum+2)throw Error('Forget an unused profile before adding another.')
+    if(snapshot.rows.some(r=>r.harness===harness&&labelKey(r.label)===labelKey(label)))throw Error('Choose a distinct label for this provider.')
+    const row=blank(harness,newIdentifier(),label,false)
+    save([...snapshot.rows,row])
+    return row
+  }
+  function allow(row:AccountRow,auto:boolean){
+    if(row.profile==='default'||row.busy||typeof auto!=='boolean')throw Error('Check this profile first.')
+    if(auto&&accountHold(row,Date.now()))throw Error('Refresh and check eligibility before allowing Auto.')
+    replace(row,{auto,note:''},true)
+  }
+  function forget(row:AccountRow){
+    if(row.profile==='default'||row.busy||!snapshot.rows.includes(row))throw Error('Check the profile or wait for sign-in.')
+    save(snapshot.rows.filter(r=>r!==row))
+    observed.delete(row.profile)
+  }
+  async function action(row:AccountRow,kind:Action){
+    // A late cancel must never target a subsequent login for the same profile.
+    if(!snapshot.rows.includes(row)||kind==='login'&&row.profile==='default'||
+      (kind==='cancel'?row.busy!=='login':!!row.busy))return
+    const {harness,profile}=row
+    const current=replace(row,{identity:undefined,busy:kind,info:null,note:'',state:'unknown',method:'unknown',at:0})
+    if(profile==='default'&&harness==='codex')updateCatalog(null)
+    let revoke=false
+    try{
+      const data=await driver(kind,{harness,profile})
+      if(!snapshot.rows.includes(current))return
+      if(kind==='cancel'){replace(current,{busy:'',note:'Sign-in cancellation requested. Refresh before use.'});return}
+      const patch=response(data,current,Date.now())
+      const named=profile!=='default'
+      const previous=named?observed.get(profile):row.state==='signed-in'?row:undefined
+      const drift=!!previous&&(previous.identity!==patch.identity||previous.method!==patch.method)
+      revoke=drift && named && row.auto
+      const note=drift?'Sign-in changed. Review this profile.'+(revoke?' Auto turned off.':''):
+        patch.state==='unknown'?'Unable to confirm access. Check the CLI.':''
+      if(revoke)unsavedRevocations.add(profile)
+      replace(current,{...patch,busy:'',note,...(revoke?{auto:false}:{})},revoke)
+      if(named&&patch.state==='signed-in')observed.set(profile,{identity:patch.identity,method:patch.method})
+      if(!named&&harness==='codex')updateCatalog(patch.info)
+    }catch{
+      if(snapshot.rows.includes(current))replace(current,{busy:'',...(revoke?
+        {auto:false,note:'Sign-in changed. Auto is off in this window. Could not save this change.'}:
+        {note:'Could not confirm the profile. Refresh or check the provider CLI.'})})
+    }
+  }
+  const queues={codex:Promise.resolve(),claude:Promise.resolve()}
+  // Single-row and bulk refreshes share the same per-CLI status probe lock.
+  function enqueue(harness:Provider,run:()=>Promise<void>){
+    return queues[harness]=queues[harness].then(run,run)
+  }
+  function check(row:AccountRow){
+    return enqueue(row.harness,()=>action(row,'check'))
+  }
+  async function checkAll(include:(r:AccountRow)=>boolean=()=>true){
+    await Promise.all((['codex','claude'] as const).map(h=>{
+      const requested=snapshot.rows.filter(r=>r.harness===h&&include(r)).map(r=>r.profile)
+      const run=async()=>{
+        for(const id of requested){
+          const row=snapshot.rows.find(r=>r.harness===h&&r.profile===id)
+          if(row&&include(row))await action(row,'check')
+        }
+      }
+      return enqueue(h,run)
+    }))
+  }
+  function invalidate(harness:Provider){
+    const row=snapshot.rows.find(r=>r.harness===harness&&r.profile==='default')!
+    invalidated[harness]=Date.now()
+    replace(row,{...blank(harness),identity:undefined})
+    if(harness==='codex')updateCatalog(null)
+  }
+  function observe(harness:Provider,result:Result,at:number){
+    const row=snapshot.rows.find(r=>r.profile==='default'&&r.harness===harness)!
+    if(row.busy||row.at>at||at<invalidated[harness])return
+    try{
+      const next=response(result,row,at)
+      const drift=row.state==='signed-in' && (row.identity!==next.identity||row.method!==next.method)
+      replace(row,{...next,note:drift?'Sign-in changed. Review this profile.':''})
+    }catch{invalidate(harness)}
+  }
+  return {read:()=>snapshot,subscribe(fn:()=>void){listeners.add(fn);return ()=>{listeners.delete(fn)}},
+    add,forget,allow,checkAll,reload,invalidate,observe,check,
+    login:(r:AccountRow)=>action(r,'login'),cancel:(r:AccountRow)=>action(r,'cancel')}
+}
+
+const native=typeof window!=='undefined'&&isTauri()
+const demos=new Set<string>()
+const demo:Driver=async(kind,{profile,harness})=>{
+  if(kind==='login')demos.add(profile)
+  if(profile!=='default'&&!demos.has(profile))return {state:'signed-out',method:'unknown',info:null}
+  return {state:'signed-in',method:harness==='codex'?'account':'subscription',info:harness==='codex'?{
+    models:[{id:'gpt-5.4',default:true,efforts:['low','medium','high']},{id:'gpt-5.4-mini',default:false,efforts:['low','medium','high']}],
+    windows:[{usedPercent:profile==='default'?24:16,durationMins:300,resetsAt:Math.floor(Date.now()/1000)+5700},
+      {usedPercent:profile==='default'?56:29,durationMins:10080,resetsAt:Math.floor(Date.now()/1000)+259200}]}:null}
+}
+export const accountPool=makeAccountPool(native?{
+  getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value),
+}:null,native?(kind,id)=>invoke('account_'+kind,id):demo,setSnapshot)
+if(native)window.addEventListener('storage',e=>{if(e.key===null||e.key===accountKey)accountPool.reload()})
+
+if(!native&&typeof window!=='undefined'&&window.location.hash==='#accounts'){
+  const example=accountPool.add('codex','Studio')
+  void accountPool.login(example).then(async()=>{
+    const checked=accountPool.read().rows.find(r=>r.profile===example.profile)
+    if(checked)accountPool.allow(checked,true)
+    await accountPool.checkAll()
+  })
+}

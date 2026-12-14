@@ -68,7 +68,7 @@ test('inspector can be hidden at the minimum window size', async ({page}) => {
   await page.setViewportSize({width:970,height:640})
   const panel = page.locator('.inspector')
   await expect(panel).toBeVisible()
-  await page.locator('.inspector-bar button').click()
+  await panel.getByRole('button',{name:'Hide details'}).click()
   await expect(panel).toHaveCount(0)
   await expect(page.locator('.canvas-controls')).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(970)

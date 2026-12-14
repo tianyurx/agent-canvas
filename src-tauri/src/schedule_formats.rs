@@ -4,7 +4,12 @@ use jsonc_parser::{ast::Value as Node, parse_to_ast};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
-fn clock(hour: &str, minute: &str, shift: u16) -> Option<(String, String)> {
+#[derive(Clone, Copy)]
+enum Timing<'a> {
+    Later(u16),
+    At(&'a str),
+}
+fn clock(hour: &str, minute: &str, timing: Timing<'_>) -> Option<(String, String)> {
     fn number(s: &str) -> Option<u16> {
         if !(1..=2).contains(&s.len()) || !s.bytes().all(|b| b.is_ascii_digit()) {
             return None;
@@ -12,7 +17,17 @@ fn clock(hour: &str, minute: &str, shift: u16) -> Option<(String, String)> {
         s.parse().ok()
     }
     let (h, m) = (number(hour)?, number(minute)?);
-    if h >= 24 || m >= 60 || !matches!(shift, 5 | 10 | 15 | 30 | 60 | 90 | 120) {
+    if h >= 24 || m >= 60 {
+        return None;
+    }
+    let shift = match timing {
+        Timing::Later(delta) => delta,
+        Timing::At(at) => {
+            let (h, m) = at.split_once(':')?;
+            return (number(h)? < 24 && number(m)? < 60).then(|| (h.to_owned(), m.to_owned()));
+        }
+    };
+    if !matches!(shift, 5 | 10 | 15 | 30 | 60 | 90 | 120) {
         return None;
     }
     let start = h * 60 + m + shift;
@@ -30,7 +45,11 @@ fn local(row: &Value) -> bool {
         .all(|&k| row.get(k).is_none())
 }
 
+#[cfg(test)]
 fn shift_rule(rule: &str, minutes: u16) -> Option<String> {
+    retime_rule(rule, Timing::Later(minutes))
+}
+fn retime_rule(rule: &str, minutes: Timing<'_>) -> Option<String> {
     let (prefix, body) = rule.split_at(if rule.starts_with("RRULE:") { 6 } else { 0 });
     let mut parts = HashMap::new();
     for part in body.split(';') {
@@ -74,14 +93,58 @@ fn shift_rule(rule: &str, minutes: u16) -> Option<String> {
     Some(next)
 }
 
-enum Edit {
-    Shift(u16),
+enum Edit<'a> {
+    Shift(Timing<'a>),
     SetActive(bool),
 }
-impl Edit {
+impl Edit<'_> {
     fn current(&self) -> bool {
         !matches!(self, Self::SetActive(true))
     }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn restore_clock(source: &str, text: &str, id: &str, time: &str) -> Option<String> {
+    let edit = Edit::Shift(Timing::At(time));
+    match source {
+        "codex" => edit_codex(text, id, edit),
+        "claude" | "cowork" => edit_claude(text, id, edit),
+        _ => None,
+    }
+}
+
+// Extract only numeric tokens, with their original zero padding.
+#[cfg(target_os = "macos")]
+pub(crate) fn clock_value(source: &str, text: &str, id: &str) -> Option<String> {
+    let (hour, minute) = match source {
+        "codex" => {
+            let row = toml::from_str::<Value>(text).ok()?;
+            if row["id"] != id {
+                return None;
+            }
+            let rule = row["rrule"].as_str()?;
+            let raw = rule.strip_prefix("RRULE:").unwrap_or(rule);
+            let get = |prefix: &str| {
+                raw.split(';')
+                    .find_map(|part| part.strip_prefix(prefix))
+                    .map(str::to_owned)
+            };
+            (get("BYHOUR=")?, get("BYMINUTE=")?)
+        }
+        "claude" | "cowork" => {
+            let doc = serde_json::from_str::<Value>(text).ok()?;
+            let row = doc["scheduledTasks"]
+                .as_array()?
+                .iter()
+                .find(|item| item["id"] == id)?;
+            let mut fields = row["cronExpression"].as_str()?.split_ascii_whitespace();
+            let minute = fields.next()?;
+            (fields.next()?.to_owned(), minute.to_owned())
+        }
+        _ => return None,
+    };
+    let time = format!("{hour}:{minute}");
+    (restore_clock(source, text, id, &time)? == text).then_some(time)
 }
 
 pub(crate) fn set_active(source: &str, text: &str, id: &str, active: bool) -> Option<String> {
@@ -93,10 +156,10 @@ pub(crate) fn set_active(source: &str, text: &str, id: &str, active: bool) -> Op
 }
 
 pub(crate) fn codex(text: &str, id: &str, minutes: u16) -> Option<String> {
-    edit_codex(text, id, Edit::Shift(minutes))
+    edit_codex(text, id, Edit::Shift(Timing::Later(minutes)))
 }
 
-fn edit_codex(text: &str, id: &str, edit: Edit) -> Option<String> {
+fn edit_codex(text: &str, id: &str, edit: Edit<'_>) -> Option<String> {
     let status = |active: bool| if active { "ACTIVE" } else { "PAUSED" };
     let mut expected: Value = toml::from_str(text).ok()?;
     if id.is_empty()
@@ -109,7 +172,7 @@ fn edit_codex(text: &str, id: &str, edit: Edit) -> Option<String> {
     }
     let doc = toml_edit::Document::parse(text).ok()?;
     let (field, replacement) = match edit {
-        Edit::Shift(minutes) => ("rrule", shift_rule(expected["rrule"].as_str()?, minutes)?),
+        Edit::Shift(minutes) => ("rrule", retime_rule(expected["rrule"].as_str()?, minutes)?),
         Edit::SetActive(active) => ("status", status(active).to_owned()),
     };
     let span = doc.as_table().get(field)?.span()?;
@@ -157,7 +220,11 @@ fn weekdays(field: &str) -> bool {
         })
 }
 
+#[cfg(test)]
 fn shift_cron(rule: &str, minutes: u16) -> Option<String> {
+    retime_cron(rule, Timing::Later(minutes))
+}
+fn retime_cron(rule: &str, minutes: Timing<'_>) -> Option<String> {
     if rule.len() > 160
         || !rule
             .bytes()
@@ -186,10 +253,10 @@ fn shift_cron(rule: &str, minutes: u16) -> Option<String> {
 }
 
 pub(crate) fn claude(text: &str, id: &str, minutes: u16) -> Option<String> {
-    edit_claude(text, id, Edit::Shift(minutes))
+    edit_claude(text, id, Edit::Shift(Timing::Later(minutes)))
 }
 
-fn edit_claude(text: &str, id: &str, edit: Edit) -> Option<String> {
+fn edit_claude(text: &str, id: &str, edit: Edit<'_>) -> Option<String> {
     // Strict JSON first, including the serde depth limit.
     let mut expected: Value = serde_json::from_str(text).ok()?;
     let tree = parse_to_ast(text, &Default::default(), &Default::default())
@@ -231,7 +298,7 @@ fn edit_claude(text: &str, id: &str, edit: Edit) -> Option<String> {
             if text.get(span.start..span.end)? != format!("\"{rule}\"") {
                 return None;
             }
-            let replacement = shift_cron(rule, minutes)?;
+            let replacement = retime_cron(rule, minutes)?;
             out.replace_range(span.start + 1..span.end - 1, &replacement);
             row["cronExpression"] = Value::String(replacement);
         }

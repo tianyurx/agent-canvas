@@ -3,7 +3,7 @@
 use crate::discovery::Engine;
 
 #[cfg(target_os = "macos")]
-pub(crate) use mac::{apply, review};
+pub(crate) use mac::{apply, review, versions};
 
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn review(_: &Engine, _: &str, _: &str, _: bool) -> Result<String, String> {
@@ -131,6 +131,29 @@ mod mac {
         Ok(prepare(engine, kind, name, enabled)?.token)
     }
 
+    fn field(
+        engine: &Engine,
+        path: &Path,
+        kind: &str,
+        name: &str,
+    ) -> Result<crate::setting_history::Field, String> {
+        let key = match kind {
+            "plugin" => "plugin",
+            "mcp" => "mcp",
+            _ => return Err(UNSUPPORTED.into()),
+        };
+        crate::setting_history::Field::new(engine, path, key, name)
+    }
+    pub(crate) fn versions(
+        engine: &Engine,
+        kind: &str,
+        name: &str,
+        enabled: bool,
+    ) -> Result<Vec<crate::setting_history::Version>, String> {
+        let edit = prepare(engine, kind, name, !enabled)?;
+        field(engine, &edit.path, kind, name)?.versions()
+    }
+
     pub(crate) fn apply(
         engine: &Engine,
         kind: &str,
@@ -142,13 +165,16 @@ mod mac {
         if revision != edit.token {
             return Err(STALE.into());
         }
+        let archive = field(engine, &edit.path, kind, name)?;
+        let state = |flag| if flag { "enabled" } else { "disabled" };
+        archive.record(state(!enabled), "baseline")?;
         // publish compares the original with the bytes displaced by the
         // atomic exchange. A failed readback requests rollback before cleanup.
         text_io::publish(&edit.path, &edit.before, &edit.after, || {
             if read(&edit.path)? != edit.after {
                 return Err(FAILED.into());
             }
-            Ok(())
+            archive.record(state(enabled), "edit")
         })
         .map_err(|_| FAILED)?;
         Ok(token(&edit.path, &edit.after.text, kind, name, !enabled))

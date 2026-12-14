@@ -89,6 +89,15 @@ mod mac {
             assert_eq!(fs::read_to_string(&path).unwrap(), before);
             let undo = apply(&home.0, kind, name, desired, &token).unwrap();
             assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+            let log = versions(&home.0, kind, name, desired).unwrap();
+            assert_eq!(log.len(), 2);
+            assert_eq!(log[0].value, if desired { "enabled" } else { "disabled" });
+            assert!(log
+                .iter()
+                .all(|v| matches!(v.value.as_str(), "enabled" | "disabled")));
+            assert!(!serde_json::to_string(&log)
+                .unwrap()
+                .contains("sensitive-test-data"));
             assert_eq!(
                 fs::metadata(&path).unwrap().permissions().mode() & 0o777,
                 0o600

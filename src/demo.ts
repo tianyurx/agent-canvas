@@ -21,7 +21,7 @@ const agents: Agent[] = [
   { id: 'orbit-main', space: 'orbit', parent: null, title: 'Design release exports', status: 'waiting', provider: 'Codex', model: 'GPT-5', updated: started - 5 * minute, sid: 'demo-orbit-main', kind: 'session', total: 28_400, context: 14.2, linked: true, history: false },
   { id: 'orbit-schema', space: 'orbit', parent: 'orbit-main', title: 'Check export schema', status: 'done', provider: 'Codex', model: 'GPT-5', updated: started - 8 * minute, sid: 'demo-orbit-schema', kind: 'child', total: 6430, context: 11.4, linked: false, history: false },
   { id: 'orbit-csv', space: 'orbit', parent: 'orbit-main', title: 'Validate CSV samples', status: 'done', provider: 'Codex', model: 'GPT-5', updated: started - 6 * minute, sid: 'demo-orbit-csv', kind: 'child', total: 3910, context: 10.8, linked: false, history: false },
-  { id: 'signal-main', space: 'signal', parent: null, title: 'Review release checklist', status: 'idle', provider: 'Claude', model: 'Sonnet', updated: started - 18 * minute, sid: 'demo-signal-main', kind: 'session', total: 17_520, context: 11.9, linked: true, history: false },
+  { id: 'signal-main', space: 'signal', parent: null, title: 'Review release checklist', status: 'idle', provider: typeof location !== 'undefined' && location.hash === '#questions' ? 'OpenCode' : 'Claude', model: 'Sonnet', updated: started - 18 * minute, sid: 'demo-signal-main', kind: 'session', total: 17_520, context: 11.9, linked: true, history: false },
   { id: 'l:antigravity:app:demo', space: 'local:antigravity', parent: null, title: 'Antigravity App · 85a70531', status: 'recent', provider: 'antigravity', model: '', updated: started - minute, sid: 'demo-ag', kind: 'local', total: null, context: null, linked: true, history: false },
   { id: 'l:muse:demo', space: 'local:muse', parent: null, title: 'Muse Code · 9c41d2a3', status: 'quiet', provider: 'muse', model: '', updated: started - 6 * minute, sid: 'demo-muse', kind: 'local', total: null, context: null, linked: true, history: false },
   { id: 'l:vscode:demo:current', space: 'local:vscode', parent: null, title: 'Fix keyboard navigation', status: 'recent', provider: 'vscode', model: '', updated: started - minute, sid: 'demo-editor', kind: 'local', total: null, context: null, linked: true, history: false },
@@ -105,7 +105,10 @@ export function simulateReceipt(session: string, receipt: import('./CodexContinu
   const item = [...demoImports.values()].find(record => record.thread.sid === session)
   if (!item || !receipt.turn || (receipt.status !== 'replied' && receipt.status !== 'interrupted')) return
   const at = Date.now()
-  item.turn = {status:receipt.status, id:receipt.turn, at, started:Math.max(item.at, at - 1800)}
+  const prior = item.turn
+  const previousInterruption = prior?.status === 'interrupted' && prior.id === receipt.afterTurn
+    ? {id:prior.id,started:prior.started,at:prior.at} : undefined
+  item.turn = {status:receipt.status, id:receipt.turn, at, started:Math.max(previousInterruption?.at ?? item.at, at - 1800),previousInterruption}
   item.thread = {...item.thread, updated:at}
   if (receipt.answer) scripts[item.thread.id].push(['assistant', receipt.answer])
 }

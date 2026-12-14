@@ -1,9 +1,16 @@
+import { codingTag, localModels, technicalTask } from './clientModels.ts'
+import { resolveAccount } from './accountRoutes.ts'
+import type { AccountRow, AccountPin, Provider } from './accountSelection.ts'
 import { getSnapshot, recommend, routeHold, type Route } from './routing.ts'
 import { classifyTask, type PlanPriority, type PlanProvider, type PlanReason, type PlanRecord, type TaskKind } from './taskKinds.ts'
 import type { Sample } from './canvasInsights.ts'
 
 export type Availability = {
   installed: string[]
+  accounts?:readonly AccountRow[]
+  identities?:Partial<Record<Provider,string>>
+  methods?:Partial<Record<Provider,AccountRow['method']>>
+  scope?:string
   auth: Partial<Record<'codex'|'claude','signed-in'|'signed-out'|'unknown'>>
   tags: string[]
   checkedAt: number
@@ -11,8 +18,8 @@ export type Availability = {
 type Catalog = ReturnType<typeof getSnapshot>
 type Outcome = { rated:number; accepted:number; median:number; cost:number|null }
 export type Option = { provider:PlanProvider; route:Route; basis:string; stats:Outcome|null }
-export type Decision = { record:PlanRecord; route:Route; basis:string }
-export type PlannedStart = Decision & { prompt:string }
+export type Decision = { record:PlanRecord; route:Route; basis:string; account?:AccountPin; accountSummary?:string }
+export type PlannedStart = Decision & { prompt:string; rememberPriority?:'explicit'|'override-memory' }
 type Blocker = Exclude<PlanReason,'primary'|'manual'|'local-only'>
 type Unavailable = Partial<Record<PlanProvider,Blocker>>
 
@@ -23,7 +30,6 @@ const order:Record<TaskKind, PlanProvider[]> = {
   writing:['claude','codex','ollama'], analysis:['claude','codex','ollama'],
 }
 const valid = (id:string) => /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/.test(id)
-const coder = /(?:coder|codegemma|codellama|starcoder|codestral|devstral)/i
 export const checkLifetime = 300_000
 export const optionKey = (item:Option) => item.provider + '/' + item.route.model
 const middle = (values:number[]) => {
@@ -86,10 +92,11 @@ export function planTask(input:Input) {
   const localOnly = priority==='local'
   const stale = now<availability.checkedAt || now-availability.checkedAt>=checkLifetime
   const blocked:Unavailable={}
+  const accounts:Partial<Record<Provider,{account:AccountPin;summary:string}>>={}
   const options:Option[]=[]
   const first = recommend('claude',text)
   const deep = first.level==='complex' || first.level==='demanding' || task==='design'
-  const technical = ['debug','code','review'].includes(task)
+  const technical = technicalTask(task)
   // A faster/cheaper profile is only a hint for low-risk writing and general questions.
   const light = !deep && !technical && task!=='analysis' &&
     (priority==='cost' || priority==='speed' || first.level==='routine')
@@ -100,18 +107,24 @@ export function planTask(input:Input) {
   }
 
   for (const provider of order[task]) {
+    // A manual account targets one exact provider and profile. No cross-provider substitution.
+    if(!localOnly&&availability.scope&&(!availability.accounts||!availability.scope.startsWith(provider+':')||
+      !/^(?:codex|claude):(?:default|[0-9a-f]{32})$/.test(availability.scope)))continue
     if (localOnly && provider!=='ollama') continue
     if (!availability.installed.includes(provider)) { blocked[provider]='missing'; continue }
     if (stale) { blocked[provider]='unknown'; continue }
     if (provider==='ollama') {
-      const tags=availability.tags.filter(tag=>valid(tag)&&!/(?:cloud|embed|rerank|vision-only)/i.test(tag))
-      tags.sort((a,b)=> Number(coder.test(b)===technical) - Number(coder.test(a)===technical))
+      const tags=localModels(availability.tags,technical)
       for (const model of tags) add(provider, {model,effort:'',reason:'Local model',level},
-        technical && coder.test(model) ? 'Local coding tag · verify chat support' : 'Installed local tag · verify chat support')
+        technical && codingTag(model) ? 'Local coding tag · verify chat support' : 'Installed local tag · verify chat support')
       if (!tags.length) blocked[provider]='model'
       continue
     }
-    if (availability.auth[provider]!=='signed-in') {
+    const selected=resolveAccount(provider,availability,input.catalog,now)
+    if(selected?.problem){blocked[provider]=selected.problem;continue}
+    if(selected?.account)accounts[provider]=selected
+    const catalog=selected?selected.catalog:input.catalog
+    if (!selected && availability.auth[provider]!=='signed-in') {
       blocked[provider]=availability.auth[provider]==='signed-out'?'signed-out':'unknown'
       continue
     }
@@ -125,12 +138,12 @@ export function planTask(input:Input) {
       const specialized = technical && !deep && catalog.models.find(m=>/-codex(?:$|-)/i.test(m.id) && valid(m.id)
         && m.efforts.includes('medium'))
       if (specialized) add(provider,{...model,model:specialized.id,effort:'medium'},'Listed coding model')
-      add(provider,model,light?'Lightest eligible Codex profile':deep?'Deep Codex profile':'Codex default profile')
-      if (light) add(provider,recommend(provider,text,'standard',catalog,now),'Standard Codex profile')
+      add(provider,model,light?'Lightest eligible Codex model':deep?'Deep Codex model':'Default model for this Codex account')
+      if (light) add(provider,recommend(provider,text,'standard',catalog,now),'Standard Codex model')
       if (!options.some(item=>item.provider===provider)) blocked[provider]='model'
     } else {
-      add(provider,recommend(provider,text,level),light?'Light Claude profile':deep?'Deep Claude profile':'Standard Claude profile')
-      if (light) add(provider,recommend(provider,text,'standard'),'Standard Claude profile')
+      add(provider,recommend(provider,text,level),light?'Light Claude model':deep?'Deep Claude model':'Standard Claude model')
+      if (light) add(provider,recommend(provider,text,'standard'),'Standard Claude model')
     }
   }
   adapt(options, priority)
@@ -140,7 +153,8 @@ export function planTask(input:Input) {
     const selected=winner.provider
     const reason:PlanReason=winner!==options[0] ? 'manual' : localOnly ? 'local-only' :
       (selected!==preferred && blocked[preferred]) || 'primary'
-    decision = {record:{task,preferred:reason==='primary'?selected:preferred,selected,priority,reason},
+    const profile=selected!=='ollama'&&accounts[selected]
+    decision = {...(profile?{account:profile.account,accountSummary:profile.summary}:{}),record:{task,preferred:reason==='primary'?selected:preferred,selected,priority,reason},
       route:winner.route, basis:winner.basis}
   }
   return {task,options,blocked,decision,stale}

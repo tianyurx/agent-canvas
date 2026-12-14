@@ -8,7 +8,7 @@ const CID: &str = "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb";
 const SID: &str = "cccccccc-cccc-4ccc-accc-cccccccccccc";
 const CHILD: &str = "dddddddd-dddd-4ddd-addd-dddddddddddd";
 
-struct Fixture {
+pub(crate) struct Fixture {
     base: PathBuf,
     e: Engine,
     writer: Connection,
@@ -622,6 +622,14 @@ fn tracked_handoffs_require_direct_inputs_and_answers_from_the_same_turn() {
 }
 
 #[cfg(target_os = "macos")]
+pub(crate) fn checkpoint_fixture() -> (Fixture, crate::Shared, crate::codex_import::Plan) {
+    let (mut fixture, _, _) = import_fixture();
+    let plan = fixture.e.import_plan(&format!("s:{CID}")).unwrap();
+    let engine = std::sync::Arc::new(std::sync::Mutex::new(std::mem::take(&mut fixture.e)));
+    (fixture, engine, plan)
+}
+
+#[cfg(target_os = "macos")]
 fn import_fixture() -> (Fixture, PathBuf, PathBuf) {
     let mut f = Fixture::new();
     f.e.home = f.base.canonicalize().unwrap();
@@ -761,7 +769,11 @@ requires_openai_auth=false
     assert!(snap.relations.iter().any(|r| r.kind == "import"
         && r.source == format!("agent:{key}")
         && r.target == format!("agent:{}", thread.id)));
-    assert!(plan.run(&revision).unwrap_err().contains("no new session"));
+    let prior = serde_json::to_value(plan.import_preview().unwrap()).unwrap();
+    assert_eq!(prior["previous"]["session"], target);
+    assert_eq!(prior["previous"]["status"], "pristine");
+    assert!(prior["previous"].get("checkpoint").is_none());
+    assert!(plan.run(&revision).unwrap_err().contains("Previous import"));
     assert_eq!(fs::read(transcript).unwrap(), original);
     assert_eq!(
         f.e.scan(false, true)
@@ -807,7 +819,10 @@ requires_openai_auth=false
         .env("PATH", "/usr/bin:/bin")
         .current_dir(&f.e.home)
         .arg("app-server");
-    let report = serde_json::to_value(crate::codex_rpc::routing_info(&mut cmd).unwrap()).unwrap();
+    let report = serde_json::to_value(
+        crate::codex_rpc::routing_info_for_home(&mut cmd, Some(home.clone())).unwrap(),
+    )
+    .unwrap();
     let models = report["models"].as_array().unwrap();
     assert!(models.iter().any(|model| model["default"] == true));
     assert!(models

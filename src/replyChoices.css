@@ -1,0 +1,12 @@
+.reply-choices {
+  flex: none; border-top: 1px solid var(--line); padding: 8px 12px;
+  font-size: 11px; color: #d5cee9; background: #1b1a24;
+}
+.reply-choices > div { display: flex; flex-wrap: wrap; gap: 5px; max-height: 12vh; overflow: auto; margin: 6px 0; }
+.reply-choices button {
+  font-size: 12px; border-radius: 6px; background: #29243c; border: 1px solid #494161;
+  padding: 5px 8px; color: #d9d1ff; overflow-wrap: anywhere; text-align: left; white-space: pre-wrap;
+}
+.reply-choices button:hover { background: #37304c; color: white; }
+.reply-choices button:focus-visible { outline-offset: -2px; }
+.reply-choices small { color: #aba9bb; line-height: 1.4; font-size: 10.5px; }

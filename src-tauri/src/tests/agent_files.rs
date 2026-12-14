@@ -45,7 +45,8 @@ fn private_baseline_external_edit_and_restore_preserve_project_index() {
     fs::write(&path, "one\r\n").unwrap();
     let key = key(&f.e.agent_files(&owner).unwrap(), &path);
     let state = f.e.agent_file_read(&owner, &key).unwrap();
-    assert!(state.history.is_empty());
+    assert_eq!(state.history.len(), 1);
+    assert_eq!(state.history[0].kind, "baseline");
     let mut req = edit(&owner, &key, &state.revision, "two\n");
     let diff = f.e.review_file(&req).unwrap().diff().unwrap();
     assert!(diff.contains("-one") && diff.contains("+two"));
@@ -162,6 +163,12 @@ fn child_and_workspace_share_verified_primary_checkout_memory() {
     let id = key(&f.e.agent_files(&child).unwrap(), &memory);
     let state = f.e.agent_file_read(&child, &id).unwrap();
     assert_eq!(state.text, "test note\n");
+    fs::remove_file(&memory).unwrap();
+    let lost = f.e.agent_file_read(&child, &id).unwrap();
+    let mut rescue = edit(&child, &id, &lost.revision, "ignored");
+    rescue.commit = Some(state.history[0].id.clone());
+    f.e.agent_file_save(&rescue).unwrap();
+    assert_eq!(fs::read_to_string(&memory).unwrap(), "test note\n");
     assert_eq!(key(&f.e.agent_files(&owner).unwrap(), &memory), id);
     fs::write(link.join("gitdir"), "bad").unwrap();
     assert!(f.e.agent_file_read(&child, &id).is_err());
@@ -274,4 +281,232 @@ fn provider_profiles_are_scoped_and_restore_their_own_history() {
         .agent_file_read(&owner, "profile:Codex:../config")
         .is_err());
     assert!(!root.join(".codex/config.toml").exists());
+}
+
+#[test]
+fn deleted_profiles_skills_rules_and_personal_files_reappear_with_verified_history() {
+    let (mut f, root, owner) = workspace();
+    let home = f.base.canonicalize().unwrap();
+    let paths = [
+        root.join(".agents/skills/ship/SKILL.md"),
+        root.join(".claude/rules/check.md"),
+        root.join(".codex/agents/verifier.toml"),
+        root.join("AGENTS.override.md"),
+        home.join(".claude/skills/only-me/SKILL.md"),
+    ];
+    for path in &paths {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "original\n").unwrap();
+    }
+    let files = f.e.agent_files(&owner).unwrap();
+    let keys: Vec<_> = paths.iter().map(|p| key(&files, p)).collect();
+    for key in &keys {
+        let first = f.e.agent_file_read(&owner, key).unwrap();
+        assert_eq!(first.history.len(), 1);
+    }
+    for path in &paths {
+        fs::remove_file(path).unwrap()
+    }
+    fs::remove_dir(root.join(".agents/skills/ship")).unwrap();
+    fs::remove_dir(home.join(".claude/skills/only-me")).unwrap();
+    f.e.scan(false, false);
+    let files = f.e.agent_files(&owner).unwrap();
+    for (path, id) in paths.iter().zip(&keys) {
+        let item = files.iter().find(|f| f.key == *id).unwrap();
+        assert_eq!(serde_json::to_value(item).unwrap()["recoverable"], true);
+        let missing = f.e.agent_file_read(&owner, id).unwrap();
+        assert!(!missing.exists);
+        assert_eq!(missing.history[0].kind, "missing");
+        let mut req = edit(&owner, id, &missing.revision, "ignored");
+        req.commit = Some(missing.history[1].id.clone());
+        assert!(f
+            .e
+            .review_file(&req)
+            .unwrap()
+            .diff()
+            .unwrap()
+            .contains("Create file"));
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "another writer").unwrap();
+        assert!(f.e.agent_file_save(&req).is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), "another writer");
+        fs::remove_file(path).unwrap();
+        let restored = f.e.agent_file_save(&req).unwrap();
+        assert_eq!(restored.history[0].kind, "restore");
+        assert_eq!(fs::read_to_string(path).unwrap(), "original\n");
+    }
+}
+
+#[test]
+fn recovery_does_not_follow_replaced_skill_folder_or_old_workspace() {
+    let (f, root, owner) = workspace();
+    let folder = root.join(".agents/skills/ship");
+    let path = folder.join("SKILL.md");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(&path, "saved").unwrap();
+    let id = key(&f.e.agent_files(&owner).unwrap(), &path);
+    let saved = f.e.agent_file_read(&owner, &id).unwrap();
+    fs::remove_file(&path).unwrap();
+    fs::remove_dir(&folder).unwrap();
+    let missing = f.e.agent_file_read(&owner, &id).unwrap();
+    let mut req = edit(&owner, &id, &missing.revision, "ignored");
+    req.commit = Some(saved.history[0].id.clone());
+    let other = root.join("other");
+    fs::create_dir_all(&other).unwrap();
+    symlink(&other, &folder).unwrap();
+    assert!(f.e.agent_file_save(&req).is_err());
+    assert!(!other.join("SKILL.md").exists());
+    f.writer
+        .execute(
+            "UPDATE workspaces SET workspace_path=?1",
+            [other.to_str().unwrap()],
+        )
+        .unwrap();
+    assert!(!f
+        .e
+        .agent_files(&owner)
+        .unwrap()
+        .iter()
+        .any(|item| item.key == id));
+    assert!(f.e.agent_file_save(&req).is_err());
+}
+
+fn legacy_store(f: &Fixture) -> crate::file_history::History {
+    crate::file_history::History::new(
+        f.base
+            .canonicalize()
+            .unwrap()
+            .join("Library/Application Support/dev.tianyurx.agentcanvas/FileHistory.git"),
+    )
+}
+fn old_id(path: &std::path::Path) -> String {
+    crate::agent_files::digest(path.as_os_str().as_encoded_bytes())
+}
+fn another_space(f: &mut Fixture) -> String {
+    let id = "dddddddd-dddd-4ddd-addd-dddddddddddd";
+    f.writer.execute(
+        "INSERT INTO workspaces SELECT ?1,'new',project_id,'feature',state,NULL,workspace_path FROM workspaces WHERE id=?2",
+        [id,SPACE],
+    ).unwrap();
+    f.e.scan(false, false);
+    format!("space:{id}")
+}
+
+#[test]
+fn reused_path_cannot_inherit_deleted_names_history_or_review_tickets() {
+    let (mut f, root, owner) = workspace();
+    let path = root.join("AGENTS.md");
+    let rule = root.join(".claude/rules/internal.md");
+    let skill = root.join(".agents/skills/team/SKILL.md");
+    fs::write(&path, "same public contents").unwrap();
+    for file in [&rule, &skill] {
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, "private checkout data").unwrap();
+    }
+    let original = f.e.agent_files(&owner).unwrap();
+    let instruction_key = key(&original, &path);
+    let old = f.e.agent_file_read(&owner, &instruction_key).unwrap();
+    let old_skill = key(&original, &skill);
+    let old_rule = key(&original, &rule);
+    for (file, id) in [(&rule, &old_rule), (&skill, &old_skill)] {
+        f.e.agent_file_read(&owner, id).unwrap();
+        fs::remove_file(file).unwrap();
+    }
+    let stale = edit(
+        &owner,
+        &instruction_key,
+        &old.revision,
+        "must not be written",
+    );
+    let check = |f: &Fixture, current: &str| {
+        let entries = f.e.agent_files(current).unwrap();
+        assert!(!entries.iter().any(|e| {
+            let row = serde_json::to_value(e).unwrap();
+            row["recoverable"] == true
+                || row["name"] == "team/SKILL.md"
+                || row["name"] == "internal.md"
+        }));
+        for invalid in [&old_skill, &old_rule, &instruction_key] {
+            assert!(f.e.agent_file_read(current, invalid).is_err());
+        }
+        let new_key = key(&entries, &path);
+        assert_ne!(new_key, instruction_key);
+        let state = f.e.agent_file_read(current, &new_key).unwrap();
+        assert_eq!(state.history.len(), 1);
+        assert_ne!(state.history[0].id, old.history[0].id);
+        assert_ne!(state.revision, old.revision);
+        let mut req = edit(current, &new_key, &state.revision, "ignored");
+        req.commit = Some(old.history[0].id.clone());
+        assert!(f.e.review_file(&req).is_err());
+        assert!(f.e.agent_file_save(&req).is_err());
+    };
+    let other = another_space(&mut f);
+    check(&f, &other); // Same folder, different Conductor ID.
+    fs::rename(&root, root.with_file_name("prior-checkout")).unwrap();
+    fs::create_dir_all(root.join(".git")).unwrap();
+    fs::write(&path, "same public contents").unwrap();
+    check(&f, &owner); // Same ID and path, different real folder.
+    assert!(f.e.agent_file_save(&stale).is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "same public contents");
+    assert!(!rule.exists() && !skill.exists());
+}
+
+#[test]
+fn matching_legacy_branch_is_claimed_once_and_survives_later_deletion() {
+    let (mut f, root, owner) = workspace();
+    let path = root.join("AGENTS.override.md");
+    fs::write(&path, "exact current bytes\n").unwrap();
+    let history = legacy_store(&f);
+    let previous = history
+        .record(&old_id(&path), "first version", "baseline")
+        .unwrap();
+    let latest = history
+        .record(&old_id(&path), "exact current bytes\n", "edit")
+        .unwrap();
+    let id = key(&f.e.agent_files(&owner).unwrap(), &path);
+    let state = f.e.agent_file_read(&owner, &id).unwrap();
+    assert_eq!(state.history.len(), 2);
+    assert_eq!(state.history[0].id, latest);
+    assert_eq!(state.history[1].id, previous);
+    let other = another_space(&mut f);
+    let other_id = key(&f.e.agent_files(&other).unwrap(), &path);
+    let isolated = f.e.agent_file_read(&other, &other_id).unwrap();
+    assert_eq!(isolated.history.len(), 1);
+    assert_ne!(isolated.history[0].id, latest);
+    fs::remove_file(&path).unwrap();
+    let lost = f.e.agent_file_read(&owner, &id).unwrap();
+    assert_eq!(lost.history[0].kind, "missing");
+    let mut req = edit(&owner, &id, &lost.revision, "ignored");
+    req.commit = Some(previous);
+    f.e.agent_file_save(&req).unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "first version");
+}
+
+#[test]
+fn legacy_absence_mismatch_and_conflicting_owners_leave_original_commits_unclaimed() {
+    let (mut f, root, owner) = workspace();
+    let history = legacy_store(&f);
+    for (name, current) in [
+        ("AGENTS.md", None),
+        ("CLAUDE.md", Some("different")),
+        ("CLAUDE.local.md", Some("exact")),
+    ] {
+        let path = root.join(name);
+        if let Some(text) = current {
+            fs::write(&path, text).unwrap();
+        }
+        let legacy = old_id(&path);
+        let saved = history.record(&legacy, "exact", "baseline").unwrap();
+        if current == Some("exact") {
+            another_space(&mut f);
+        }
+        let id = key(&f.e.agent_files(&owner).unwrap(), &path);
+        let state = f.e.agent_file_read(&owner, &id).unwrap();
+        assert_eq!(state.history.len(), usize::from(current.is_some()));
+        assert!(!state.history.iter().any(|r| r.id == saved));
+        let mut req = edit(&owner, &id, &state.revision, "ignored");
+        req.commit = Some(saved.clone());
+        assert!(f.e.review_file(&req).is_err());
+        assert_eq!(history.read(&legacy, &saved).unwrap(), "exact");
+    }
 }

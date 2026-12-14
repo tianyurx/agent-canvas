@@ -1,9 +1,8 @@
 import type { Agent, Relation, Space } from './types.ts'
 import { toNode, type AgentNode } from './nodes.ts'
+import { CardIndex, CARD_HEIGHT, CARD_WIDTH, type Point } from './cardGeometry.ts'
 export { agentKey, spaceKey } from './nodes.ts'
-
-export const CARD_WIDTH = 244
-export const CARD_HEIGHT = 82
+export { CARD_HEIGHT, CARD_WIDTH, type Point } from './cardGeometry.ts'
 export const COLUMN_STEP = 300
 export const ROW_STEP = 104
 const SPACE_GAP = 18
@@ -18,7 +17,6 @@ export type Branch = AgentNode & {
   updated: number
 }
 
-export type Point = { x: number; y: number }
 export type PlacedItem = {
   key: string
   branch: Branch | null
@@ -194,11 +192,11 @@ export function layoutForest(
 // session, action target or receipt endpoint in the native snapshot.
 export const workbenchKey = 'workbench'
 
-export function layoutWorkbench(items: PlacedItem[]): PlacedItem[] {
+export function layoutWorkbench(items: PlacedItem[], standalone = false): PlacedItem[] {
   const isMember = (item: PlacedItem) => item.branch?.kind === 'workspace' && item.branch.space.source !== 'artifact'
   const members = items.filter(isMember)
-  if (!members.length) return items
-  const y = (members[0].position.y + members[members.length - 1].position.y) / 2
+  if (!members.length && !standalone) return items
+  const y = members.length ? (members[0].position.y + members[members.length - 1].position.y) / 2 : 0
   return [
     { key: workbenchKey, branch: null, parent: null, remaining: 0, position: { x: -COLUMN_STEP, y } },
     ...items.map(item => isMember(item) ? { ...item, parent: workbenchKey } : item),
@@ -207,7 +205,7 @@ export function layoutWorkbench(items: PlacedItem[]): PlacedItem[] {
 
 // Artifacts can have multiple owners. Only expanded branches anchor a card
 // unless inspecting the artifact explicitly revealed their ancestor paths.
-export function layoutArtifacts(tree: PlacedItem[], artifacts: Branch[], relations: Relation[], path: ReadonlySet<string>) {
+export function layoutArtifacts(tree: PlacedItem[], artifacts: Branch[], relations: Relation[], path: ReadonlySet<string>, outputs?: ReadonlySet<string>) {
   if (!artifacts.length) return tree
   const visible = new Set(tree.map(item => item.key))
   const anchors = new Map<string, Set<string>>()
@@ -220,33 +218,22 @@ export function layoutArtifacts(tree: PlacedItem[], artifacts: Branch[], relatio
   const items = tree.slice()
   for (const branch of artifacts) {
     const owners = [...(anchors.get(branch.key) ?? [])]
+    const deliverable = outputs?.has(branch.key) && visible.has(workbenchKey)
+    if (deliverable && !owners.length) owners.push(workbenchKey)
     if (!owners.length && !path.has(branch.key)) continue
-    items.push({ key: branch.key, branch, parent: null, owners, remaining: 0, position: { x: COLUMN_STEP, y: 0 } })
+    items.push({ key: branch.key, branch, parent: deliverable ? workbenchKey : null, owners, remaining: 0, position: { x: COLUMN_STEP, y: 0 } })
   }
   return items
 }
 
 export function preservePositions(items: PlacedItem[], previous: ReadonlyMap<string, Point>) {
   const positions = new Map<string, Point>()
-  const occupied = new Map<number, Point[]>()
-  const add = (key: string, position: Point) => {
-    positions.set(key, position)
-    const bucket = Math.floor(position.x / COLUMN_STEP)
-    const entries = occupied.get(bucket) ?? []
-    entries.push(position)
-    occupied.set(bucket, entries)
-  }
   for (const { key } of items) {
     const position = previous.get(key)
-    if (position) add(key, position)
+    if (position) positions.set(key, position)
   }
-  const free = (x: number, y: number) => {
-    const bucket = Math.floor(x / COLUMN_STEP)
-    for (let i = bucket - 1; i <= bucket + 1; i++) {
-      if (occupied.get(i)?.some(other => Math.abs(other.x - x) < CARD_WIDTH + 12 && Math.abs(other.y - y) < CARD_HEIGHT + 10)) return false
-    }
-    return true
-  }
+  if (positions.size === items.length) return positions
+  const occupied = new CardIndex(positions)
   for (const { key, position, owners } of items) {
     if (positions.has(key)) continue
     const candidate = { ...position }
@@ -259,16 +246,17 @@ export function preservePositions(items: PlacedItem[], previous: ReadonlyMap<str
       const rows = [0, 1, -1, 2, -2, 3, 4].map(i => center + i * ROW_STEP)
         .filter(y => y >= Math.min(0, center)).slice(0, 5)
       for (;; x += COLUMN_STEP) {
-        const y = rows.find(row => free(x, row))
+        const y = rows.find(row => !occupied.overlaps(key, { x, y: row }, 12, 10))
         if (y === undefined) continue
         candidate.x = x
         candidate.y = y
         break
       }
     } else {
-      while (!free(candidate.x, candidate.y)) candidate.y += ROW_STEP
+      while (occupied.overlaps(key, candidate, 12, 10)) candidate.y += ROW_STEP
     }
-    add(key, candidate)
+    occupied.add(key, candidate)
+    positions.set(key, candidate)
   }
   return positions
 }

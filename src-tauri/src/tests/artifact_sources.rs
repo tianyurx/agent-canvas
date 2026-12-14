@@ -1,11 +1,11 @@
 use super::{handoff_fixture, Fixture, CID, OTHER_CID, SID};
-use crate::artifact_sources::{observed_image, reply_artifacts, sources};
+use crate::artifact_sources::{managed_replies, observed_image, sources};
 use rusqlite::params;
 use serde_json::{json, Value};
 use std::fs;
 
 fn addresses(reply: &str) -> Vec<String> {
-    reply_artifacts(reply, 1)
+    managed_replies(vec![(reply.into(), 1)])
         .into_iter()
         .map(|i| i.address)
         .collect()
@@ -31,7 +31,7 @@ http://localhost:8000/ https://cdn.example/logo.jpg
             "https://cdn.example/logo.jpg"
         ]
     );
-    assert!(reply_artifacts(text, 17)
+    assert!(managed_replies(vec![(text.into(), 17)])
         .iter()
         .all(|a| a.kind == "reference" && a.at == 17));
 }
@@ -223,7 +223,7 @@ fn standalone_codex_ignores_failed_patches_and_raw_tool_traffic() {
 #[test]
 fn diagnostics_count_shared_artifacts_without_returning_transcript_or_addresses() {
     let mut f = handoff_fixture();
-    let payload = json!({"type":"agent","rawPayload":{"type":"assistant","message":{"content":"PRIVATE [website](https://test.example) [file](/tmp/item.jpg)"}}});
+    let payload = json!({"type":"agent","rawPayload":{"type":"assistant","message":{"content":"PRIVATE [website](https://test.example) [file](/tmp/item.jpg) [code](/tmp/source.ts)"}}});
     for cid in [CID, OTHER_CID] {
         f.writer
             .execute(
@@ -236,7 +236,7 @@ fn diagnostics_count_shared_artifacts_without_returning_transcript_or_addresses(
     let report = crate::artifact_sources::summary(&f.e, &snapshot);
     assert_eq!(
         report,
-        json!({"sampled":2,"with_links":2,"local_images":1,"local_pages":0,"web_links":1,"shared":2,"write_links":0})
+        json!({"sampled":2,"with_links":2,"local_images":1,"local_pages":0,"local_code":1,"web_links":1,"shared":3,"write_links":0})
     );
 }
 
@@ -278,4 +278,277 @@ fn conductor_resolves_context_in_its_workspace_and_ignores_other_hidden_paths() 
         .execute("UPDATE workspaces SET workspace_path='/tmp/other'", [])
         .unwrap();
     assert!(!observed_image(&f.e, &id, paths[0]));
+}
+
+#[test]
+fn code_references_require_explicit_absolute_links_and_safe_components() {
+    let text = r#"[view](/tmp/非常好%20test/app/[slug].tsx) [Win](C:\Test Folder\lib.CPP)
+[script](file:///C:/src/main.py) [relative](./src/foo.ts) `/tmp/prose.ts` /tmp/mention.js
+```
+[ignored](/tmp/fenced.rs)
+```"#;
+    let items = managed_replies(vec![(text.into(), 42)]);
+    assert!(items.iter().all(|i| i.kind == "reference" && i.at == 42));
+    assert_eq!(
+        addresses(text),
+        [
+            "/tmp/非常好 test/app/[slug].tsx",
+            "C:/Test Folder/lib.CPP",
+            "C:/src/main.py"
+        ]
+    );
+    for bad in [
+        "/tmp/.context/main.ts",
+        "/tmp/.git/hidden.rs",
+        "/tmp/dist/bundle.js",
+        "/tmp/vendor/lib.h",
+        "/tmp/src/../main.rs",
+        "/tmp/a%2fb.py",
+        "/tmp/secrets.py",
+        "/tmp/credentials.local.ts",
+        "/tmp/.env.py",
+        "/tmp/node_modules/dep/main.js",
+        "/tmp/react.min.js",
+        "/tmp/target/sub/main.rs",
+        "/tmp/key%00.py",
+        "/tmp/a\u{202e}.js",
+        "/tmp/private_key.js",
+        "/tmp/main.rs?secret=1",
+        "/tmp/afile*.tsx",
+        "file://server/share/a.py",
+        "C:/App/NUL.ts",
+        "C:/App/NUL .py",
+        "C:/App/COM².ts",
+        "C:/App/CONOUT$.tsx",
+        r"/tmp/src\ambiguous.py",
+        r"\ambiguous.py",
+        "C:/AUX/main.cc",
+        "//server/share/a.cc",
+        "C:/foo:stream.py",
+        "/tmp/foo|pipe.py",
+        "C:/dir./main.c",
+        "https://example.com/assets/app.js",
+    ] {
+        assert!(addresses(&format!("[source]({bad})")).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn managed_replies_budget_code_separately_from_images_and_keep_recent_unique_links() {
+    let many = |ext: &str| {
+        (0..16)
+            .map(|n| format!("[asset](/tmp/f{n}.{ext}) "))
+            .collect::<String>()
+    };
+    for (first, second) in [("py", "png"), ("png", "py")] {
+        let items = managed_replies(vec![
+            (many(first), 30),
+            (many(first), 29),
+            (many(second), 28),
+        ]);
+        assert_eq!(items.len(), 20);
+        assert_eq!(
+            items.iter().filter(|i| i.address.ends_with(".py")).count(),
+            8
+        );
+        assert_eq!(
+            items.iter().filter(|i| i.address.ends_with(".png")).count(),
+            12
+        );
+        assert!(items.iter().all(|i| i.at != 29));
+    }
+    let mut oversized = vec![("a".repeat(48 * 1024) + "[link](/tmp/no.js)", 15)];
+    oversized.extend((0..11).map(|n| ("no files".into(), n)));
+    oversized.push(("[link](/tmp/old.js)".into(), 0));
+    assert!(managed_replies(oversized).is_empty());
+}
+
+#[test]
+fn conductor_changes_prefer_successful_code_writes_and_ignore_reverted_or_failed_edits() {
+    let f = handoff_fixture();
+    let id = format!("s:{CID}");
+    let insert = |n: i64, item: Value| {
+        let payload =
+            json!({"type":"agent","rawPayload":{"event":{"type":"item.completed","item":item}}});
+        f.writer
+            .execute(
+                "INSERT INTO session_events VALUES(?1,?2,'agent',?3,?4,NULL)",
+                params![
+                    CID,
+                    n,
+                    payload.to_string(),
+                    format!("2026-01-02T10:02:{n:02}Z")
+                ],
+            )
+            .unwrap();
+    };
+    insert(
+        1,
+        json!({"type":"file_change","status":"completed","changes":[
+            {"kind":"add","path":"./src/routes/[id].tsx"},
+            {"kind":"update","path":"src/main.rs"},
+            {"kind":"delete","path":"/tmp/removed.js"},
+            {"kind":"add","path":"vendor/dependency.c"},
+            {"kind":"update","path":"../outside.ts"},
+            {"kind":"update","path":"src/tools.py"}
+        ]}),
+    );
+    insert(
+        2,
+        json!({"type":"file_change","status":"failed","changes":[{"kind":"add","path":"/tmp/fail.ts"}]}),
+    );
+    insert(
+        3,
+        json!({"type":"command_execution","command":"echo /tmp/out.ts","aggregated_output":"[file](/tmp/raw.ts)","exit_code":0}),
+    );
+    let references = (0..10)
+        .map(|n| format!("[link](/tmp/ref{n}.ts) "))
+        .collect::<String>();
+    insert(
+        4,
+        json!({"type":"agent_message","text":format!("[source](/tmp/example/src/main.rs) {references} [site](/tmp/site.html) [src](./src/guess.ts)")}),
+    );
+    let records = sources(&f.e, vec![id.clone()]).unwrap();
+    let items = &records[0].items;
+    assert_eq!(items.len(), 9);
+    let mut outputs = items
+        .iter()
+        .filter(|r| r.kind == "output")
+        .map(|i| i.address.as_str())
+        .collect::<Vec<_>>();
+    outputs.sort();
+    assert_eq!(
+        outputs,
+        [
+            "/tmp/example/src/main.rs",
+            "/tmp/example/src/routes/[id].tsx",
+            "/tmp/example/src/tools.py"
+        ]
+    );
+    assert!(items
+        .iter()
+        .filter(|i| i.kind == "reference")
+        .all(|i| i.address.starts_with("/tmp/ref") || i.address == "/tmp/site.html"));
+    assert!(items.iter().any(|i| i.address == "/tmp/site.html"));
+    assert!(!observed_image(&f.e, &id, outputs[0]));
+    f.writer
+        .execute_batch("UPDATE session_events SET reverted_at='now' WHERE session_index=1")
+        .unwrap();
+    let revised = sources(&f.e, vec![id]).unwrap();
+    assert!(revised[0].items.iter().all(|r| r.kind == "reference"));
+}
+
+#[test]
+fn claude_parent_and_child_project_successful_shared_code_without_reading_the_source() {
+    let mut f = Fixture::new();
+    let project = f.base.join(".claude/projects/example");
+    let children = project.join(SID).join("subagents");
+    fs::create_dir_all(&children).unwrap();
+    let write = |path: &str, error: bool| {
+        json!({
+            "type":"user", "cwd":r"C:\Example Project",
+            "toolUseResult":{"type":"update","filePath":path},
+            "message":{"content":[{"type":"tool_result","is_error":error,"content":"PRIVATE"}]}
+        })
+        .to_string()
+    };
+    let shared = write(r"src\app.ts", false);
+    fs::write(
+        project.join(format!("{SID}.jsonl")),
+        [shared.clone(), write("src/bad.ts", true)].join("\n"),
+    )
+    .unwrap();
+    fs::write(
+        children.join("agent-sub.jsonl"),
+        [shared, write("src/lib.ts", false)].join("\n"),
+    )
+    .unwrap();
+    let snapshot = f.e.scan(false, false);
+    let ids = vec![format!("s:{CID}"), format!("s:{CID}:sub")];
+    let groups = sources(&f.e, ids).unwrap();
+    assert_eq!(groups.len(), 2);
+    assert_eq!(groups[0].items.len(), 1);
+    assert_eq!(groups[1].items.len(), 2);
+    assert!(groups.iter().all(|g| g
+        .items
+        .iter()
+        .any(|i| i.address == "C:/Example Project/src/app.ts" && i.kind == "output")));
+    assert!(!serde_json::to_string(&groups).unwrap().contains("PRIVATE"));
+    let summary = crate::artifact_sources::summary(&f.e, &snapshot);
+    assert_eq!(summary["local_code"], 2);
+    assert_eq!(summary["write_links"], 3);
+    assert_eq!(summary["shared"], 1);
+}
+
+#[test]
+fn codex_retains_only_the_new_source_of_a_successfully_moved_file() {
+    let mut f = Fixture::new();
+    let root = f.base.join(".codex/sessions/2026/02/03");
+    fs::create_dir_all(&root).unwrap();
+    let rows = [
+        json!({"type":"session_meta","payload":{"id":OTHER_CID}}),
+        json!({"type":"event_msg","payload":{"type":"patch_apply_end","success":true,"changes":{
+            "/tmp/old.py":{"type":"update","move_path":"/tmp/next.py"},
+            "/tmp/deleted.ts":{"type":"delete"},
+            "no-root.ts":{"type":"add"}
+        }}}),
+        json!({"type":"event_msg","payload":{"type":"patch_apply_end","success":false,"changes":{"/tmp/fail.py":{"type":"add"}}}}),
+        json!({"type":"response_item","payload":{"type":"function_call_output","output":"[source](/tmp/unverified.py)"}}),
+    ];
+    fs::write(
+        root.join("rollout-synthetic.jsonl"),
+        rows.iter()
+            .map(Value::to_string)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+    .unwrap();
+    let snapshot = f.e.scan(false, true);
+    let id = snapshot
+        .agents
+        .iter()
+        .find(|a| a.sid == OTHER_CID)
+        .unwrap()
+        .id
+        .clone();
+    let items = sources(&f.e, vec![id]).unwrap();
+    assert_eq!(items[0].items.len(), 1);
+    assert_eq!(items[0].items[0].address, "/tmp/next.py");
+    assert_eq!(items[0].items[0].kind, "output");
+}
+
+#[test]
+fn conductor_claude_sdk_records_creates_and_edits_without_parsing_text() {
+    let f = handoff_fixture();
+    for (n, result) in [
+        json!({"filePath":"src/new.py","type":"create"}),
+        json!({"filePath":"src/update.ts","structuredPatch":[{"lines":["PRIVATE"]}]}),
+        json!({"filePath":"src/read.js","type":"text"}),
+        json!({"filePath":"src/fail.css","type":"update","success":false}),
+        json!({"filePath":"src/error.rs","type":"create","is_error":true}),
+        json!({"filePath":"src/failed.ts","type":"create"}),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let payload = json!({"type":"agent","rawPayload":{
+            "type":"user","tool_use_result":result,
+            "message":{"content":[{"type":"tool_result","is_error":n==5,"content":"File created successfully at: /tmp/ghost.ts"}]}
+        }});
+        f.writer
+            .execute(
+                "INSERT INTO session_events VALUES(?1,?2,'agent',?3,?4,NULL)",
+                params![CID, n + 1, payload.to_string(), "2026-01-02T10:02:00Z"],
+            )
+            .unwrap();
+    }
+    let records = sources(&f.e, vec![format!("s:{CID}")]).unwrap();
+    let items = &records[0].items;
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|i| i.kind == "output"));
+    assert!(items.iter().any(|i| i.address == "/tmp/example/src/new.py"));
+    assert!(items
+        .iter()
+        .any(|i| i.address == "/tmp/example/src/update.ts"));
+    assert!(!serde_json::to_string(&records).unwrap().contains("PRIVATE"));
 }

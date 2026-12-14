@@ -6,6 +6,7 @@ import harnesses from './harnesses.json' with { type: 'json' }
 import './forwardHistory.css'
 
 type Props = {
+  projects?:{id:string;name:string}[]
   journal: ForwardJournal
   nodes: Map<string, AgentNode>
   visit: (key: string) => void
@@ -60,7 +61,8 @@ function RouteEnd({ item }: { item: Endpoint }) {
   </span>
 }
 
-function Attempt({ record, nodes, now, visit, forget, review }: {
+function Attempt({ record, nodes, now, visit, forget, review, projects }: {
+  projects:Props['projects']
   record: ForwardRecord; nodes: Props['nodes']; now: number; visit: Props['visit']; forget: () => void; review?: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
@@ -68,7 +70,10 @@ function Attempt({ record, nodes, now, visit, forget, review }: {
   const warningId = useId()
   const confirmationId = useId()
   const latest = last(record)
-  const source = endpoint(nodes, record.source, 'Source')
+  const match=/^agent:project:([a-f0-9]{32}):p([1-4])$/.exec(record.source)
+  const project=match&&projects?.find(p=>p.id===match[1])
+  const source = project?{id:record.source,title:project.name,provider:'Project · Step '+match![2],available:false}:
+    endpoint(nodes, record.source, 'Source')
   const target = endpoint(nodes, record.target, 'Target', harnessNames.get(record.harness) ?? record.harness)
   const mayRepeat = latest?.state !== 'Not sent' && latest?.state !== 'Cleared' && latest?.state !== 'Queued'
 
@@ -121,7 +126,7 @@ function Attempt({ record, nodes, now, visit, forget, review }: {
   </details>
 }
 
-function HistoryBody({ journal, nodes, visit, preview, recoverable, recover, records, enabled, issue }: Props & ReturnType<ForwardJournal['read']>) {
+function HistoryBody({ journal, nodes, projects, visit, preview, recoverable, recover, records, enabled, issue }: Props & ReturnType<ForwardJournal['read']>) {
   const [onlyUnresolved, setOnlyUnresolved] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -159,7 +164,7 @@ function HistoryBody({ journal, nodes, visit, preview, recoverable, recover, rec
       </div>
     </div>}
     {visible.length ? <div className="forward-history-list">
-      {visible.map(record => <Attempt key={record.token} record={record} nodes={nodes} now={now} visit={visit}
+      {visible.map(record => <Attempt projects={projects} key={record.token} record={record} nodes={nodes} now={now} visit={visit}
         forget={() => journal.forget(record.token)} review={recoverable(record.token) ? () => recover(record.token) : undefined} />)}
     </div> : <p className="forward-history-note" role="status">{records.length ? 'No unresolved forwards.' : 'No managed forwards yet.'}</p>}
   </div>

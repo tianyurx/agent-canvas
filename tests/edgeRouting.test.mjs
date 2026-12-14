@@ -34,3 +34,13 @@ test('prefers an on-canvas badge when both endpoints are visible', () => {
   assert.ok(route.labelY >= 11 && route.labelY <= 289)
   assert.ok(!touchesCard(route, centerCard))
 })
+
+test('a request between close siblings uses a visible side lane near the right edge', () => {
+  const parent = { x: 300, y: 0 }
+  const top = { x: 600, y: 0 }
+  const bottom = { x: 600, y: 104 }
+  const route = edgeRouter(new Map([['parent', parent], ['a', top], ['b', bottom]]),
+    { x: -28, y: -110, width: 900, height: 950 })('a', 'b', 69)
+  assert.ok(route.labelX < top.x && route.labelY > 0 && route.labelY < bottom.y + CARD_HEIGHT)
+  for (const node of [parent, top, bottom]) assert.ok(!touchesCard(route, node, 69))
+})

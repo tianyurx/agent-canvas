@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, Copy, FileText, GitCommitHorizontal, History, 
 import { fileApi, type FileEntry, type FileState, type Revision } from './agentFilesApi'
 import { planningSkill, subagentProfile } from './delegation'
 import './agentFiles.css'
+import { LibraryButton } from './AgentLibraryView'
 
 type Props = { owner: string; title: string; preview: boolean; close: () => void }
 type Review = { diff: string; revision?: Revision }
@@ -29,7 +30,7 @@ function formatRevision(at: number) {
   return at && Number.isFinite(new Date(at).getTime()) ? date.format(at) : 'Time unavailable'
 }
 
-function Diff({ text }: { text: string }) {
+export function Diff({ text }: { text: string }) {
   const lines = text.split('\n')
   return <pre className="agent-file-diff" aria-label="Diff preview" tabIndex={0}>
     {lines.length > 3000 ? text : lines.map((line, index) => {
@@ -80,14 +81,21 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
   const copyTo = file?.provider === 'Claude' ? 'Codex' : file?.provider === 'Codex' ? 'Claude' : null
   const alsoInWorkspace = entries.some(item => item.kind === 'skill' && item.scope === 'workspace'
     && item.provider === copyTo && item.name === file?.name && item.exists)
-  const validDraft = Boolean(draft && draft.name.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.name)
+  const workspaceProfiles = draft?.kind==='profile' ? entries.filter(entry=>entry.exists && entry.kind==='profile'
+    && entry.provider===draft.provider && entry.scope==='workspace') : []
+  const duplicate = draft?.kind==='profile' && workspaceProfiles.find(entry=>
+    entry.name.toLowerCase()===draft.name.toLowerCase()+(draft.provider==='Codex'?'.toml':'.md'))
+  const validDraft = Boolean(draft && !duplicate && draft.name.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.name)
     && (draft.kind === 'skill' || draft.model === '' || /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(draft.model)))
   const removing = review?.revision?.kind === 'missing'
   const applicable = Boolean(review && (review.diff.trim() || (removing && data?.exists)))
-  const orderedHistory = [...(data?.history ?? [])].sort((left, right) => right.at - left.at)
+  // Git parent order is authoritative even if the local clock changes.
+  const orderedHistory = data?.history ?? []
+  const recover = !data?.exists && orderedHistory.find(r => r.kind !== 'missing')
+  const missingCount = entries.filter(e => !e.exists && e.recoverable).length
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const filtered = entries.filter((item) => {
-    if ((kind && item.kind !== kind) || (scope && item.scope !== scope)) return false
+    if ((kind === 'deleted' ? !item.recoverable || item.exists : kind && item.kind !== kind) || (scope && item.scope !== scope)) return false
     const fields = [item.name, item.path, item.provider, kinds[item.kind], scopes[item.scope]].join(' ').toLowerCase()
     return terms.every(term => fields.includes(term))
   })
@@ -127,7 +135,7 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
       }
       setCopySource(state.exists ? null : template?.source ?? null)
       setText(state.exists ? state.text : template?.text ?? state.text)
-      setEntries(items => items.map(item => item.key === selected ? { ...item, exists: state.exists } : item))
+      setEntries(items => items.map(item => item.key === selected ? { ...item, exists: state.exists, recoverable: !state.exists && state.history.some(r=>r.kind !== 'missing') } : item))
     }).catch((cause) => { if (live) setError(errorText(cause)) })
       .finally(() => { if (live) setReadPending(false) })
     return () => { live = false }
@@ -197,7 +205,7 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
         throw new Error('A skill now exists at the destination. Discard this draft and reopen the file to inspect it.')
       }
       setData(state)
-      setEntries(items => items.map(item => item.key === file.key ? { ...item, exists: state.exists } : item))
+      setEntries(items => items.map(item => item.key === file.key ? { ...item, exists: state.exists, recoverable: !state.exists && state.history.some(r=>r.kind !== 'missing') } : item))
       if (!dirty) setText(state.text)
       setReview(null)
       setHistory(false)
@@ -214,14 +222,14 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
   }
 
   function applyChange() {
-    if (!file || !data || !review || !applicable) return
+    if (!file || !data || !review || !applicable || (review.revision && dirty)) return
     void perform('save', async () => {
       const state = await api.save(owner, file.key, data.revision, text, review.revision?.id)
       setData(state)
       setText(state.text)
       draftTemplates.current.delete(file.key)
       setCopySource(null)
-      setEntries(items => items.map(item => item.key === file.key ? { ...item, exists: state.exists } : item))
+      setEntries(items => items.map(item => item.key === file.key ? { ...item, exists: state.exists, recoverable: !state.exists && state.history.some(r=>r.kind !== 'missing') } : item))
       setHistory(Boolean(review.revision))
       setNotice(removing ? 'File removed and recorded as a new revision.' : review.revision
         ? 'Restored as a new revision.' : 'File saved and recorded in local history.')
@@ -280,6 +288,7 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
     <header className="agent-files-header">
       <div className="agent-files-mark"><FileText size={20} aria-hidden="true" /></div>
       <div><h2 id={heading}>Agent files</h2><p>{title}{preview && <span>Demo mode</span>}</p></div>
+      <LibraryButton disabled={busy || Boolean(confirm)}/>
       <button type="button" className="icon-button" aria-label="Close agent files" disabled={busy} onClick={() => navigate({ kind: 'close' })}><X size={17} /></button>
     </header>
     <div className="agent-files-body">
@@ -291,6 +300,7 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
         <div className="agent-file-filters">
           <select aria-label="File type" value={kind} onChange={(event) => setKind(event.target.value)}>
             <option value="">All types</option>
+            {(missingCount>0 || kind==='deleted') && <option value="deleted">Deleted ({missingCount})</option>}
             {Object.entries(kinds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
           </select>
           <select aria-label="File scope" value={scope} onChange={(event) => setScope(event.target.value)}>
@@ -320,6 +330,11 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
             <option>Claude</option><option>Codex</option>
           </select></label>
           {draft.kind === 'profile' && <>
+            {duplicate ? <button type="button" className="toolbar-button" disabled={busy}
+              onClick={()=>leave({kind:'file',key:duplicate.key})}>Review existing {duplicate.name}</button> :
+              workspaceProfiles.length>0 && <details><summary>{workspaceProfiles.length} existing workspace profiles</summary>
+                {workspaceProfiles.map(entry=><button type="button" disabled={busy} className="toolbar-button" key={entry.key}
+                  onClick={()=>leave({kind:'file',key:entry.key})}>{entry.name}</button>)}</details>}
             <label>Model (optional)<input type="text" value={draft.model} maxLength={100}
               placeholder="Leave blank to inherit" disabled={busy} onChange={(event) => setDraft({ ...draft, model: event.target.value })} /></label>
             <label>Reasoning effort<select value={draft.effort} disabled={busy} onChange={(event) =>
@@ -343,7 +358,7 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
             <button type="button" className="agent-file-item" key={item.key} aria-pressed={selected === item.key}
               disabled={busy || Boolean(confirm)} onClick={() => navigate({ kind: 'file', key: item.key })}>
               <FileText size={15} aria-hidden="true" /><span><strong>{item.name}</strong>
-                <small>{kinds[item.kind]} · {scopes[item.scope]}{item.kind === 'skill' && ' · ' + item.provider}{!item.exists && ' · New file'}</small>
+                <small>{kinds[item.kind]} · {scopes[item.scope]}{item.kind === 'skill' && ' · ' + item.provider}{!item.exists && (item.recoverable ? ' · Recoverable' : ' · New file')}</small>
               </span><ChevronRight size={13} aria-hidden="true" />
             </button>) : <p className="agent-files-hint">{entries.length ? 'No files match these filters.' : 'No supported agent files for this node.'}</p>}
         </nav>
@@ -355,6 +370,8 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
             <div className="agent-file-title"><h3>{file.name}</h3><span>{file.provider}</span></div>
             <code className="agent-file-path" aria-label="File path">{file.path}</code>
             {!file.exists && <p className="agent-file-missing">File does not exist. Saving creates it at this path.</p>}
+            {recover && !review && <button type="button" className="toolbar-button" disabled={busy || dirty || Boolean(confirm) || Boolean(draft)}
+              onClick={() => previewChange(recover)}><History size={13}/>Review last saved version</button>}
             <div className="agent-file-scope" data-scope={file.scope}>
               <ShieldAlert size={17} aria-hidden="true" />
               <div><strong>{affected[file.scope].title}</strong>
@@ -387,13 +404,14 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
           </div>
           {readPending || operation === 'refresh' ? <p className="agent-files-hint agent-file-content">Reading file…</p> : data && (review ? <>
             <p className={`agent-file-review-note ${removing ? 'agent-files-error' : ''}`}>{removing
-              ? dirty ? 'This removes the file, discards your unsaved edits and records a new revision.' :
+              ? dirty ? 'Save or discard your draft before removing this file.' :
                 'This removes the file at the path shown and records a new revision.'
-              : review.revision ? dirty ? 'Restoring creates a new revision and discards the unsaved edits in this editor.' :
+              : review.revision ? dirty ? 'Save or discard your draft before restoring this revision.' :
                 'Restoring creates a new revision and keeps the existing history.'
               : 'Review the changes before writing to disk.'}</p>
             {review.diff.trim() ? <Diff text={review.diff} /> : !removing && <p className="agent-files-hint agent-file-content">This revision matches the current file.</p>}
           </> : history ? <div className="agent-file-history agent-file-content">
+            {dirty && <p className="agent-files-hint">Save or discard your draft before restoring a revision.</p>}
             {orderedHistory.length ? orderedHistory.map((revision) => <button type="button" className="agent-file-revision"
               key={revision.id} disabled={busy || Boolean(confirm) || Boolean(draft)} onClick={() => previewChange(revision)}
               aria-label={`Inspect revision ${revisionKinds[revision.kind] ?? revision.kind} ${revision.id.slice(0, 8)}`}>
@@ -414,10 +432,10 @@ export function AgentFiles({ owner, title, preview, close }: Props) {
           <button type="button" className="agent-file-danger" onClick={() => leave(confirm)}>Discard edits</button>
         </div>
       </div> : <>
-        <p>Revisions are stored in private local Git history. Workspace files remain visible as working-tree edits.</p>
+        <p>{preview ? 'Demo history lasts until reload.' : 'Opening and saving supported files records local Git history on Mac. Project staging stays unchanged.'}</p>
         <div className="agent-files-actions">
           <button type="button" className="toolbar-button" disabled={busy} onClick={() => navigate({ kind: 'close' })}>Close</button>
-          {review ? <button type="button" className="handoff-button" disabled={busy || !applicable || Boolean(draft)} onClick={applyChange}>
+          {review ? <button type="button" className="handoff-button" disabled={busy || Boolean(review.revision && dirty) || !applicable || Boolean(draft)} onClick={applyChange}>
             {operation === 'save' ? 'Writing…' : removing ? 'Remove file and record revision' : review.revision ? 'Restore as new revision' : 'Save file'}
           </button> : !history && <button type="button" className="handoff-button" disabled={busy || !dirty || Boolean(draft)} onClick={() => previewChange()}>
             {operation === 'preview' ? 'Preparing preview…' : 'Review changes'}

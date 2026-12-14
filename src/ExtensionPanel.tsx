@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { SettingHistory } from './SettingHistory'
 import { invoke } from '@tauri-apps/api/core'
 import { ArrowUpRight, BookOpen, ChevronRight, FolderSearch, Package, RefreshCw, Search, Unplug } from 'lucide-react'
 import { examples, groupKey, groupsFor, hostLabel, inCache, kindLabels, switchable,
@@ -121,6 +122,7 @@ export function Extensions({preview,publishing,setPublishing}:Props) {
         {edit && <button type="button" disabled={paused} className="toolbar-button" onClick={()=>void review(r)}>{r.state==='disabled'?'Enable…':'Disable…'}</button>}
         {mac && <button type="button" disabled={paused} className="ex-link" onClick={()=>void open(r.host)}>Open {r.host==='codex'?'Codex':'Claude'} <ArrowUpRight size={13}/></button>}
       </div>}
+      {mac && edit && <SettingHistory key={r.id+r.state} name={r.name} kind={r.kind} enabled={r.state==='enabled'} disabled={paused} review={()=>void review(r)}/>}
     </section>
   }
   return <div className="ex-root">

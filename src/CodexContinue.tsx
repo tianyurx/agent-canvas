@@ -1,18 +1,38 @@
+import { QuestionShortcut } from './QuestionShortcut'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { ArrowRight, MessageSquare, Send, Square } from 'lucide-react'
 import './codexContinue.css'
+import { CheckoutDetails, sameCheckout, type Checkout } from './CheckoutDetails'
 
 type Review = {
+  checkout?: Checkout | null
+  afterTurn?: string | null
   ticket: string; account: string; model: string; provider: string; workspace: string; expiresAt: number
 }
 type Progress = { phase: 'sending' | 'started' | 'stopping' | 'unknown'; turn: string | null }
+export type Checkpoint = {proof: string; expiresAt: number}
+const day = 24 * 60 * 60 * 1000
+export function demoCheckpoint(): Checkpoint {
+  return {proof: 'demo', expiresAt: Date.now() + day}
+}
+export function validCheckpoint(value?: Checkpoint): value is Checkpoint {
+  const now = Date.now()
+  return !!value && typeof value.proof === 'string' && !!value.proof.trim() && Number.isFinite(value.expiresAt)
+    && value.expiresAt > now && value.expiresAt <= now + day
+}
 export type TurnReceipt = {
   status: 'replied' | 'interrupted' | 'failed' | 'unconfirmed' | 'completed' | 'notSent'
   answer: string | null
   turn: string | null
+  recoverable?: boolean
+  afterTurn?: string
+  reviewedModel?: string
 }
 type Props = {
+  checkout?: Checkout | null
+  source: {id: string; revision: string}; checkpoint?: Checkpoint; savedTurn?: string
+  onCheckpoint: (turn: string, checkpoint?: Checkpoint) => void
   session: string; workspace: string; receipt?: TurnReceipt; preview: boolean; available: boolean; pending: boolean
   lock: (busy: boolean) => void; onReceipt: (session: string, receipt: TurnReceipt) => void
 }
@@ -23,7 +43,7 @@ const outcomes = {
   interrupted: ['Codex confirmed the interruption', 'Check for partial results and any provider charges.'],
   failed: ['Turn failed', 'Check the session for partial work and any provider charges.'],
   unconfirmed: ['Outcome unconfirmed', 'Check Codex before trying again. The turn may still be running.'],
-  notSent: ['Message not sent', 'Check the session and account in Codex. No retry was attempted.'],
+  notSent: ['Message not sent', 'Check the Git checkout, session and account in Codex. No retry was attempted.'],
 }
 const unconfirmed: TurnReceipt = {status: 'unconfirmed', answer: null, turn: null}
 const expired = 'Review expired. Review the destination again before sending.'
@@ -43,18 +63,23 @@ function Result({receipt, preview}: {receipt: TurnReceipt; preview: boolean}) {
   const [title, note] = outcomes[receipt.status]
   return <div className="continuation-result" data-result={receipt.status}>
     <strong role="status">{preview && 'Demo · '}{title}</strong>
+    {receipt.afterTurn && <code>Previous interruption {receipt.afterTurn}</code>}
     {receipt.turn && <code>Turn {receipt.turn}</code>}
     {receipt.answer && <pre tabIndex={0} aria-label="Codex reply">{receipt.answer}</pre>}
     <p>{preview ? 'This was a simulation. No message left this device.' : note}</p>
   </div>
 }
 
-export function CodexContinue({session, workspace, preview, pending, available, lock, receipt, onReceipt}: Props) {
+export function CodexContinue({session, workspace, checkout, source, checkpoint, savedTurn, onCheckpoint, preview, pending, available, lock, receipt, onReceipt}: Props) {
+  const afterTurn = receipt?.status === 'interrupted' && receipt.recoverable === true
+    ? receipt.turn || undefined : checkpoint ? savedTurn : undefined
+  const terminal = !!receipt && !afterTurn
   const [model, setModel] = useState('')
   const modelId = model.trim()
   const validModel = !modelId || /^[A-Za-z0-9][A-Za-z0-9_.:+-]{0,127}$/.test(modelId)
   const [review, setReview] = useState<Review | null>(null)
   const [preparing, setPreparing] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [issue, setIssue] = useState('')
   const [progress, setProgress] = useState<Progress | null>(null)
@@ -62,11 +87,13 @@ export function CodexContinue({session, workspace, preview, pending, available, 
   const panel = useRef<HTMLElement>(null)
   const draft = useRef<HTMLTextAreaElement>(null)
   const reviewing = useRef(false)
+  const changingCheckpoint = useRef(false)
   const ticket = useRef('')
   const sent = useRef(false)
   const stopping = useRef(false)
   const mounted = useRef(false)
   const began = useRef<string | null>(null)
+  const demoTurn = useRef('')
 
   useLayoutEffect(() => {
     mounted.current = true
@@ -77,7 +104,7 @@ export function CodexContinue({session, workspace, preview, pending, available, 
     }
   }, [preview])
 
-  const view = receipt ? 'result' : progress ? 'running' : preparing ? 'checking' : review ? 'draft' : 'ready'
+  const view = terminal ? 'result' : progress ? 'running' : preparing ? 'checking' : review ? 'draft' : 'ready'
   useLayoutEffect(() => {
     const focus = view === 'draft' ? draft.current : panel.current
     focus?.focus({preventScroll: true})
@@ -92,7 +119,7 @@ export function CodexContinue({session, workspace, preview, pending, available, 
     if (!preview) release(active)
     setReview(null)
     setIssue(reason)
-    if (!reason) setMessage('')
+    if (!reason || checkpoint) setMessage('')
   }
 
   useEffect(() => {
@@ -103,25 +130,56 @@ export function CodexContinue({session, workspace, preview, pending, available, 
     return () => window.clearTimeout(timer)
   }, [review, available])
 
+  async function changeCheckpoint() {
+    if (!afterTurn || pending || reviewing.current || sent.current || ticket.current || changingCheckpoint.current) return
+    changingCheckpoint.current = true
+    lock(true)
+    setSaving(true)
+    setIssue('')
+    try {
+      if (checkpoint) {
+        const forgotten = preview || await invoke<boolean>('codex_checkpoint_forget', {id: source.id, session, proof: checkpoint.proof})
+        if (forgotten !== true) throw new Error()
+        onCheckpoint(afterTurn)
+      } else {
+        const saved = preview ? demoCheckpoint() : await invoke<Checkpoint>('codex_checkpoint_save', {session, turn: afterTurn})
+        if (!validCheckpoint(saved)) throw new Error()
+        onCheckpoint(afterTurn, saved)
+        setMessage('')
+      }
+    } catch {
+      setIssue(checkpoint ? 'Could not forget the checkpoint. Check the session in Codex.' :
+        'Could not confirm that the checkpoint was saved. Check Codex history before resuming.')
+    } finally {
+      changingCheckpoint.current = false
+      setSaving(false)
+      lock(false)
+    }
+  }
+
   async function prepare() {
-    if (!validModel || pending || !available || reviewing.current || sent.current || ticket.current) return
+    if (terminal || !validModel || pending || !available || reviewing.current || sent.current || ticket.current || changingCheckpoint.current) return
+    if (checkpoint && (!afterTurn || !validCheckpoint(checkpoint))) return
     reviewing.current = true
     lock(true)
     setIssue('')
     setPreparing(true)
     try {
       const next = preview
-        ? {ticket:'demo', account:'Sample account', model:modelId || 'Sample model', provider:'Demo', workspace, expiresAt: Date.now() + 120_000}
-        : await invoke<Review>('codex_continue_review', modelId ? {session, model:modelId} : {session})
+        ? {ticket:'demo', account:'Sample account', model:modelId || 'Sample model', provider:'Demo', workspace, checkout, afterTurn, expiresAt: Date.now() + 120_000}
+        : await invoke<Review>('codex_continue_review', {session, ...(modelId && {model:modelId}), ...(afterTurn && {afterTurn}),
+            ...(checkpoint && {reopen: {...source, proof: checkpoint.proof}})})
       if (!mounted.current || !next?.ticket || !next.model || !next.account || !next.provider ||
-        (modelId && next.model !== modelId) || next.workspace !== workspace || !Number.isFinite(next.expiresAt) || next.expiresAt <= Date.now()) {
+        (next.afterTurn ?? undefined) !== afterTurn || (checkpoint && !validCheckpoint(checkpoint)) ||
+        (modelId && next.model !== modelId) || next.workspace !== workspace || !sameCheckout(checkout, next.checkout)
+        || !Number.isFinite(next.expiresAt) || next.expiresAt <= Date.now()) {
         if (!preview && next?.ticket) release(next.ticket)
         throw new Error()
       }
       ticket.current = next.ticket
       setReview(next)
     } catch {
-      setIssue('Could not verify this session and account. Check the import in Codex. No message was sent.')
+      setIssue('Could not verify the Git checkout, session or account. Check the existing import in Codex. No message was sent.')
     } finally {
       reviewing.current = false
       setPreparing(false)
@@ -136,7 +194,7 @@ export function CodexContinue({session, workspace, preview, pending, available, 
     async function poll(id: string) {
       let current: Progress
       try {
-        current = preview ? {phase:'started', turn:'demo-turn'}
+        current = preview ? {phase:'started', turn:demoTurn.current}
           : await invoke<Progress>('codex_continue_status', {ticket: id})
       } catch {
         current = {phase:'unknown', turn:null}
@@ -161,7 +219,7 @@ export function CodexContinue({session, workspace, preview, pending, available, 
 
   async function send() {
     if (!review || !available || pending || sent.current || review.ticket !== ticket.current || !message.trim() || message.length > 4000) return
-    if (Date.now() >= review.expiresAt) {
+    if (Date.now() >= review.expiresAt || (checkpoint && !validCheckpoint(checkpoint))) {
       discard(expired)
       return
     }
@@ -171,17 +229,20 @@ export function CodexContinue({session, workspace, preview, pending, available, 
     let result = unconfirmed
     try {
       if (preview) {
+        demoTurn.current = afterTurn ? 'demo-' + crypto.randomUUID() : 'demo-turn'
         await new Promise(resolve => window.setTimeout(resolve, 1800))
         result = stopping.current
-          ? {status:'interrupted', answer:null, turn:'demo-turn'}
-          : {status:'replied', answer:'Sample reply · I found the last completed step in the imported history. The next step is to review the release checklist.', turn:'demo-turn'}
+          ? {status:'interrupted', answer:null, turn:demoTurn.current, recoverable:true}
+          : {status:'replied', answer:'Sample reply · I found the last completed step in the imported history. The next step is to review the release checklist.', turn:demoTurn.current}
       } else {
         const response = await invoke<TurnReceipt>('codex_continue_send', {ticket:review.ticket, message})
         if (response && Object.hasOwn(outcomes, response.status)
           && (response.turn || response.status === 'notSent' || response.status === 'unconfirmed')
+          && (!afterTurn || response.turn !== afterTurn)
           && (!began.current || began.current === response.turn)
           && (response.status !== 'replied' || (response.turn && response.answer?.trim()))) {
-          result = {status:response.status, turn:response.turn, answer:response.status === 'replied' ? response.answer : null}
+          result = {status:response.status, turn:response.turn, answer:response.status === 'replied' ? response.answer : null,
+            recoverable:response.status === 'interrupted' && response.recoverable === true}
         }
       }
     } catch {
@@ -191,7 +252,8 @@ export function CodexContinue({session, workspace, preview, pending, available, 
       setReview(null)
       setProgress(null)
       setMessage('')
-      onReceipt(session, {...result, turn: result.turn ?? began.current})
+      onReceipt(session, {...result, afterTurn, reviewedModel: review.model,
+        turn: result.turn ?? (began.current === afterTurn ? null : began.current)})
       lock(false)
     }
   }
@@ -201,9 +263,10 @@ export function CodexContinue({session, workspace, preview, pending, available, 
       <h4><MessageSquare size={14} aria-hidden="true" /> Continue in Codex</h4>
       <small>{preview ? 'Demo only' : 'One message'}</small>
     </div>
-    {receipt ? <Result receipt={receipt} preview={preview} /> : preparing ?
+    {terminal ? <Result receipt={receipt} preview={preview} /> : preparing ?
       <p role="status">Checking the session, account and model…</p> : progress ?
       <div className="continuation-actions">
+        <QuestionShortcut node={'l:' + session}/>
         <div role="status">
           <strong>{stop === 'unknown' ? 'Could not confirm the stop request. Waiting for a receipt…' :
             waiting[stop ? 'stopping' : progress.phase]}</strong>
@@ -219,10 +282,12 @@ export function CodexContinue({session, workspace, preview, pending, available, 
           <div><dt>Provider / model</dt><dd>{review.provider} · {review.model}</dd></div>
           <div><dt>Working directory</dt><dd><code>{review.workspace}</code></dd></div>
           <div><dt>Codex session</dt><dd><code>{session}</code></dd></div>
+          {afterTurn && <div className="continuation-prior"><dt>Interrupted turn</dt><dd><code>{afterTurn}</code></dd></div>}
+          <CheckoutDetails checkout={review.checkout} />
         </dl>
         <label htmlFor="continuation-message">Next message</label>
-        <textarea id="continuation-message" ref={draft} rows={3} maxLength={4000} value={message}
-          placeholder="What should Codex do with this history?" aria-describedby="continuation-warning"
+        <textarea id="continuation-message" ref={draft} rows={3} maxLength={4000} value={message} autoComplete="off"
+          placeholder={afterTurn ? 'Check partial work before continuing. What should happen next?' : 'What should Codex do with this history?'} aria-describedby="continuation-warning"
           onChange={event => setMessage(event.target.value)} />
         <p id="continuation-warning">{preview ? 'This simulation never contacts a model.' :
           'Sending may share imported history with this provider and may cost credits. Canvas requests read-only access and asks Codex to stop after five minutes. Configured tools and services may still run.'}</p>
@@ -236,6 +301,21 @@ export function CodexContinue({session, workspace, preview, pending, available, 
           </div>
         </div>
       </> : <>
+        {afterTurn && <>
+          {receipt && <Result receipt={receipt} preview={preview} />}
+          <div className="continuation-actions continuation-recovery">
+            {checkpoint ? <p role="status">
+              <strong>Checkpoint saved</strong> · Expires {new Date(checkpoint.expiresAt).toLocaleString()}.{' '}
+              {preview ? 'This demo resets on reload.' : 'Return via Hand off → Codex CLI in this Claude chat.'} Sending clears the checkpoint.
+            </p> : <p>Review now or save this confirmed stop {preview ? 'until you reload' : 'on this device for up to 24 hours'}. The checkpoint stores no paths, messages or approvals.</p>}
+            <button type="button" className="toolbar-button" disabled={pending || (!checkpoint && !available)} onClick={() => void changeCheckpoint()}>
+              {checkpoint ? saving ? 'Forgetting…' : 'Forget checkpoint' : saving ? 'Saving…' : 'Save for later'}
+            </button>
+          </div>
+          <p>{!checkpoint && !receipt?.afterTurn && 'Continue within 15 minutes of import. '}
+            {receipt?.reviewedModel && <>Keep <strong>{receipt.reviewedModel}</strong> or choose another model. </>}
+            Review checks your account and opens an empty draft.</p>
+        </>}
         {issue && <p role="alert" className="handoff-problem">{issue}</p>}
         <details className="continuation-model" open={!!modelId || undefined}>
           <summary>Choose a model <span>Optional</span></summary>
@@ -251,7 +331,7 @@ export function CodexContinue({session, workspace, preview, pending, available, 
           <p>{preview ? 'Try the next step with a simulated account and response.' :
             'Review loads Codex and may update thread settings. Plugins and hooks may run. No message is sent.'}</p>
           <button type="button" className="toolbar-button continuation-review-button"
-            disabled={!validModel || !available || pending} onClick={() => void prepare()}>Review next turn <ArrowRight size={14} aria-hidden="true" /></button>
+            disabled={!validModel || !available || pending} onClick={() => void prepare()}>{afterTurn ? 'Review follow-up' : 'Review next turn'} <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
       </>}
   </section>

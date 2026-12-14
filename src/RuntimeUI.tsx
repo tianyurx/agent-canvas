@@ -1,4 +1,8 @@
+import { clientModels, modelClient, suggestModel, type ClientModels, type ModelSelection } from './clientModels'
+import { accountPool } from './accountPool'
+import { useAccountChoice, usePinnedAccount } from './AgentAccountFields'
 import { TaskPlanner } from './TaskPlanPanel'
+import { LibraryButton } from './AgentLibraryView'
 import type { PlannedStart } from './taskPlanner'
 import { AutomaticSetup, type SetupView } from './AutoSetup'
 
@@ -8,14 +12,16 @@ import { Extensions } from './ExtensionPanel'
 import { Accounts } from './Accounts'
 import { getSnapshot, recommend, routeHold, routable, subscribeSnapshot, type Evidence, type Override } from './routing'
 import { useSyncExternalStore, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowUpRight, Eraser, MessageSquare, Pause, Play, Plug2, RefreshCw, Search, Send, Square, X } from 'lucide-react'
+import { ArrowUpRight, Eraser, MessageSquare, Pause, Play, RefreshCw, Search, Send, Square, X } from 'lucide-react'
 import type { Action, Harness, Runner, Setup } from './runtime'
 import { invoke } from '@tauri-apps/api/core'
 import './runtimeUI.css'
+import { SettingsNav, settingsLabel, HubPane, type HubContext, type SettingsSection } from './SettingsHub'
+import { autoModel } from './useDeviceSettings'
 
 type Recent = (provider: string) => void
-type SettingsProps = { openAccounts?:boolean; openProfile?:boolean; setup:SetupView; openSetup:boolean; context: AssistantContext; openAssistant: boolean; recent?: Recent; preview: boolean; detect: () => Promise<Harness[]>; create: (setup: Setup, plan?:PlannedStart) => void; close: () => void }
-type ComposerProps = { context?: string; runner: Runner; draft: string; setDraft: (text: string) => void; act: (action: Action, text?: string, override?: Override) => void; preview: boolean }
+type SettingsProps = { hub:HubContext; branchDraft?:string; continuation?:{draft:string;from:string;exclude:string;identity?:string;excerpt:string};openPlanner?:boolean; openAccounts?:boolean; openProfile?:boolean; setup:SetupView; openSetup:boolean; context: AssistantContext; openAssistant: boolean; recent?: Recent; preview: boolean; detect: () => Promise<Harness[]>; create: (setup: Setup, plan?:PlannedStart) => void; close: () => void }
+type ComposerProps = { proceed?:()=>void;context?: string; runner: Runner; draft: string; setDraft: (text: string) => void; act: (action: Action, text?: string, override?: ModelSelection) => void; preview: boolean }
 type Tone = 'normal' | 'ready' | 'notice' | 'error'
 type AcpCapabilities = { protocolVersion: 1; canList: boolean; canLoad: boolean; authMethods: number }
 
@@ -110,11 +116,11 @@ function useRouteHold(enabled: boolean, harness: string, route: Runner['route'],
   return enabled && routeHold(harness, route, snapshot)
 }
 
-export function RuntimeSettings({ preview, detect, create, close, recent, context, openAssistant, setup, openSetup, openAccounts, openProfile }: SettingsProps) {
+export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, create, close, recent, context, openAssistant, setup, openSetup, openAccounts, openProfile, openPlanner }: SettingsProps) {
   const historyAction = (id: string) => ['antigravity', 'muse', 'vscode', 'copilot'].includes(id) ? recent : undefined
-  const [section, setSection] = useState<'agent'|'accounts'|'extensions'|'assistant'|'setup'|'planner'>(openAccounts ? 'accounts' : openSetup ? 'setup' : openAssistant ? 'assistant'
-    : preview && location.hash==='#planner' ? 'planner' : 'agent')
-  const [task,setTask] = useState(preview && location.hash==='#planner' ? 'Debug a failing CSV import and propose a regression test.' : '')
+  const [section, setSection] = useState<SettingsSection>(openAccounts ? 'accounts' : openSetup ? 'setup' : openAssistant ? 'assistant'
+    : openPlanner || preview && location.hash==='#planner' ? 'planner' : 'agent')
+  const [task,setTask] = useState(continuation?.draft??branchDraft??(preview && location.hash==='#planner' ? 'Debug a failing CSV import and propose a regression test.' : ''))
   const assistant = section === 'assistant'
   const automatic = section === 'setup'
   const requested = useRef<{id:string;model:string}|null>(null)
@@ -130,9 +136,9 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
   const accounts = section === 'accounts'
   const extensions = section === 'extensions'
   const [publishing, setPublishing] = useState(false)
-  const [auto, setAuto] = useState(false)
+  const [autoChoice, setAuto] = useState<boolean>()
+  const pool=useSyncExternalStore(accountPool.subscribe,accountPool.read)
   const snapshot = useSyncExternalStore(subscribeSnapshot, getSnapshot)
-  const titleId = useId()
   const modelHintId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const harnessSelect = useRef<HTMLSelectElement>(null)
@@ -150,6 +156,29 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
     } catch (error) { setListNote(errorText(error)); setModels([]) }
     finally { setListing(false) }
   }
+  const reading=useRef<symbol|undefined>(undefined)
+  const [modelCheck,checkedModels]=useState<ClientModels|'loading'|'missing'>()
+  function forgetModels(){
+    reading.current=undefined
+    checkedModels(undefined)
+  }
+  async function checkModels(id:string) {
+    if(reading.current)return
+    const token=Symbol()
+    reading.current=token
+    checkedModels('loading')
+    const local=id==='ollama'
+    try {
+      const reply=preview ? (local ? ['demo-local:latest','qwen3-coder:30b'] :
+        {configId:'model',current:'demo-general',models:['demo-general','demo-coder']}) :
+        local ? await invoke('ollama_models') : await invoke('runtime_acp_models',{harness:id})
+      if(reading.current===token)checkedModels(clientModels(id,reply)??'missing')
+    } catch {
+      if(reading.current===token)checkedModels('missing')
+    } finally {
+      if(reading.current===token)reading.current=undefined
+    }
+  }
   const [harnesses, setHarnesses] = useState<Harness[]>([])
   const [attempt, setAttempt] = useState(0)
   const [probe, setProbe] = useState<'checking' | 'ready' | 'failed'>('checking')
@@ -161,6 +190,12 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
   const [model, setModel] = useState('')
   const [title, setTitle] = useState('')
   const [creating, setCreating] = useState(false)
+  const locked = creating || publishing || thinking || hub.device.busy
+  // Load a default only for a fresh selection. Presets, drafts and refreshes take precedence.
+  const initialModels = useRef(hub.device.values.models)
+  useEffect(()=>{
+    if (!hub.device.boot) initialModels.current=hub.device.values.models
+  },[hub.device.boot,hub.device.values.models])
 
   const selected = harnesses.find(harness => harness.id === harnessId)
   const searchTerms = harnessSearch.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -169,11 +204,18 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
     const searchable = [harness.name, harness.id, harness.command, harness.aliases].join(' ').toLowerCase()
     return searchTerms.every(term => searchable.includes(term))
   })
-  const trimmedModel = auto ? '' : model.trim()
-  const hold = useRouteHold(auto, harnessId, undefined, snapshot)
+  // With account profiles configured, start with a local routing preview.
+  // Preserve explicit model presets and the original default CLI workflow.
+  const auto = autoChoice ?? (routable(harnessId) && !model.trim() &&
+    pool.rows.some(row=>row.harness===harnessId && row.profile!=='default'))
+  const choices=typeof modelCheck==='object'&&modelCheck.harness===harnessId ? modelCheck : undefined
+  const trimmedModel = auto || choices ? '' : model.trim()
+  const account=useAccountChoice(harnessId,trimmedModel)
+  const routeProblem=useRouteHold(auto,harnessId,undefined,account.managed?account.info:snapshot)
+  const hold=account.problem||routeProblem
   const validModel = !trimmedModel || /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/.test(trimmedModel)
-  const canCreate = section === 'agent' && !hold && probe === 'ready' && selected && available(selected) && !creating
-    && (selected.model !== 'required' || trimmedModel.length > 0) && (selected.model === 'default' || validModel)
+  const canCreate = section === 'agent' && !locked && !hold && probe === 'ready' && selected && available(selected) && !creating
+    && (!modelCheck || !!choices) && (selected.model !== 'required' || trimmedModel.length > 0 || !!choices) && (selected.model === 'default' || validModel)
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -184,8 +226,9 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
 
   useEffect(() => { latestDetect.current = detect }, [detect])
   useEffect(() => {
-    if (!started) return
+    if (!started || hub.device.boot) return
     let active = true
+    forgetModels()
     setProbe('checking')
     setDetectError('')
     // Viewing setup must not start a second inventory or override an opt-out.
@@ -195,12 +238,18 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
       const rank = (h: Harness) => available(h) ? 0 : h.desktopInstalled ? 1 : 2
       setHarnesses([...found].sort((a, b) => rank(a) - rank(b)))
       setProbe('ready')
-      const preset = requested.current ?? (attempt === 0 ? initial.current : null)
-      requested.current = null
-      if (preset && found.some(item=>item.id===preset.id && available(item))) {
-        setHarnessId(preset.id)
-        setModel(preset.model)
-      } else if (attempt === 0) setHarnessId(found.find(available)?.id ?? '')
+      const explicit=requested.current
+      const preset=explicit??(attempt===0?initial.current:null)
+      requested.current=null
+      const preferred=found.find(item=>item.id===preset?.id && available(item))
+      if (preferred || attempt===0) {
+        const first=preferred??found.find(available)
+        setHarnessId(first?.id??'')
+        const saved=first && first.model!=='default' ? initialModels.current[first.id] : undefined
+        const value=(preferred&&explicit?.model)||saved||(preferred&&preset?.model)||''
+        setAuto(value===autoModel && first && routable(first.id)?true:undefined)
+        setModel(value===autoModel?'':value)
+      }
       else setHarnessId(id => found.some(harness => harness.id === id) ? id : '')
     }).catch((error) => {
       if (!active) return
@@ -208,21 +257,24 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
       setDetectError(errorText(error))
     })
     return () => { active = false }
-  }, [attempt,started])
+  }, [attempt,started,hub.device.boot])
 
   function chooseConnection(id:string, tag='') {
     requested.current = {id,model:tag}
-    selectHarness(id)
-    setModel(tag)
+    selectHarness(id,tag)
     if (id==='ollama') setModels(setup.result?.tags ?? [])
     if (started) setAttempt(value=>value+1)
     setSection('agent')
   }
 
-  function selectHarness(id: string) {
+  function selectHarness(id: string, preset?:string) {
+    account.reset()
+    forgetModels()
     setHarnessId(id)
-    setAuto(false)
-    setModel('')
+    const harness=harnesses.find(h=>h.id===id)
+    const saved=preset||(harness&&harness.model!=='default'?hub.device.values.models[id]:undefined)
+    setAuto(saved===autoModel&&routable(id)?true:undefined)
+    setModel(saved&&saved!==autoModel?saved:'')
     setCreateError('')
   }
 
@@ -233,7 +285,7 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
     setCreating(true)
     setCreateError('')
     try {
-      create({ harness: selected.id, auto, model: selected.model === 'default' ? '' : trimmedModel, title: title.trim() })
+      create({ harness: selected.id, auto, ...(choices?{choices}:{}), account:account.pin,effort:account.effort, model: selected.model === 'default' ? '' : trimmedModel, title: title.trim() })
     } catch (error) {
       creationLock.current = false
       setCreating(false)
@@ -241,34 +293,27 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
     }
   }
 
-  return <dialog className={'runtime-connections' + (extensions ? ' runtime-extensions' : assistant ? ' runtime-assistant' : '')} ref={dialog} aria-labelledby={titleId}
-    onCancel={(event) => { event.preventDefault(); if (!creationLock.current && !publishing && !thinking) close() }}>
+  return <dialog className={'runtime-connections settings-hub' + (extensions ? ' runtime-extensions' : assistant ? ' runtime-assistant' : '')} ref={dialog} aria-label="Connections"
+    onCancel={event=>{event.preventDefault(); if(!creationLock.current&&!locked)close()}}>
+    <SettingsNav current={section} disabled={locked} go={setSection}/>
     <form className="runtime-settings-shell" onSubmit={submit}>
       <header className="runtime-settings-head">
-        <span className="runtime-settings-mark"><Plug2 size={19} aria-hidden="true" /></span>
-        <div><div className="runtime-settings-path">Settings</div><h2 id={titleId}>Connections</h2></div>
-        <button type="button" className="icon-button" aria-label="Close connections" disabled={creating || publishing || thinking} onClick={close}><X size={17} /></button>
+        <div><div className="runtime-settings-path">Settings</div><h2>{settingsLabel(section)}</h2></div>
+        <button type="button" className="icon-button" aria-label="Close connections" disabled={locked} onClick={close}><X size={17} /></button>
       </header>
-      <nav className="runtime-nav" aria-label="Connection settings">
-        <button type="button" aria-pressed={section==='agent'} disabled={publishing || thinking} onClick={() => setSection('agent')}>New agent</button>
-        <button type="button" aria-pressed={accounts} disabled={publishing || thinking} onClick={() => setSection('accounts')}>Accounts &amp; usage</button>
-        <button type="button" id="extensions-tab" aria-pressed={extensions} disabled={creating || thinking} onClick={() => setSection('extensions')}>Extensions</button>
-        <button type="button" id="assistant-tab" aria-pressed={assistant} disabled={creating || publishing || thinking} onClick={() => setSection('assistant')}>Canvas assistant</button>
-        <button type="button" aria-pressed={automatic} disabled={creating || publishing || thinking}
-          onClick={()=>setSection('setup')}>Automatic setup</button>
-      </nav>
-      {section==='planner' ? <TaskPlanner preview={preview} detect={detect} setup={setup} text={task} setText={setTask}
+      {section==='planner' ? <TaskPlanner continuation={continuation} preview={preview} detect={detect} setup={setup} text={task} setText={setTask}
         back={()=>setSection('agent')} accounts={()=>setSection('accounts')}
         start={plan=>create({harness:plan.record.selected, model:plan.route.model,title:''},plan)} /> :
         automatic ? <AutomaticSetup setup={setup} preview={preview} accounts={()=>setSection('accounts')}
         extensions={()=>setSection('extensions')} choose={chooseConnection} /> : assistant ? <CanvasAssistant context={context} preview={preview} harnesses={harnesses} setBusy={setThinking} /> : extensions ? <Extensions preview={preview} publishing={publishing} setPublishing={setPublishing}/> : accounts ? <div key="accounts" className="runtime-dialog-content">
         <CanvasProfile initialOpen={openProfile} preview={preview} setBusy={setThinking}/>
         <Accounts harnesses={harnesses} preview={preview} setup={setup} openSetup={()=>setSection('setup')} />
-      </div> : <>
+      </div> : section!=='agent'?<HubPane key={section} hub={hub} section={section} setup={setup} preview={preview} go={setSection} harness={harnessId}/> : <>
       <div key="agent" className="runtime-dialog-content">
         <section className="runtime-launch-fields" aria-label="Create a managed agent">
           <div className="runtime-section-title">
             <h3>New managed agent</h3>
+            <LibraryButton disabled={creating}/>
             {recent && <button type="button" className="toolbar-button tp-entry" onClick={()=>setSection('planner')}>Plan a task</button>}
             <button type="button" className="toolbar-button runtime-recheck" disabled={probe === 'checking' || creating}
               onClick={() => setAttempt(value => value + 1)}><RefreshCw size={13} />Check again</button>
@@ -276,6 +321,7 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
           <p className="runtime-hint runtime-launch-note">{preview
             ? 'Demo mode uses illustrative connection states. No local tools are checked.'
             : 'Canvas checks this device for installed commands. Account access is checked by the harness when you start.'}</p>
+          {hub.device.error&&<p role="status" className="runtime-hint">Saved device settings could not be verified. Review your model before creating this agent.</p>}
           {probe === 'checking' && <p className="runtime-hint runtime-launch-note" role="status">{preview ? 'Loading demo harnesses…' : 'Checking local harnesses…'}</p>}
           {detectError && <p className="runtime-error" role="alert">{detectError}</p>}
           <label className="runtime-label">Harness
@@ -295,16 +341,31 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
                 harness={selected.id} preview={preview} disabled={probe !== 'ready' || creating} />}
             </HarnessCard>
           </section>}
+          {account.control}
           {selected && routable(selected.id) && <div className="route-options">
-            <label><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} />
+            <label><input type="checkbox" checked={auto} onChange={e => {setAuto(e.target.checked);account.clearEffort()}} />
               Auto-select model and effort</label>
             {auto && <p className="runtime-hint">Preview the first message locally. You can adjust the choice before it locks for this agent.
               {selected.id === 'claude' ? ' Uses Haiku or Sonnet. Your plan may restrict access.' : ' Uses models reported by Codex.'}</p>}
             {hold && <button className="route-link" type="button" onClick={() => setSection('accounts')}>{hold}</button>}
           </div>}
-          {!auto && selected && selected.model !== 'default' && <div className="runtime-model">
+          {selected && available(selected) && modelClient(selected.id,selected.protocol) && <div className="runtime-protocol-heading model-check">
+            <button className="toolbar-button" type="button" disabled={probe!=='ready'||creating}
+              onClick={()=>modelCheck ? forgetModels() : void checkModels(selected.id)}>
+              {modelCheck ? 'Use original settings' : 'Suggest a model'}
+            </button>
+            {modelCheck==='loading' ? <span role="status">Reading available models…</span> :
+              modelCheck==='missing' ? <span className="runtime-error" role="status">{selected.id==='ollama' ?
+                'No eligible local tags. Check Ollama or restore your original settings.' :
+                'No verified model list. Check sign-in or use the client default.'}</span> :
+              choices ? <span className="runtime-hint" role="status">{preview?'Demo · ':''}{choices.models.length} model{choices.models.length===1?'':'s'} available. Review the first draft before sending. The selection then stays fixed.</span> :
+              <span className="runtime-hint">{preview?'Simulates model discovery.':selected.id==='ollama' ?
+                'Read installed local tags. No downloads.' :
+                'Opens an empty ACP session to read models. The client may go online. No prompt is sent.'}</span>}
+          </div>}
+          {!auto && !modelCheck && selected && selected.model !== 'default' && <div className="runtime-model">
             <label className="runtime-label">Model
-              <input value={model} maxLength={128} onChange={(event) => setModel(event.target.value)} disabled={probe !== 'ready' || creating}
+              <input value={model} maxLength={128} onChange={(event) => {setModel(event.target.value);account.clearEffort()}} disabled={probe !== 'ready' || creating}
                 placeholder={selected.model === 'required' ? 'Enter a model ID' : 'Use harness default'} required={selected.model === 'required'}
                 aria-invalid={validModel ? undefined : true} aria-describedby={selected.model === 'required' || !validModel ? modelHintId : undefined} />
             </label>
@@ -323,7 +384,7 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
                 ? 'Ollama requires an installed model tag and system curl.' : 'This harness requires a model ID.'}
             </small>}
           </div>}
-          {selected?.model === 'default' && <p className="runtime-hint runtime-model-default">The harness chooses the model.</p>}
+          {!modelCheck && selected?.model === 'default' && <p className="runtime-hint runtime-model-default">The harness chooses the model.</p>}
           <details className="runtime-advanced"><summary>Advanced options</summary>
             <label className="runtime-label">Agent title
               <input value={title} maxLength={90} onChange={(event) => setTitle(event.target.value)} disabled={creating}
@@ -339,7 +400,15 @@ export function RuntimeSettings({ preview, detect, create, close, recent, contex
               <Search size={14} aria-hidden="true" />
               <input type="search" aria-label="Search harnesses" placeholder="Search harnesses" value={harnessSearch}
                 onChange={event => setHarnessSearch(event.target.value)}
-                onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault() }} />
+                onKeyDown={event => {
+                  if (event.nativeEvent.isComposing) return
+                  if (event.key === 'Enter') event.preventDefault()
+                  // WebKit otherwise cancels the whole dialog on the first Escape.
+                  if (event.key === 'Escape' && harnessSearch) {
+                    event.preventDefault()
+                    setHarnessSearch('')
+                  }
+                }} />
             </label>
             <label className="runtime-inventory-installed">
               <input type="checkbox" checked={installedOnly} onChange={event => setInstalledOnly(event.target.checked)} />Installed only
@@ -379,11 +448,18 @@ function runnerState(runner: Runner): { text: string; tone: Tone; tooltip?: stri
   return runner.started ? { text: 'Ready', tone: 'ready' } : { text: 'Not started', tone: 'normal' }
 }
 
-export function RuntimeComposer({ runner, draft, setDraft, act, preview, context }: ComposerProps) {
+export function RuntimeComposer({ proceed,runner, draft, setDraft, act, preview, context }: ComposerProps) {
   const [override, setOverride] = useState<Override>('auto')
-  const info = useSyncExternalStore(subscribeSnapshot, getSnapshot)
-  const hold = useRouteHold(!!runner.auto, runner.harness, runner.route, info)
-  const choice = runner.route ?? (runner.auto && draft.trim() && !hold ? recommend(runner.harness, draft, override, info) : null)
+  const [modelOverride,pickModel]=useState('')
+  const selection=runner.choices && modelOverride ? {model:modelOverride} : override
+  const snapshot = useSyncExternalStore(subscribeSnapshot, getSnapshot)
+  const binding=usePinnedAccount(runner)
+  const info=runner.account?binding.info:snapshot
+  const routeProblem=useRouteHold(!!runner.auto,runner.harness,runner.route,info)
+  const hold=binding.hold||routeProblem
+  const choice = runner.route ?? (draft.trim() && !hold ?
+    runner.choices ? suggestModel(runner.choices,draft,selection) :
+    runner.auto ? recommend(runner.harness,draft,override,info) : null : null)
   const inputId = useId()
   const [dispatchError, setDispatchError] = useState<{ runner: string; message: string } | null>(null)
   const start = !runner.started
@@ -395,7 +471,7 @@ export function RuntimeComposer({ runner, draft, setDraft, act, preview, context
   function dispatch(action: Action, text?: string) {
     setDispatchError(null)
     try {
-      act(action, text, override)
+      act(action, text, selection)
       if (action === 'send') setDraft('')
     } catch (error) {
       setDispatchError({ runner: runner.id, message: errorText(error) })
@@ -414,6 +490,16 @@ export function RuntimeComposer({ runner, draft, setDraft, act, preview, context
         {runner.queued > 0 && <span className="runtime-queue-count">{runner.queued} queued</span>}
       </span>
     </div>
+    {routable(runner.harness)&&<div className="account-binding">
+      <span>{runner.account?.label??'Default CLI'}{runner.account?.budgetCents?' · $'+(runner.account.budgetCents/100).toFixed(2)+' estimated stop per turn':''}
+        {runner.effort&&' · '+runner.effort+' effort'}</span>
+      {binding.row&&<button type="button" className="route-link" disabled={!!binding.row.busy||runner.busy}
+        onClick={()=>void accountPool.check(binding.row!)}>Refresh account</button>}
+      {proceed&&!context&&<button type="button" className="route-link" disabled={runner.busy||runner.stopping||!!runner.queued}
+        onClick={proceed}>Continue elsewhere</button>}
+      {binding.alternate&&<small>Available backup · {binding.alternate.label}. Review before sending.</small>}
+      {hold&&!runner.auto&&<small>{hold}</small>}
+    </div>}
     {context && <span className="runtime-hint runtime-forward-note">{context}</span>}
     <textarea id={inputId} value={draft} rows={2} maxLength={maxPrompt}
       placeholder={preview ? 'Write a message to simulate…' : start ? 'Enter a first task…' : 'Write a message…'}
@@ -423,6 +509,15 @@ export function RuntimeComposer({ runner, draft, setDraft, act, preview, context
         event.preventDefault()
         if (!event.repeat) send()
       }} />
+    {runner.choices && <div className="route-choice">
+      <span aria-live="polite">{runner.route?'Pinned':choice?.reason??'Type to preview'}{choice && ' · '+choice.model}</span>
+      {!runner.route && <select aria-label="Suggested model override" value={modelOverride} onChange={e=>pickModel(e.target.value)}>
+        <option value="">Auto</option>
+        {runner.choices.models.map(model=><option key={model} value={model}>{model}</option>)}
+      </select>}
+      {!runner.route && <small>{runner.harness==='ollama' ? 'Local tags only. Check chat support.' :
+        'Check the model and account before Start. Pricing and quota are unknown.'}</small>}
+    </div>}
     {runner.auto && <div className="route-choice">
       <span>{runner.route ? 'Pinned' : choice?.reason ?? 'Auto'}{choice
         ? ' · ' + choice.model + ' · ' + (choice.effort || 'default') + ' effort'

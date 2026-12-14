@@ -107,6 +107,49 @@ fn import_copy_and_resuming_without_a_user_turn_are_not_replies() {
 }
 
 #[test]
+fn recovery_matches_only_a_single_request_in_the_last_confirmed_interruption() {
+    let f = Fixture::new();
+    let path = f.source(TARGET);
+    let mut rows = history(&f.0);
+    rows.extend(follow_up(TURN));
+    let check = |turn, msg| inspect_request(&path, TARGET, Some((turn, msg)));
+    let valid = || check(TURN, "sensitive request");
+    write(&path, &rows);
+    assert!(valid().is_none());
+    *rows.last_mut().unwrap() =
+        event(json!({"type":"turn_aborted","turn_id":TURN,"reason":"interrupted"}));
+    write(&path, &rows);
+    assert_eq!(valid().unwrap().native_turns, 1);
+    assert!(check(TURN, "stale request").is_none());
+    assert!(check(SECOND, "sensitive request").is_none());
+    let mut duplicate = rows.clone();
+    duplicate.insert(11, rows[10].clone());
+    write(&path, &duplicate);
+    assert!(valid().is_none());
+    write(&path, &rows[..rows.len() - 1]);
+    assert!(valid().is_none());
+    rows.extend(follow_up(SECOND));
+    write(&path, &rows);
+    assert!(valid().is_none());
+    let latest = inspect(&path, TARGET).unwrap();
+    assert_eq!(latest.native_turns, 2);
+    let previous = latest.turn(0).unwrap().previous_interruption.unwrap();
+    assert_eq!(previous.id, TURN);
+    assert!(latest
+        .turn(previous.started + 1)
+        .unwrap()
+        .previous_interruption
+        .is_none());
+    assert_eq!(latest.turn_id.as_deref(), Some(SECOND));
+    rows.extend(follow_up(SOURCE));
+    write(&path, &rows);
+    assert!(inspect(&path, TARGET)
+        .unwrap()
+        .previous_interruption
+        .is_none());
+}
+
+#[test]
 fn reject_unrelated_torn_rolled_back_or_conflicting_rollout_records() {
     let f = Fixture::new();
     let path = f.source(TARGET);

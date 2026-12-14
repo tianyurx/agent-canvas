@@ -14,6 +14,8 @@ async function fixture(p:Page) {
   await p.addInitScript(()=>{
     const shared:string[]=[],copied:string[]=[]
     const data:Wire=window.caWire={calls:[],response:'{"action":"fit","advice":"Recenter now"}',hold:false,copied,shared}
+    // Exercise the portable desktop storage path on every host.
+    Object.defineProperty(navigator,'userAgent',{value:'Canvas Linux'})
     const bridge=window as any
     bridge.isTauri=true
     Object.defineProperty(navigator,'share',{value:async({text}:{text:string})=>{shared.push(text)}})

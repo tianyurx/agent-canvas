@@ -5,6 +5,8 @@ use crate::{
     file_history::{History, Revision},
     text_io::{self, Document},
 };
+#[cfg(target_os = "macos")]
+mod recovery;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{
@@ -86,6 +88,10 @@ pub(crate) struct Entry {
     kind: &'static str,
     provider: &'static str,
     exists: bool,
+    recoverable: bool,
+    #[cfg(target_os = "macos")]
+    #[serde(skip)]
+    binding: Option<recovery::Binding>,
 }
 
 #[derive(Serialize)]
@@ -177,7 +183,12 @@ fn memory_directory(home: &Path, root: &Path) -> Option<PathBuf> {
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
     let dir = home.join(".claude/projects").join(slug).join("memory");
-    trusted_dir(&dir).then_some(dir)
+    (trusted_dir(&dir)
+        || (dir
+            .symlink_metadata()
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+            && text_io::allowed_parent(&dir.join("MEMORY.md"))))
+    .then_some(dir)
 }
 
 fn children(dir: &Path) -> Vec<PathBuf> {
@@ -215,11 +226,33 @@ impl Entry {
             kind,
             provider,
             exists,
+            recoverable: false,
+            #[cfg(target_os = "macos")]
+            binding: None,
         })
     }
 
-    fn id(&self) -> String {
+    fn path_id(&self) -> String {
         digest(self.path.as_os_str().as_encoded_bytes())
+    }
+
+    fn id(&self) -> String {
+        #[cfg(target_os = "macos")]
+        if let Some(binding) = &self.binding {
+            return digest(format!("agent-file-v2:{}:{}", binding.id, self.path_id()).as_bytes());
+        }
+        self.path_id()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn bind(mut self, binding: &recovery::Binding) -> Self {
+        self.binding = Some(binding.clone());
+        self.key = if self.key.contains(':') {
+            format!("{}:{}", self.key, self.id())
+        } else {
+            self.id()
+        };
+        self
     }
 
     fn revision(&self, doc: &Document) -> String {
@@ -380,9 +413,14 @@ impl Engine {
     }
 
     pub(crate) fn agent_files(&self, owner: &str) -> Result<Vec<Entry>, String> {
+        self.selectable_files(owner, None)
+    }
+
+    fn selectable_files(&self, owner: &str, lookup: Option<&str>) -> Result<Vec<Entry>, String> {
         let mut out = vec![];
         let home = self.home.canonicalize().map_err(|_| STALE)?;
-        if let Some(root) = self.workspace(owner)? {
+        let workspace = self.workspace(owner)?;
+        if let Some(root) = workspace.as_ref() {
             instructions(
                 &mut out,
                 &root,
@@ -461,17 +499,17 @@ impl Engine {
         skills(&mut out, &home.join(".claude/skills"), "personal", "Claude");
         skills(&mut out, &home.join(".agents/skills"), "personal", "Codex");
         profiles(&mut out, &home.join(".claude/agents"), "personal", "Claude");
-        // Keep a restored-to-absent skill discoverable without treating arbitrary
-        // folders as new skills. No Git process is needed for normal files.
+        #[cfg(target_os = "macos")]
+        recovery::resolve(self, owner, workspace.as_deref(), &home, &mut out, lookup)?;
+        if let Some(key) = lookup {
+            out.retain(|entry| entry.key == key);
+            return Ok(out);
+        }
+        // Only the verified recovery list can surface a missing skill.
         let mut seen = HashSet::new();
         out.retain(|entry| {
-            seen.insert(entry.id())
-                && (entry.exists
-                    || entry.kind != "skill"
-                    || self
-                        .history()
-                        .and_then(|h| h.list(&entry.id()))
-                        .is_ok_and(|items| !items.is_empty()))
+            seen.insert(entry.path_id())
+                && (entry.exists || entry.recoverable || entry.kind != "skill")
         });
         out.sort_by_key(|e| {
             (
@@ -488,13 +526,31 @@ impl Engine {
         Ok(out)
     }
 
+    fn named_entry(
+        &self,
+        owner: &str,
+        kind: &str,
+        provider: &str,
+        name: &str,
+    ) -> Result<Entry, String> {
+        let root = self.workspace(owner)?.ok_or(STALE)?;
+        let entry = match kind {
+            "skill" => Entry::workspace_skill(&root, provider, name)?,
+            "profile" => Entry::workspace_profile(&root, provider, name)?,
+            _ => return Err(INVALID.into()),
+        };
+        #[cfg(target_os = "macos")]
+        let entry = entry.bind(&recovery::workspace_binding(self, owner, &root)?);
+        Ok(entry)
+    }
+
     pub(crate) fn agent_skill(
         &self,
         owner: &str,
         provider: &str,
         name: &str,
     ) -> Result<Entry, String> {
-        let entry = Entry::workspace_skill(&self.workspace(owner)?.ok_or(STALE)?, provider, name)?;
+        let entry = self.named_entry(owner, "skill", provider, name)?;
         if entry.exists {
             return Err("A skill with that name already exists.".into());
         }
@@ -507,22 +563,24 @@ impl Engine {
         provider: &str,
         name: &str,
     ) -> Result<Entry, String> {
-        let entry =
-            Entry::workspace_profile(&self.workspace(owner)?.ok_or(STALE)?, provider, name)?;
+        let entry = self.named_entry(owner, "profile", provider, name)?;
         if entry.exists {
             return Err("A subagent profile with that name already exists.".into());
         }
         Ok(entry)
     }
     fn file_entry(&self, owner: &str, key: &str) -> Result<Entry, String> {
-        if let Some((provider, name)) = key.strip_prefix("profile:").and_then(|v| v.split_once(':'))
-        {
-            return Entry::workspace_profile(&self.workspace(owner)?.ok_or(STALE)?, provider, name);
+        if let Some((kind, rest)) = key.split_once(':') {
+            let (provider, name) = rest.split_once(':').ok_or(INVALID)?;
+            #[cfg(target_os = "macos")]
+            let (name, _) = name.split_once(':').ok_or(INVALID)?;
+            let entry = self.named_entry(owner, kind, provider, name)?;
+            if entry.key != key {
+                return Err(INVALID.into());
+            }
+            return Ok(entry);
         }
-        if let Some((provider, name)) = key.strip_prefix("skill:").and_then(|v| v.split_once(':')) {
-            return Entry::workspace_skill(&self.workspace(owner)?.ok_or(STALE)?, provider, name);
-        }
-        self.agent_files(owner)?
+        self.selectable_files(owner, Some(key))?
             .into_iter()
             .find(|entry| entry.key == key)
             .ok_or_else(|| INVALID.into())
@@ -546,12 +604,34 @@ impl Engine {
     pub(crate) fn agent_file_read(&self, owner: &str, key: &str) -> Result<FileState, String> {
         let entry = self.file_entry(owner, key)?;
         let doc = text_io::read(&entry.path)?;
+        #[cfg(target_os = "macos")]
+        let revisions = {
+            let history = self.history()?;
+            let (id, mut versions) = recovery::versions(self, owner, &entry, &history, Some(&doc))?;
+            if doc.exists || !versions.is_empty() {
+                let kind = if !doc.exists {
+                    "missing"
+                } else if versions.is_empty() {
+                    "baseline"
+                } else {
+                    "external"
+                };
+                let tip = versions.first().map(|v| v.id.as_str());
+                recovery::verify(self, owner, &entry)?;
+                let commit = history.record_at(&id, &doc.text, kind, Some(tip))?;
+                recovery::remember(self, owner, &entry, &history)?;
+                if versions.first().is_none_or(|r| r.id != commit) {
+                    versions = history.list(&id)?
+                }
+            }
+            versions
+        };
         Ok(FileState {
             revision: entry.revision(&doc),
             text: doc.text,
             exists: doc.exists,
             #[cfg(target_os = "macos")]
-            history: self.history()?.list(&entry.id())?,
+            history: revisions,
             #[cfg(not(target_os = "macos"))]
             history: Vec::new(),
         })
@@ -564,11 +644,13 @@ impl Engine {
             return Err(CHANGED.into());
         }
         let history = self.history()?;
-        let id = entry.id();
+        #[cfg(target_os = "macos")]
+        let (id, versions) = recovery::versions(self, &request.owner, &entry, &history, None)?;
+        #[cfg(not(target_os = "macos"))]
+        let (id, versions) = (entry.id(), history.list(&entry.id())?);
         let next = if let Some(commit) = request.commit.as_deref() {
-            let revision = history
-                .list(&id)?
-                .into_iter()
+            let revision = versions
+                .iter()
                 .find(|r| r.id == commit)
                 .ok_or("Revision unavailable.")?;
             Document {
@@ -584,6 +666,8 @@ impl Engine {
         };
         text_io::validate(&next.text)?;
         Ok(Review {
+            id,
+            tip: versions.into_iter().next().map(|r| r.id),
             entry,
             doc,
             next,
@@ -593,6 +677,8 @@ impl Engine {
 
     pub(crate) fn agent_file_save(&self, request: &Change) -> Result<FileState, String> {
         let Review {
+            id,
+            tip,
             entry,
             doc,
             next,
@@ -601,19 +687,21 @@ impl Engine {
         if doc == next {
             return Err("No changes to save.".into());
         }
-        let id = entry.id();
         let kind = if !doc.exists {
             "missing"
-        } else if history.list(&id)?.is_empty() {
+        } else if tip.is_none() {
             "baseline"
         } else {
             "external"
         };
         // A recoverable version of the current bytes must exist before replacing them.
-        history.record(&id, &doc.text, kind)?;
-        if self.file_entry(&request.owner, &request.key)?.path != entry.path {
-            return Err(CHANGED.into());
-        }
+        #[cfg(target_os = "macos")]
+        recovery::verify(self, &request.owner, &entry)?;
+        let prior = history.record_at(&id, &doc.text, kind, Some(tip.as_deref()))?;
+        #[cfg(target_os = "macos")]
+        recovery::remember(self, &request.owner, &entry, &history)?;
+        #[cfg(target_os = "macos")]
+        recovery::verify(self, &request.owner, &entry)?;
         let action = if !next.exists {
             "missing"
         } else if request.commit.is_some() {
@@ -622,7 +710,11 @@ impl Engine {
             "edit"
         };
         text_io::publish(&entry.path, &doc, &next, || {
-            history.record(&id, &next.text, action).map(|_| ())
+            #[cfg(target_os = "macos")]
+            recovery::verify(self, &request.owner, &entry)?;
+            history
+                .record_at(&id, &next.text, action, Some(Some(&prior)))
+                .map(|_| ())
         })?;
         Ok(FileState {
             revision: entry.revision(&next),
@@ -642,6 +734,8 @@ pub(crate) struct Change {
 }
 
 pub(crate) struct Review {
+    id: String,
+    tip: Option<String>,
     entry: Entry,
     doc: Document,
     next: Document,

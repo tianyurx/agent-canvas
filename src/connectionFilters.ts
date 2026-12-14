@@ -24,6 +24,16 @@ export type LinkFilters = {
 
 export const defaultFilters: LinkFilters = { query: '', category: '', sort: 'latest' }
 
+// Handoffs have a separate evidence ledger. Parent edges come from layout.
+export const overlayOnly = (kind: string) => kind === 'structure' || kind === 'handoff'
+
+export function pathOptions(items: Relation[], active: string) {
+  const kinds = new Set(['wait', 'artifact', 'message'])
+  for (const item of items) kinds.add(item.kind)
+  if (active) kinds.add(active)
+  return ['', ...[...kinds].filter(kind => !overlayOnly(kind)), 'handoff', 'structure']
+}
+
 function normalized(value: string) {
   return value.normalize('NFKC').toLowerCase()
 }

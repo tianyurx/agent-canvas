@@ -1,3 +1,4 @@
+import { accountPool } from './accountPool'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { PlannedStart } from './taskPlanner'
 import { insights } from './canvasInsights.ts'
@@ -30,7 +31,7 @@ const runtime = makeRuntime(native ? desktop : preview, makeJournal(native ? {
   getItem: key => window.localStorage.getItem(key),
   setItem: (key, value) => window.localStorage.setItem(key, value),
   removeItem: key => window.localStorage.removeItem(key),
-} : null), insights)
+} : null), insights, ()=>accountPool.read().rows)
 let catalog: Harness[] = []
 export async function detect() {
   const installed = native ? await invoke<string[]>('runtime_detect') : ['codex','claude','ollama','pi','opencode','hermes',
@@ -40,9 +41,15 @@ export async function detect() {
   return catalog
 }
 
-export function createManaged(setup: Setup, plan?:PlannedStart, source?:string) {
+function checkedHarness(setup:Setup) {
   const found = catalog.find(item => item.id === setup.harness)
   if (!found) throw Error('Recheck local connections before creating this agent.')
-  return runtime.create(setup, found, plan, source)
+  return found
+}
+export function createManaged(setup: Setup, plan?:PlannedStart, source?:string) {
+  return runtime.create(setup, checkedHarness(setup), plan, source)
+}
+export function runPlanned(setup:Setup, plan:PlannedStart, source:string, reuse?:{id:string;at:number}) {
+  return runtime.runPlanned(setup, checkedHarness(setup), plan, source, reuse)
 }
 export default runtime

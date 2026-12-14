@@ -1,0 +1,68 @@
+.artifact-open { margin-bottom: 14px; }
+.artifact-open .artifact-buttons { margin: 0; font-size: 12px; }
+.artifact-open p { font-size: 11px; color: var(--muted); line-height: 1.5; margin: 7px 0; overflow-wrap: anywhere; }
+
+.artifact-viewer {
+  width: min(930px, 94vw); height: min(660px, 90vh); padding: 0; overflow: hidden;
+  background: #191a21; border: 1px solid #434451; border-radius: 14px;
+  box-shadow: 0 22px 90px #0009; color: var(--text); font-size: 13px;
+}
+.artifact-viewer[open] { display: flex; flex-direction: column; }
+.artifact-viewer::backdrop { background: #07070bbd; }
+.artifact-viewer > header, .viewer-controls, .viewer-controls button, .viewer-address, .artifact-viewer > footer {
+  display: flex; align-items: center;
+}
+.artifact-viewer > header { gap: 12px; padding: 11px 15px; }
+.artifact-viewer > header > :last-child { padding-inline: 15px; }
+.viewer-controls button {
+  justify-content: center; min-width: 29px; height: 30px; padding: 0 5px; background: none;
+  color: #c5c5d4; font-size: 12px; font-variant-numeric: tabular-nums; border: none; border-radius: 6px;
+}
+.viewer-controls button:enabled:hover { background: #32323f; color: white; }
+.viewer-controls button:disabled { cursor: default; opacity: .32; }
+.viewer-controls [aria-label="Reset zoom"] { min-width: 44px; }
+.viewer-address {
+  flex: 1; gap: 9px; min-width: 0; padding: 6px 11px; border-radius: 8px; border: 1px solid #30303a; background: #121218;
+}
+.viewer-address svg { flex: none; color: #a89de3; }
+.viewer-address span { min-width: 0; }
+.viewer-address strong, .viewer-address bdi { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viewer-address strong { font-size: 12px; font-weight: 600; }
+.viewer-address bdi { margin-top: 2px; font-size: 11px; color: #b0afc1; user-select: text; }
+.artifact-viewer > footer { flex-wrap: wrap; gap: 7px; padding: 10px 16px; font-size: 11px; color: #b3b3c4; }
+.artifact-viewer > footer span:first-child { color: #92d7cb; font-weight: 600; margin-right: 4px; }
+.artifact-viewer > footer span + span { margin-left: auto; }
+.viewer-stage {
+  display: flex; flex: 1; overflow: auto; min-height: 0; background: #101114; container-type: size;
+}
+.viewer-print { flex: none; margin: auto; box-shadow: 0 10px 38px #0008; }
+.viewer-lake { display: block; width: 100%; height: auto; }
+.viewer-site {
+  color: #173d37; background: #f9f5e9; width: 100%; min-width: 300px; min-height: 100%;
+  flex: none; height: fit-content; container-type: inline-size;
+}
+.ridge-brand, .viewer-site article { display: flex; align-items: center; margin-inline: 6%; }
+.ridge-brand { gap: 8px; min-height: 68px; border-bottom: 1px solid #d9d8c8; font-weight: 700; font-size: 17px; letter-spacing: -.45px; }
+.ridge-brand span { margin-left: auto; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.viewer-site article { gap: 6%; padding-block: 5%; }
+.viewer-site article > div { flex: 1; }
+.viewer-site .viewer-lake { width: 52%; border-radius: 48% 48% 6px 6px; }
+.viewer-site small { display: block; font-size: 11px; color: #a34525; font-weight: 700; letter-spacing: 1.7px; text-transform: uppercase; }
+.viewer-site h2 {
+  margin: 18px 0; color: inherit; font: 500 clamp(42px, 7.4cqw, 78px)/.98 Georgia, serif;
+  letter-spacing: -.055em; text-wrap: balance;
+}
+.viewer-site p { margin: 0 0 26px; max-width: 34ch; font-size: 15px; line-height: 1.55; color: #43574c; }
+.viewer-site button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 14px; padding: 13px 18px;
+  font-weight: 600; border: none; border-radius: 24px; background: #18483c; color: #fff9e9;
+}
+.viewer-site button:hover { background: #296253; }
+@container (width < 610px) {
+  .viewer-site article { flex-direction: column; align-items: start; gap: 26px; padding-block: 30px; }
+  .viewer-site .viewer-lake { width: 100%; border-radius: 6px; }
+}
+@media (max-width: 610px) {
+  .artifact-viewer > header { flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 9px; }
+  .viewer-address { order: -1; flex-basis: 100%; }
+}

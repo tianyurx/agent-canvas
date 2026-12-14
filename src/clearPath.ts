@@ -1,4 +1,9 @@
-import { CARD_HEIGHT, CARD_WIDTH, type Point } from './layout.ts'
+import { CARD_HEIGHT, CARD_WIDTH, type CardIndex, type Point } from './cardGeometry.ts'
+
+export function indexedPath(positions: ReadonlyMap<string, Point>, cards: CardIndex, from: string, to: string, lane = 0) {
+  const a = positions.get(from)!, b = positions.get(to)!
+  return clearPath(a, b, cards.obstacles(from, to, a, b), lane)
+}
 
 // An elbow between facing sides can cross a row of unrelated cards after a drag.
 // Try the middle first, then the free strips next to cards. Stop at the first

@@ -132,3 +132,77 @@ fn a_failed_readback_rolls_back_the_displaced_bytes() {
     assert!(text_io::publish_schedule(&path, &before, &after, || Err(FAILED.to_owned())).is_err());
     assert_eq!(fs::read_to_string(path).unwrap(), DESKTOP);
 }
+
+#[test]
+fn git_restores_only_a_verified_clock_after_restart() {
+    for source in ["codex", "claude"] {
+        let (home, a, b) = sample();
+        let (id, rev) = keys(&home, source);
+        change(&home.0, &id, &rev, 15, 600, &mut None).unwrap();
+        let versions = versions(&home.0, &id).unwrap();
+        assert_eq!(versions.time.len(), 2);
+        assert_eq!(versions.time[0].value, "21:15");
+        assert_eq!(versions.time[1].value, "21:0");
+        assert!(versions.state.is_empty());
+        let serialized = serde_json::to_string(&versions).unwrap();
+        assert!(!serialized.contains("private-work") && !serialized.contains("private-source"));
+        let restore = |now| {
+            recover(
+                &home.0,
+                &id,
+                &versions.revision,
+                &versions.time[1].revision.id,
+                true,
+                now,
+            )
+        };
+        assert!(restore(1262).is_err());
+        let other = if source == "codex" { "claude" } else { "codex" };
+        let other_id = keys(&home, other).0;
+        let alt = super::versions(&home.0, &other_id).unwrap();
+        assert!(recover(
+            &home.0,
+            &other_id,
+            &alt.revision,
+            &versions.time[1].revision.id,
+            true,
+            600
+        )
+        .is_err());
+        restore(600).unwrap();
+        assert_eq!(fs::read_to_string(a).unwrap(), TOML);
+        assert_eq!(fs::read_to_string(b).unwrap(), DESKTOP);
+        assert!(restore(600).is_err());
+        assert_eq!(super::versions(&home.0, &id).unwrap().time.len(), 3);
+    }
+}
+#[test]
+fn git_failure_prevents_scheduling_and_config_drift_blocks_restore() {
+    let (home, path, _) = sample();
+    let root = home
+        .0
+        .home
+        .join("Library/Application Support/dev.tianyurx.agentcanvas/SettingsHistory.git");
+    fs::create_dir_all(root.parent().unwrap()).unwrap();
+    fs::write(&root, "not an archive").unwrap();
+    let (id, rev) = keys(&home, "codex");
+    assert!(change(&home.0, &id, &rev, 15, 600, &mut None).is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), TOML);
+    fs::remove_file(root).unwrap();
+    change(&home.0, &id, &rev, 15, 600, &mut None).unwrap();
+    let checkpoint = versions(&home.0, &id).unwrap();
+    let latest = fs::read_to_string(&path)
+        .unwrap()
+        .replace("private-work", "new work");
+    fs::write(&path, &latest).unwrap();
+    assert!(recover(
+        &home.0,
+        &id,
+        &checkpoint.revision,
+        &checkpoint.time[1].revision.id,
+        true,
+        600
+    )
+    .is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), latest);
+}

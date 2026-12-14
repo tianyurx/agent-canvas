@@ -23,38 +23,6 @@ pub struct Space {
     pub repo_label: Option<String>,
 }
 
-// Accept only plain GitHub origins. Never send URLs, credentials or local paths
-// to the webview. Derive identity solely from Conductor's existing metadata.
-fn github_label(origin: &str) -> Option<String> {
-    let origin = origin.to_ascii_lowercase();
-    let slug = [
-        "https://github.com/",
-        "git@github.com:",
-        "ssh://git@github.com/",
-    ]
-    .iter()
-    .find_map(|prefix| origin.strip_prefix(prefix))?;
-    let slug = slug.strip_suffix('/').unwrap_or(slug);
-    let slug = slug.strip_suffix(".git").unwrap_or(slug);
-    let (owner, repo) = slug.split_once('/')?;
-    if !(1..=39).contains(&owner.len())
-        || owner.starts_with('-')
-        || owner.ends_with('-')
-        || owner.contains("--")
-        || !owner
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        || !(1..=100).contains(&repo.len())
-        || matches!(repo, "." | "..")
-        || !repo
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
-    {
-        return None;
-    }
-    Some(slug.to_owned())
-}
-
 #[derive(Clone, Default, Serialize)]
 pub struct Agent {
     pub id: String,
@@ -254,20 +222,21 @@ impl Engine {
                         if project.trim().is_empty() {
                             return (None, None);
                         }
-                        let label = origin
+                        // Derive identity from plain supported origins. Never expose raw URLs.
+                        let remote = origin
                             .as_mut()
                             .and_then(|query| {
                                 query
                                     .query_row([project], |row| row.get::<_, String>(0))
                                     .ok()
                             })
-                            .and_then(|url| github_label(&url));
-                        let (scope, id) = match label.as_deref() {
-                            Some(slug) => ("github", slug),
-                            None => ("project", project.as_str()),
-                        };
-                        let hash = crate::agent_files::digest(id.as_bytes());
-                        (Some(format!("{scope}:{hash}")), label)
+                            .and_then(|url| crate::forge::origin(&url));
+                        if let Some((key, label)) = remote {
+                            (Some(key), Some(label))
+                        } else {
+                            let hash = crate::agent_files::digest(project.as_bytes());
+                            (Some(format!("project:{hash}")), None)
+                        }
                     });
                 out.spaces.push(Space {
                     id: space.clone(),

@@ -14,7 +14,7 @@ use std::{
 #[path = "schedule_edit.rs"]
 mod edit;
 #[cfg(target_os = "macos")]
-pub(crate) use edit::{apply, pause, undo, undo_pause};
+pub(crate) use edit::{apply, pause, recover, undo, undo_pause, versions};
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -103,6 +103,59 @@ impl History {
     }
 
     pub(crate) fn record(&self, file: &str, text: &str, kind: &str) -> Result<String, String> {
+        self.record_at(file, text, kind, None)
+    }
+
+    /// For read-modify-write callers, compare the tip that supplied the original data
+    /// as well as the tip at update-ref time. A competing save must never drop a name.
+    pub(crate) fn record_at(
+        &self,
+        file: &str,
+        text: &str,
+        kind: &str,
+        expected: Option<Option<&str>>,
+    ) -> Result<String, String> {
+        let (commit, update) = self.prepare_update(file, text, kind, expected)?;
+        if let Some(command) = update {
+            self.advance(&command)?;
+        }
+        Ok(commit)
+    }
+    // All rows in a reviewed pause share one ref transaction. A locked or
+    // stale later ref must leave every previous field at its prior version.
+    pub(crate) fn record_batch(&self, items: &[(&str, &str, &str)]) -> Result<(), String> {
+        if items.is_empty() || items.len() > 30 {
+            return Err("Invalid history batch.".into());
+        }
+        let mut transaction = String::new();
+        for (file, text, kind) in items {
+            let (commit, command) = self.prepare_update(file, text, kind, None)?;
+            transaction
+                .push_str(&command.unwrap_or(format!("verify {} {commit}\n", branch(file)?)));
+        }
+        self.advance(&transaction)
+    }
+    fn advance(&self, transaction: &str) -> Result<(), String> {
+        let repo = self
+            .repository(false)?
+            .ok_or("History storage unavailable.")?;
+        run(
+            &repo,
+            true,
+            &["update-ref", "--no-deref", "--stdin"],
+            Some(transaction.as_bytes()),
+            0,
+            &[0],
+        )?;
+        Ok(())
+    }
+    fn prepare_update(
+        &self,
+        file: &str,
+        text: &str,
+        kind: &str,
+        expected: Option<Option<&str>>,
+    ) -> Result<(String, Option<String>), String> {
         let branch = branch(file)?;
         check_text(text)?;
         if !valid_kind(kind) || (kind == "missing" && !text.is_empty()) {
@@ -112,6 +165,9 @@ impl History {
             .repository(true)?
             .ok_or("History storage unavailable.")?;
         let parent = tip(&repo, &branch)?;
+        if expected.is_some_and(|e| e != parent.as_deref()) {
+            return Err("History changed. Refresh and try again.".into());
+        }
         let blob = object_id(
             &repo,
             &["hash-object", "--stdin", "--no-filters", "-w"],
@@ -129,7 +185,7 @@ impl History {
             )?;
             let previous = revision(current, as_text(subject)?.trim_end_matches('\n'), file)?;
             if blob == old_blob && (previous.kind == "missing") == (kind == "missing") {
-                return Ok(current.clone());
+                return Ok((current.clone(), None));
             }
         }
 
@@ -145,21 +201,52 @@ impl History {
         }
         let message = format!("{kind} {at} {file}\n");
         let commit = object_id(&repo, &args, Some(message.as_bytes()))?;
-        run(
+        let command = format!(
+            "update {branch} {commit} {}\n",
+            parent.as_deref().unwrap_or(ZERO_COMMIT)
+        );
+        Ok((commit, Some(command)))
+    }
+
+    // Fetch a bounded list of scalar settings in one Git process. The log
+    // validates each commit, file identity and ancestry before any bulk read.
+    pub(crate) fn scalars(&self, file: &str) -> Result<Vec<(Revision, String)>, String> {
+        let entries = self.list(file)?;
+        if entries.is_empty() {
+            return Ok(vec![]);
+        }
+        let repo = self
+            .repository(false)?
+            .ok_or("History storage unavailable.")?;
+        let requests = entries
+            .iter()
+            .map(|r| format!("{}:{CONTENT}\n", r.id))
+            .collect::<String>();
+        let (_, bytes) = run(
             &repo,
             true,
-            &[
-                "update-ref",
-                "--no-deref",
-                &branch,
-                &commit,
-                parent.as_deref().unwrap_or(ZERO_COMMIT),
-            ],
-            None,
-            0,
+            &["cat-file", "--batch"],
+            Some(requests.as_bytes()),
+            128 * LIST_LIMIT,
             &[0],
         )?;
-        Ok(commit)
+        let s = as_text(bytes)?;
+        let mut lines = s.lines();
+        let err = "Invalid setting in history.";
+        let mut out = vec![];
+        for row in entries {
+            let header = lines.next().ok_or(err)?;
+            let (id, length) = header.split_once(" blob ").ok_or(err)?;
+            let value = lines.next().ok_or(err)?;
+            if !hex(id, 40) || value.len() > 16 || length != value.len().to_string() {
+                return Err(err.into());
+            }
+            out.push((row, value.to_owned()));
+        }
+        if lines.next().is_some() {
+            return Err(err.into());
+        }
+        Ok(out)
     }
 
     pub(crate) fn diff(&self, old: &str, new: &str) -> Result<String, String> {
@@ -561,6 +648,34 @@ mod tests {
         }
     }
 
+    #[test]
+    fn locked_second_ref_cannot_partially_publish_settings() {
+        let folder = Fixture::new();
+        let history = folder.repo();
+        history
+            .record_batch(&[
+                (FIRST, "active", "baseline"),
+                (SECOND, "active", "baseline"),
+            ])
+            .unwrap();
+        let lock = history
+            .root
+            .join(format!("{}.lock", branch(SECOND).unwrap()));
+        fs::write(&lock, "held").unwrap();
+        assert!(history
+            .record_batch(&[(FIRST, "paused", "edit"), (SECOND, "paused", "edit")])
+            .is_err());
+        for id in [FIRST, SECOND] {
+            let values = history.scalars(id).unwrap();
+            assert_eq!(values.len(), 1);
+            assert_eq!(values[0].1, "active");
+        }
+        fs::remove_file(lock).unwrap();
+        history
+            .record_batch(&[(FIRST, "paused", "edit"), (SECOND, "paused", "edit")])
+            .unwrap();
+        assert_eq!(history.scalars(FIRST).unwrap()[0].1, "paused");
+    }
     #[test]
     fn a_lazy_private_repository_keeps_independent_file_revisions() {
         let fixture = Fixture::new();
