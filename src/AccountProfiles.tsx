@@ -188,7 +188,8 @@ export function AccountProfiles({ rows, issue, available, defaultBusy, preview }
         </div>
       </div>
       <p className="runtime-hint">Refresh a new profile, then review sign-in. Pick a profile in New agent or Plan a task.
-        Allow in Auto lets Canvas check this profile during automatic setup and recommend it for tasks. API keys are excluded.</p>
+        Allow in Auto lets Canvas check and recommend a profile. After restart, Canvas checks the same login and workspace again.
+        Without a reliable match, approval lasts only in this window. API keys are excluded.</p>
       {saved > 0 && <details className="pl-ids">
         <summary>Local profile IDs</summary>
         {rows.filter(row => row.profile !== 'default').map(row => <div key={row.profile}>

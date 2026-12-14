@@ -11,6 +11,7 @@
 .forward-history-body { display: grid; gap: 7px; padding: 8px; border-top: 1px solid #333a48; }
 .forward-history-note, .forward-history-notice, .forward-history-id { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .forward-history-notice { color: #edc695; }
+.forward-history-notice button.toolbar-button { display: flex; margin-top: 6px; max-width: 100%; white-space: normal; }
 .forward-history-option { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: #dedde7; cursor: pointer; font-size: 11px; line-height: 1.35; }
 .forward-history-option input { margin: 0; accent-color: #99c6ff; }
 .forward-history-controls, .forward-history-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; }

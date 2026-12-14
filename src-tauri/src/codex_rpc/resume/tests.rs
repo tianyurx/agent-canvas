@@ -16,6 +16,7 @@ fn wire() -> (Transport, mpsc::Sender<Value>, mpsc::Receiver<Value>) {
     });
     (
         Transport {
+            revoked: std::sync::Arc::new(AtomicBool::new(false)),
             outgoing: write,
             incoming,
         },
@@ -190,11 +191,15 @@ fn only_explicit_identity_evidence_is_displayed() {
 }
 
 #[cfg(unix)]
-fn fixture(replaced: bool) -> Prepared {
-    let home = "/isolated";
-    let path = "/isolated/sessions/example.jsonl";
-    let cwd = "/workspace";
-    let thread = json!({"id":SID,"path":path,"cwd":cwd,"model":"model-a","modelProvider":"openai",
+pub(crate) fn server_script(
+    home: &Path,
+    cwd: &Path,
+    path: &Path,
+    sid: &str,
+    replaced: bool,
+    notice: Option<(&str, Value)>,
+) -> String {
+    let thread = json!({"id":sid,"path":path,"cwd":cwd,"model":"model-a","modelProvider":"openai",
      "ephemeral":false,"status":{"type":"idle"}});
     let account = json!({"requiresOpenaiAuth":true,"account":{"type":"chatgpt","email":"study@example.invalid",
      "workspaceName":"Testing"},"userId":"a"});
@@ -202,7 +207,7 @@ fn fixture(replaced: bool) -> Prepared {
     if replaced {
         second["userId"] = json!("b");
     }
-    let mut script = String::from("set -eu\n");
+    let mut script = String::from("#!/bin/sh\nset -eu\n");
     for (method, response) in [
         ("initialize", json!({"id":1,"result":{"codexHome":home}})),
         ("initialized", Value::Null),
@@ -220,22 +225,152 @@ fn fixture(replaced: bool) -> Prepared {
         script.push_str(&format!(
             "IFS= read -r line\ncase $line in *'\"method\":\"{method}\"'*) ;; *) exit 1;; esac\n"
         ));
+        if let Some((target, row)) = &notice {
+            if *target == method && response["id"] != 3 {
+                script.push_str(&format!("printf '%s\\n' '{row}'\n"));
+            }
+        }
         if !response.is_null() {
-            script.push_str(&format!("printf '%s\\n' '{response}'\n"));
+            let quoted = response.to_string().replace('\'', "'\"'\"'");
+            script.push_str(&format!("printf '%s\\n' '{quoted}'\n"));
+        }
+    }
+    if let Some(("pending", row)) = &notice {
+        for frame in [event(sid, TURN, "inProgress"), callback(sid), row.clone()] {
+            script.push_str(&format!("printf '%s\\n' '{frame}'\n"));
         }
     }
     for row in [
-        event(SID, TURN, "inProgress"),
-        item(SID, TURN, Some("final_answer"), "answer"),
-        event(SID, TURN, "completed"),
+        event(sid, TURN, "inProgress"),
+        item(sid, TURN, Some("final_answer"), "answer"),
+        event(sid, TURN, "completed"),
     ] {
         script.push_str(&format!("printf '%s\\n' '{row}'\n"));
     }
+    if let Some(("terminal", row)) = &notice {
+        script.push_str(&format!("printf '%s\\n' '{row}'\n"));
+    }
+    script
+}
+
+#[cfg(unix)]
+fn fixture(replaced: bool, notice: Option<(&str, Value)>) -> Result<Prepared, String> {
+    let home = "/isolated";
+    let path = "/isolated/sessions/example.jsonl";
+    let cwd = "/workspace";
+    let script = server_script(
+        Path::new(home),
+        Path::new(cwd),
+        Path::new(path),
+        SID,
+        replaced,
+        notice,
+    );
     let mut cmd = Command::new("/bin/sh");
     cmd.env_clear()
         .env("CODEX_HOME", home)
         .args(["-c", &script]);
-    prepare(&mut cmd, SID, Path::new(cwd), Path::new(path), None).unwrap()
+    prepare(&mut cmd, SID, Path::new(cwd), Path::new(path), None)
+}
+
+#[test]
+#[cfg(unix)]
+fn expired_draft_requires_the_same_checked_account_and_unrevoked_review() {
+    let mut client = fixture(false, None).unwrap();
+    let scope = client.draft_scope("checked-profile", None).unwrap();
+    let initial = scope.label.clone();
+    assert!(uuid(&initial));
+    let same = client.draft_scope("checked-profile", Some(scope)).unwrap();
+    assert_eq!(same.label, initial);
+    let other = client.draft_scope("other-profile", Some(same)).unwrap();
+    assert_ne!(other.label, initial);
+    let previous = other.label.clone();
+    client.identity["userId"] = json!("different-user");
+    let changed = client.draft_scope("other-profile", Some(other)).unwrap();
+    assert_ne!(changed.label, previous);
+    let mut next = fixture(false, None).unwrap();
+    next.identity = client.identity.clone();
+    client.io.revoked.store(true, Ordering::Release);
+    let previous = changed.label.clone();
+    let fresh = next.draft_scope("other-profile", Some(changed)).unwrap();
+    assert_ne!(fresh.label, previous);
+    next.identity["userId"] = Value::Null;
+    assert!(next.draft_scope("other-profile", Some(fresh)).is_none());
+    next.provider = "other-provider".into();
+    assert!(next.draft_scope("other-profile", None).is_none());
+}
+
+#[test]
+#[cfg(unix)]
+fn account_notice_before_dispatch_invalidates_an_unchanged_identity() {
+    let changed = json!({"method":"account/updated","params":{"authMode":"chatgpt","reason":null}});
+    assert!(fixture(false, Some(("thread/resume", changed.clone()))).is_err());
+    for (notice, valid) in [
+        (changed, false),
+        (
+            json!({"method":"account/login/completed","params":{"success":true}}),
+            false,
+        ),
+        (
+            json!({"method":"account/updated","params":{"reason":"workspaceRoutingReady"}}),
+            true,
+        ),
+        (
+            json!({"method":"account/rateLimits/updated","params":{}}),
+            true,
+        ),
+    ] {
+        let route = fixture(false, Some(("account/read", notice))).unwrap();
+        let mut consumed = false;
+        let result = route.send(
+            "reviewed",
+            &std::sync::Arc::new(AtomicBool::new(false)),
+            |_| {},
+            || {
+                consumed = true;
+                true
+            },
+        );
+        assert_eq!(consumed, valid);
+        assert_eq!(
+            result.map(|r| r.status),
+            if valid {
+                Ok("replied")
+            } else {
+                Err(NotSent::AccountChanged)
+            }
+        );
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn account_notice_after_dispatch_never_certifies_a_reply() {
+    for position in ["turn/start", "pending", "terminal"] {
+        let notice = json!({"method":"account/updated","params":{}});
+        let route = fixture(false, Some((position, notice))).unwrap();
+        let mut started = false;
+        let outcome = route
+            .send(
+                "reviewed",
+                &std::sync::Arc::new(AtomicBool::new(false)),
+                |_| started = true,
+                || true,
+            )
+            .unwrap();
+        assert_eq!(started, position != "turn/start");
+        assert_eq!(outcome.turn.as_deref(), started.then_some(TURN));
+        assert!(crate::questions::testing::by_node(&format!("l:{SID}")).is_none());
+        if position == "terminal" {
+            assert!(!outcome.account_changed);
+            assert_eq!(outcome.status, "replied");
+            assert_eq!(outcome.answer.as_deref(), Some("answer"));
+        } else {
+            assert_eq!(outcome.status, "unconfirmed");
+            assert!(outcome.account_changed);
+            assert!(outcome.answer.is_none() && !outcome.recoverable);
+        }
+    }
 }
 
 #[test]
@@ -247,7 +382,7 @@ fn transport_rechecks_identity_and_last_file_guard_before_dispatch() {
         (false, true, true),
         (false, true, false),
     ] {
-        let route = fixture(replace);
+        let route = fixture(replace, None).unwrap();
         assert_eq!(route.account, "study@example.invalid · Testing");
         let mut started = false;
         let out = route.send(
@@ -258,7 +393,14 @@ fn transport_rechecks_identity_and_last_file_guard_before_dispatch() {
         );
         if replace || !valid || stop {
             assert!(!started);
-            assert!(out.is_err());
+            assert_eq!(
+                out.err(),
+                Some(if replace {
+                    NotSent::AccountChanged
+                } else {
+                    NotSent::Other
+                })
+            );
         } else {
             assert!(started);
             assert_eq!(out.unwrap().status, "replied");

@@ -192,7 +192,7 @@ export function NextUp(p:Props) {
   function reset(){select(undefined);setPage(60)}
   return <dialog ref={dialog} className="next-dialog" aria-label="Next up" onCancel={e=>{if(busy)e.preventDefault();else p.close()}}>
     <header className="nu-head">
-      <ListChecks size={19}/><h2>Next up</h2><small>{preview?'Demo · ':''}{projectMode?p.projects.length+' projects':p.rows.length+' detected · '+p.rows.filter(r=>r.assignable).length+' ready to assign'}</small>
+      <ListChecks size={19}/><h2>Next up</h2><small>{preview?'Demo · ':''}{projectMode?p.projects.length+(p.projects.length===1?' project':' projects'):p.rows.length+' detected · '+p.rows.filter(r=>r.assignable).length+' ready to assign'}</small>
       <div/>
       <QuestionShortcut/>
       <button disabled={busy} onClick={p.history}>Handoff history</button>

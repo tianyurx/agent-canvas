@@ -27,15 +27,19 @@ async function setup(p:Page, provider:Provider, backups=false) {
     }
     localStorage.setItem('canvas.auto-setup.v1','off')
     localStorage.setItem('canvas.provider-profiles.v1',JSON.stringify([
-      {harness:provider,profile,label:'Work',auto:backups},
-      ...(backups?[{harness:provider,profile:backup,label:'Team',auto:true}]:[])
+      {harness:provider,profile,label:'Work',auto:false},
+      ...(backups?[{harness:provider,profile:backup,label:'Team',auto:false}]:[])
+    ]))
+    if(backups)localStorage.setItem('canvas.provider-auto.v1',JSON.stringify([
+      {harness:provider,profile,tag:'c'.repeat(64)},{harness:provider,profile:backup,tag:'d'.repeat(64)}
     ]))
     Object.assign(window,{isTauri:true,fixture,__TAURI_INTERNALS__:{
       async invoke(name:string,args:{request:Turn;profile?:string}) {
         if(name==='snapshot') return {agents:[],spaces:[],relations:[],scanned:Date.now(),warning:null}
         if(name==='runtime_detect') return [provider]
         if(name==='account_check') return {state:'signed-in',method,info:provider==='codex'?info:null,
-          ...(args.profile===backup?{identity:replacement}:marker())}
+          ...(args.profile===backup?{identity:replacement,autoBinding:'d'.repeat(64)}:marker()),
+          ...(args.profile===profile&&fixture.identity?{autoBinding:'c'.repeat(64)}:{})}
         if(name==='connector_status') return {state:'signed-in',method,...(provider==='claude'?marker():{})}
         if(name==='codex_routing_info') return {...info,...marker()}
         if(name==='runtime_turn') {

@@ -15,10 +15,30 @@ enum Recovery {
     Restart,
     RestartWithRequirement,
     RestartWithCheck,
+    RestartWithSwitch,
     RepeatRequirement,
     Canvas(&'static str),
     BoundaryCue,
     Revoke(&'static str),
+}
+
+// The synthetic home has no credentials. Exercise a metadata change without
+// ever creating or replacing a real login or contacting a hosted provider.
+fn blocked_switch(home: &Path, controller: &Controller, engine: &crate::Shared, ticket: &str) {
+    let marker = home.join(".codex/auth.json");
+    fs::File::create_new(&marker).unwrap();
+    let blocked = controller.send(
+        engine,
+        ticket,
+        "This private draft must never reach the model",
+    );
+    fs::remove_file(&marker).unwrap();
+    assert_eq!(blocked.status, "notSent");
+    assert!(blocked.account_changed && blocked.review_available);
+    assert!(!blocked.recoverable && blocked.turn.is_none() && blocked.answer.is_none());
+    let replay = controller.send(engine, ticket, REQUEST);
+    assert_eq!(replay.status, "notSent");
+    assert!(!replay.review_available);
 }
 
 fn local(
@@ -82,6 +102,17 @@ fn local(
     };
     assert_eq!(inspect(&path, &session).unwrap().state, State::Pristine);
     let review_start = Instant::now();
+    if matches!(recover, Some(Recovery::RestartWithSwitch)) {
+        let obsolete = controller
+            .review(&engine, &session, requested, None)
+            .unwrap();
+        let before = fs::read(&path).unwrap();
+        blocked_switch(&home, &controller, &engine, &obsolete.ticket);
+        assert_eq!(fs::read(&path).unwrap(), before);
+        assert!(controller
+            .review(&engine, super::super::SID, requested, None)
+            .is_err());
+    }
     let review = controller
         .review(&engine, &session, requested, None)
         .unwrap();
@@ -241,7 +272,7 @@ fn local(
     };
     let follow = match strategy {
         Recovery::RestartWithCheck=>format!("The last attempt was interrupted. {hint} {REQUEST}"),
-        Recovery::History | Recovery::Canvas(_) | Recovery::Revoke(_) | Recovery::Restart => {
+        Recovery::History | Recovery::Canvas(_) | Recovery::Revoke(_) | Recovery::Restart | Recovery::RestartWithSwitch => {
             format!("The last attempt was interrupted. {REQUEST}")
         }
         Recovery::BoundaryCue => format!(
@@ -256,7 +287,10 @@ fn local(
     let mut history_matched = None;
     let next = if matches!(
         strategy,
-        Recovery::Restart | Recovery::RestartWithRequirement | Recovery::RestartWithCheck
+        Recovery::Restart
+            | Recovery::RestartWithRequirement
+            | Recovery::RestartWithCheck
+            | Recovery::RestartWithSwitch
     ) {
         let start = Instant::now();
         let key = format!("s:{}", super::super::CID);
@@ -300,6 +334,14 @@ fn local(
             .env_clear()
             .env("HOME", &home)
             .env("UAC_RESTART_RECEIVER", "1")
+            .env(
+                "UAC_SWITCH_FIXTURE",
+                if matches!(strategy, Recovery::RestartWithSwitch) {
+                    "1"
+                } else {
+                    "0"
+                },
+            )
             .env("UAC_FIXTURE_FOLLOWUP", &follow)
             .env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
             .output()
@@ -405,14 +447,30 @@ fn local(
                 _ => unreachable!(),
             }
             let snapshot = fs::read(&path).unwrap();
-            assert_eq!(
-                controller.send(&engine, &verified.ticket, &follow).status,
-                "notSent"
-            );
-            assert!(controller
-                .review(&engine, &session, Some(model), prior)
-                .is_err());
+            let blocked = controller.send(&engine, &verified.ticket, &follow);
+            assert_eq!(blocked.status, "notSent");
+            assert_eq!(blocked.review_available, mode == "profile");
             assert_eq!(fs::read(&path).unwrap(), snapshot);
+            if mode == "profile" {
+                fs::remove_file(home.join(".codex/auth.json")).unwrap();
+                assert!(controller
+                    .review(&engine, &session, Some(model), None)
+                    .is_err());
+                let fresh = controller
+                    .review(&engine, &session, Some(model), prior)
+                    .unwrap();
+                assert_ne!(fresh.ticket, verified.ticket);
+                assert_eq!(
+                    controller.send(&engine, &verified.ticket, &follow).status,
+                    "notSent"
+                );
+                assert!(controller.cancel(&fresh.ticket));
+                assert_eq!(inspect(&path, &session).unwrap().state, State::Interrupted);
+            } else {
+                assert!(controller
+                    .review(&engine, &session, Some(model), prior)
+                    .is_err());
+            }
             eprintln!("recovery guard {mode} blocked with no follow-up");
             return true;
         }
@@ -511,7 +569,8 @@ fn local(
         json!({
             "case":case.name,"stopped_model":expected,"resumed_model":model,
             "canvas_reviewed":reported.is_some(),"history_matched":history_matched,
-            "fresh_process":matches!(strategy,Recovery::Restart|Recovery::RestartWithRequirement|Recovery::RestartWithCheck),
+            "fresh_process":matches!(strategy,Recovery::Restart|Recovery::RestartWithRequirement|Recovery::RestartWithCheck|Recovery::RestartWithSwitch),
+            "switch_rechecked":matches!(strategy,Recovery::RestartWithSwitch),
             "public_failure":matches!(strategy,Recovery::RestartWithCheck),
             "requirement_repeated":matches!(strategy,Recovery::RepeatRequirement|Recovery::RestartWithRequirement),
             "same_thread":true,"new_turn":true,"prefix_preserved":true,"one_follow_up":true,
@@ -868,6 +927,17 @@ fn restart_receiver() {
     reopen.proof = p["checkpoint"]["proof"].as_str().unwrap().into();
     let discarded = review(&reopen).unwrap();
     assert!(controller.cancel(&discarded.ticket));
+    if env::var("UAC_SWITCH_FIXTURE").as_deref() == Ok("1") {
+        let old = review(&reopen).unwrap();
+        blocked_switch(&home, &controller, &engine, &old.ticket);
+        assert!(controller
+            .review(&engine, session, Some(MODEL), Some(turn))
+            .is_err());
+        let current = serde_json::to_value(plan.import_preview().unwrap()).unwrap();
+        assert_eq!(current["previous"]["checkpoint"], p["checkpoint"]);
+        assert_eq!(current["previous"]["turn"], turn);
+        assert_eq!(current["previous"]["session"], session);
+    }
     let verified = review(&reopen).unwrap();
     let details = serde_json::to_value(&verified).unwrap();
     assert_eq!(details["afterTurn"], turn);
@@ -896,6 +966,12 @@ fn restart_receiver() {
         json!({"session":session,"previous":turn,
         "history_matched":reply.history_matched,"turn":reply.turn,"answer":reply.answer,"checkout":details["checkout"]})
     );
+}
+
+#[test]
+#[ignore = "Local Codex and both study models. Changes metadata only in synthetic homes."]
+fn checkpoint_account_switch() {
+    run_cases(Recovery::RestartWithSwitch, &CASES[..1])
 }
 
 #[test]

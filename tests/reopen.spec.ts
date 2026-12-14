@@ -20,7 +20,7 @@ type Invoke = (command:string,args:Args) => Promise<unknown>
 
 // The mock desktop owns the checkpoint and command history across webview reloads.
 async function desktop(page:Page, previous?:Previous) {
-  const fixture = {previous,failSave:false,failForget:false,failReview:false,wrongTurn:false}
+  const fixture = {previous,failSave:false,failForget:false,failReview:false,wrongTurn:false,accountSwitch:false}
   const calls:Call[] = []
   const requests = (name:string) => calls.filter(c => c.command === name).map(c => c.args)
   await page.exposeFunction('invokeFixture', async (command:string,args:Args) => {
@@ -43,6 +43,7 @@ async function desktop(page:Page, previous?:Previous) {
           workspace,checkout,afterTurn:fixture.wrongTurn ? reply : args.afterTurn,expiresAt:Date.now()+120_000}
       case 'codex_continue_cancel': return true
       case 'codex_continue_send':
+        if (fixture.accountSwitch) return {status:'notSent',accountChanged:true,reviewAvailable:true,turn:null,answer:null}
         if (fixture.previous) {
           fixture.previous = {status:'replied',session,turn:reply}
           return {status:'replied',turn:reply,answer:'Follow-up complete'}
@@ -92,6 +93,29 @@ async function desktop(page:Page, previous?:Previous) {
 async function clickTwice(button:Locator) {
   await button.evaluate(el => { (el as HTMLButtonElement).click(); (el as HTMLButtonElement).click() })
 }
+
+test('a verified unsent change preserves the checkpoint and requires the same interruption proof',async ({page})=>{
+  const {fixture,open,panel,review,button,draft,send,requests} = await desktop(page,interrupted())
+  await open()
+  await review.click()
+  await draft.fill('Hold this message')
+  fixture.accountSwitch=true
+  await send.click()
+  await expect(panel).toContainText('Message not sent')
+  await expect(panel).toContainText('Checkpoint saved')
+  fixture.accountSwitch=false
+  await clickTwice(button('Review account again'))
+  await expect(draft).toHaveValue('')
+  await expect(send).toBeDisabled()
+  const request={session,afterTurn:turn,reopen:{id,revision,proof}}
+  expect(requests('codex_continue_review')).toEqual([request,request])
+  expect(requests('codex_continue_send')).toHaveLength(1)
+  await draft.fill('Check partial results')
+  await send.click()
+  await expect(panel).toContainText('Reply received')
+  expect(requests('codex_continue_send')[1]).toEqual({ticket:'ticket-2',message:'Check partial results'})
+  expect(requests('codex_import')).toHaveLength(0)
+})
 
 test('save once, reload and review a blank follow-up against the same interruption before sending',async ({page}) => {
   const {fixture,open,modal,panel,button,draft,send,review,save,requests} = await desktop(page)

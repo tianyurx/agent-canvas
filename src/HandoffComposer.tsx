@@ -74,6 +74,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   const dialog = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const submitting = useRef(false)
+  const importAttempted = useRef(false)
   const defaultPreviewed = useRef(false)
   const [preferences, setPreferences] = useState(() => readHandoffPreferences(preview))
   const [editPreferences, setEditPreferences] = useState(false)
@@ -96,6 +97,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   const [nextAction, setNextAction] = useState('')
   const [includedExcerpt, setIncludedExcerpt] = useState(() => preferences.includeExcerpt ? excerpt.trim() : '')
   const [customBrief, setCustomBrief] = useState<string | null>(null)
+  const [excerptReview, setExcerptReview] = useState<'original' | 'removed' | 'pending' | 'checked'>('original')
   const [pending, setPending] = useState(false)
   const [continuing, setContinuing] = useState(false)
   const [error, setError] = useState('')
@@ -156,7 +158,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   const chosen = candidates.find(item => item.agent.id === targetId)
   const sourceRevision = revision(currentSource, preview)
   const targetRevision = revision(chosen?.agent, preview)
-  const canUseExcerpt = original === sourceRevision && !!original
+  const canUseExcerpt = original === sourceRevision && !!original && excerptReview === 'original'
   const missing = !sourceRevision || Boolean(chosen && !targetRevision)
   const fromChanged = from.revision !== sourceRevision
   const toChanged = Boolean(chosen && to.revision !== targetRevision)
@@ -182,7 +184,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   ].filter(Boolean).join('\n\n')
   const hasTask = customBrief === null ? goal.trim() || nextAction.trim() || (canUseExcerpt && includedExcerpt)
     : customBrief.trim() && customBrief.trim() !== detailLines.trim()
-  const ready = Boolean(sourceAvailable && chosen && hasTask && !pending && !missing && !changed && !needsApproval)
+  const ready = Boolean(sourceAvailable && chosen && hasTask && !pending && !missing && !changed && !needsApproval && excerptReview !== 'pending')
 
   const recipient = route === 'another' ? chatProvider(chosen?.agent.provider) : otherProvider
   const canCheck = currentSource && sourceAvailable && provider && recipient && sourceRevision &&
@@ -196,6 +198,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   function reviewRoute() {
     setFrom({ revision: sourceRevision, label: routeLabel(currentSource, sourceSpace) })
     setTo({ revision: targetRevision, label: routeLabel(chosen?.agent, chosen?.space) })
+    if (excerptReview === 'checked') setExcerptReview('pending')
     if (fromChanged) setIncludedExcerpt('')
     setApproval('')
     setError('')
@@ -269,6 +272,20 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     }
   }
 
+  function importError(cause: unknown) {
+    // A later successful review cannot validate the excerpt from when this dialog opened.
+    // Keep edits intact. Only a field-built brief can drop its excerpt automatically.
+    setExcerptReview(customBrief === null ? 'removed' : 'pending')
+    setIncludedExcerpt('')
+    setTargetId('')
+    setApproval('')
+    setQuery('')
+    setError('')
+    // A failed recheck cannot prove an earlier submission created no thread.
+    setImportState({ status: 'error', stage: importAttempted.current ? 'import' : 'preview',
+      message: cause instanceof Error ? cause.message : String(cause) })
+  }
+
   async function previewImport() {
     if (!importAvailable || !currentSource || submitting.current) return
     defaultPreviewed.current = true
@@ -288,7 +305,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
         : await invoke<ImportPreview>('codex_import_preview', { id })
       setImportState(previewState(id, source?.title, details))
     } catch (cause) {
-      setImportState({ status: 'error', message: cause instanceof Error ? cause.message : String(cause) })
+      importError(cause)
     } finally {
       submitting.current = false
       setPending(false)
@@ -298,6 +315,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   async function importTranscript() {
     if (!canImport || importState.status !== 'review' || submitting.current) return
     const { id, details } = importState
+    importAttempted.current = true
     submitting.current = true
     setPending(true)
     try {
@@ -309,7 +327,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     } catch (cause) {
       setImportApproved(false)
       setRememberImport(false)
-      setImportState({ status: 'error', message: cause instanceof Error ? cause.message : String(cause) })
+      importError(cause)
     } finally {
       submitting.current = false
       setPending(false)
@@ -414,6 +432,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
             {chosen && <small>{routeLabel(chosen.agent, chosen.space)}</small>}
           </div>
         </div>
+        {excerptReview === 'removed' && <p>Automatic excerpts are off for this draft. Include only text you have checked.</p>}
         {targetId && !chosen && <p className="handoff-problem" role="alert">That target is unavailable. Choose another session.</p>}
         {sourceAvailable && (missing ? <p className="handoff-problem" role="alert">Cannot verify the session route. Refresh before copying.</p>
           : changed ? <div className="handoff-check" role="alert">
@@ -444,6 +463,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
               {matches.map(({ agent, space }) => <label className="handoff-target" key={agent.id}>
                 <input type="radio" name="handoff-target" value={agent.id} checked={targetId === agent.id}
                   onChange={() => { setTargetId(agent.id); setError(''); setApproval('')
+                    if (excerptReview === 'checked') setExcerptReview('pending')
                     setTo({ revision: revision(agent, preview), label: routeLabel(agent, space) }) }} />
                 <span><strong>{agent.title || 'Untitled session'}</strong>
                   <small><span>{space.name}{space.branch && ' / ' + space.branch}</span><span>{agent.provider}</span><code title={agent.id}>{shortId(agent.id)}</code></small>
@@ -468,10 +488,21 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
             </fieldset>
             <div className="handoff-preview-label">
               <label htmlFor="handoff-brief">Handoff brief</label>
-              {customBrief !== null && <button type="button" disabled={pending} onClick={() => setCustomBrief(null)}>Rebuild from fields</button>}
+              {customBrief !== null && <button type="button" disabled={pending} onClick={() => {
+                setCustomBrief(null)
+                if (excerptReview !== 'original') setExcerptReview('removed')
+              }}>Rebuild from fields</button>}
             </div>
             <textarea id="handoff-brief" className="handoff-preview" rows={5} value={brief}
-              disabled={pending || !sourceAvailable} onChange={(event) => setCustomBrief(event.target.value)} />
+              disabled={pending || !sourceAvailable} onChange={(event) => {
+                setCustomBrief(event.target.value)
+                if (excerptReview === 'checked') setExcerptReview('pending')
+              }} />
+            {(excerptReview === 'pending' || excerptReview === 'checked') && <div className="handoff-check">
+              <span>Your edited brief may include text from an unverified transcript.</span>
+              <label><input type="checkbox" checked={excerptReview === 'checked'} disabled={pending || !chosen || changed || missing}
+                onChange={e => setExcerptReview(e.target.checked ? 'checked' : 'pending')} /> I checked this brief for the selected recipient</label>
+            </div>}
           </div>
         </div>
         </>}
@@ -481,6 +512,9 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
           {importing && importState.status === 'done'
             ? <p role={revealIssue ? 'alert' : undefined}>{revealIssue || (importState.session
               ? 'Showing this link enables Standalone sessions.' : 'No verified session to show. No new import was created.')}</p>
+            : importing && importState.status === 'error' ? <p>{importState.stage === 'preview'
+              ? 'No import requested. Check the source chat before sharing any text.'
+              : 'Check Codex history before retrying. A thread may already exist.'}</p>
             : importing ? <p>{preview ? 'This route uses a simulated Codex session.' : 'After import, review a first message here or resume in Terminal.'}</p>
           : sameChat ? <>
             <p>{preview ? 'Simulation changes the provider display here only.' : 'This action opens the current chat. Check for replies and work results in Conductor.'}</p>
@@ -498,6 +532,10 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
           <button type="button" className="toolbar-button" disabled={pending} onClick={onClose}>
             {importing && importState.status === 'done' ? 'Done' : 'Cancel'}
           </button>
+          {importing && importState.status === 'error' && importState.stage === 'preview' && sourceAvailable && candidates.length > 0 &&
+            <button className="handoff-button" type="button" disabled={pending} onClick={() => setRoute('another')}>
+              <FileText size={14} />{customBrief === null ? 'Write a brief' : 'Review edited brief'}
+            </button>}
           {importing && importState.status === 'done' && importState.session
             ? <button className="handoff-button" type="button" disabled={pending} onClick={() => void showImport()}>
               <Workflow size={14} />{pending && !continuing ? 'Finding import…' : 'Show on canvas'}

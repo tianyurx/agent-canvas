@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountKey, makeAccountPool } from '../src/accountPool.ts'
+import { accountKey, reviewKey, makeAccountPool } from '../src/accountPool.ts'
 import { selectAccount } from '../src/accountSelection.ts'
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve))
 const db=(raw=null)=>({
-  raw,
-  getItem(key){assert.equal(key,accountKey); return this.raw},
-  setItem(key,next){assert.equal(key,accountKey); this.raw=next},
+  raw,reviews:null,
+  getItem(key){if(key===reviewKey)return this.reviews;assert.equal(key,accountKey); return this.raw},
+  setItem(key,next){if(key===reviewKey){this.reviews=next;return}assert.equal(key,accountKey); this.raw=next},
 })
 const model={id:'gpt-5.4',default:true,efforts:['medium']}
 const windowInfo={usedPercent:8,durationMins:300,resetsAt:null}
@@ -17,9 +17,9 @@ const out={state:'signed-out',method:'unknown',info:null}
 const row=(pool,harness,profile='default')=>pool.read().rows.find(r=>r.harness===harness&&r.profile===profile)
 const saved={harness:'codex',profile:'b'.repeat(32),label:'Work',auto:false}
 
-test('only labels, destinations and Auto consent survive a restart or a reload',async()=>{
+test('only labels, destinations and a bound Auto choice survive a restart or a reload',async()=>{
   const store=db(), calls=[]
-  const pool=makeAccountPool(store,async(kind,id)=>{calls.push([kind,id]);return signed})
+  const pool=makeAccountPool(store,async(kind,id)=>{calls.push([kind,id]);return {...signed,identity:'1'.repeat(64),autoBinding:'2'.repeat(64)}})
   assert.deepEqual(pool.read().rows.map(r=>[r.harness,r.profile,r.auto]),[['codex','default',true],['claude','default',true]])
   assert.equal(store.raw,null)
   const snapshots=[]
@@ -36,7 +36,8 @@ test('only labels, destinations and Auto consent survive a restart or a reload',
   pool.allow(checked,true)
   assert.equal(selectAccount(pool.read().rows,'codex',Date.now()).profile,added.profile)
   assert.deepEqual(calls,[['check',{harness:'codex',profile:added.profile}]])
-  assert.deepEqual(JSON.parse(store.raw),[{...saved,profile:added.profile,auto:true}])
+  assert.deepEqual(JSON.parse(store.raw),[{...saved,profile:added.profile,auto:false}])
+  assert.deepEqual(JSON.parse(store.reviews),[{harness:"codex",profile:added.profile,tag:"2".repeat(64)}])
   assert.ok(snapshots.length>=4)
   off()
   const last=snapshots.length

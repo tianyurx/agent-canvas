@@ -4,7 +4,7 @@ import type { PlannedStart } from './taskPlanner'
 import { insights } from './canvasInsights.ts'
 import { makeJournal } from './forwardJournal'
 import entries from './harnesses.json' with { type: 'json' }
-import { makeRuntime, type Harness, type Setup, type Transport } from './runtime'
+import { makeRuntime, type Harness, type Setup, type Transport, type ProjectInvocation } from './runtime'
 
 const native = isTauri()
 const simulated = new Map<string, () => void>()
@@ -49,7 +49,7 @@ function checkedHarness(setup:Setup) {
 export function createManaged(setup: Setup, plan?:PlannedStart, source?:string) {
   return runtime.create(setup, checkedHarness(setup), plan, source)
 }
-export function runPlanned(setup:Setup, plan:PlannedStart, source:string, reuse?:{id:string;at:number}) {
-  return runtime.runPlanned(setup, checkedHarness(setup), plan, source, reuse)
+export function runPlanned(setup:Setup, plan:PlannedStart, source:string, reuse?:{id:string;at:number}, project?:ProjectInvocation) {
+  return runtime.runPlanned(setup, checkedHarness(setup), plan, source, reuse, project)
 }
 export default runtime

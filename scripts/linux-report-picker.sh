@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Exercise the native GTK file picker, only on a new private display.
+# Exercise the native GTK file picker or interrupt its diagnostic on a private display.
 set -euo pipefail
 [[ $(uname -s) == Linux ]]
-if (( $# != 1 )); then echo "Usage: $0 <desktop-binary>" >&2; exit 2; fi
+if (( $# < 1 || $# > 2 )) || [[ $# == 2 && $2 != --early-close ]]; then
+  echo "Usage: $0 <desktop-binary> [--early-close]" >&2
+  exit 2
+fi
 for tool in dbus-run-session xvfb-run xauth openbox xdotool node git; do command -v "$tool" >/dev/null; done
 binary=$(realpath "$1")
 cd "$(dirname "$0")/.."
@@ -13,7 +16,7 @@ env -i PATH="$PATH" LC_ALL=C.UTF-8 HOME="$lab" TMPDIR="$lab" XDG_RUNTIME_DIR="$l
   GDK_BACKEND=x11 GTK_USE_PORTAL=0 NO_AT_BRIDGE=1 LIBGL_ALWAYS_SOFTWARE=1 \
   WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 \
   dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' \
-  bash -euo pipefail -s -- "$binary" <<'PRIVATE_DISPLAY'
+  bash -euo pipefail -s -- "$binary" "${2:-}" <<'PRIVATE_DISPLAY'
 lab=$HOME
 log="$lab/progress"
 openbox >"$lab/wm" 2>&1 & wm=$!
@@ -38,9 +41,29 @@ wait_step() {
   echo "WebView reached step $1"
 }
 active() { xdotool getactivewindow 2>/dev/null || true; }
-wait_step 117
+if [[ $2 == --early-close ]]; then wait_step 3; else wait_step 117; fi
 app=$(active)
 [[ -n "$app" && $(xdotool getwindowname "$app") == 'Universal Agent Canvas' ]]
+if [[ $2 == --early-close ]]; then
+  # A missed key chord used to wait for the entire file-picker timeout.
+  # Only count an actual early close, before the synthetic question is answered.
+  xdotool key --clearmodifiers --delay 120 alt+F4
+  deadline=$((SECONDS + 8))
+  until grep -Fxq 'Portable close event=Closing ordered=false' "$log"; do
+    if ! kill -0 "$runner" 2>/dev/null || (( SECONDS >= deadline )); then
+      echo 'No early window-close event observed.' >&2
+      exit 1
+    fi
+    sleep .12
+  done
+  if wait "$runner"; then echo 'An interrupted check passed unexpectedly.' >&2; exit 1; fi
+  grep -Fx 'Portable close event=Closing ordered=false' "$log"
+  grep -Fx 'Portable close event=Exited ordered=false' "$log"
+  grep -q 'Missing UI result' "$log"
+  if grep -Eq 'Packaged question reply verified|Verified last-window close|passed empty state' "$log"; then exit 1; fi
+  echo 'Rejected an early window close before the question receipt.'
+  exit 0
+fi
 # Test two known Git trees against the same independent CSV requirement.
 # Only the driver runs commands. Canvas receives the resulting XML files.
 cd "$lab"

@@ -13,8 +13,11 @@ async function setup(page:Page,mode='spent'){
     }
     localStorage.setItem('canvas.auto-setup.v1',mode==='auto'||mode==='defaults'?'on':'off')
     localStorage.setItem('canvas.provider-profiles.v1',JSON.stringify([
-      {harness:'codex',profile:work,label:'Studio',auto:mode!=='manual'},
+      {harness:'codex',profile:work,label:'Studio',auto:false},
       {harness:'claude',profile:paid,label:'Metered',auto:false}
+    ]))
+    if(mode!=='manual')localStorage.setItem('canvas.provider-auto.v1',JSON.stringify([
+      {harness:'codex',profile:work,tag:'c'.repeat(64)}
     ]))
     if(mode==='project')localStorage.setItem('canvas.main-tasks.v1',JSON.stringify([{
       id:'f'.repeat(32),name:'Demo site',goal:'Build an API and write documentation, then integrate changes.',refs:[]
@@ -34,7 +37,8 @@ async function setup(page:Page,mode='spent'){
         state.checks.push(args.profile)
         if(args.profile===paid)return {state:'signed-in',method:'api-key',info:null}
         if(args.profile==='default'&&args.harness==='claude')return {state:'signed-in',method:'subscription',info:null}
-        return {state:'signed-in',method:'account',info:info(args.profile===work?(state.drift?100:20):(state.spent?100:12))}
+        return {state:'signed-in',method:'account',...(args.profile===work?{identity:'1'.repeat(64),autoBinding:'c'.repeat(64)}:{}),
+          info:info(args.profile===work?(state.drift?100:20):(state.spent?100:12))}
       }
       if(name==='ollama_models')return ['qwen3-coder:30b']
       if(name==='runtime_turn'){
@@ -79,7 +83,7 @@ test('a manual pin outside Auto is honored, never replaced when exhausted',async
   await btn(p,'Start with Codex').click()
   await expect(p.getByText('Received turn 1',{exact:true})).toBeVisible()
   const [req]=await turns(p)
-  expect(req.account).toEqual({profile:work,method:'account'})
+  expect(req.account).toEqual({profile:work,method:'account',identity:'1'.repeat(64)})
   expect(req.prompt).toBe(code)
   expect(JSON.stringify(req)).not.toContain('Studio')
   await p.getByLabel('Managed agent message').fill('Keep the draft')
@@ -109,7 +113,7 @@ test('continue on another profile preserves the unsent draft, never forwards his
   await expect(p.getByText('Received turn 2',{exact:true})).toBeVisible()
   const [first,second]=await turns(p)
   expect(first.account).toEqual({profile:'default',method:'account'})
-  expect(second.account).toEqual({profile:work,method:'account'})
+  expect(second.account).toEqual({profile:work,method:'account',identity:'1'.repeat(64)})
   expect(second.history).toEqual([])
   expect(second.prompt).toBe(draft)
   expect(second.node).not.toBe(first.node)
@@ -189,7 +193,7 @@ test('new agents default to an approved account with local model preview and edi
   await btn(p,'Start').click()
   await expect(p.getByText('Received turn 1',{exact:true})).toBeVisible()
   const [req]=await turns(p)
-  expect(req.account).toEqual({profile:work,method:'account'})
+  expect(req.account).toEqual({profile:work,method:'account',identity:'1'.repeat(64)})
   expect(req.model).toBe('gpt-5.4')
   expect(req.effort).toBe('high')
 })

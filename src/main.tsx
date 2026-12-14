@@ -33,6 +33,7 @@ import { LibraryDialog } from './AgentLibraryView'
 import { NextShortcut, NextUp } from './NextUp'
 import { finished, projectRuns } from './projectRun'
 import { guardProjectSessions, projectNext, projectReceipts, projectWorkers, type ProjectNext } from './projectNext'
+import type { ForwardRecord } from './forwardJournal'
 import { parseTasks, taskKey, workbenches } from './workbenches'
 import { nextTasks, type NextTask } from './nextTasks'
 import { profiles } from './profileData'
@@ -703,8 +704,10 @@ function App() {
   const activeSuggestions=guardedSuggestions.filter(r=>skipped.get(r.key)!==r.version)
   const heldSessionKeys=useRef(new Set<string>())
   useLayoutEffect(()=>{heldSessionKeys.current=new Set(projects.filter(p=>heldProjects.has(p.source)).flatMap(p=>p.related))},[projects,heldProjects])
+  // Hypothetical eligibility for the review screen only. Dispatch below needs
+  // explicit confirmation of each restored attempt for this exact project.
   const cleared=useMemo(()=>projectNext({...projectInput,records:journal.records.filter(r=>
-    !r.source.startsWith('agent:project:')||r.steps.at(-1)?.state!=='Replied')}),[projectInput,journal.records])
+    !r.source.startsWith('agent:project:')||(r.steps.at(-1)?.state!=='Replied'&&!runtime.journal.canCheckProject(r)))}),[projectInput,journal.records])
   const lastProjects=useRef({boards,projectInput,history,local,olderChats})
   useLayoutEffect(()=>{lastProjects.current={boards,projectInput,history,local,olderChats}})
   const lastHandoffs=useRef(handoffs.records)
@@ -723,7 +726,7 @@ function App() {
       return !heldSessionKeys.current.has(row.key) && !!matched && matched.version===row.version && (matched.assignable||!!matched.needsCheck)
     }catch{setScanError('Could not verify current tasks. Refresh before assigning.');return false}
   }
-  async function verifyProject(row:ProjectNext,own:ReadonlySet<string>){
+  async function verifyProject(row:ProjectNext,own:ReadonlySet<string>,checked:readonly ForwardRecord[]){
     const before=lastProjects.current
     const next=scanQueue.current.then(()=>readSnapshot(before.history,before.local,before.olderChats))
     scanQueue.current=next.catch(()=>undefined)
@@ -734,7 +737,8 @@ function App() {
       const tasks=native?parseTasks(localStorage.getItem(taskKey)):latest.boards.tasks
       if(JSON.stringify(tasks)!==JSON.stringify(latest.boards.tasks))return false
       const records=runtime.journal.read().records.filter(r=>!own.has(r.token)&&
-        (!r.source.startsWith('agent:project:')||r.steps.at(-1)?.state!=='Replied'))
+        (!r.source.startsWith('agent:project:')||r.steps.at(-1)?.state!=='Replied')&&
+        !(r.source.startsWith(row.source+':')&&checked.includes(r)&&runtime.journal.canCheckProject(r)))
       const rows=nextTasks({agents:[...runtime.read().map(asAgent),...fresh.agents],spaces:[managedSpace,...fresh.spaces],
         relations:fresh.relations,handoffs:lastHandoffs.current,forwards:records,now:fresh.scanned})
       const project=projectNext({incomplete:!!fresh.warning,tasks,boards:workbenches(fresh.spaces,tasks).boards,artifacts:latest.projectInput.artifacts,
@@ -1179,6 +1183,10 @@ function App() {
           </div>
         </div>
         {preference.warning && !settings && <div className="canvas-warning" role="alert">{preference.warning}</div>}
+        {journal.issue && <div className="canvas-warning" role="alert">
+          <CircleAlert size={15} aria-hidden="true" /><span>{journal.issue}</span>
+          {journal.enabled && <button className="ca-shortcut" onClick={runtime.journal.retrySave}>Retry save</button>}
+        </div>}
         {board && <BoardBar model={boards} open={openWorkbench} />}
         {task && <ProjectStrip repeat={()=>setSchedules({book:'',goal:task.goal||task.name})} plan={()=>openNext(task.id)} model={boards} task={task} bookmarks={library.bookmarks} home={taskHome}
           link={()=>library.edit({taskId:task.id})} visit={id=>visit(spaceKey(id))}/>}

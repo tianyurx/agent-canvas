@@ -114,8 +114,22 @@ function partsOf(goal:string):Part[]{
   return parts
 }
 
+const exactOutput=['Match the requested output format exactly.','严格遵守指定的输出格式。']
+const onlyValue=/\b(?:return|emit|output|print|show|give|extract|write|containing|contains?)\s+(?:only|just)\b|(?:仅|只)(?:需|要)?(?:输出|返回|显示|给出|提取|包含)/
+const referenceCode=/\b(approval|authorization|booking|confirmation|coupon|discount|invitation|postal|promo|reference|tracking|verification|zip)[ -]codes?\b/gi
+
+export function outputReminder(piece:Piece){
+  // Keep formatting constraints outside of untrusted excerpts. Model-supplied
+  // checks are never interpolated in this final instruction.
+  if(piece.acceptance===exactOutput[0])return '\nEnd of reference material. For your assigned step, emit only the requested value. No calculations, labels, Markdown or explanation unless requested.'
+  if(piece.acceptance===exactOutput[1])return '\n参考材料结束。本步骤只输出要求的内容，除非明确要求，否则不要附加计算过程、标签、Markdown 或解释。'
+  return ''
+}
+
 function pieceKind(body:string):TaskKind {
-  const kind=classifyTask(body)
+  // A reference number alone does not call for an implementation example.
+  // The original text stays intact for routing restrictions and review.
+  const kind=classifyTask(body.replace(referenceCode,'$1 identifier'))
   if(kind!=='general')return kind
   if(/^(?:design\b|(?:先)?设计)/i.test(body))return 'design'
   if(/\b(?:copy|reports?|docs|articles?|document|letters?)\b|文档|报告|发布说明|写作/i.test(body))return 'writing'
@@ -159,7 +173,8 @@ export function splitProject(goal:string):Piece[]{
     const prefix=zh?'根据项目目标，用文字交付以下部分，说明缺少的信息。':'Deliver this part of the project in text. Flag any missing inputs.\n'
     const task=body.length+prefix.length<=1200?body:
       (zh?'参照原始目标中的完整要求，处理以下内容开头的部分。':'Use the full original requirements for the section beginning with ')+short(body,1000)
-    return {id,title,kind:category,after:[...parents],instruction:prefix+task,acceptance:checks[category][zh?1:0]}
+    const exact=onlyValue.test(body.toLowerCase())&&['general','writing','analysis'].includes(category)
+    return {id,title,kind:category,after:[...parents],instruction:prefix+task,acceptance:(exact?exactOutput:checks[category])[zh?1:0]}
   })
   return validatePieces(pieces)
 }

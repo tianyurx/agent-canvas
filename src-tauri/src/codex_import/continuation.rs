@@ -82,13 +82,19 @@ fn context(plan: &Plan) -> Option<Vec<Option<Stamp>>> {
 
 // Users may switch profile *before* opening the review. A settings change
 // during or after review invalidates it. Never read the credential file.
-type Profile = [Option<Stamp>; 3];
+#[derive(PartialEq, Serialize)]
+struct Profile {
+    auth: Option<Stamp>,
+    config: [Option<Stamp>; 2],
+}
 fn profile(plan: &Plan) -> Option<Profile> {
-    Some([
-        optional_file(&plan.home.join("auth.json"))?,
-        optional_file(&plan.home.join("config.toml"))?,
-        optional_file(&plan.workspace.join(".codex/config.toml"))?,
-    ])
+    Some(Profile {
+        auth: optional_file(&plan.home.join("auth.json"))?,
+        config: [
+            optional_file(&plan.home.join("config.toml"))?,
+            optional_file(&plan.workspace.join(".codex/config.toml"))?,
+        ],
+    })
 }
 
 struct Grant {
@@ -209,6 +215,7 @@ impl Grant {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Review {
     pub(crate) ticket: String,
+    draft_scope: Option<String>,
     after_turn: Option<String>,
     checkout: Option<super::checkout::View>,
     account: String,
@@ -238,6 +245,7 @@ struct Active {
 #[derive(Default)]
 struct Slot {
     grant: Option<Arc<Grant>>,
+    draft: Option<resume::DraftScope>,
     preparing: bool,
     ready: Option<Box<Ready>>,
     active: Option<Active>,
@@ -249,6 +257,8 @@ pub(crate) struct Controller(Mutex<Slot>);
 fn not_sent() -> resume::Outcome {
     resume::Outcome {
         status: "notSent",
+        review_available: false,
+        account_changed: false,
         recoverable: false,
         history_matched: false,
         answer: None,
@@ -261,6 +271,7 @@ impl Controller {
         let grant = Grant::capture(plan, revision, sid).map(Arc::new);
         if let Ok(mut slot) = self.0.lock() {
             if !slot.closing && !slot.preparing && slot.active.is_none() && slot.ready.is_none() {
+                slot.draft = None;
                 slot.grant = grant;
             }
         }
@@ -344,8 +355,14 @@ impl Controller {
             return Err(EXPIRED.into());
         }
         let deadline = Instant::now() + ttl;
+        let previous = slot.draft.take();
+        if grant.saved.is_none() {
+            slot.draft =
+                process.draft_scope((&grant.revision, &grant.after_turn, &settings), previous);
+        }
         let response = Review {
             ticket: ticket.clone(),
+            draft_scope: slot.draft.as_ref().map(|scope| scope.label.clone()),
             after_turn: grant.after_turn.clone(),
             checkout: grant.checkout.clone(),
             account: process.account.clone(),
@@ -405,6 +422,7 @@ impl Controller {
             let (Some(ready), Some(grant)) = (slot.ready.take(), slot.grant.take()) else {
                 return not_sent();
             };
+            slot.draft = None;
             slot.active = Some(Active {
                 ticket: ticket.to_owned(),
                 cancel: cancel.clone(),
@@ -413,6 +431,8 @@ impl Controller {
             (*ready, grant)
         };
         let mut started = None;
+        let mut claiming = false;
+        let mut auth_changed = false;
         let model = ready.process.model.clone();
         let result = ready.process.send(
             message,
@@ -426,13 +446,26 @@ impl Controller {
                 }
             },
             || {
-                grant.validate(engine)
-                    && profile(&grant.plan).as_ref() == Some(&ready.profile)
-                    && Instant::now() < ready.deadline
-                    && grant.consume()
+                if !grant.validate(engine) || Instant::now() >= ready.deadline {
+                    return false;
+                }
+                let Some(current) = profile(&grant.plan) else {
+                    return false;
+                };
+                if current != ready.profile {
+                    auth_changed = current.auth != ready.profile.auth
+                        && current.config == ready.profile.config;
+                    return false;
+                }
+                // Even an unsuccessful claim can leave the checkpoint uncertain.
+                claiming = true;
+                grant.consume()
             },
         );
-        let mut outcome = result.unwrap_or_else(|_| not_sent());
+        let mut outcome = result.unwrap_or_else(|reason| resume::Outcome {
+            account_changed: auth_changed || reason == resume::NotSent::AccountChanged,
+            ..not_sent()
+        });
         // A missing or delayed local write never invalidates an RPC reply,
         // restores a consumed ticket or triggers another send.
         if let ("replied", Some(id), Some(answer)) = (
@@ -452,20 +485,37 @@ impl Controller {
                     }))
                     .is_some();
         }
-        let checkpoint = if outcome.status == "interrupted" && started == outcome.turn {
-            started.and_then(|id| {
-                Arc::try_unwrap(grant)
-                    .ok()?
-                    .interrupted(engine, &id, message)
-            })
+        // Only the original, still-valid evidence can survive an account switch
+        // before dispatch. Discard the server, draft and ticket in every case.
+        let can_review = outcome.status == "notSent"
+            && outcome.account_changed
+            && started.is_none()
+            && !claiming
+            && !cancel.load(Ordering::Acquire)
+            && Instant::now() < ready.deadline
+            && grant.validate(engine)
+            && profile(&grant.plan).is_some_and(|current| current.config == ready.profile.config);
+        let next = if can_review {
+            Some(grant)
+        } else if outcome.status == "interrupted" && started == outcome.turn {
+            started
+                .and_then(|id| {
+                    Arc::try_unwrap(grant)
+                        .ok()?
+                        .interrupted(engine, &id, message)
+                })
+                .map(Arc::new)
         } else {
             None
         };
         if let Ok(mut slot) = self.0.lock() {
             slot.active = None;
             if !slot.closing {
-                slot.grant = checkpoint.map(Arc::new);
-                outcome.recoverable = slot.grant.is_some();
+                outcome.review_available = can_review
+                    && !cancel.load(Ordering::Acquire)
+                    && Instant::now() < ready.deadline;
+                slot.grant = next.filter(|_| !can_review || outcome.review_available);
+                outcome.recoverable = outcome.status == "interrupted" && slot.grant.is_some();
             }
         }
         outcome
@@ -516,6 +566,7 @@ impl Controller {
         if let Ok(mut slot) = self.0.lock() {
             slot.closing = true;
             slot.grant = None;
+            slot.draft = None;
             if let Some(active) = slot.active.as_ref() {
                 active.cancel.store(true, Ordering::Release)
             }

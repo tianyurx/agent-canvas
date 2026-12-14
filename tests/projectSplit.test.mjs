@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parsePieces,planningPrompt,splitProject,validatePieces} from '../src/projectSplit.ts'
+import {outputReminder,parsePieces,planningPrompt,splitProject,validatePieces} from '../src/projectSplit.ts'
 
 const item=(id,...after)=>({id,after,title:'Part '+id,kind:'writing',instruction:'Draft '+id,acceptance:'Contains '+id})
 const waves=goal=>splitProject(goal).map(p=>p.after)
@@ -32,6 +32,23 @@ test('decomposition distinguishes independent deliverables from explicit and imp
   assert.deepEqual(plan.map(p=>p.kind),['analysis','writing','code'])
   assert.match(plan[0].instruction,/分析数据/)
   assert.match(plan[1].instruction,/文案/)
+})
+
+test('identifier requests keep the requested format without inventing coding work',()=>{
+  for(const phrase of ['approval code','booking code','postal code','tracking code','confirmation code']){
+    const [piece]=splitProject('Return only the '+phrase)
+    assert.notEqual(piece.kind,'code')
+    assert(piece.instruction.includes(phrase))
+    assert(outputReminder(piece).includes('only the requested value'))
+    assert(!piece.acceptance.includes('implementation'))
+  }
+  assert.match(outputReminder(splitProject('只输出确认号')[0]),/只输出/)
+  for(const prompt of ['Implement a function to return only the approval code','Write code for sorting','Build a booking code API']){
+    const [piece]=splitProject(prompt)
+    assert.equal(piece.kind,'code')
+    assert.equal(outputReminder(piece),'')
+  }
+  assert.equal(outputReminder(splitProject('Write a product announcement')[0]),'')
 })
 
 test('web projects produce two independent drafts and a combined implementation',()=>{

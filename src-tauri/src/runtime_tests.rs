@@ -39,6 +39,157 @@ fn rejects_untrusted_ids_flags_excess_history_and_unsupported_launchers() {
     assert!(validate(&r).is_err());
 }
 #[test]
+fn stop_before_registration_keeps_the_matching_turn_out_of_preflight() {
+    let r = fixture();
+    let mut jobs = Jobs::default();
+    jobs.stop(&r.node, &r.token).unwrap();
+    jobs.stop(&r.node, &r.token).unwrap();
+    let result = jobs.begin(&r).err().expect("turn should not start");
+    assert_eq!(result.delivery, Delivery::NotSent);
+    assert_eq!(result.message, managed_acp::NOT_SENT);
+    assert!(jobs.active.is_empty());
+    assert!(jobs.destinations.is_empty());
+    assert!(jobs.early_stops.is_empty());
+    assert!(jobs.stop(&r.node, &r.token).is_err());
+    assert_eq!(
+        jobs.begin(&r)
+            .err()
+            .expect("turn should not start")
+            .delivery,
+        Delivery::Unknown
+    );
+}
+
+#[test]
+fn early_stops_are_bounded_and_can_only_match_the_exact_pair() {
+    let mut jobs = Jobs::default();
+    let mut r = fixture();
+    assert!(jobs.stop("managed:bad", &r.token).is_err());
+    assert!(jobs.stop(&r.node, "bad").is_err());
+    assert!(jobs.early_stops.is_empty());
+    for i in 0..MAX_EARLY_STOPS {
+        jobs.stop(&r.node, &format!("{i:032x}")).unwrap();
+    }
+    assert!(jobs.stop(&r.node, &r.token).is_err());
+    let first = "0".repeat(32);
+    jobs.stop(&r.node, &first).unwrap();
+    let (other_token, _) = jobs.begin(&r).unwrap();
+    assert!(!other_token.load(Ordering::Acquire));
+    r.token = first;
+    assert_eq!(
+        jobs.begin(&r)
+            .err()
+            .expect("turn should not start")
+            .delivery,
+        Delivery::NotSent
+    );
+    assert!(!other_token.load(Ordering::Acquire));
+    r.token = format!("{:032x}", 1);
+    r.node = format!("managed:{}", "c".repeat(32));
+    let (other_node, _) = jobs.begin(&r).unwrap();
+    assert!(!other_node.load(Ordering::Acquire));
+}
+
+#[test]
+fn shutdown_stops_existing_turns_and_rejects_delayed_starts() {
+    let mut jobs = Jobs::default();
+    let mut r = fixture();
+    let (first, _) = jobs.begin(&r).unwrap();
+    r.node = format!("managed:{}", "d".repeat(32));
+    r.token = "c".repeat(32);
+    let (second, _) = jobs.begin(&r).unwrap();
+    jobs.close();
+    assert!(first.load(Ordering::Acquire) && second.load(Ordering::Acquire));
+    assert_eq!(
+        jobs.begin(&r)
+            .err()
+            .expect("turn should not start")
+            .delivery,
+        Delivery::Unknown
+    );
+    jobs.active.clear();
+    r.token = "e".repeat(32);
+    assert_eq!(
+        jobs.begin(&r)
+            .err()
+            .expect("turn should not start")
+            .delivery,
+        Delivery::NotSent
+    );
+    assert!(jobs.active.is_empty());
+}
+
+#[test]
+fn a_stopped_preflight_does_not_report_account_or_model_failure() {
+    for outcome in [Ok(()), Err("Check the provider.".to_string())] {
+        let stop = AtomicBool::new(false);
+        assert_eq!(preflight(&stop, || outcome.clone()), outcome);
+        let err = preflight(&stop, || {
+            stop.store(true, Ordering::Release);
+            outcome
+        })
+        .unwrap_err();
+        assert_eq!(err, managed_acp::NOT_SENT);
+        assert_eq!(TurnFailure::before(err).delivery, Delivery::NotSent);
+        assert!(preflight::<()>(&stop, || panic!("no second check")).is_err());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn metadata_probe_requires_exit_and_bounded_output_and_reaps_a_stalled_reader() {
+    use std::os::unix::process::CommandExt;
+    let probe = |script: &str, stop: &AtomicBool| {
+        let mut worker = Worker(
+            Command::new("/bin/sh")
+                .env_clear()
+                .args(["-c", script])
+                .process_group(0)
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap(),
+        );
+        let stdout = worker.0.stdout.take().unwrap();
+        crate::runtime_auth::read_probe(
+            worker,
+            stdout,
+            3,
+            Instant::now() + Duration::from_secs(4),
+            stop,
+        )
+    };
+    let stop = AtomicBool::new(false);
+    let (status, bytes) = probe("printf abc; exit 3", &stop).unwrap();
+    assert_eq!(status.code(), Some(3));
+    assert_eq!(bytes, b"abc");
+    assert!(probe("printf abcd", &stop).is_none());
+    for script in ["exec /bin/sleep 5", "exec 1>&-; exec /bin/sleep 5"] {
+        let stop = AtomicBool::new(false);
+        let started = Instant::now();
+        thread::scope(|s| {
+            s.spawn(|| {
+                thread::sleep(Duration::from_millis(120));
+                stop.store(true, Ordering::Release);
+            });
+            assert!(probe(script, &stop).is_none());
+        });
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+}
+
+#[test]
+fn stopped_registered_turn_skips_profile_lookup_and_destination_binding() {
+    let r = fixture();
+    let adapter = validate(&r).unwrap();
+    let mut jobs = Jobs::default();
+    let (flag, binding) = jobs.begin(&r).unwrap();
+    jobs.stop(&r.node, &r.token).unwrap();
+    let result = execute(r, adapter, PathBuf::new(), flag, &binding).unwrap_err();
+    assert_eq!(result.delivery, Delivery::NotSent);
+    assert_eq!(result.message, managed_acp::NOT_SENT);
+    assert!(binding.get().is_none());
+}
+#[test]
 fn turns_and_stops_are_bound_to_both_ids() {
     let mut r = fixture();
     let mut jobs = Jobs::default();
@@ -92,7 +243,7 @@ fn require_terminal_success_and_suppress_client_errors() {
     assert_eq!(
         decode(
             "ollama",
-            r#"{"done":true,"message":{"role":"assistant","content":"hello"}}"#
+            r#"{"done":true,"done_reason":"stop","model":"qwen3:4b","message":{"role":"assistant","content":"hello"}}"#
         )
         .unwrap()
         .text,
@@ -136,7 +287,7 @@ fn claude_preserves_reported_usage_cost_and_unambiguous_model() {
 }
 #[test]
 fn ollama_reports_model_and_counts_and_plain_text_has_no_metadata() {
-    let raw = r#"{"done":true,"model":"qwen3:4b","prompt_eval_count":54,"eval_count":8,"message":{"role":"assistant","content":"Reply"}}"#;
+    let raw = r#"{"done":true,"done_reason":"stop","model":"qwen3:4b","prompt_eval_count":54,"eval_count":8,"message":{"role":"assistant","content":"Reply"}}"#;
     let reply = serde_json::to_value(decode("ollama", raw).unwrap()).unwrap();
     assert_eq!(
         reply,
@@ -236,6 +387,8 @@ fn context_is_limited_to_prior_completed_pairs() {
     });
     r.harness = "ollama".into();
     let rows: Value = serde_json::from_str(&message(&r)).unwrap();
+    assert_eq!(rows["truncate"], false);
+    assert_eq!(rows["shift"], false);
     assert_eq!(rows["messages"][1]["role"], "assistant");
     assert_eq!(rows["messages"][2]["content"], "Do a task");
 }
@@ -277,6 +430,60 @@ echo '{"type":"turn.completed"}'"#,
         STOP
     );
     assert!(start.elapsed() < Duration::from_secs(3));
+}
+
+#[test]
+#[ignore = "Opt-in synthetic project requests from scripts/verify-project-plan.mjs"]
+fn project_ollama_probe() {
+    let expected = std::env::var("UAC_TEST_OLLAMA_MODEL").expect("Choose the installed test tag");
+    assert_eq!(expected, "qwen3-coder:30b");
+    let mut input = Vec::new();
+    std::io::stdin()
+        .take(65537)
+        .read_to_end(&mut input)
+        .unwrap();
+    assert!(input.len() <= 65536);
+    let request: Request = serde_json::from_slice(&input).unwrap();
+    assert!(request.harness == "ollama" && request.model == expected);
+    assert!(request.account.is_none() && request.history.is_empty());
+    let adapter = validate(&request).unwrap();
+    let dir = std::env::temp_dir().join(format!("canvas-project-{}", std::process::id()));
+    let result = execute(
+        request,
+        adapter,
+        dir.clone(),
+        Arc::new(AtomicBool::new(false)),
+        &OnceLock::new(),
+    );
+    let _ = fs::remove_dir(dir.join("turns"));
+    let _ = fs::remove_dir(dir);
+    // Read from a pipe by the test driver. Do not put prompts in command arguments.
+    println!(
+        "UAC_PROJECT_REPLY {}",
+        serde_json::to_string(&result.unwrap()).unwrap()
+    );
+}
+
+#[test]
+#[ignore = "Requires an installed embedding-only tag and a running local Ollama"]
+fn installed_ollama_embedding_is_not_sent() {
+    let mut r = fixture();
+    r.harness = "ollama".into();
+    r.model = "nomic-embed-text:latest".into();
+    let a = validate(&r).unwrap();
+    assert!(local_tags().unwrap().contains(&r.model));
+    let dir = std::env::temp_dir().join(format!("canvas-embedding-{}", std::process::id()));
+    let result = execute(
+        r,
+        a,
+        dir.clone(),
+        Arc::new(AtomicBool::new(false)),
+        &OnceLock::new(),
+    )
+    .unwrap_err();
+    assert_eq!(result.delivery, Delivery::NotSent);
+    assert!(result.message.contains("chat model"));
+    assert!(!dir.exists());
 }
 
 #[test]
@@ -590,6 +797,12 @@ case "$1" in
      exit 0
    fi
    check_status "$CLAUDE_CONFIG_DIR"
+   if test -f "$CLAUDE_CONFIG_DIR/subscription"; then
+     org=first
+     if test -f "$CLAUDE_CONFIG_DIR/other"; then org=second; fi
+     printf '{"loggedIn":true,"authMethod":"claude.ai","email":"reviewed@example.invalid","orgId":"%s","subscriptionType":"pro"}\n' "$org"
+     exit 0
+   fi
    echo '{"loggedIn":true,"authMethod":"api_key","email":"omitted@example.invalid"}' ;;
  --print)
    test -z "${ANTHROPIC_API_KEY-}" || exit 1
@@ -670,6 +883,49 @@ esac
         });
         assert_eq!(
             fs::read_to_string(folder.join("sent")).unwrap(),
+            fixture().prompt.repeat(2)
+        );
+    }
+    // Real CLI subprocesses, simulated identities. A restart must rotate the
+    // dispatch marker but retain the named approval only for the same login.
+    let home = |harness: &str| root.join("provider-profiles").join(harness).join(&id);
+    fs::write(home("claude").join("subscription"), "").unwrap();
+    let restart = || {
+        let child = Command::new(env::current_exe().unwrap())
+            .arg("--exact")
+            .arg("runtime_auth::profiles::review::tests::review_in_fresh_process")
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", &root)
+            .env("CANVAS_TEST_REVIEW_ROOT", &root)
+            .output()
+            .unwrap();
+        assert!(
+            child.status.success(),
+            "{}",
+            String::from_utf8_lossy(&child.stdout)
+        );
+        ["codex", "claude"].map(|provider| {
+            let path = root.join(provider);
+            let result = fs::read_to_string(&path).unwrap();
+            fs::remove_file(path).unwrap();
+            let (marker, tag) = result.split_once(' ').unwrap();
+            assert_eq!((marker.len(), tag.len()), (64, 64));
+            (marker.to_owned(), tag.to_owned())
+        })
+    };
+    let original = restart();
+    let same = restart();
+    for provider in ["codex", "claude"] {
+        fs::write(home(provider).join("other"), "").unwrap();
+    }
+    let changed = restart();
+    for (i, provider) in ["codex", "claude"].iter().enumerate() {
+        assert_ne!(same[i].0, original[i].0);
+        assert_eq!(same[i].1, original[i].1);
+        assert_ne!(changed[i].1, original[i].1);
+        assert_eq!(
+            fs::read_to_string(home(provider).join("sent")).unwrap(),
             fixture().prompt.repeat(2)
         );
     }

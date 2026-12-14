@@ -6,6 +6,7 @@ import './codexContinue.css'
 import { CheckoutDetails, sameCheckout, type Checkout } from './CheckoutDetails'
 
 type Review = {
+  draftScope?: string | null
   checkout?: Checkout | null
   afterTurn?: string | null
   ticket: string; account: string; model: string; provider: string; workspace: string; expiresAt: number
@@ -27,6 +28,7 @@ export type TurnReceipt = {
   turn: string | null
   recoverable?: boolean
   historyMatched?: boolean
+  accountChanged?: boolean
   afterTurn?: string
   reviewedModel?: string
 }
@@ -62,9 +64,14 @@ function release(ticket: string) {
 
 function Result({receipt, preview}: {receipt: TurnReceipt; preview: boolean}) {
   const [title, fallback] = outcomes[receipt.status]
-  const note = receipt.status === 'replied' && receipt.historyMatched === true
-    ? 'Local history matches the message, model and reply. Check the result against your task.'
-    : fallback
+  let note = fallback
+  if (receipt.accountChanged) {
+    note = receipt.status === 'notSent'
+      ? 'The Codex account or workspace may have changed. Check the signed-in account and open the imported thread in Codex. Canvas did not retry.'
+      : 'The Codex account or workspace may have changed. This turn may still be running. Check the original account and thread before sending anything else.'
+  } else if (receipt.status === 'replied' && receipt.historyMatched === true) {
+    note = 'Local history matches the message, model and reply. Check the result against your task.'
+  }
   return <div className="continuation-result" data-result={receipt.status}>
     <strong role="status">{preview && 'Demo · '}{title}</strong>
     {receipt.afterTurn && <code>Previous interruption {receipt.afterTurn}</code>}
@@ -85,6 +92,9 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
   const [preparing, setPreparing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const [recheck, setRecheck] = useState(false)
+  const [cleared, setCleared] = useState(false)
+  const expiredScope = useRef<string | null>(null)
   const [issue, setIssue] = useState('')
   const [progress, setProgress] = useState<Progress | null>(null)
   const [stop, setStop] = useState<'requested' | 'unknown' | null>(null)
@@ -121,9 +131,10 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
     if (!active || sent.current) return
     ticket.current = ''
     if (!preview) release(active)
+    expiredScope.current = reason === expired && !checkpoint ? review?.draftScope || null : null
     setReview(null)
-    setIssue(reason)
-    if (!reason || checkpoint) setMessage('')
+    setIssue(reason === expired && message && !expiredScope.current ? reason + ' Previous draft cleared.' : reason)
+    if (!expiredScope.current) setMessage('')
   }
 
   useEffect(() => {
@@ -169,7 +180,7 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
     setIssue('')
     setPreparing(true)
     try {
-      const next = preview
+      const next: Review = preview
         ? {ticket:'demo', account:'Sample account', model:modelId || 'Sample model', provider:'Demo', workspace, checkout, afterTurn, expiresAt: Date.now() + 120_000}
         : await invoke<Review>('codex_continue_review', {session, ...(modelId && {model:modelId}), ...(afterTurn && {afterTurn}),
             ...(checkpoint && {reopen: {...source, proof: checkpoint.proof}})})
@@ -181,6 +192,11 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
         throw new Error()
       }
       ticket.current = next.ticket
+      const clearDraft = !!message && (!expiredScope.current || expiredScope.current !== next.draftScope)
+      if (clearDraft) setMessage('')
+      expiredScope.current = null
+      setCleared(clearDraft)
+      setRecheck(false)
       setReview(next)
     } catch {
       setIssue('Could not verify the Git checkout, session or account. Check the existing import in Codex. No message was sent.')
@@ -231,6 +247,7 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
     lock(true)
     setProgress(initial)
     let result = unconfirmed
+    let offerReview = false
     try {
       if (preview) {
         demoTurn.current = afterTurn ? 'demo-' + crypto.randomUUID() : 'demo-turn'
@@ -239,8 +256,17 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
           ? {status:'interrupted', answer:null, turn:demoTurn.current, recoverable:true}
           : {status:'replied', answer:'Sample reply · I found the last completed step in the imported history. The next step is to review the release checklist.', turn:demoTurn.current}
       } else {
-        const response = await invoke<TurnReceipt>('codex_continue_send', {ticket:review.ticket, message})
-        if (response && Object.hasOwn(outcomes, response.status)
+        const response = await invoke<TurnReceipt & {reviewAvailable?: boolean}>('codex_continue_send', {ticket:review.ticket, message})
+        if (response?.accountChanged === true) {
+          // A conflicting start or reply must never be presented as a safe retry.
+          const unsent = response.status === 'notSent' && response.turn === null && response.answer === null
+            && !began.current && !response.recoverable && !response.historyMatched
+          offerReview = unsent && response.reviewAvailable === true && !stopping.current
+          const turn = response.turn && response.turn !== afterTurn && (!began.current || began.current === response.turn)
+            ? response.turn : null
+          result = {status:unsent ? 'notSent' : 'unconfirmed', turn, answer:null, accountChanged:true}
+        } else if (response && Object.hasOwn(outcomes, response.status)
+          && (response.status !== 'notSent' || (response.turn === null && !response.answer))
           && (response.turn || response.status === 'notSent' || response.status === 'unconfirmed')
           && (!afterTurn || response.turn !== afterTurn)
           && (!began.current || began.current === response.turn)
@@ -257,8 +283,15 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
       setReview(null)
       setProgress(null)
       setMessage('')
-      onReceipt(session, {...result, afterTurn, reviewedModel: review.model,
-        turn: result.turn ?? (began.current === afterTurn ? null : began.current)})
+      if (offerReview && !began.current && !stopping.current && (!checkpoint || validCheckpoint(checkpoint))) {
+        // No new turn exists. Leave any interruption and proof with the parent.
+        sent.current = false
+        setModel('')
+        setRecheck(true)
+      } else {
+        onReceipt(session, {...result, afterTurn, reviewedModel: review.model,
+          turn: result.turn ?? (began.current === afterTurn ? null : began.current)})
+      }
       lock(false)
     }
   }
@@ -290,6 +323,7 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
           {afterTurn && <div className="continuation-prior"><dt>Interrupted turn</dt><dd><code>{afterTurn}</code></dd></div>}
           <CheckoutDetails checkout={review.checkout} />
         </dl>
+        {cleared && <p role="status">Previous draft cleared. Canvas could not confirm the same account, settings and model.</p>}
         <label htmlFor="continuation-message">Next message</label>
         <textarea id="continuation-message" ref={draft} rows={3} maxLength={4000} value={message} autoComplete="off"
           placeholder={afterTurn ? 'Check partial work before continuing. What should happen next?' : 'What should Codex do with this history?'} aria-describedby="continuation-warning"
@@ -306,8 +340,12 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
           </div>
         </div>
       </> : <>
+        {recheck && <div className="continuation-result" data-result="notSent">
+          <strong role="status">Message not sent</strong>
+          <p>The Codex account or workspace may have changed. Check your sign-in, then review this thread again. The new draft will be empty.</p>
+        </div>}
         {afterTurn && <>
-          {receipt && <Result receipt={receipt} preview={preview} />}
+          {receipt && !recheck && <Result receipt={receipt} preview={preview} />}
           <div className="continuation-actions continuation-recovery">
             {checkpoint ? <p role="status">
               <strong>Checkpoint saved</strong> · Expires {new Date(checkpoint.expiresAt).toLocaleString()}.{' '}
@@ -317,9 +355,9 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
               {checkpoint ? saving ? 'Forgetting…' : 'Forget checkpoint' : saving ? 'Saving…' : 'Save for later'}
             </button>
           </div>
-          <p>{!checkpoint && !receipt?.afterTurn && 'Continue within 15 minutes of import. '}
+          {!recheck && <p>{!checkpoint && !receipt?.afterTurn && 'Continue within 15 minutes of import. '}
             {receipt?.reviewedModel && <>Keep <strong>{receipt.reviewedModel}</strong> or choose another model. </>}
-            Review checks your account and opens an empty draft.</p>
+            Review checks your account and opens an empty draft.</p>}
         </>}
         {issue && <p role="alert" className="handoff-problem">{issue}</p>}
         <details className="continuation-model" open={!!modelId || undefined}>
@@ -336,7 +374,7 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
           <p>{preview ? 'Try the next step with a simulated account and response.' :
             'Review loads Codex and may update thread settings. Plugins and hooks may run. No message is sent.'}</p>
           <button type="button" className="toolbar-button continuation-review-button"
-            disabled={!validModel || !available || pending} onClick={() => void prepare()}>{afterTurn ? 'Review follow-up' : 'Review next turn'} <ArrowRight size={14} aria-hidden="true" /></button>
+            disabled={!validModel || !available || pending} onClick={() => void prepare()}>{recheck ? 'Review account again' : afterTurn ? 'Review follow-up' : 'Review next turn'} <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
       </>}
   </section>

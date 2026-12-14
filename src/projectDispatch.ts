@@ -16,12 +16,16 @@ import { splitProject, type Piece } from './projectSplit'
 import runtime, { detect, runPlanned } from './runtimeBridge'
 import type { Availability } from './taskPlanner'
 import type { PlanPriority } from './taskKinds'
+import type { ForwardRecord } from './forwardJournal'
+import { newIdentifier } from './identifier'
 
 export type ProjectGate={
-  verify:(row:ProjectNext,own:ReadonlySet<string>)=>Promise<boolean>
+  verify:(row:ProjectNext,own:ReadonlySet<string>,checked:readonly ForwardRecord[])=>Promise<boolean>
   drafts:()=>Record<string,string>
 }
 export type Request={
+  localModel?:string; single?:boolean
+  checked:readonly ForwardRecord[]
   objective:string; parts:Piece[]; role:'work'|'planner'; priority:PlanPriority|null; reuse:boolean; scope:string; reviewSharing?:boolean
 }
 
@@ -33,7 +37,7 @@ const planner:Piece={id:'planner',kind:'design',title:'Propose a task breakdown'
 export function localPlan(req:Request){
   const profile=profiles.read().data
   const restricted=(text:string,kind:Piece['kind']|'')=>planningHints(text,profile,undefined,kind,req.priority).localOnly
-  return req.priority==='local'||restricted(req.objective,'')||req.parts.some(p=>restricted(p.instruction,p.kind))||
+  return !!req.localModel||req.priority==='local'||restricted(req.objective,'')||req.parts.some(p=>restricted(p.instruction,p.kind))||
     req.role==='planner'&&restricted(planner.instruction,planner.kind)
 }
 
@@ -59,7 +63,7 @@ export function propose(row:ProjectNext,req:Request,data:Availability,gate:Proje
   const plan=planProject(row.source,req.objective,req.role==='planner'?[planner]:req.parts,req.role,{
     availability:{...data,accounts:accountPool.read().rows,scope:req.scope},now,profile:profile.data,style:profile.enabled?memory.workStyle:undefined,
     catalog:preview?{...demoRouting(now),at:now}:getSnapshot(),rows:stats.enabled?stats.rows:[],
-    priority:localPlan(req)?'local':req.priority,
+    priority:localPlan(req)?'local':req.priority,localModel:req.localModel,single:req.single,
   })
   const assigned=new Set<string>()
   plan.reviewSharing=!!req.reviewSharing
@@ -72,7 +76,7 @@ export function propose(row:ProjectNext,req:Request,data:Availability,gate:Proje
     const available=runtime.read().filter(r=>(!r.started||owned.has('agent:'+r.id))&&sameAccount(r.account,d.account)&&r.harness===d.record.selected&&r.model===d.route.model&&
       (r.route?.effort??'')===d.route.effort&&!assigned.has(r.id)&&!runtime.assignmentIssue(source,'agent:'+r.id))
     const {match}=findManaged(source,step.piece.kind,available,records,gate.drafts())
-    if(match&&req.reuse){
+    if(match&&req.reuse&&!req.checked.length){
       const {id,at,title}=match.runner
       step.reuse={id,at,title}
       assigned.add(id)
@@ -84,19 +88,24 @@ export function propose(row:ProjectNext,req:Request,data:Availability,gate:Proje
 export function dispatchProject(row:ProjectNext,plan:ProjectPlan,req:Request,gate:ProjectGate,onCheck:(a:Availability)=>void){
   if(!row.assignable||row.source!==plan.source||req.role!==plan.role)throw Error('Check this project first.')
   const own=new Set<string>()
-  const reviewed=projectReceipts(runtime.journal.read().records,row.source).map(r=>r.token)
+  const reviewed=projectReceipts(runtime.journal.read().records,row.source)
+  const round=newIdentifier()
+  if(req.checked.some(r=>!reviewed.includes(r)||!runtime.journal.canCheckProject(r)))
+    throw Error('Check the previous attempts again.')
   projectRuns.launch(plan,{
     async verify(steps){
       profiles.reload()
       canvasMemory.refresh()
       const data=await checkModels(localPlan(req),req.scope)
       onCheck(data)
-      if(!await gate.verify(row,own))return false
+      if(!await gate.verify(row,own,req.checked))return false
       profiles.reload()
       canvasMemory.refresh()
       const fresh=propose(row,req,data,gate)
       const records=projectReceipts(runtime.journal.read().records,row.source)
-      if(records.some(r=>!reviewed.includes(r.token)&&!own.has(r.token)))return false
+      // Ordinary replies can age out of the bounded journal. A vanished
+      // incident used to authorize this fresh round needs another review.
+      if(records.some(r=>!reviewed.includes(r)&&!own.has(r.token))||req.checked.some(r=>!records.includes(r)))return false
       if(runtime.read().length+steps.filter(s=>!s.reuse).length>32)return false
       return steps.every(s=>{
         const current=fresh.steps.find(x=>x.piece.id===s.piece.id)
@@ -106,10 +115,10 @@ export function dispatchProject(row:ProjectNext,plan:ProjectPlan,req:Request,gat
       })
     },
     start(step,request,source){
+      const stamp={round,role:plan.role,size:plan.steps.length,after:step.piece.after.map(id=>Number(id.slice(1)))}
       const job=runPlanned({harness:request.record.selected,model:request.route.model,
-        title:step.piece.title+' · '+row.task.name},request,source,step.reuse)
-      const record=runtime.journal.read().records.find(r=>r.source===source&&r.target==='agent:'+job.id&&!reviewed.includes(r.token))
-      if(record)own.add(record.token)
+        title:step.piece.title+' · '+row.task.name},request,source,step.reuse,{stamp,checked:req.checked})
+      own.add(job.token)
       profiles.count('assignments')
       // Demo replies use the same schema and guards as real planner responses.
       if(preview&&plan.role==='planner')return {...job,done:job.done.then(r=>

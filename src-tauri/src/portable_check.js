@@ -38,7 +38,11 @@
   const selected = name => one('.work-checks bdi')?.textContent === name
   let cancelled = false
   let step = sessionStorage.getItem(reviewKey) === 'ready' ? 110 : 0, last = '', openedSample = false, checkedWhileHidden = false
-  const timer = setInterval(() => {
+  function stop() {
+    observer?.disconnect()
+    clearInterval(timer)
+  }
+  function advance() {
     const ipc = window.__TAURI_INTERNALS__
     if (!ipc) return
     const cards = all(cardsSelector).length
@@ -50,8 +54,16 @@
       ipc.invoke('portable_progress', { step, cards, error })
     }
     if (leaked) {
-      clearInterval(timer)
+      stop()
       console.error('Portable smoke displayed a hidden synthetic transcript field')
+      return
+    }
+    // A stale review must never be approved automatically. Report the
+    // category before the deadline without logging any UI text or paths.
+    if ((step === settingsStep + 46 || step === settingsStep + 47) && one('.stream-footer [role=alert]')) {
+      stop()
+      const changed = one('.stream-footer button')?.textContent === 'Review changes'
+      ipc.invoke('portable_progress', { step: changed ? 106 : 107, cards, error: true })
       return
     }
     if (!step && one('.filter-button')) {
@@ -202,7 +214,7 @@
         const errors = ['Choose a supported', 'The artifact file', 'Enter an HTTP', 'This image is no longer',
           'Preview requires', 'Could not decode']
         const category = errors.findIndex(prefix => alert.textContent.startsWith(prefix))
-        clearInterval(timer)
+        stop()
         ipc.invoke('portable_progress', {step: category < 0 ? 109 : 100 + category, cards, error: true})
         return
       }
@@ -492,7 +504,7 @@
         token:'f'.repeat(32), at, posted:at+1000, replied:at+2000
       }]))
       sessionStorage.setItem(reviewKey,'ready')
-      clearInterval(timer)
+      stop()
       location.reload()
     } else if (step === 110 && one('.relay-trigger b')?.textContent === '1') {
       one('.relay-trigger').click()
@@ -537,10 +549,17 @@
     } else if (step === 116 && one('.relay-review [role=status]')?.textContent.includes('Checks passed')) {
       const saved = localStorage.getItem(historyKey)
       if (JSON.parse(saved)?.[0]?.review?.result !== 'accepted' || /fixture|boundary|testcase|\.xml/.test(saved)) return
-      clearInterval(timer)
+      stop()
       sessionStorage.removeItem(reviewKey)
       localStorage.removeItem(historyKey)
       ipc.invoke('portable_checked')
     }
-  }, 160)
+  }
+  // An occluded Mac WebView may batch timers. As in ui_check.js, react to
+  // rendered controls and keep polling for IPC, form values and image loads.
+  const observer = navigator.platform.startsWith('Mac') ? new MutationObserver(advance) : null
+  const timer = setInterval(advance, 160)
+  observer?.observe(document.documentElement, {
+    subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'open', 'disabled', 'aria-expanded'],
+  })
 })()

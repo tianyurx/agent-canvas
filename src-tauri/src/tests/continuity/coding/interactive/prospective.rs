@@ -54,7 +54,7 @@ const TASKS: [Case; 4] = [
 
 fn assignment(index: usize) -> (&'static Case, bool) {
     let (task, repeat_first) = PAIRS[index / 2];
-    (&TASKS[task], repeat_first == (index % 2 == 0))
+    (&TASKS[task], repeat_first == index.is_multiple_of(2))
 }
 
 #[test]

@@ -1,22 +1,52 @@
 //! Compare the identity reported by a provider across a review and dispatch.
-//! No credential files, persistent identifiers or cross-process equality.
+//! Only named Auto approvals can compare across launches. Never read credential files.
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::sync::OnceLock;
 
-fn marker(provider: &str, values: &[Option<&str>]) -> String {
-    // A fresh nonce per process makes low-entropy email guesses impractical
-    // from a leaked marker. Frame every field, including absent values.
-    static NONCE: OnceLock<uuid::Uuid> = OnceLock::new();
+// Never serialize this unsalted intermediate or include it in debug output.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Signals([u8; 32]);
+
+impl std::fmt::Debug for Signals {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Signals(..)")
+    }
+}
+
+impl Signals {
+    pub(crate) fn marker(self) -> String {
+        static NONCE: OnceLock<uuid::Uuid> = OnceLock::new();
+        let mut hash = Sha256::new();
+        hash.update(b"canvas-session-v2");
+        hash.update(NONCE.get_or_init(uuid::Uuid::new_v4).as_bytes());
+        hash.update(self.0);
+        crate::agent_files::hex(&hash.finalize())
+    }
+
+    // Salted equality check, never an authentication token. The fixed-width
+    // profile and method scope it to one named authorization on this install.
+    pub(super) fn approval(self, salt: &[u8; 16], profile: &str, method: u8) -> String {
+        let mut hash = Sha256::new();
+        hash.update(b"canvas-auto-review-v1");
+        hash.update(salt);
+        hash.update(profile.as_bytes());
+        hash.update([method]);
+        hash.update(self.0);
+        crate::agent_files::hex(&hash.finalize())
+    }
+}
+
+fn signals(provider: &str, values: &[Option<&str>]) -> Signals {
+    // Frame every field, including absent values.
     let mut hash = Sha256::new();
-    hash.update(b"canvas-identity-v1");
-    hash.update(NONCE.get_or_init(uuid::Uuid::new_v4).as_bytes());
+    hash.update(b"canvas-signals-v1");
     for part in std::iter::once(Some(provider)).chain(values.iter().copied()) {
         let bytes = part.unwrap_or_default().as_bytes();
         hash.update((bytes.len() as u32).to_be_bytes());
         hash.update(bytes);
     }
-    crate::agent_files::hex(&hash.finalize())
+    Signals(hash.finalize().into())
 }
 
 fn field(value: &Value) -> Result<Option<&str>, ()> {
@@ -49,7 +79,7 @@ fn email(value: &Value) -> Result<Option<&str>, ()> {
 
 // None means a catalog without a ChatGPT login. Some(None) means a ChatGPT
 // account with no comparable fields. Preserve that distinction at dispatch.
-pub(crate) fn codex(row: &Value) -> Result<Option<Option<String>>, ()> {
+pub(crate) fn codex_signals(row: &Value) -> Result<Option<Option<Signals>>, ()> {
     let account = &row["account"];
     let required = row["requiresOpenaiAuth"].as_bool().ok_or(())?;
     if account.is_null()
@@ -73,17 +103,27 @@ pub(crate) fn codex(row: &Value) -> Result<Option<Option<String>>, ()> {
     let org = field(&routing["chatgptAccountId"])?;
     let origin = field(&routing["backendOrigin"])?;
     Ok(Some((user.is_some() || address.is_some()).then(|| {
-        marker("codex", &[user, address, workspace, org, origin])
+        signals("codex", &[user, address, workspace, org, origin])
     })))
 }
 
-pub(super) fn claude(row: &Value) -> Result<Option<String>, ()> {
+pub(super) fn claude_signals(row: &Value) -> Result<Option<Signals>, ()> {
     let address = email(&row["email"])?;
     let user = field(&row["userId"])?;
     let org = field(&row["orgId"])?;
     let provider = field(&row["apiProvider"])?;
     Ok((address.is_some() || user.is_some())
-        .then(|| marker("claude", &[user, address, org, provider])))
+        .then(|| signals("claude", &[user, address, org, provider])))
+}
+
+#[cfg(test)]
+pub(crate) fn codex(row: &Value) -> Result<Option<Option<String>>, ()> {
+    Ok(codex_signals(row)?.map(|item| item.map(Signals::marker)))
+}
+
+#[cfg(test)]
+fn claude(row: &Value) -> Result<Option<String>, ()> {
+    Ok(claude_signals(row)?.map(Signals::marker))
 }
 
 #[cfg(test)]

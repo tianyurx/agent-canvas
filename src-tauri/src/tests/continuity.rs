@@ -1,5 +1,6 @@
 use super::{import_fixture, CID, SID};
 mod coding;
+mod transcript;
 use crate::{discovery::uuid, runtime::Worker};
 use serde_json::{json, Value};
 use std::{

@@ -191,6 +191,30 @@ fn workbench_github_origin_merges_clones_and_isolates_forks_or_ambiguous_project
 }
 
 #[test]
+fn local_activity_can_change_without_changing_the_session_or_transcript() {
+    use std::time::{Duration, SystemTime};
+    let mut f = Fixture::new();
+    let dir = f.base.join(".claude/projects/-test");
+    fs::create_dir_all(&dir).unwrap();
+    let log = dir.join(format!("{CHILD}.jsonl"));
+    fs::write(&log, "{}\n").unwrap();
+    let now = SystemTime::now();
+    for (age, expected) in [(0, "recent"), (91, "quiet"), (300, "quiet"), (391, "quiet")] {
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&log)
+            .unwrap()
+            .set_modified(now - Duration::from_secs(age))
+            .unwrap();
+        let snapshot = f.e.scan(false, true);
+        let thread = snapshot.agents.iter().find(|a| a.sid == CHILD).unwrap();
+        assert_eq!(thread.id, format!("l:{CHILD}"));
+        assert_eq!(thread.status, expected);
+    }
+    assert_eq!(fs::read_to_string(log).unwrap(), "{}\n");
+}
+
+#[test]
 fn nested_claude_and_duplicate_suppression() {
     let mut f = Fixture::new();
     let project = f.base.join(".claude/projects/-Users-demo-test");

@@ -52,6 +52,7 @@ test('a blocked project shows its reason and cannot assign, chat opens project r
 test('optional planner must be reviewed before a worker runs and a stop holds the last step',async({page:p})=>{
   await sample(p)
   await dialog(p).getByLabel('Plan priority').selectOption('local')
+  await dialog(p).getByLabel('Local project model').selectOption('qwen3-coder:30b')
   await dialog(p).getByLabel('Review before sharing replies').check()
   await dialog(p).getByText('Planning options',{exact:true}).click()
   await button(p,'Ask a model to plan').click()
@@ -60,6 +61,7 @@ test('optional planner must be reviewed before a worker runs and a stop holds th
   await button(p,'Review proposed steps').click()
   await expect(dialog(p).getByText('Proposed by planner',{exact:false})).toBeVisible()
   await expect(dialog(p).getByLabel('Plan priority')).toHaveValue('local')
+  await expect(dialog(p).getByLabel('Local project model')).toHaveValue('qwen3-coder:30b')
   await expect(dialog(p).getByLabel('Review before sharing replies')).toBeChecked()
   await expect(dialog(p).locator('.pp-assignment > .pp-piece').first()).toContainText('Ollama')
   await button(p,'Assign 3 tasks').click()
@@ -81,10 +83,11 @@ async function native(p:Page){
     w.__TAURI_INTERNALS__={async invoke(name:string,args:any){
       if(name==='snapshot')return {spaces:[],agents:[],scanned:Date.now(),relations:[],warning:null}
       if(name==='runtime_detect')return ['ollama']
-      if(name==='ollama_models')return ['qwen3-coder:30b']
+      if(name==='ollama_models')return w.tags??['qwen3-coder:30b']
       if(name==='runtime_turn'){
         const r=args.request
         w.calls.push(r)
+        if(w.removeModel&&w.calls.length===2)w.tags=['other:1']
         if(w.change&&w.calls.length===2)localStorage.setItem(key,JSON.stringify([{...task,done:true}]))
         return {text:'Reply #'+w.calls.length,model:r.model,effort:null,input:21,output:12,cached:0,costUsd:null,cacheWrite:null}
       }
@@ -97,6 +100,49 @@ async function native(p:Page){
   await expect(button(p,'Assign 3 tasks')).toBeEnabled()
   expect(await p.evaluate(()=>(window as any).calls)).toHaveLength(0)
 }
+for(const remove of [false,true])test('a pinned project model cannot be silently replaced, removed='+remove,async({page:p})=>{
+  await native(p)
+  const list=dialog(p).getByLabel('Local project model')
+  await expect(list).toHaveCount(0)
+  await dialog(p).getByLabel('Plan priority').selectOption('local')
+  await p.evaluate(flag=>{
+    const w=window as any
+    w.tags=['other:1','chosen:1','embed:3','bad-cloud:1']
+    w.removeModel=flag
+  },remove)
+  await button(p,'Check models').click()
+  await expect(list.locator('option')).toHaveCount(3)
+  await list.selectOption('chosen:1')
+  await p.evaluate(()=>{(window as any).tags=['other:1']})
+  await button(p,'Check models').click()
+  await expect(list).toHaveValue('chosen:1')
+  await expect(dialog(p).getByText(/selected local model is unavailable/)).toBeVisible()
+  await expect(button(p,'Assign 3 tasks')).toBeDisabled()
+  await dialog(p).getByText('Planning options',{exact:true}).click()
+  await expect(button(p,'Ask a model to plan')).toBeDisabled()
+  await p.evaluate(()=>{(window as any).tags=['other:1','chosen:1']})
+  await button(p,'Check models').click()
+  await button(p,'Assign 3 tasks').click()
+  if(remove)await expect(dialog(p).getByRole('alert')).toContainText('changed')
+  else await expect(dialog(p).getByRole('region',{name:'Project results'}).getByText('3/3 replies')).toBeVisible()
+  expect(await p.evaluate(()=>(window as any).calls.map((r:any)=>r.model))).toEqual(Array(remove?2:3).fill('chosen:1'))
+})
+
+test('a brief can stay with one worker without launching a planner or sharing replies',async({page:p})=>{
+  await native(p)
+  const panel=dialog(p)
+  await panel.getByText('Planning options',{exact:true}).click()
+  await panel.getByLabel('Keep this brief in one task').check()
+  await expect(panel.locator('.pp-assignment > .pp-piece')).toHaveCount(1)
+  await expect(panel.getByLabel('Review before sharing replies')).toHaveCount(0)
+  await expect(button(p,'Ask a model to plan')).toHaveCount(0)
+  await button(p,'Assign 1 task').click()
+  await expect(panel.getByRole('region',{name:'Project results'}).getByText('1/1 replies')).toBeVisible()
+  const calls=await p.evaluate(()=>(window as any).calls)
+  expect(calls).toHaveLength(1)
+  expect(calls[0].prompt.split(goal)).toHaveLength(2)
+})
+
 for(const change of [false,true])test('standalone project revalidates before dependent turns, changed='+change,async({page:p})=>{
   await native(p)
   await p.evaluate(flag=>{(window as any).change=flag},change)
@@ -138,7 +184,7 @@ test('a project checks the exact message before sharing and keeps local test evi
   await button(p,'Assign 3 tasks').click()
   await expect(review).toContainText('qwen3-coder:30b')
   expect(await calls()).toHaveLength(2)
-  await review.locator('summary').click()
+  await review.getByText('Preview message to step 3').click()
   const prompt=await review.locator('pre').textContent()
   expect(prompt).toContain('Reply #1')
   expect(prompt).toContain('Reply #2')
@@ -188,4 +234,174 @@ test('the user can stop a waiting project without forwarding any text',async({pa
   await expect(dialog(p).locator('article[data-state=held]')).toHaveCount(1)
   await expect(button(p,'Share replies and continue')).toHaveCount(0)
   expect(await p.evaluate(()=>(window as any).calls)).toHaveLength(2)
+})
+
+test('the summary survives panel close and reaches only the approved turn',async({page:p})=>{
+  await native(p)
+  const panel=dialog(p)
+  await panel.getByLabel('Review before sharing replies').check()
+  await button(p,'Assign 3 tasks').click()
+  const share=button(p,'Share replies and continue')
+  const review=panel.getByRole('region',{name:'Review outgoing replies'})
+  await review.getByText('Choose what to share').click()
+  await review.getByLabel('Share from step 1').selectOption('summary')
+  await expect(share).toBeDisabled()
+  const draft=review.getByLabel('Summary from step 1')
+  await draft.fill('x'.repeat(1001))
+  await expect(share).toBeDisabled()
+  await draft.fill('A short private test summary')
+  await review.getByLabel('Share from step 2').selectOption('omit')
+  await button(p,'Close next up').click()
+  await overview(p).locator('.task-recommend').click()
+  await review.getByText(/Choose what to share · 2 changed/).click()
+  await expect(draft).toHaveValue('A short private test summary')
+  await expect(review.getByLabel('Share from step 2')).toHaveValue('omit')
+  await review.getByText('Preview message to step 3').click()
+  const prompt=await review.locator('pre').textContent()
+  expect(prompt).toContain('A short private test summary')
+  expect(prompt).not.toContain('Reply #')
+  await share.click()
+  await expect(panel.getByText('0/3 accepted')).toBeVisible()
+  const requests=await p.evaluate(()=>(window as any).calls)
+  expect(requests).toHaveLength(3)
+  expect(requests[2].prompt).toBe(prompt)
+  expect(requests[2].history).toHaveLength(0)
+  expect(await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('private test summary')
+})
+
+const journal='uac.forwardJournal.v1'
+async function reopenProject(p:Page){
+  await p.reload()
+  await overview(p).locator('.task-recommend').click()
+}
+async function lostAttempts(p:Page){
+  await native(p)
+  await p.evaluate(key=>{
+    const receipt=(id:string,task:string,index:number,state:string)=>({
+      source:'agent:project:'+task.repeat(32)+':p'+index,token:id.repeat(32),
+      target:'agent:managed:'+(id+'9').repeat(16),harness:index===1?'codex':'claude',
+      steps:['Queued','Submitted',state].filter(Boolean).map((s,i)=>({state:s,at:Date.UTC(2026,11,14,9,10+i)})),
+      project:{role:'work',round:'f'.repeat(32),size:3,after:[]},
+    })
+    localStorage.setItem(key,JSON.stringify({version:1,records:[
+      receipt('1','b',1,'Stopped'),receipt('2','a',2,'Stopped'),receipt('3','a',1,''),
+    ]}))
+  },journal)
+  await reopenProject(p)
+}
+test('restored project attempts require separate checks, a model refresh and new consent without replay',async({page:p})=>{
+  await lostAttempts(p)
+  const panel=dialog(p),receipts=panel.locator('.pp-history')
+  const calls=()=>p.evaluate(()=>(window as any).calls)
+  const checks=receipts.getByRole('checkbox')
+  const review=button(p,'Review a fresh plan')
+  await expect(receipts).toContainText('2 of 3 receipts')
+  await expect(receipts).toContainText('Missing receipts')
+  await expect(receipts).not.toContainText('11111111')
+  await expect(receipts.locator('.pp-attempt')).toHaveCount(2)
+  await receipts.locator('.pp-attempt summary').first().click()
+  await expect(receipts.getByText('After restart')).toBeVisible()
+  await expect(panel.getByLabel('Project brief')).toHaveCount(0)
+  await checks.first().check()
+  await expect(review).toBeDisabled()
+  await button(p,'Close next up').click()
+  await overview(p).locator('.task-recommend').click()
+  await expect(checks.first()).not.toBeChecked()
+  await checks.first().check()
+  await checks.last().check()
+  await review.click()
+  await expect(panel.getByLabel('Project brief')).toHaveValue(goal)
+  await expect(button(p,'Assign 3 tasks')).toBeDisabled()
+  await button(p,'Check models').click()
+  expect(await calls()).toHaveLength(0)
+  await button(p,'Assign 3 tasks').click()
+  await expect(panel.getByRole('region',{name:'Project results'}).getByText('3/3 replies')).toBeVisible()
+  const requests=await calls()
+  expect(requests).toHaveLength(3)
+  expect(requests.every((r:any)=>r.history.length===0&&!r.project&&!r.checked&&!r.stamp)).toBe(true)
+  const saved=await p.evaluate(key=>localStorage.getItem(key)!,journal)
+  expect(saved).not.toMatch(/Reply #|qwen3|Empty project|Build an API|checked|confirmedAt/)
+  const records=JSON.parse(saved).records
+  expect(records).toHaveLength(6)
+  const match=records[0].source.match(/^agent:project:a{32}:p3:round1:([a-f0-9]{32}):work:3:after12$/)
+  expect(match).toBeTruthy()
+  expect(match[1]).not.toBe('f'.repeat(32))
+  for(const row of records.slice(0,3)){
+    expect(row.source).toContain(':round1:'+match[1]+':work:3:')
+    expect(row).not.toHaveProperty('project')
+  }
+  expect(records.slice(3).map((r:any)=>r.steps.at(-1).state)).toEqual(['Stopped','Stopped','Unconfirmed'])
+  await reopenProject(p)
+  await expect(receipts.locator('.pp-round')).toHaveCount(2)
+  await expect(receipts.getByText('After 1 + 2')).toBeVisible()
+  await expect(review).toBeDisabled()
+  await expect(checks.first()).not.toBeChecked()
+  expect(await calls()).toHaveLength(0)
+})
+
+test('project receipts separate the planner and work, and a live stop stays locked',async({page:p})=>{
+  await sample(p)
+  const panel=dialog(p)
+  await panel.getByText('Planning options',{exact:true}).click()
+  await button(p,'Ask a model to plan').click()
+  await button(p,'Review proposed steps').click()
+  await button(p,'Assign 3 tasks').click()
+  await expect(panel.locator('article[data-state=running]')).toHaveCount(2)
+  await button(p,'Stop plan').click()
+  await expect(panel.getByRole('alert')).toContainText('Stopped')
+  await panel.locator('.pp-history>summary').click()
+  const rounds=panel.locator('.pp-round')
+  await expect(rounds).toHaveCount(2)
+  await expect(rounds.last()).toContainText('Planner')
+  await expect(rounds.first()).toContainText('Step 1')
+  await expect(rounds.first()).toContainText('2 of 3 receipts')
+  await expect(rounds.first()).toContainText('Stopped')
+  await expect(button(p,'Review a fresh plan')).toHaveCount(0)
+  await expect(button(p,'Plan another round')).toHaveCount(0)
+  await expect(panel.locator('.pp-history input')).toHaveCount(0)
+})
+
+test('a changed project cannot use prior incident checks at dispatch',async({page:p})=>{
+  await lostAttempts(p)
+  const panel=dialog(p)
+  for(const box of await panel.locator('.pp-history').getByRole('checkbox').all())await box.check()
+  await button(p,'Review a fresh plan').click()
+  await button(p,'Check models').click()
+  await p.evaluate(()=>{
+    const key='canvas.main-tasks.v1'
+    const previous=JSON.parse(localStorage.getItem(key)!)
+    localStorage.setItem(key,JSON.stringify([{...previous[0],goal:'A different request'}]))
+  })
+  await button(p,'Assign 3 tasks').click()
+  await expect(panel.getByRole('alert')).toContainText('changed')
+  expect(await p.evaluate(()=>(window as any).calls)).toHaveLength(0)
+  expect(await p.evaluate(key=>JSON.parse(localStorage.getItem(key)!).records.length,journal)).toBe(3)
+})
+
+test('a full journal can retire old replies during a multi-wave project',async({page:p})=>{
+  await native(p)
+  await p.evaluate(key=>{
+    const records=Array.from({length:100},(_,i)=>({
+      source:'agent:project:'+'a'.repeat(32)+':p1',token:i.toString(16).padStart(32,'0'),
+      harness:'ollama',target:'agent:managed:'+'d'.repeat(32),
+      steps:['Queued','Submitted','Replied'].map((state,n)=>({state,at:i*10+n})),
+    }))
+    localStorage.setItem(key,JSON.stringify({version:1,records}))
+  },journal)
+  await reopenProject(p)
+  const panel=dialog(p)
+  await panel.locator('.pp-history>summary').click()
+  await expect(panel.locator('.pp-round')).toContainText('Round unknown')
+  await expect(panel.locator('.pp-attempt')).toHaveCount(100)
+  await panel.locator('.pp-history>summary').click()
+  await button(p,'Plan another round').click()
+  await button(p,'Check models').click()
+  await button(p,'Assign 3 tasks').click()
+  await expect(panel.getByRole('region',{name:'Project results'}).getByText('3/3 replies')).toBeVisible()
+  const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)!).records,journal)
+  expect(saved).toHaveLength(100)
+  expect(saved[0].source).toMatch(/:p3:round1:[a-f0-9]{32}:work:3:after12$/)
+  await reopenProject(p)
+  await dialog(p).locator('.pp-history>summary').click()
+  await expect(dialog(p).locator('.pp-round').first()).toContainText('After 1 + 2')
 })

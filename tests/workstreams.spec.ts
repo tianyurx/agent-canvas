@@ -111,6 +111,41 @@ test('changes during approval trigger a new review and undo only removes verifie
   expect(await storage(p)).toBeNull()
 })
 
+test('standalone sessions becoming quiet require a fresh grouping approval',async({page:p})=>{
+  await p.addInitScript(()=>{
+    Object.assign(window,{isTauri:true,__TAURI_INTERNALS__:{
+      async invoke(command:string){
+        if(command!=='snapshot')throw Error('Unavailable')
+        const quiet=localStorage.getItem('aged')==='yes'
+        const spaces=['claude','codex'].map(source=>({id:'local:'+source,source,name:source,project:'Local · 48h',branch:''}))
+        const agents=spaces.map(({id,source})=>({space:id,id:'l:'+source,sid:source,title:source,provider:source,
+          kind:'local',status:quiet?'quiet':'recent',history:false,updated:1000,parent:null,model:'',linked:false,total:null,context:null}))
+        return {spaces,agents,relations:[],scanned:quiet?92000:1000,warning:null}
+      },
+    }})
+  })
+  await p.goto('/')
+  await p.locator('.filter-button').click()
+  await p.getByLabel('Standalone sessions').check()
+  await p.keyboard.press('Escape')
+  await expect(p.locator('.canvas-card[data-kind="session"]')).toHaveCount(2)
+  await button(p,'Canvas chat').click()
+  await ask(p,'Organize agents')
+  await expect(p.locator('.stream-card h3')).toContainText('Independent work')
+  await p.evaluate(()=>localStorage.setItem('aged','yes'))
+  await button(p,'Apply grouping').click()
+  await expect(p.locator('.stream-footer [role=alert]')).toContainText('Activity changed')
+  await expect(p.locator('.stream-bar,.stream-save,.stream-apply')).toHaveCount(0)
+  await button(p,'Review changes').click()
+  await expect(p.locator('.stream-card h3')).toContainText('Other threads')
+  await expect(p.locator('.stream-bar')).toHaveCount(0)
+  await button(p,'Apply grouping').click()
+  await expect(p.locator('.stream-bar select').first()).toBeVisible()
+  await button(p,'Undo organization').click()
+  await expect(p.locator('.stream-bar')).toHaveCount(0)
+  expect(await storage(p)).toBeNull()
+})
+
 test('external edits block rollback, fresh storage is never overwritten',async({page:p})=>{
   await native(p)
   await p.locator('.stream-apply').click()

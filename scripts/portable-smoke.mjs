@@ -1,14 +1,15 @@
 // Only synthetic sessions. Neither the installed CLIs nor the user's actual home are needed.
-import { readFileSync, mkdtempSync, mkdirSync, realpathSync, writeFileSync, rmSync } from 'node:fs'
+import { readFileSync, mkdtempSync, mkdirSync, realpathSync, writeFileSync, rmSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { checkPortableExit } from './portable-exit.mjs'
 import assert from 'node:assert/strict'
 
 // Only explicit 0.8/0.9 installer baselines use the earlier four-source WebView probe.
 const [path, mode, ...extra] = process.argv.slice(2)
-assert.ok(!extra.length && [undefined, '--legacy-four', '--report-picker'].includes(mode),
-  'Usage: portable-smoke.mjs [binary [--legacy-four | --report-picker]]')
+assert.ok(!extra.length && [undefined, '--legacy-four', '--baseline', '--report-picker'].includes(mode),
+  'Usage: portable-smoke.mjs [binary [--legacy-four | --baseline | --report-picker]]')
 const legacy = mode === '--legacy-four'
 // Leave ten seconds beyond the native deadline for process cleanup.
 const portableTimeout = process.platform === 'darwin' ? 190000 : 130000
@@ -28,17 +29,37 @@ const vscodeWorkspace = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const vscodeId = '55555555-5555-4555-8555-555555555555'
 const copilotId = '66666666-6666-4666-8666-666666666666'
 
+const env = { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex') }
 function run(flag) {
-  const picker = flag === '--portable-check' && mode === '--report-picker'
-  return execFileSync(binary, picker ? [flag, '--report-picker-check'] : [flag], {
-    cwd: home, encoding: 'utf8', timeout: flag === '--portable-check' ? portableTimeout : 45000, stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex') },
+  return execFileSync(binary, [flag], {
+    cwd: home, encoding: 'utf8', timeout: 45000, stdio: ['ignore', 'pipe', 'inherit'], env,
   }).trim().split('\n').at(-1)
+}
+
+function checkWindow() {
+  const windows = process.platform === 'win32'
+  const args = ['--portable-check']
+  if (mode === '--report-picker') args.push('--report-picker-check')
+  // Keep GTK progress live for the file picker driver. On Windows collect
+  // diagnostics through process exit, including warnings after the UI result.
+  const result = spawnSync(binary, args, {
+    cwd: home, encoding: 'utf8', timeout: portableTimeout, maxBuffer: 4 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', windows ? 'pipe' : 'inherit'], env,
+  })
+  if (result.stderr) process.stderr.write(result.stderr)
+  const receipt = checkPortableExit(result, { baseline: legacy || mode === '--baseline', windows })
+  if (receipt.verified) console.log('Verified last-window close and process exit.')
+  else console.log('Baseline UI only. Exit verification unavailable. Window class warnings:', receipt.warnings)
 }
 
 function writeRows(directory, name, rows) {
   mkdirSync(directory, { recursive: true })
-  writeFileSync(join(directory, name), rows.map(row => JSON.stringify(row)).join('\n') + '\n')
+  const file = join(directory, name)
+  writeFileSync(file, rows.map(row => JSON.stringify(row)).join('\n') + '\n')
+  // Stay within discovery, but past the 90 s activity transition. A slow
+  // WebView must not change the proposed groups while approval is pending.
+  const quiet = new Date(Date.now() - 5 * 60_000)
+  utimesSync(file, quiet, quiet)
 }
 
 try {
@@ -173,7 +194,7 @@ try {
       assert.equal(found[source], 1, `Expected one ${source} history`)
     }
   }
-  assert.equal(run('--portable-check'), 'Portable WebView passed')
+  checkWindow()
   if(codeAware)assert.equal(readFileSync(file,'utf8'),original)
   assert.equal(readFileSync(config,'utf8'),settings)
   console.log(process.platform, 'passed empty state, discovery, transcript and WebView interaction', { sessions: count })

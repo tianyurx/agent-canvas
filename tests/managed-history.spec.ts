@@ -233,3 +233,113 @@ test('a lost handoff can be reviewed and sent to a different target only on expl
   expect(turns[2].token).not.toBe(turns[1].token)
   expect(await stored(page)).toBeNull()
 })
+
+for (const removed of [true, false]) {
+  test(removed ? 'review a held draft and continue without saving after another window opts out'
+    : 'reopen before forwarding when another window has newer receipts', async ({page}) => {
+    const turns = await mockNative(page)
+    await page.goto('/')
+    await optIn(await openHistory(page)).check()
+    const brief = 'Review this held brief'
+    const composer = await prepareForward(page, brief)
+    const other = await page.context().newPage()
+    await other.goto('/')
+    const newer = JSON.stringify({ version:1, records:[{
+      source:'agent:other', target:'agent:managed:'+'b'.repeat(32), token:'a'.repeat(32), harness:'codex',
+      steps:[{at:123,state:'Queued'},{at:124,state:'Submitted'}],
+    }] })
+    await other.evaluate(({key,removed,newer})=>{
+      if (removed) localStorage.removeItem(key)
+      else localStorage.setItem(key,newer)
+    }, {key:journalKey,removed,newer})
+    await other.close()
+    await button(composer, 'Start').click()
+    await expect(composer.getByRole('alert')).toContainText('could not verify the local receipt')
+    await expect(button(page, 'Interactions · 0')).toBeVisible()
+    const section = await openHistory(page)
+    const attempt = await openOneAttempt(section, 'Not sent')
+    await expect(optIn(section)).not.toBeChecked()
+    await expect(button(section, 'Retry saving receipts')).toHaveCount(0)
+    expect(turns).toHaveLength(0)
+    if (removed) {
+      await button(section, 'Continue without saving').click()
+      await expect(section.locator('.forward-history-notice')).toHaveCount(0)
+      await button(attempt,'Review draft').click()
+      const draft = page.getByRole('dialog', { name:'Forward draft' })
+      await expect(draft.getByLabel('Message draft')).toHaveValue(brief)
+      expect(await stored(page)).toBeNull()
+    } else {
+      await expect(section).toContainText('reopen Canvas')
+      await expect(optIn(section)).toBeDisabled()
+      await expect(button(section, 'Continue without saving')).toHaveCount(0)
+      expect(await stored(page)).toBe(newer)
+      await page.reload()
+      await openOneAttempt(await openHistory(page),'Unconfirmed')
+    }
+    expect(turns).toHaveLength(0)
+  })
+}
+
+for (const blocked of [true, false]) {
+  test(blocked ? 'save retry keeps the failed forward as a draft without sending'
+    : 'a reply lost from saved history stays unconfirmed after reload', async ({ page }) => {
+    const turns = await mockNative(page)
+    await page.goto('/')
+    const history = await openHistory(page)
+    await optIn(history).check()
+    const message = 'Do not persist the interrupted draft'
+    const composer = await prepareForward(page, message)
+    await page.evaluate(({key, blocked}) => {
+      const write = Storage.prototype.setItem
+      Storage.prototype.setItem = function (k, v) {
+        if (this === localStorage && k === key) {
+          const steps = JSON.parse(v).records[0]?.steps
+          if (blocked && steps?.length >= 2 && !sessionStorage.getItem('save-ok')) {
+            throw new DOMException('Synthetic full disk', 'QuotaExceededError')
+          }
+          if (!blocked && steps?.at(-1)?.state === 'Replied') return
+        }
+        write.call(this, k, v)
+      }
+    }, { key:journalKey, blocked })
+    await button(composer, 'Start').click()
+    if (blocked) {
+      await expect(composer.getByRole('alert')).toContainText('could not verify the local receipt')
+      await expect(button(page, 'Interactions · 0')).toBeVisible()
+    } else {
+      await expect(page.getByText(replyText, { exact:true })).toBeVisible()
+    }
+    const warning = page.locator('.canvas-warning').filter({hasText:'Receipt history could not be saved'})
+    await expect(warning).toBeVisible()
+    await button(warning, 'Retry save').click()
+    await expect(warning).toBeVisible()
+    const section = await openHistory(page)
+    const attempt = await openOneAttempt(section, blocked ? 'Not sent' : 'Replied')
+    const save = button(section, 'Retry saving receipts')
+    await expect(save).toBeVisible()
+    const raw = (await stored(page))!
+    expect(JSON.parse(raw).records[0].steps.at(-1).state).toBe(blocked ? 'Queued' : 'Submitted')
+    expect(raw).not.toContain(message)
+    expect(raw).not.toContain(replyText)
+    expect(turns).toHaveLength(blocked ? 0 : 1)
+    if (blocked) {
+      await save.click()
+      await expect(save).toBeVisible()
+      await page.evaluate(() => sessionStorage.setItem('save-ok','yes'))
+      await save.click()
+      await expect(save).toHaveCount(0)
+      await expect(warning).toHaveCount(0)
+      expect(JSON.parse((await stored(page))!).records[0].steps.at(-1).state).toBe('Not sent')
+      await button(attempt,'Review draft').click()
+      const draft = page.getByRole('dialog', { name:'Forward draft' })
+      await expect(draft.getByLabel('Message draft')).toHaveValue(message)
+      await expect(draft).toContainText('did not leave Canvas')
+      expect(turns).toHaveLength(0)
+    }
+    await page.reload()
+    const restored = await openOneAttempt(await openHistory(page), blocked ? 'Not sent' : 'Unconfirmed')
+    await expect(button(restored,'Review draft')).toHaveCount(0)
+    if (!blocked) await expect(restored).toContainText('After restart')
+    expect(turns).toHaveLength(blocked ? 0 : 1)
+  })
+}

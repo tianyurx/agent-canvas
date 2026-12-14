@@ -19,7 +19,7 @@ const notices = ['THIRD_PARTY_NOTICES.txt', 'RUST_STANDARD_LIBRARY_NOTICES.html'
 const evidence = ['dependency-inventory.csv', ...notices]
 const artifacts = ['baseline.' + format, 'candidate.' + format, ...evidence, ...evidence.map(file=>'baseline-'+file)]
 const manifestPath = join(out, 'manifest.json')
-const prior = 'v0.17.0-ea.2'
+const prior = 'v0.40.0-ea.1'
 const version = readJson('package.json').version
 const sha = process.env.GITHUB_SHA
 const capture = (file, args, cwd = root) => execFileSync(file, args, {
@@ -47,21 +47,21 @@ function build() {
   const compiler = capture('rustc',['-vV'])
   assert.ok(compiler.includes('host: '+target))
   mkdirSync(out)
-  const stem = 'Agent-Canvas-0.17.0-' + (windows ? 'Windows-x64' : 'Ubuntu-24.04-amd64')
+  const stem = 'Agent-Canvas-0.40.0-' + (windows ? 'Windows-x64' : 'Ubuntu-24.04-amd64')
   const baseline = join(process.env.RUNNER_TEMP,'prior-release')
   mkdirSync(baseline)
   const zip = join(baseline,stem+'.zip')
   run('curl',['-q','--fail','--retry','3','-L','--proto','=https','--proto-redir','=https','-o',zip,
     'https://github.com/tianyurx/agent-canvas/releases/download/'+prior+'/'+stem+'.zip'])
-  assert.equal(digest(zip),windows?'44a4574029f95e1e09b8faf0bfd81d95cf0780fd72909ca355039bff917965f7':'11cbbb10fcf404be0be2e127b97283345b5a32952f56a49b313acf5132411443')
+  assert.equal(digest(zip),windows?'2aa22dee446d4d05da9404ce573e4289b80894d22979ac569e718f87ab1f3356':'9d017ef71a5d8b4447a7b4ac0b786fa183e5d360f518aee3bf218b62c341a608')
   if (windows) run('tar',['-xf',zip,'-C',baseline])
   else run('unzip',['-q',zip,'-d',baseline])
   const previous = join(baseline,stem,stem+'.'+format)
-  assert.equal(digest(previous),windows?'7f5370578d52ae34dec7780ecb76a3ff2dfebeb60cae3ee95ff6293ab62c2936':'12d39302935930028cf54f4471e0e9f0390fa090b6727532d49359d8a0779418')
+  assert.equal(digest(previous),windows?'d7fe8d83757bdb241877485b95c41de51ddaded1c8d251b08edc761932a3dd1f':'ec384270abbb60dda2060c9b28776529c0ffd8135dd7ba9750a95dc66d879ac6')
   copyFileSync(previous,join(out,'baseline.'+format))
   for (const f of evidence) copyFileSync(join(baseline,stem,'notices',f),join(out,'baseline-'+f))
   const report = {commit:sha,previous:prior,version,target,compiler:compiler.split('\n')[0].trim(),
-    cli:capture(process.execPath,[cli,'--version']),baselineExe:windows?'4d9428d036ac4f064e6b97c83ab0852eeac8b25ac2dabea4dd836adf82afe1d5':'1f4df8ef0f9c086ad8781cb80d63435bd0848e57a7a90842f142b71344a894bc'}
+    cli:capture(process.execPath,[cli,'--version']),baselineExe:windows?'12db55463f6d8042788e49ae02e2f8bbe0b8d5d02d85b432b84f6dbb9aba34e8':'2c0c43c5913551b7b0c464adda34d559d97d1376128291b176f734d778a1f1ef'}
   process.env.CARGO_TARGET_DIR=join(process.env.RUNNER_TEMP,'canvas-target')
   {
     const label='candidate', directory=root, prefix=''

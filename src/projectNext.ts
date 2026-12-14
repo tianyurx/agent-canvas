@@ -1,11 +1,11 @@
 import { receiptGuard } from './agentLibrary.ts'
-import { validSource, type ForwardRecord } from './forwardJournal.ts'
+import { validSource, projectStep, type ForwardRecord, type ProjectStamp } from './forwardJournal.ts'
 import type { NextTask } from './nextTasks.ts'
 import { refKey, type Task, type Workbench } from './workbenches.ts'
 
 export type ProjectNext = {
   task:Task; category:NextTask['category']; title:string; reason:string; assignable:boolean
-  version:string; source:string; related:string[]; awaitingShare?:boolean
+  version:string; source:string; related:string[]; awaitingShare?:boolean; ambiguous?:boolean
 }
 type Input = {
   tasks:Task[]; boards:Map<string,Workbench>; rows:NextTask[]
@@ -16,6 +16,30 @@ type Advice = Pick<ProjectNext,'category'|'title'|'reason'|'assignable'>
 export const projectSource = (taskId:string) => 'agent:project:'+taskId
 export function projectReceipts(records:readonly ForwardRecord[],source:string) {
   return records.filter(r=>r.source===source || r.source.startsWith(source+':'))
+}
+
+export type ReceiptGroup={ stamp?:Pick<ProjectStamp,'round'|'role'|'size'>; records:ForwardRecord[] }
+
+// Group by the full pair of opaque IDs, never by timestamps, titles, agents
+// or a displayed abbreviation. Do not infer missing or conflicting rounds.
+export function projectRounds(records:readonly ForwardRecord[],taskId:string):ReceiptGroup[]{
+  const groups=new Map<string,ReceiptGroup>()
+  for(const r of records){
+    if(projectStep(r.source)?.task!==taskId)continue
+    const id=r.project?.round??''
+    let group=groups.get(id)
+    if(!group){
+      const p=r.project
+      group={stamp:p&&{round:p.round,role:p.role,size:p.size},records:[]}
+      groups.set(id,group)
+    }
+    if(group.stamp&&(group.stamp.size!==r.project?.size||group.stamp.role!==r.project.role||
+      group.records.some(other=>other.source===r.source)))group.stamp=undefined
+    group.records.push(r)
+  }
+  for(const group of groups.values())if(group.stamp)
+    group.records.sort((a,b)=>projectStep(a.source)!.index-projectStep(b.source)!.index)
+  return [...groups.values()]
 }
 
 function hold(title:string,reason:string,category:Advice['category']='review'):Advice {
@@ -105,7 +129,7 @@ export function projectNext({incomplete,tasks,boards,rows,artifacts,records}:Inp
     const version=JSON.stringify([task.id,task.name,task.goal,task.done,refs,members,outputs,unavailable,
       invalid,board?.missing,shared,context.map(row=>[row.key,row.version,row.category,row.needsCheck]),
       stable([...receipts,...linked].map(r=>[r.token,r.source,r.target,r.harness,r.steps,r.recovered]))])
-    result.push({task,source,related,version,...advice})
+    result.push({task,source,related,version,...(invalid?{ambiguous:true}:{}),...advice})
   }
   return result.sort((a,b)=>priority[a.category]-priority[b.category]||a.task.id.localeCompare(b.task.id))
 }

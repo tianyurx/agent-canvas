@@ -423,17 +423,17 @@ impl Engine {
         if let Some(root) = workspace.as_ref() {
             instructions(
                 &mut out,
-                &root,
+                root,
                 "AGENTS.override.md",
                 "workspace",
                 "Codex",
                 false,
             );
-            instructions(&mut out, &root, "AGENTS.md", "workspace", "Codex", true);
-            instructions(&mut out, &root, "CLAUDE.md", "workspace", "Claude", true);
+            instructions(&mut out, root, "AGENTS.md", "workspace", "Codex", true);
+            instructions(&mut out, root, "CLAUDE.md", "workspace", "Claude", true);
             instructions(
                 &mut out,
-                &root,
+                root,
                 ".claude/CLAUDE.md",
                 "workspace",
                 "Claude",
@@ -441,7 +441,7 @@ impl Engine {
             );
             instructions(
                 &mut out,
-                &root,
+                root,
                 "CLAUDE.local.md",
                 "workspace",
                 "Claude",
@@ -467,7 +467,7 @@ impl Engine {
                 "Claude",
             );
             profiles(&mut out, &root.join(".codex/agents"), "workspace", "Codex");
-            if let Some(memory) = memory_directory(&home, &root) {
+            if let Some(memory) = memory_directory(&home, root) {
                 markdown(&mut out, &memory, "project", "memory");
             }
         }

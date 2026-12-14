@@ -1,5 +1,6 @@
 pub(crate) mod resume;
 use crate::discovery::uuid;
+use crate::runtime_auth::identity::Signals;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::{
@@ -120,6 +121,8 @@ pub(crate) struct RoutingInfo {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) identity: Option<String>,
     #[serde(skip)]
+    pub(crate) signals: Option<Signals>,
+    #[serde(skip)]
     pub(crate) chatgpt: bool,
     models: Vec<RoutingModel>,
     windows: Vec<RoutingWindow>,
@@ -184,12 +187,12 @@ fn read_account(
     input: &mut impl Write,
     frames: &mut Frames<impl BufRead>,
     id: i64,
-) -> Result<Option<Option<String>>, String> {
+) -> Result<Option<Option<Signals>>, String> {
     write_frame(
         input,
         json!({"id":id,"method":"account/read","params":{"refreshToken":false}}),
     )?;
-    crate::runtime_auth::identity::codex(&frames.response(id)?)
+    crate::runtime_auth::identity::codex_signals(&frames.response(id)?)
         .map_err(|_| ROUTING_UNAVAILABLE.to_owned())
 }
 
@@ -201,7 +204,7 @@ fn read_snapshot(
     initialize_routing(input, frames, home)?;
     let before = read_account(input, frames, RATE_LIMIT_REQUEST + 1)?;
     let models = read_models(input, frames)?;
-    let windows = read_windows(input, frames);
+    let windows = read_windows(input, frames)?;
     if read_account(input, frames, RATE_LIMIT_REQUEST + 2)? != before {
         return Err(ROUTING_UNAVAILABLE.into());
     }
@@ -209,7 +212,8 @@ fn read_snapshot(
         models,
         windows,
         chatgpt: before.is_some(),
-        identity: before.flatten(),
+        identity: before.flatten().map(Signals::marker),
+        signals: before.flatten(),
     })
 }
 
@@ -298,14 +302,18 @@ fn routing_model(value: &Value) -> Option<RoutingModel> {
     })
 }
 
-fn read_windows(input: &mut impl Write, frames: &mut Frames<impl BufRead>) -> Vec<RoutingWindow> {
-    let limits = write_frame(
+fn read_windows(
+    input: &mut impl Write,
+    frames: &mut Frames<impl BufRead>,
+) -> Result<Vec<RoutingWindow>, String> {
+    write_frame(
         input,
         json!({"id": RATE_LIMIT_REQUEST, "method": "account/rateLimits/read"}),
-    )
-    .and_then(|()| frames.response(RATE_LIMIT_REQUEST));
-    let Ok(limits) = limits else {
-        return Vec::new();
+    )?;
+    // Quota is optional. Losing the owner of the catalog is not.
+    let frame = frames.response_frame(RATE_LIMIT_REQUEST)?;
+    let Ok(limits) = response_result(frame) else {
+        return Ok(Vec::new());
     };
     let preferred = &limits["rateLimitsByLimitId"]["codex"];
     let legacy = &limits["rateLimits"];
@@ -314,9 +322,9 @@ fn read_windows(input: &mut impl Write, frames: &mut Frames<impl BufRead>) -> Ve
     } else if legacy["limitId"].is_null() || legacy["limitId"] == "codex" {
         legacy
     } else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
-    ["primary", "secondary"]
+    Ok(["primary", "secondary"]
         .into_iter()
         .filter_map(|name| {
             let window = &bucket[name];
@@ -328,7 +336,7 @@ fn read_windows(input: &mut impl Write, frames: &mut Frames<impl BufRead>) -> Ve
                 resets_at: window["resetsAt"].as_u64(),
             })
         })
-        .collect()
+        .collect())
 }
 
 fn initialize(input: &mut impl Write) -> Result<(), String> {
@@ -345,6 +353,16 @@ fn write_frame(input: &mut impl Write, value: Value) -> Result<(), String> {
     serde_json::to_writer(&mut *input, &value).map_err(|_| UNCONFIRMED)?;
     input.write_all(b"\n").map_err(|_| UNCONFIRMED)?;
     input.flush().map_err(|_| UNCONFIRMED.to_owned())
+}
+
+// Two equal account/read responses cannot rule out a switch in between.
+// Only initial routing discovery explicitly preserves the authenticated owner.
+fn invalidates_account(row: &Value) -> bool {
+    match row["method"].as_str() {
+        Some("account/updated") => row["params"]["reason"] != "workspaceRoutingReady",
+        Some("account/login/completed") => row["params"]["success"] != false,
+        _ => false,
+    }
 }
 
 struct Frames<R> {
@@ -386,13 +404,20 @@ impl<R: BufRead> Frames<R> {
         serde_json::from_slice(&line).map_err(|_| INVALID_REPLY.to_owned())
     }
 
-    fn response(&mut self, id: i64) -> Result<Value, String> {
+    fn response_frame(&mut self, id: i64) -> Result<Value, String> {
         loop {
             let row = self.next()?;
+            if invalidates_account(&row) {
+                return Err(ROUTING_UNAVAILABLE.into());
+            }
             if row["id"].as_i64() == Some(id) {
-                return response_result(row);
+                return Ok(row);
             }
         }
+    }
+
+    fn response(&mut self, id: i64) -> Result<Value, String> {
+        response_result(self.response_frame(id)?)
     }
 }
 
@@ -554,6 +579,7 @@ mod tests {
     fn profile_route_rechecks_model_effort_quota_and_expiry() {
         let mut info = RoutingInfo {
             identity: None,
+            signals: None,
             chatgpt: true,
             models: vec![RoutingModel {
                 id: "gpt-test".into(),
@@ -578,6 +604,52 @@ mod tests {
             resets_at: None,
         });
         assert!(!info.supports_turn("gpt-test", "low", 100));
+    }
+
+    #[test]
+    fn account_notice_invalidates_the_entire_snapshot_even_during_optional_quota() {
+        let account = json!({"requiresOpenaiAuth":true,"userId":"fixture",
+            "account":{"type":"chatgpt","email":"test@example.invalid","workspaceName":"Same"}});
+        for at in 2..=4 {
+            for (notice, valid) in [
+                (
+                    json!({"method":"account/updated","params":{"reason":null}}),
+                    false,
+                ),
+                (json!({"method":"account/updated","params":{}}), false),
+                (
+                    json!({"method":"account/updated","params":{"reason":"unknown"}}),
+                    false,
+                ),
+                (
+                    json!({"method":"account/login/completed","params":{"success":true}}),
+                    false,
+                ),
+                (
+                    json!({"method":"account/updated","params":{"reason":"workspaceRoutingReady"}}),
+                    true,
+                ),
+                (
+                    json!({"method":"account/rateLimits/updated","params":{}}),
+                    true,
+                ),
+            ] {
+                let mut rows = vec![
+                    json!({"id":1,"result":{"codexHome":HOME}}),
+                    json!({"id":1001,"result":account}),
+                    json!({"id":2,"result":{"data":[{"model":"test","isDefault":true}]}}),
+                    json!({"id":1000,"result":{"rateLimits":{"primary":{"usedPercent":55}}}}),
+                    json!({"id":1002,"result":account}),
+                ];
+                rows.insert(at, notice.clone());
+                let mut frames = Frames::new(wire(&rows));
+                let result = read_snapshot(&mut Vec::new(), &mut frames, Some(Path::new(HOME)));
+                assert_eq!(result.is_ok(), valid, "frame {at}: {notice}");
+                if let Ok(info) = result {
+                    assert_eq!(info.windows[0].used_percent, 55);
+                }
+            }
+        }
     }
 
     #[test]
@@ -657,12 +729,13 @@ mod tests {
         ]));
         initialize_routing(&mut requests, &mut frames, None).unwrap();
         let models = read_models(&mut requests, &mut frames).unwrap();
-        let windows = read_windows(&mut requests, &mut frames);
+        let windows = read_windows(&mut requests, &mut frames).unwrap();
         assert_eq!(
             serde_json::to_value(RoutingInfo {
                 models,
                 windows,
                 identity: None,
+                signals: None,
                 chatgpt: true
             })
             .unwrap(),
@@ -706,13 +779,17 @@ mod tests {
         ] {
             let mut frame = frame;
             frame["id"] = json!(RATE_LIMIT_REQUEST);
-            assert!(read_windows(&mut Vec::new(), &mut Frames::new(wire(&[frame]))).is_empty());
+            assert!(
+                read_windows(&mut Vec::new(), &mut Frames::new(wire(&[frame])))
+                    .unwrap()
+                    .is_empty()
+            );
         }
         let mut frames = Frames::new(wire(&[json!({"id": RATE_LIMIT_REQUEST, "result": {
             "rateLimits": {"primary": {"usedPercent": 0, "windowDurationMins": 300}}
         }})]));
         assert_eq!(
-            serde_json::to_value(read_windows(&mut Vec::new(), &mut frames)).unwrap(),
+            serde_json::to_value(read_windows(&mut Vec::new(), &mut frames).unwrap()).unwrap(),
             json!([{"usedPercent": 0, "durationMins": 300, "resetsAt": null}])
         );
     }

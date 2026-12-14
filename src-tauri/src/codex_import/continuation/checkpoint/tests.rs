@@ -27,14 +27,33 @@ fn append(path: &Path, payload: Value) {
 
 impl Trial {
     fn start() -> Self {
+        Self::with_notice(None)
+    }
+
+    fn with_notice(at: Option<&str>) -> Self {
         let (fixture, engine, plan) = checkpoint_fixture();
-        let initial = plan.preview().unwrap();
-        let ledger = plan.home.join("external_agent_session_imports.json");
-        fs::write(&ledger,json!({"records":[{"source_path":plan.source,"content_sha256":initial.source_sha,"imported_thread_id":SESSION,"imported_at":1700000000}]}).to_string()).unwrap();
         let rollout = plan
             .home
             .join("sessions/2026/01/01")
             .join(format!("rollout-x-{SESSION}.jsonl"));
+        if let Some(target) = at {
+            let server = crate::codex_rpc::resume::tests::server_script(
+                &plan.home,
+                &plan.workspace,
+                &rollout,
+                SESSION,
+                false,
+                Some((
+                    target,
+                    json!({"method":"account/updated","params":{"reason":null}}),
+                )),
+            );
+            fs::write(&plan.binary, server).unwrap();
+            fs::set_permissions(&plan.binary, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let initial = plan.preview().unwrap();
+        let ledger = plan.home.join("external_agent_session_imports.json");
+        fs::write(&ledger,json!({"records":[{"source_path":plan.source,"content_sha256":initial.source_sha,"imported_thread_id":SESSION,"imported_at":1700000000}]}).to_string()).unwrap();
         fs::create_dir_all(rollout.parent().unwrap()).unwrap();
         let meta = json!({"timestamp":"2026-01-01T00:00:00Z","type":"session_meta","payload":{"id":SESSION,"session_id":SESSION,"cwd":plan.workspace}});
         fs::write(&rollout, format!("{meta}\n")).unwrap();
@@ -88,6 +107,64 @@ impl Trial {
 
     fn restore(&self) -> Option<Arc<Grant>> {
         self.request.restore(&self.engine, SESSION, Some(TURN)).ok()
+    }
+}
+
+#[test]
+fn account_change_allows_only_a_fresh_review_before_claiming_the_same_checkpoint() {
+    for mode in ["before", "config", "history", "after"] {
+        let trial = Trial::with_notice(Some(if mode == "after" {
+            "turn/start"
+        } else {
+            "account/read"
+        }));
+        let controller = Arc::new(Controller::default());
+        let review = || {
+            controller.review_with_checkpoint(
+                &trial.engine,
+                SESSION,
+                None,
+                Some(TURN),
+                Some(&trial.request),
+            )
+        };
+        let first = review().unwrap();
+        let original = fs::read(&trial.path).unwrap();
+        match mode {
+            "config" => fs::write(trial.plan.home.join("config.toml"), "changed").unwrap(),
+            "history" => append(
+                &trial.rollout,
+                json!({"type":"user_message","message":"other work"}),
+            ),
+            _ => {}
+        }
+        let out = controller.send(&trial.engine, &first.ticket, SECRET);
+        assert!(out.account_changed && out.answer.is_none() && !out.recoverable);
+        assert_eq!(out.review_available, mode == "before");
+        assert_eq!(
+            out.status,
+            if mode == "after" {
+                "unconfirmed"
+            } else {
+                "notSent"
+            }
+        );
+        let replay = controller.send(&trial.engine, &first.ticket, SECRET);
+        assert_eq!(replay.status, "notSent");
+        assert!(!replay.review_available);
+        if mode == "after" {
+            assert!(!trial.path.exists() && review().is_err());
+            continue;
+        }
+        assert_eq!(fs::read(&trial.path).unwrap(), original);
+        if mode == "before" {
+            assert!(controller
+                .review(&trial.engine, SESSION, None, Some(TURN))
+                .is_err());
+            let fresh = review().unwrap();
+            assert_ne!(fresh.ticket, first.ticket);
+            assert!(controller.cancel(&fresh.ticket));
+        }
     }
 }
 

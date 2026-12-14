@@ -12,6 +12,7 @@ mod code_history;
 mod codex_import;
 mod codex_rpc;
 mod copilot;
+mod desktop_instance;
 mod detail;
 mod device_settings;
 mod discovery;
@@ -30,6 +31,7 @@ mod platform;
 mod playbook_background;
 mod playbook_history;
 mod playbook_share;
+mod portable_close;
 mod preflight;
 mod push_alerts;
 mod questions;
@@ -636,8 +638,7 @@ fn portable_checked(app: tauri::AppHandle) {
             }
             eprintln!("Built-in WebKit viewer verified the packaged sample.");
         }
-        println!("Portable WebView passed");
-        app.exit(0);
+        portable_close::request(&app);
     }
 }
 
@@ -743,7 +744,8 @@ fn main() {
             std::process::exit(2);
         });
     }
-    tauri::Builder::default()
+    let persistent = !context.config().app.windows[0].incognito;
+    let app = tauri::Builder::default()
         .setup(move |app| {
             #[cfg(target_os = "macos")]
             if background {
@@ -757,7 +759,7 @@ fn main() {
                     std::thread::spawn(move || {
                         for _ in 0..20 {
                             std::thread::sleep(std::time::Duration::from_millis(750));
-                            if window.eval(&portable_script()).is_err() {
+                            if window.eval(portable_script()).is_err() {
                                 break;
                             }
                         }
@@ -785,7 +787,7 @@ fn main() {
                     return;
                 }
                 if portable {
-                    let _ = webview.eval(&portable_script());
+                    let _ = webview.eval(portable_script());
                 } else {
                     let _ = webview.eval(include_str!("ui_check.js"));
                 }
@@ -903,8 +905,22 @@ fn main() {
             ui_checked
         ])
         .build(context)
-        .expect("Cannot launch Universal Agent Canvas")
-        .run(|app, event| match event {
+        .expect("Cannot launch Universal Agent Canvas");
+    if persistent {
+        match desktop_instance::start(&app) {
+            Ok(true) => {}
+            Ok(false) => {
+                eprintln!("Canvas is already open. Requested the existing window.");
+                return;
+            }
+            Err(message) => {
+                eprintln!("{message}");
+                std::process::exit(1);
+            }
+        }
+    }
+    app.run(move |app, event| {
+        match &event {
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen {
                 has_visible_windows: false,
@@ -913,5 +929,9 @@ fn main() {
             // Quit may end the app without Destroyed for a hidden window.
             tauri::RunEvent::Exit => shutdown(app),
             _ => {}
-        });
+        }
+        if portable {
+            portable_close::observe(&event);
+        }
+    });
 }

@@ -8,7 +8,7 @@ async function local(p:Page) {
   await button(p,'List local models').click()
   await p.getByRole('combobox',{name:'Local model',exact:true}).selectOption('qwen3-coder:30b')
 }
-type Wire = { calls: {method:string;args:any}[]; response:string; hold:boolean; copied:string[]; shared:string[] }
+type Wire = { calls: {method:string;args:any}[]; response:string; hold:boolean; beforeSend?:boolean; copied:string[]; shared:string[] }
 declare global { interface Window { caWire:Wire } }
 async function fixture(p:Page) {
   await p.addInitScript(()=>{
@@ -33,7 +33,7 @@ async function fixture(p:Page) {
         return {text:data.response,model:args.request.model || null,input:145,output:36,cacheWrite:null,cached:null,costUsd:null,effort:null}
       }
       if(method==='runtime_stop'){
-        data.calls.push({method,args});refuse?.({message:'private diagnostic', delivery:'stopped'})
+        data.calls.push({method,args});refuse?.({message:'private diagnostic', delivery:data.beforeSend?'not_sent':'stopped'})
         return
       }
       throw Error('unavailable')
@@ -166,6 +166,20 @@ test('stop addresses exactly one assistant request and suppresses provider error
   expect(turn.args.request.effort).toBe('low')
   expect(stop.args).toEqual({token:turn.args.request.token,node:turn.args.request.node})
   await expect(button(p,'Close connections')).toBeEnabled()
+})
+
+test('stop before dispatch confirms no send without a client repair or a retry',async({page:p})=>{
+  await fixture(p)
+  await p.getByLabel('Assistant provider').selectOption('codex')
+  await p.evaluate(()=>{window.caWire.hold=true;window.caWire.beforeSend=true})
+  await button(p,'Review request').click()
+  await p.locator('.ca-send').click()
+  await button(p,'Stop').click()
+  await expect(p.getByRole('alert')).toHaveText('Message not sent. No automatic retry.')
+  await expect(p.locator('.ca-health span').nth(0)).toHaveText('2 cards')
+  await expect(p.locator('.ca-health span').nth(1)).toHaveText('1 link')
+  await expect(button(p,'Review request')).toBeEnabled()
+  expect(await p.evaluate(()=>window.caWire.calls.map(call=>call.method))).toEqual(['runtime_turn','runtime_stop'])
 })
 
 test('confirmed view repairs support undo at minimum size, demo only',async({page:p})=>{

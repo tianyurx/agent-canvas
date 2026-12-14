@@ -44,7 +44,7 @@ function Test-CanvasData {
 
 function Test-CanvasInstall([string]$Tag) {
     $products = @(Get-CanvasProducts)
-    $version = if ($Tag -eq 'baseline') { '0.17.0' } else { $manifest.version }
+    $version = if ($Tag -eq 'baseline') { '0.40.0' } else { $manifest.version }
     if ($products.Count -ne 1) { throw "Expected one registered product. Found $($products.Count)." }
     if (([version]$products[0].DisplayVersion).ToString(3) -ne $version) { throw 'Wrong installed version.' }
     $root = Join-Path $env:ProgramFiles 'Universal Agent Canvas'
@@ -64,6 +64,8 @@ function Test-CanvasInstall([string]$Tag) {
     Invoke-CanvasNode scripts/package-fixture.mjs check $fixture $script:installedExe
     if ($version -in @('0.8.0','0.9.0')) {
         Invoke-CanvasNode scripts/portable-smoke.mjs $script:installedExe --legacy-four
+    } elseif ($Tag -eq 'baseline') {
+        Invoke-CanvasNode scripts/portable-smoke.mjs $script:installedExe --baseline
     } else {
         Invoke-CanvasNode scripts/portable-smoke.mjs $script:installedExe
     }

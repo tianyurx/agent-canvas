@@ -34,6 +34,31 @@ test('same-name conversations cannot exchange context, stops or results', async 
   assert.equal(requests[3].req.prompt, 'After disconnect')
 })
 
+test('an early stop holds the queue even if a confirmed reply wins the race', async () => {
+  for (const replied of [false, true]) {
+    const {requests, stops, runtime, add} = fixture()
+    const id = add()
+    runtime.act(id, 'send', 'first', 'agent:original')
+    runtime.act(id, 'send', 'second')
+    runtime.act(id, 'stop')
+    await tick()
+    assert.deepEqual(stops, [[id,requests[0].req.token]])
+    assert.equal(runtime.read()[0].stopping, true)
+    assert.equal(runtime.journal.read().records[0].steps.at(-1).state, 'Submitted')
+    if (replied) requests[0].resolve('confirmed')
+    else requests[0].reject({delivery:'not_sent',message:'Stopped before sending a prompt.'})
+    await tick()
+    assert.equal(runtime.journal.read().records[0].steps.at(-1).state, replied ? 'Replied' : 'Not sent')
+    assert.equal(runtime.read()[0].paused, true)
+    assert.equal(requests.length,1)
+    runtime.act(id,'resume')
+    assert.equal(requests[1].req.prompt, 'second')
+    assert.deepEqual(requests[1].req.history, replied ? [{input:'first',output:'confirmed'}] : [])
+    requests[1].resolve('done')
+    await tick()
+  }
+})
+
 test('paused queue never starts automatically and a cleared forward leaves no traffic', async () => {
   const { requests, runtime, add } = fixture()
   const id = add()

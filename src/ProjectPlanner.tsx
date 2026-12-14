@@ -2,11 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useMemo, useState, useSyncExternalS
 import { ArrowUpRight, Check, ChevronRight, CirclePause, ListChecks, Play, RefreshCw, Search, Square } from 'lucide-react'
 import type { SetupChecks } from './useAutoSetup'
 import type { NextTask } from './nextTasks'
-import { parsePieces, splitProject, type Piece } from './projectSplit'
+import { parsePieces, splitProject } from './projectSplit'
 import { type ProjectNext, projectReceipts } from './projectNext'
-import { canShare, finished, projectRuns, reportBlocked, sharingInput, type Batch, type Step } from './projectRun'
+import type { ForwardRecord } from './forwardJournal'
+import { ProjectReceipts } from './ProjectReceipts'
+import { canShare, finished, projectRuns, reportBlocked, sharingInput, summaryLimit, validSummary, type Batch, type Step } from './projectRun'
 import { ReportPicker } from './ReportPicker'
 import { checkModels, dispatchProject, localPlan, preview, propose, type ProjectGate, type Request } from './projectDispatch'
+import { localModels } from './clientModels'
 import { accountPool } from './accountPool'
 import { PlanningAccount } from './PlanningAccount'
 import { demoData } from './TaskPlanPanel'
@@ -49,9 +52,34 @@ function PieceRow({step,index,steps}:{step:Step;index:number;steps:Step[]}){
 }
 function SharingReview({run}:{run:Batch}){
   const eligible=canShare(run)
+  const changed=run.steps.filter((s,i)=>sharingInput(run,i)&&run.summaries.has(s.piece.id)).length
+  const invalid=[...run.summaries.values()].some(text=>text!==null&&!validSummary(text))
   return <section className="pp-transfer" aria-label="Review outgoing replies">
     <strong>Where the replies will go</strong>
     <p>Preview the task and reply excerpts. Test reports stay here. Sharing won’t rate the work.</p>
+    <details className="pp-summaries">
+      <summary>Choose what to share{changed?' · '+changed+' changed':''}</summary>
+      <p>Applies to all remaining recipients of each reply in this plan. The project brief stays in every message.</p>
+      {run.steps.map((s,i)=>{
+        if(!sharingInput(run,i))return null
+        const value=run.summaries.get(s.piece.id)
+        const change=(text:string|null|undefined)=>projectRuns.control(run.source)?.summarize(run,i,text)
+        return <div key={s.piece.id}>
+          <label className="pp-line">Step {i+1}
+            <select aria-label={'Share from step '+(i+1)} value={value===undefined?'original':value===null?'omit':'summary'}
+              onChange={e=>change(e.target.value==='original'?undefined:e.target.value==='omit'?null:'')}>
+              <option value="original">Reply excerpt</option>
+              <option value="summary">My summary</option>
+              <option value="omit">Withhold reply</option>
+            </select>
+          </label>
+          {typeof value==='string'&&<label>Summary from step {i+1} · {value.length}/{summaryLimit}
+            <textarea rows={3} aria-label={'Summary from step '+(i+1)} value={value} onChange={e=>change(e.target.value)}
+              spellCheck={false} autoComplete="off" aria-invalid={!validSummary(value)}/>
+          </label>}
+        </div>
+      })}
+    </details>
     {run.transfers.map(({index,prompt})=>{
       const step=run.steps[index]
       const from=step.piece.after.map(id=>run.steps.findIndex(s=>s.piece.id===id)+1)
@@ -62,7 +90,7 @@ function SharingReview({run}:{run:Batch}){
         <details><summary>Preview message to step {index+1}</summary><pre>{prompt}</pre></details>
       </div>
     })}
-    {!eligible&&<p role="alert">Check or clear the selected test reports before sharing.</p>}
+    {!eligible&&<p role="alert">{invalid?'Enter a plain-text summary of up to 1,000 characters or choose Withhold reply.':'Check or clear the selected test reports before sharing.'}</p>}
     <button className="pp-primary" disabled={!eligible} onClick={()=>projectRuns.control(run.source)?.share(run)}>
       <Play size={13}/>Share replies and continue</button>
   </section>
@@ -123,11 +151,15 @@ function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
 }
 
 const goalOf=(row:ProjectNext)=>row.task.goal?.trim()||row.task.name
-function Assignment({row,gate,checks,failed,scanned,proposed}:Pick<Props,'gate'|'checks'|'failed'|'scanned'>&{
-  row:ProjectNext;proposed?:{scope:string;parts:Piece[];objective:string;priority:PlanPriority|null;reviewSharing?:boolean}
+type Proposal=Pick<Request,'scope'|'parts'|'objective'|'priority'|'reviewSharing'|'localModel'>
+function Assignment({row,gate,checks,failed,scanned,proposed,checked}:Pick<Props,'gate'|'checks'|'failed'|'scanned'>&{
+  checked:ForwardRecord[]
+  row:ProjectNext;proposed?:Proposal
 }){
   const [brief,setBrief]=useState(proposed?.objective??goalOf(row))
   const [priority,choose]=useState<PlanPriority|null>(proposed?.priority??null)
+  const [localModel,setLocalModel]=useState(proposed?.localModel??'')
+  const [oneTurn,setOneTurn]=useState(false)
   const [reuse,toggle]=useState(true)
   const [reviewSharing,setReviewSharing]=useState(!!proposed?.reviewSharing)
   const {rows:accounts}=useSyncExternalStore(accountPool.subscribe,accountPool.read)
@@ -154,14 +186,18 @@ function Assignment({row,gate,checks,failed,scanned,proposed}:Pick<Props,'gate'|
   const parts=useMemo(()=>{
     try{return fromModel?proposed.parts:splitProject(objective)}catch{return []}
   },[objective,proposed,fromModel])
-  const dependent=parts.some(p=>p.after.length>0)
-  const request:Request={objective,parts,priority,reuse,scope,role:'work',reviewSharing:reviewSharing&&dependent}
+  const canCombine=!fromModel&&parts.length>1
+  const single=canCombine&&oneTurn
+  const dependent=!single&&parts.some(p=>p.after.length>0)
+  const tags=localModels(data.tags,false)
+  const missing=!!localModel&&!tags.includes(localModel)
+  const request:Request={objective,parts,priority,reuse,scope,role:'work',single,localModel:localModel||undefined,reviewSharing:reviewSharing&&dependent,checked}
   const planRequest:Request={...request,role:'planner'}
   function derive(req:Request){
     try{return parts.length?propose(row,req,data,gate):undefined}catch{return undefined}
   }
   const plan=derive(request),parent=derive(planRequest)
-  const blocked=failed||!scanned||checking||!objective||clock-data.checkedAt>=300000
+  const blocked=failed||!scanned||checking||!objective||clock-data.checkedAt>=300000||(checked.length>0&&!scan)
   async function refresh(){
     check(true);warn('')
     try{setScan(await checkModels(localPlan(request)||localPlan(planRequest),scope));tick(Date.now())}
@@ -175,37 +211,50 @@ function Assignment({row,gate,checks,failed,scanned,proposed}:Pick<Props,'gate'|
     catch{warn('Review the project and check the existing receipts before assigning.')}
   }
   return <div className="pp-assignment">
+    {!!checked.length&&<p role="status">New agents only. No previous messages or approvals will be restored. Check models and the intended account before assigning.</p>}
     <label>Project brief<textarea aria-label="Project brief" rows={2} value={brief} maxLength={1500}
-      onChange={e=>{setBrief(e.target.value);warn('')}}/></label>
+      onChange={e=>{setBrief(e.target.value);setOneTurn(false);warn('')}}/></label>
     <div className="pp-line">
-      <strong>{fromModel?'Proposed by planner':'Automatic breakdown'} · {parts.length}</strong>
-      <select aria-label="Plan priority" value={priority??''} onChange={e=>choose(e.target.value as PlanPriority||null)}>
+      <strong>{single?'One assignment':fromModel?'Proposed by planner':'Automatic breakdown'} · {single?1:parts.length}</strong>
+      <select aria-label="Plan priority" value={priority??''} onChange={e=>{
+        choose(e.target.value as PlanPriority||null)
+        if(e.target.value!=='local')setLocalModel('')
+      }}>
         <option value="">My preferences</option>
         {Object.entries(priorityLabels).map(([id,label])=><option key={id} value={id}>{label}</option>)}
       </select>
     </div>
+    {plan?.preference==='local'&&(tags.length>0||missing)&&<label className="pp-line">Local project model
+      <select aria-label="Local project model" disabled={checking} value={localModel} onChange={e=>setLocalModel(e.target.value)}>
+        <option value="">Auto · installed models</option>
+        {missing&&<option value={localModel} disabled>{localModel} (unavailable)</option>}
+        {tags.map(tag=><option key={tag} value={tag}>{tag}</option>)}
+      </select>
+    </label>}
     {plan?.preference!=='local'&&<PlanningAccount rows={accounts} scope={scope} disabled={checking} change={setScope}/>}
     {!plan&&<p role="alert">Check the brief and saved preferences. No tasks will be sent.</p>}
     {plan?.steps.map((step,i)=><PieceRow key={step.piece.id} step={step} steps={plan.steps} index={i}/>)}
     <div className="pp-consent">
-    <p>{preview?'Demo only.':'Model calls may cost money.'} Up to two agents at once. Each gets the brief and its step, without files or past chat.
+    <p>{preview?'Demo only.':'Model calls may cost money.'} {single?'One agent gets the full brief. No files, past chat or agent handoffs.':'Up to two agents at once. Each gets the brief and its step, without files or past chat.'}
       {dependent&&(reviewSharing?' Canvas will wait for approval before sharing replies.':' Dependent steps share reply excerpts across the providers shown.')}</p>
     {dependent&&<label className="pp-review-option"><input type="checkbox" checked={reviewSharing}
       onChange={e=>setReviewSharing(e.target.checked)}/>Review before sharing replies</label>}
     {plan&&<div className="pp-line">
       <button className="pp-primary" disabled={!!blocked||plan.steps.some(s=>!s.decision)} onClick={()=>start()}>
-        <Play size={14}/>Assign {parts.length} {parts.length===1?'task':'tasks'}</button>
+        <Play size={14}/>Assign {plan.steps.length} {plan.steps.length===1?'task':'tasks'}</button>
       <button onClick={()=>void refresh()} disabled={checking}><RefreshCw size={13}/>{checking?'Checking…':'Check models'}</button>
     </div>}
     </div>
     {(failed||!scanned)&&<p role="alert">Waiting for a successful session scan before assignment.</p>}
     {!checking&&plan&&clock-data.checkedAt>=300000&&<p>Use Check models to refresh availability.</p>}
-    {plan?.steps.some(s=>!s.decision)&&<p>Check available models or connect a provider. A local-only preference always takes priority.</p>}
+    {missing?<p role="alert">The selected local model is unavailable. Check models or choose another installed model.</p>:
+      plan?.steps.some(s=>!s.decision)&&<p>Check available models or connect a provider. A local-only preference always takes priority.</p>}
     {warning&&<p role="alert">{warning}</p>}
     <details className="pp-more"><summary>Planning options</summary>
-      <label><input type="checkbox" checked={reuse} onChange={e=>toggle(e.target.checked)}/> Reuse unused or same-project idle agents with fresh context</label>
-      <p>The default breakdown runs locally without model tokens. Ask one model to propose a different plan for review. No workers start until you assign the steps.</p>
-      {parent&&<><PieceRow step={parent.steps[0]} steps={parent.steps} index={0}/>
+      {canCombine&&<label><input type="checkbox" checked={single} onChange={e=>setOneTurn(e.target.checked)}/> Keep this brief in one task</label>}
+      {!checked.length&&<label><input type="checkbox" checked={reuse} onChange={e=>toggle(e.target.checked)}/> Reuse unused or same-project idle agents with fresh context</label>}
+      {!single&&<p>The default breakdown runs locally without model tokens. Ask one model to propose a different plan for review. No workers start until you assign the steps.</p>}
+      {!single&&parent&&<><PieceRow step={parent.steps[0]} steps={parent.steps} index={0}/>
         <button disabled={!!blocked||!parent.steps[0].decision} onClick={()=>start(true)}>Ask a model to plan</button></>}
     </details>
   </div>
@@ -214,38 +263,47 @@ function Assignment({row,gate,checks,failed,scanned,proposed}:Pick<Props,'gate'|
 function ProjectDetail({p,row,run}:{p:Props;row:ProjectNext;run?:Batch}){
   const detail=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{if(detail.current)detail.current.scrollTop=0},[run?.role])
-  const [ack,setAck]=useState('')
-  const [proposal,setProposal]=useState<{scope:string;parts:Piece[];objective:string;priority:PlanPriority|null;reviewSharing?:boolean}>()
+  const [ack,setAck]=useState<{key:string;checked:ForwardRecord[]}>()
+  const [proposal,setProposal]=useState<Proposal>()
   const prior=projectReceipts(runtime.journal.read().records,row.source)
   const cleared=p.cleared.find(r=>r.source===row.source)
-  const historyKey=JSON.stringify([cleared?.version,prior.map(r=>[r.token,r.steps.at(-1)?.state])])
+  const historyKey=JSON.stringify([cleared?.version,row.version])
+  const pending=prior.filter(runtime.journal.canCheckProject)
+  const reviewed=ack?.key===historyKey&&pending.every(r=>ack.checked.includes(r))
   const base=cleared?.assignable&&!projectRuns.uncertain(row.source)?cleared:undefined
   const active=run&&!finished(run)
+  const needsReview=!!run||(!reviewed&&(!row.assignable||!!pending.length))
+  const canReview=!!base&&!active&&needsReview
   const related=p.rows.filter(s=>row.related.includes(s.key))
   const raw=run?.role==='planner'?run.steps[0]?.result?.text:undefined
   const candidate=useMemo(()=>{try{return raw?parsePieces(raw):undefined}catch{return undefined}},[raw])
-  function next(use=false){
-    if(active)return
-    setProposal(use&&candidate&&run?{scope:run.scope??'',parts:candidate,objective:run.objective,priority:run.preference,reviewSharing:run.reviewSharing}:undefined)
-    setAck(historyKey)
+  function next(use=false,checked:ForwardRecord[]=[]){
+    if(active||!pending.every(r=>checked.includes(r)))return
+    setProposal(use&&candidate&&run?{scope:run.scope??'',parts:candidate,objective:run.objective,priority:run.preference,reviewSharing:run.reviewSharing,localModel:run.localModel}:undefined)
+    setAck({key:historyKey,checked})
     projectRuns.dismiss(row.source)
   }
   return <div ref={detail} className="nu-detail pp-detail">
     <div className="pp-line pp-title"><h2>{row.task.name}</h2>
       <button onClick={()=>p.openProject(row)}>Open project <ArrowUpRight size={14}/></button></div>
     {run?<Steps run={run} visit={p.visit}/>:<div className="nu-reason"><strong>{row.title}</strong><p>{row.reason}</p></div>}
-    {run&&finished(run)&&!base&&<p>{cleared?.reason||row.reason}</p>}
+    {run&&finished(run)&&!base&&<p>{projectRuns.uncertain(row.source)?
+      'Check the original tool and account. New rounds are paused in this window, even if you clear history.':cleared?.reason||row.reason}</p>}
     {!!related.length&&!run&&<details className="pp-more" open={!row.assignable}>
       <summary>Related sessions · {related.length}</summary>
       {related.map(t=><button key={t.key} onClick={()=>p.visit(t.key)}>{t.agent.title} · {t.title}<ArrowUpRight size={12}/></button>)}
     </details>}
     {raw&&!candidate&&<p role="alert">The planner returned an invalid breakdown. No child tasks started.</p>}
-    {!active&&base&&(run||!row.assignable&&ack!==historyKey)?<div className="pp-line">
+    {!row.ambiguous&&prior.length>0&&<ProjectReceipts key={historyKey+String(reviewed)} taskId={row.task.id}
+      records={prior} pending={pending} history={p.history}
+      proposal={!!candidate} review={canReview?(checked,use)=>next(use,checked):undefined}/>}
+    {canReview&&!pending.length&&<div className="pp-line">
       {candidate&&<button className="pp-primary" onClick={()=>next(true)}>Review proposed steps</button>}
       <button onClick={()=>next()}>{run?.role==='planner'?'Use local breakdown':run?.phase==='interrupted'?'Review again':'Plan another round'}</button>
-    </div>:!run&&base?<Assignment key={base.version} row={base} gate={p.gate} failed={p.failed} scanned={p.scanned}
-      checks={p.checks} proposed={proposal}/>:null}
-    {!run&&prior.length>0&&<button onClick={p.history}>Check previous receipts</button>}
+    </div>}
+    {base&&!needsReview&&<Assignment key={historyKey} row={base} checked={pending} gate={p.gate} failed={p.failed} scanned={p.scanned}
+      checks={p.checks} proposed={proposal}/>}
+    {!!prior.length&&row.ambiguous&&<button onClick={p.history}>Check previous receipts</button>}
   </div>
 }
 

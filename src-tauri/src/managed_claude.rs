@@ -261,13 +261,13 @@ pub(crate) fn exchange(
                 }
                 write(input.as_mut().ok_or(IO)?, denied)?;
             }
-            "system" if frame["subtype"] == "init" => {
-                if frame["tools"]
-                    .as_array()
-                    .is_some_and(|tools| tools.iter().any(|name| name != ASK))
-                {
-                    return Err(INVALID.into());
-                }
+            "system"
+                if frame["subtype"] == "init"
+                    && frame["tools"]
+                        .as_array()
+                        .is_some_and(|tools| tools.iter().any(|name| name != ASK)) =>
+            {
+                return Err(INVALID.into());
             }
             _ => {}
         }

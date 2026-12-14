@@ -253,6 +253,8 @@ pub(crate) struct Observation {
     status: ConnectorStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
     identity: Option<String>,
+    #[serde(skip)]
+    signals: Option<identity::Signals>,
 }
 
 impl Observation {
@@ -260,6 +262,7 @@ impl Observation {
         Self {
             status,
             identity: None,
+            signals: None,
         }
     }
     fn from_output(provider: Provider, code: Option<i32>, bytes: &[u8]) -> Self {
@@ -272,9 +275,13 @@ impl Observation {
         }
         match serde_json::from_slice(bytes)
             .ok()
-            .and_then(|row| identity::claude(&row).ok())
+            .and_then(|row| identity::claude_signals(&row).ok())
         {
-            Some(identity) => Self { status, identity },
+            Some(signals) => Self {
+                status,
+                identity: signals.map(identity::Signals::marker),
+                signals,
+            },
             None => Self::unbound(ConnectorStatus::UNKNOWN),
         }
     }
@@ -321,28 +328,40 @@ fn run_status(
     };
     let deadline = Instant::now() + STATUS_TIMEOUT;
     let mut worker = Worker(cmd.spawn().ok()?);
-    let (tx, rx) = mpsc::sync_channel(1);
     let reader: Box<dyn Read + Send> = match provider {
         Provider::Codex => Box::new(worker.0.stderr.take()?),
         Provider::Claude => Box::new(worker.0.stdout.take()?),
     };
+    let (status, bytes) = read_probe(worker, reader, MAX_STATUS_BYTES, deadline, stop)?;
+    Some(Observation::from_output(provider, status.code(), &bytes))
+}
+
+// The supervisor owns the child until the entire probe finishes. A blocked
+// pipe reader cannot hold up Stop or keep the process alive on shutdown.
+pub(crate) fn read_probe(
+    mut worker: Worker,
+    reader: impl Read + Send + 'static,
+    limit: u64,
+    deadline: Instant,
+    stop: &AtomicBool,
+) -> Option<(ExitStatus, Vec<u8>)> {
+    let (tx, rx) = mpsc::sync_channel(1);
     thread::Builder::new()
-        .name("provider-status".into())
+        .name("provider-probe".into())
         .spawn(move || {
             let mut bytes = Vec::new();
-            if reader
-                .take(MAX_STATUS_BYTES + 1)
-                .read_to_end(&mut bytes)
-                .is_ok()
+            if reader.take(limit + 1).read_to_end(&mut bytes).is_ok() && bytes.len() as u64 <= limit
             {
                 let _ = tx.send(bytes);
             }
         })
         .ok()?;
-    let status = wait_for_exit(&mut worker.0, deadline, stop).ok()?;
     while !stop.load(Ordering::Acquire) && Instant::now() < deadline {
         match rx.recv_timeout(POLL) {
-            Ok(bytes) => return Some(Observation::from_output(provider, status.code(), &bytes)),
+            Ok(bytes) => {
+                let status = wait_for_exit(&mut worker.0, deadline, stop).ok()?;
+                return Some((status, bytes));
+            }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }

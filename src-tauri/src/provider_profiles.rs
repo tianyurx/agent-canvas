@@ -4,6 +4,8 @@ use super::{
     cancel, collect_observation, collect_status, provider_command, sign_in, ConnectorStatus, Login,
     Method, Provider, CANCELED, FLOWS, UNAVAILABLE,
 };
+#[path = "profile_review.rs"]
+mod review;
 use crate::codex_rpc::{routing_info_for_home, RoutingInfo};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -191,6 +193,7 @@ impl Scope {
         }
         let mut report = Report::new(status);
         report.identity = observed.identity;
+        report.signals = observed.signals;
         if self.provider == Provider::Codex && status == ConnectorStatus::signed_in(Method::Account)
         {
             let mut cmd = self.command()?;
@@ -202,10 +205,18 @@ impl Scope {
                 .ok()
                 .filter(|info| info.chatgpt);
             report.identity = report.info.as_ref().and_then(|info| info.identity.clone());
+            report.signals = report.info.as_ref().and_then(|info| info.signals);
         }
         if stop.load(Ordering::Acquire) {
             return Err(CANCELED.into());
         }
+        Ok(report)
+    }
+    // Only a profile review can obtain a restart comparison. Dispatch,
+    // external status probes and automatic default discovery stay read-only.
+    fn review(&self, stop: &AtomicBool) -> Result<Report, String> {
+        let mut report = self.inspect(stop)?;
+        report.auto_binding = self.binding(&report);
         Ok(report)
     }
 }
@@ -236,6 +247,10 @@ pub(crate) struct Report {
     status: ConnectorStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
     identity: Option<String>,
+    #[serde(skip)]
+    signals: Option<super::identity::Signals>,
+    #[serde(rename = "autoBinding", skip_serializing_if = "Option::is_none")]
+    auto_binding: Option<String>,
     info: Option<RoutingInfo>,
 }
 impl Report {
@@ -244,6 +259,8 @@ impl Report {
             status,
             info: None,
             identity: None,
+            signals: None,
+            auto_binding: None,
         }
     }
 }
@@ -402,7 +419,7 @@ pub(crate) async fn account_check(
     let scope = from_app(&app, &harness, profile)?;
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = scope.reserve()?;
-        scope.inspect(&AtomicBool::new(false))
+        scope.review(&AtomicBool::new(false))
     })
     .await
     .map_err(|_| UNAVAILABLE)?
@@ -422,7 +439,7 @@ pub(crate) async fn account_login(
     tauri::async_runtime::spawn_blocking(move || {
         login.scope.home(true)?;
         sign_in(&login)?;
-        login.scope.inspect(&login.stop)
+        login.scope.review(&login.stop)
     })
     .await
     .map_err(|_| UNAVAILABLE)?

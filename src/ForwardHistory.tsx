@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { ArrowRight, ChevronRight, ExternalLink, History, Trash2 } from 'lucide-react'
-import type { ForwardJournal, ForwardRecord } from './forwardJournal'
+import { projectStep, type ForwardJournal, type ForwardRecord } from './forwardJournal'
 import type { AgentNode } from './nodes'
 import harnesses from './harnesses.json' with { type: 'json' }
 import './forwardHistory.css'
@@ -17,10 +17,10 @@ type Props = {
 type Step = ForwardRecord['steps'][number]
 type Endpoint = { id: string; title: string; provider: string; available: boolean }
 
-const harnessNames = new Map(harnesses.map(harness => [harness.id, harness.name]))
+export const harnessNames = new Map(harnesses.map(harness => [harness.id, harness.name]))
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' })
-const meanings: Record<Step['state'], string> = {
+export const meanings: Record<Step['state'], string> = {
   Queued: 'Waiting in the target agent’s queue.',
   Submitted: 'Canvas started a send attempt. Delivery is unconfirmed.',
   Replied: 'The provider returned a reply. Check the target to verify completion.',
@@ -43,7 +43,7 @@ function relativeTime(at: number, now: number) {
   return relative.format(-Math.floor(minutes / 1440), 'day')
 }
 
-function Time({ at, now }: { at: number; now?: number }) {
+export function Time({ at, now }: { at: number; now?: number }) {
   const stamp = new Date(at)
   if (!Number.isFinite(stamp.getTime())) return <>Time unavailable</>
   return <time dateTime={stamp.toISOString()} title={date.format(stamp)}>{now === undefined ? date.format(stamp) : relativeTime(at, now)}</time>
@@ -70,9 +70,11 @@ function Attempt({ record, nodes, now, visit, forget, review, projects }: {
   const warningId = useId()
   const confirmationId = useId()
   const latest = last(record)
-  const match=/^agent:project:([a-f0-9]{32}):p([1-4])$/.exec(record.source)
-  const project=match&&projects?.find(p=>p.id===match[1])
-  const source = project?{id:record.source,title:project.name,provider:'Project · Step '+match![2],available:false}:
+  const match=projectStep(record.source)
+  const matches=match&&projects?.filter(p=>p.id===match.task)
+  const project=matches?.length===1?matches[0]:undefined
+  const label=record.project?.role==='planner'?'Planner':record.project?'Step '+match?.index:'Slot '+match?.index
+  const source = project?{id:record.source,title:project.name,provider:'Project · '+label,available:false}:
     endpoint(nodes, record.source, 'Source')
   const target = endpoint(nodes, record.target, 'Target', harnessNames.get(record.harness) ?? record.harness)
   const mayRepeat = latest?.state !== 'Not sent' && latest?.state !== 'Cleared' && latest?.state !== 'Queued'
@@ -103,7 +105,7 @@ function Attempt({ record, nodes, now, visit, forget, review, projects }: {
         </li>)}
       </ol>}
       {latest && <p className="forward-history-note">{meanings[latest.state]}</p>}
-      <p className="forward-history-id">Attempt {record.token.slice(0, 8)}</p>
+      <p className="forward-history-id">Attempt {record.token.slice(0, 8)}{record.project&&' · Round '+record.project.round.slice(0,8)}</p>
       {review && <div className="forward-history-review">
         <p id={warningId}>{mayRepeat
           ? 'This attempt may have started work. Check the target for prior work before sending again.'
@@ -126,7 +128,7 @@ function Attempt({ record, nodes, now, visit, forget, review, projects }: {
   </details>
 }
 
-function HistoryBody({ journal, nodes, projects, visit, preview, recoverable, recover, records, enabled, issue }: Props & ReturnType<ForwardJournal['read']>) {
+function HistoryBody({ journal, nodes, projects, visit, preview, recoverable, recover, records, enabled, issue, conflict }: Props & ReturnType<ForwardJournal['read']>) {
   const [onlyUnresolved, setOnlyUnresolved] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -142,12 +144,20 @@ function HistoryBody({ journal, nodes, projects, visit, preview, recoverable, re
   return <div className="forward-history-body">
     {preview ? <p className="forward-history-note">Demo history clears when you reload.</p> : <>
       <label className="forward-history-option">
-        <input type="checkbox" checked={enabled} onChange={event => journal.setEnabled(event.target.checked)} />
+        <input type="checkbox" checked={enabled} disabled={conflict === 'replaced'} onChange={event => journal.setEnabled(event.target.checked)} />
         Save future forwards on this device
       </label>
-      <p className="forward-history-note">Only IDs, harnesses, statuses and times are saved. Turning this off removes the disk copy.</p>
+      {!conflict && <p className="forward-history-note">Saves IDs, harnesses, statuses, times and project step order and dependencies. No messages or accounts. Turning this off removes the disk copy.</p>}
     </>}
-    {issue && <p className="forward-history-notice" role="status">{issue}</p>}
+    {issue && <div className="forward-history-notice" role="status">{conflict === 'removed'
+      ? 'Saved receipts were removed outside this window. Turn saving back on for future forwards or continue without saving.'
+      : issue}
+      {enabled && <button type="button" className="toolbar-button" onClick={journal.retrySave}>Retry saving receipts</button>}
+      {conflict === 'removed' && <button type="button" className="toolbar-button" onClick={() => journal.setEnabled(false)}>Continue without saving</button>}
+    </div>}
+    {conflict && <p className="forward-history-note">{conflict === 'removed'
+      ? 'Changing this setting will not send a message. Review held drafts in this window.'
+      : 'Edits here affect only this window. Copy any drafts you need before closing it.'}</p>}
     {records.length > 0 && <div className="forward-history-controls">
       <label className="forward-history-option">
         <input type="checkbox" checked={onlyUnresolved} onChange={event => setOnlyUnresolved(event.target.checked)} />

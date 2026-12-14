@@ -13,13 +13,13 @@ const evidence = {
   ambiguous: 'Canvas found more than one possible import.',
 }
 export type PreviousImport = { status: keyof typeof evidence; session?: string; turn?: string; checkpoint?: Checkpoint }
-type Destination = { workspace: string; home: string; bytes: number; revision: string; checkout?: Checkout | null }
+type Destination = { workspace: string; home: string; bytes: number; records?: number; revision: string; checkout?: Checkout | null }
 export type ImportPreview = Destination & { previous?: PreviousImport | null }
 
 export type ImportState =
   | { status: 'loading' }
   | { status: 'review'; id: string; details: Destination }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; stage: 'preview' | 'import' }
   | { status: 'done'; id: string; details: Destination; session?: string; title?: string; receipt?: TurnReceipt
       previous?: Pick<PreviousImport, 'status' | 'turn'>; checkpoint?: Checkpoint }
 
@@ -59,7 +59,9 @@ export function CodexImport({ title, state, preview, available, approved, approv
           <div><dt>Working directory</dt><dd><code>{state.details.workspace}</code></dd></div>
           <CheckoutDetails checkout={state.details.checkout} />
           <div><dt>Codex home</dt><dd><code>{state.details.home}</code></dd></div>
-          <div><dt>Transcript size</dt><dd>{number.format(state.details.bytes)} bytes</dd></div>
+          <div><dt>Source file</dt><dd>{number.format(state.details.bytes)} bytes
+            {state.details.records != null && <> · {number.format(state.details.records)} user and assistant {state.details.records === 1 ? 'record' : 'records'}</>}
+          </dd></div>
           {previous && state.status === 'done' && state.session && <div><dt>Codex session</dt><dd><code>{state.session}</code></dd></div>}
           {previous?.turn && <div><dt>Latest turn</dt><dd><code>{previous.turn}</code></dd></div>}
         </dl>

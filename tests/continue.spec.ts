@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 
 type Call = { command: string; args: Record<string, string> }
 type Fixture = {
+  draftScope?: string | null
+  awaitingStart?: boolean
   questionUntil?: number
   submission?: unknown
   calls: Call[]
@@ -66,16 +68,21 @@ async function nativeImport(page: Page) {
         if (fixture.holdReview) await new Promise<void>(resolve => { fixture.prepare = resolve })
         if (fixture.failReview) throw new Error('sensitive error')
         return {ticket:'secret-' + (++review),account,model:args.afterTurn && args.model || 'example-model',provider:'example-provider',
+          draftScope:fixture.draftScope === undefined ? 'scope-a' : fixture.draftScope,
           afterTurn:fixture.wrongPrevious ? 'unrelated-turn' : args.afterTurn,
           checkout:fixture.differentCheckout ? {...checkout,branch:'switched'} : checkout,
           workspace:fixture.wrongWorkspace ? '/elsewhere' : workspace, expiresAt:Date.now()+fixture.ttl}
       }
       if (command === 'codex_continue_cancel') return fixture.stop
       const current = review > 1 && fixture.recovery && !fixture.staleReceipt ? 'ac97be7f-45fe-4c38-b552-704cf6488aca' : turn
-      if (command === 'codex_continue_status') return {phase:'started',turn:current}
+      if (command === 'codex_continue_status') return fixture.awaitingStart ? {phase:'sending',turn:null} : {phase:'started',turn:current}
       if (command === 'codex_continue_send') return new Promise((resolve,reject) => {
         fixture.result = status => {
           if (status === 'disconnect') reject(new Error('sensitive error'))
+          else if (status === 'recheck') resolve({status:'notSent',turn:null,answer:null,accountChanged:true,reviewAvailable:true})
+          else if (status === 'changed') resolve({status:'notSent',turn:null,answer:null,accountChanged:true})
+          else if (status === 'changedAfter') resolve({status:'unconfirmed',turn:current,answer:null,accountChanged:true})
+          else if (status === 'changedReply') resolve({status:'replied',turn:current,answer,historyMatched:true,accountChanged:true,reviewAvailable:true})
           else if (status === 'different') resolve({status:'replied',turn:'other-turn',answer:'unrelated reply'})
           else resolve({status,turn:current,historyMatched:fixture.historyMatched,recoverable:fixture.recovery && status==='interrupted',answer:status === 'replied' ? answer : null})
         }
@@ -105,6 +112,72 @@ async function doImport(page: Page, preview: boolean) {
 
 const calls = (page:Page) => page.evaluate(() => window.continuationFixture.calls)
 const finish = (page:Page, status:string) => page.evaluate(value => window.continuationFixture.result?.(value),status)
+
+for (const status of ['changed','changedAfter','changedReply','changedAfterStart']) {
+  test(`an account change closes the draft without retrying (${status})`, async ({page}) => {
+    const {panel,review,draft,send} = await nativeImport(page)
+    if (status === 'changed') await page.evaluate(()=>{ window.continuationFixture.awaitingStart=true })
+    await review.click()
+    await draft.fill('Private follow-up')
+    await send.click()
+    if (status !== 'changed') await expect(panel).toContainText('Codex started this turn')
+    await finish(page,status === 'changedAfterStart' ? 'recheck' : status)
+    await expect(panel).toContainText('account or workspace may have changed')
+    await expect(panel).toContainText(status === 'changed' ? 'Message not sent' : 'Outcome unconfirmed')
+    if (status !== 'changed') {
+      await expect(panel).toContainText('may still be running')
+      await expect(panel).toContainText(turn)
+    }
+    for (const text of [account,answer,'Private follow-up','Reply received']) await expect(panel).not.toContainText(text)
+    for (const control of [draft,review,send,panel.getByRole('button',{name:'Review account again'})]) await expect(control).toHaveCount(0)
+    expect((await calls(page)).filter(c=>c.command.endsWith('_send'))).toHaveLength(1)
+  })
+}
+
+test('only a verified unsent account change can reopen the original import with a new ticket', async ({page})=>{
+  const {panel,review,draft,send} = await nativeImport(page)
+  await page.evaluate(()=>{window.continuationFixture.awaitingStart = true})
+  await review.click()
+  await draft.fill('Do not repeat this')
+  await send.click()
+  await finish(page,'recheck')
+  await expect(panel).toContainText('Message not sent')
+  await expect(draft).toHaveCount(0)
+  const again = panel.getByRole('button',{name:'Review account again'})
+  await expect(again).toBeVisible()
+  await again.evaluate(el=>{(el as HTMLButtonElement).click();(el as HTMLButtonElement).click()})
+  await expect(draft).toBeFocused()
+  await expect(draft).toHaveValue('')
+  await expect(send).toBeDisabled()
+  await expect(panel).not.toContainText('scope-a')
+  expect((await calls(page)).filter(c=>c.command.endsWith('_review')).map(c=>c.args)).toEqual([{session},{session}])
+  expect((await calls(page)).filter(c=>c.command.endsWith('_send'))).toHaveLength(1)
+  await draft.fill('New work for the reviewed account')
+  await send.click()
+  await finish(page,'replied')
+  await expect(panel).toContainText('Reply received')
+  expect((await calls(page)).filter(c=>c.command.endsWith('_send')).map(c=>c.args)).toEqual([
+    {ticket:'secret-1',message:'Do not repeat this'},{ticket:'secret-2',message:'New work for the reviewed account'},
+  ])
+})
+
+for (const scope of ['scope-b',null]) {
+  test(`an expired draft stays out of a changed or unverifiable account with the same label (${scope})`, async ({page})=>{
+    const {panel,review,draft,send} = await nativeImport(page)
+    await page.clock.install()
+    await review.click()
+    await draft.fill('Private old message')
+    await page.clock.fastForward(121_000)
+    await expect(panel).toContainText('Review expired')
+    await page.evaluate(next=>{window.continuationFixture.draftScope=next},scope)
+    await review.click()
+    await expect(panel).toContainText(account)
+    await expect(draft).toHaveValue('')
+    await expect(send).toBeDisabled()
+    await expect(panel).toContainText('Previous draft cleared')
+    expect((await calls(page)).filter(c=>c.command.endsWith('_send'))).toHaveLength(0)
+  })
+}
 
 test('a separate review and explicit send bind one message to the imported session', async ({page}) => {
   const {modal,panel,review,draft,send,stop} = await nativeImport(page)

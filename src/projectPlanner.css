@@ -21,6 +21,8 @@
 .pp-detail .pp-primary {background:#baaaff;color:#1c162e;border-color:#c8bdff;font-size:13px;font-weight:650;padding:9px 16px}
 .pp-detail .pp-primary:enabled:hover{background:#d2c7ff}
 .pp-assignment,.pp-run {display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.pp-assignment select {max-width:100%;text-overflow:ellipsis}
+.pp-piece summary span {overflow-wrap:anywhere}
 .pp-run {margin:14px 0}
 .pp-piece,.pp-run article {padding:9px 12px;border:1px solid #383946;background:#1e1f28;border-radius:11px}
 .pp-piece summary {display:flex;align-items:center;gap:11px;cursor:pointer}
@@ -45,6 +47,9 @@
 .pp-run details summary::marker,.pp-transfer summary::marker {color:var(--muted)}
 .pp-transfer summary {cursor:pointer;color:#c4b8ff;font-size:12px}
 .pp-transfer>button {justify-self:start}
+.pp-summaries>div {display:grid;gap:6px;margin-top:9px}
+.pp-summaries select {max-width:100%}
+.pp-summaries textarea[aria-invalid=true] {border-color:#cfa068}
 .pp-run article[data-state=replied] {border-color:#32594f}
 .pp-run article[data-state=running] {border-color:#6c5fa4}
 .pp-detail p[role=alert] {color:#ffcd94}
@@ -55,3 +60,21 @@
 .task-recommend b {font-weight:550;color:#95e6d0;font-size:12px}
 .task-recommend:hover {border-color:var(--mint)}
 @media(max-width:720px){.pp-body {display:flex;flex-direction:column}.pp-body .nu-index{max-height:30%;flex:1}.pp-body .nu-detail {flex:1}.pp-body .nu-tools {padding:5px 10px}.pp-body .nu-index footer {display:none}.task-recommend b{display:none}}
+.pp-history summary {display:flex;align-items:center;gap:6px}
+.pp-history summary svg {flex:none;transition:transform .15s}
+.pp-history[open]>summary svg,.pp-attempt details[open]>summary svg {transform:rotate(90deg)}
+.pp-round {border:1px solid var(--line);border-radius:10px;margin:9px 0;background:#1c1d25;font-size:12px}
+.pp-round>.pp-line {padding:10px 12px;background:#242531;border-radius:10px 10px 0 0}
+.pp-round>p {padding:0 12px}
+.pp-attempt {border-top:1px solid var(--line);padding:10px 12px}
+.pp-attempt summary span {flex:1;color:#ecebf5}
+.pp-attempt summary small {color:#b7b6c8;font-size:11px;margin-left:10px}
+.pp-attempt b {font-size:11px;color:#bfc8ea;font-weight:600}
+.pp-attempt b[data-state=Replied] {color:#84e3ca}
+.pp-attempt b:is([data-state=Unconfirmed],[data-state=Stopped]) {color:#ffce8d}
+.pp-attempt ol {padding:0 0 0 19px;color:#d3cee9;list-style:none;display:grid;gap:5px}
+.pp-attempt li {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pp-attempt-id,.pp-detail .pp-attempt-id span {color:#adaec2;font-size:11px;user-select:text}
+.pp-attempt-id {margin:6px 0 0 19px}
+.pp-attempt label {cursor:pointer;line-height:1.5}
+.pp-attempt input {accent-color:var(--accent);width:auto;flex:none}

@@ -2,7 +2,8 @@
 //! No resume-by-path, fallbacks to a "latest" thread, or resubmission.
 mod questions;
 use super::{
-    initialize, response_result, uuid, write_frame, AppServer, Frames, MAX_FRAMES, TIMEOUT,
+    initialize, invalidates_account, response_result, uuid, write_frame, AppServer, Frames,
+    MAX_FRAMES, TIMEOUT,
 };
 use crate::questions::{Route, Submission};
 use serde_json::{json, Value};
@@ -42,6 +43,10 @@ pub(crate) struct Prepared {
 #[derive(serde::Serialize)]
 pub(crate) struct Outcome {
     pub(crate) status: &'static str,
+    #[serde(rename = "reviewAvailable")]
+    pub(crate) review_available: bool,
+    #[serde(rename = "accountChanged")]
+    pub(crate) account_changed: bool,
     pub(crate) answer: Option<String>,
     pub(crate) turn: Option<String>,
     // Only the controller can attest both a live interruption and its local record.
@@ -50,10 +55,17 @@ pub(crate) struct Outcome {
     pub(crate) history_matched: bool,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum NotSent {
+    AccountChanged,
+    Other,
+}
+
 // Both directions use bounded queues. Neither a stalled read nor a full stdin
 // pipe may prevent the controller from timing out or interrupting the child.
 type Output = Box<dyn Fn(Value, Option<Submission>) -> Result<(), String> + Send>;
 struct Transport {
+    revoked: std::sync::Arc<AtomicBool>,
     outgoing: Output,
     incoming: mpsc::Receiver<Value>,
 }
@@ -63,6 +75,11 @@ impl Transport {
         let (mut input, output) = server.take_pipes().ok_or(UNAVAILABLE)?;
         let (to, commands) = mpsc::sync_channel::<(Value, Option<Submission>)>(4);
         let (responses, from) = mpsc::sync_channel(8);
+        // Reader and writer share one revocation flag for this app-server only.
+        // Guard queued input answers as well as turn/start and turn/interrupt.
+        let revoked = std::sync::Arc::new(AtomicBool::new(false));
+        let writer_revoked = revoked.clone();
+        let reader_revoked = revoked.clone();
         thread::Builder::new()
             .name("canvas-codex-writer".into())
             .spawn(move || {
@@ -70,7 +87,9 @@ impl Transport {
                     return;
                 }
                 for (request, receipt) in commands {
-                    if write_frame(&mut input, request).is_err() {
+                    if writer_revoked.load(Ordering::Acquire)
+                        || write_frame(&mut input, request).is_err()
+                    {
                         break;
                     }
                     if let Some(submitted) = receipt {
@@ -88,6 +107,12 @@ impl Transport {
                     let mut frames = Frames::new(&mut reader);
                     for _ in 0..MAX_FRAMES {
                         let Ok(row) = frames.next() else { return };
+                        if invalidates_account(&row) {
+                            // Close the response stream at this boundary. Earlier
+                            // receipts remain ordered, later frames cannot certify a turn.
+                            reader_revoked.store(true, Ordering::Release);
+                            return;
+                        }
                         if responses.send(row).is_err() {
                             return;
                         }
@@ -96,7 +121,11 @@ impl Transport {
             })
             .map_err(|_| UNAVAILABLE)?;
         Ok(Self {
+            revoked: revoked.clone(),
             outgoing: Box::new(move |value, ack| {
+                if revoked.load(Ordering::Acquire) {
+                    return Err(CHANGED.into());
+                }
                 to.try_send((value, ack)).map_err(|_| UNAVAILABLE.into())
             }),
             incoming: from,
@@ -272,45 +301,94 @@ pub(crate) fn prepare(
     })
 }
 
+// A random comparison label for one in-memory expired draft. The native
+// fingerprint is never returned to the WebView or used as a send capability.
+pub(crate) struct DraftScope {
+    pub(crate) label: String,
+    fingerprint: [u8; 32],
+    revoked: std::sync::Arc<AtomicBool>,
+}
+
 impl Prepared {
+    pub(crate) fn draft_scope(
+        &self,
+        context: impl serde::Serialize,
+        previous: Option<DraftScope>,
+    ) -> Option<DraftScope> {
+        use sha2::{Digest, Sha256};
+        // A display name cannot prove that an expired draft still belongs here.
+        if self.provider != "openai" || self.io.revoked.load(Ordering::Acquire) {
+            return None;
+        }
+        label(&self.identity["userId"]).ok()?;
+        if !matches!(
+            crate::runtime_auth::identity::codex_signals(&self.identity),
+            Ok(Some(Some(_)))
+        ) {
+            return None;
+        }
+        let data = serde_json::to_vec(&(
+            &self.sid,
+            &self.identity,
+            &self.provider,
+            &self.model,
+            context,
+        ))
+        .ok()?;
+        let fingerprint: [u8; 32] = Sha256::digest(data).into();
+        let label = previous
+            .filter(|old| old.fingerprint == fingerprint && !old.revoked.load(Ordering::Acquire))
+            .map(|old| old.label)
+            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+        Some(DraftScope {
+            label,
+            fingerprint,
+            revoked: self.io.revoked.clone(),
+        })
+    }
+
     pub(crate) fn send(
         self,
         message: &str,
         cancel: &std::sync::Arc<AtomicBool>,
         on_started: impl FnOnce(&str),
         revalidate: impl FnOnce() -> bool,
-    ) -> Result<Outcome, String> {
+    ) -> Result<Outcome, NotSent> {
+        let failure = |_| {
+            if self.io.revoked.load(Ordering::Acquire) {
+                NotSent::AccountChanged
+            } else {
+                NotSent::Other
+            }
+        };
         if message.trim().is_empty() || message.len() > 64 * 1024 {
-            return Err("Enter a short message before sending.".into());
+            return Err(NotSent::Other);
         }
         let deadline = Instant::now() + TIMEOUT;
-        let read = self.io.read(5, &self.sid, deadline)?;
-        verify(&read, &self.sid, &self.cwd, &self.rollout, true)?;
-        if read["thread"]["modelProvider"] != self.provider
-            || read["thread"]["model"] != self.model
-            || self.io.account(6, deadline)? != self.identity
+        let read = self.io.read(5, &self.sid, deadline).map_err(failure)?;
+        verify(&read, &self.sid, &self.cwd, &self.rollout, true).map_err(failure)?;
+        if read["thread"]["modelProvider"] != self.provider || read["thread"]["model"] != self.model
         {
-            return Err(CHANGED.into());
+            return Err(NotSent::Other);
+        }
+        if self.io.account(6, deadline).map_err(failure)? != self.identity
+            || self.io.revoked.load(Ordering::Acquire)
+        {
+            return Err(NotSent::AccountChanged);
         }
         let start = json!({"id":START,"method":"turn/start","params":{
             "threadId":self.sid,"model":self.model,"input":[{"type":"text","text":message,"text_elements":[]}],
             "approvalPolicy":"never","sandboxPolicy":{"type":"readOnly","networkAccess":false}
         }});
-        if !revalidate() {
-            return Err(CHANGED.into());
+        if cancel.load(Ordering::Acquire) || !revalidate() || cancel.load(Ordering::Acquire) {
+            return Err(NotSent::Other);
         }
-        if cancel.load(Ordering::Acquire) {
-            return Err("Canceled before sending.".into());
-        }
-        self.io.write(start)?;
+        self.io.write(start).map_err(failure)?;
         // From here a write may have reached Codex even if no response arrives.
-        Ok(observe_live(
-            &self.io,
-            &self.sid,
-            cancel,
-            on_started,
-            cancel.clone(),
-        ))
+        let mut outcome = observe_live(&self.io, &self.sid, cancel, on_started, cancel.clone());
+        outcome.account_changed =
+            outcome.status == "unconfirmed" && self.io.revoked.load(Ordering::Acquire);
+        Ok(outcome)
     }
 }
 
@@ -349,6 +427,8 @@ fn observe_live(
     let mut requests = questions::Requests::default();
     let mut outcome = Outcome {
         status: "unconfirmed",
+        review_available: false,
+        account_changed: false,
         answer: None,
         turn: None,
         recoverable: false,
@@ -501,4 +581,4 @@ fn observe_live(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

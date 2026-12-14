@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { makeAccountPool } from '../src/accountPool.ts'
+import { makeAccountPool, reviewKey } from '../src/accountPool.ts'
 import { agentHold, manualAccount, otherAccounts, resolveAccount, sameAccount, scopeOf } from '../src/accountRoutes.ts'
 import { checkPin, pinAccount, selectAccount } from '../src/accountSelection.ts'
 import { approvalKey } from '../src/projectRun.ts'
@@ -12,7 +12,8 @@ const signed={state:'signed-in',method:'subscription',identity:first,info:null}
 const work={...signed,harness:'claude',profile:'1'.repeat(32),label:'Private label',at:now,auto:true,busy:'',note:''}
 const harness={id:'claude',name:'Claude Code',installed:true,supported:true,model:'optional'}
 const setup={harness:'claude',title:'Draft',model:'sonnet'}
-const store=()=>({raw:null,getItem(){return this.raw},setItem(_,value){this.raw=value}})
+const store=()=>({raw:null,reviews:null,getItem(key){return key===reviewKey?this.reviews:this.raw},
+  setItem(key,value){if(key===reviewKey)this.reviews=value;else this.raw=value}})
 const named=pool=>pool.read().rows.find(row=>row.profile!=='default')
 
 test('named Auto does not outlive identity or method drift, including after failures and a storage refresh',async()=>{
@@ -41,7 +42,7 @@ test('named Auto does not outlive identity or method drift, including after fail
     assert.equal(selectAccount(pool.read().rows,'claude',Date.now()),undefined)
     pool.allow(named(pool),true)
     assert.equal(selectAccount(pool.read().rows,'claude',Date.now()),named(pool))
-    assert.equal(named(pool).note,'')
+    assert.match(named(pool).note,/window only/)
     const restored=makeAccountPool(storage,async()=>result)
     assert.equal(named(restored).identity,undefined)
     assert.equal(named(restored).state,'unknown')
@@ -49,7 +50,7 @@ test('named Auto does not outlive identity or method drift, including after fail
 })
 
 test('failed consent persistence leaves Auto off across subsequent probes and storage changes',async()=>{
-  let result=signed
+  let result={...signed,autoBinding:'c'.repeat(64)}
   const storage=store()
   const pool=makeAccountPool(storage,async()=>result)
   await pool.check(pool.add('claude','Studio'))
@@ -176,4 +177,98 @@ test('project reuse and approval distinguish logins, and only the native binding
   assert.ok(runtime.journal.read().records.length)
   const observed=JSON.stringify([request,measures,runtime.journal.read(),runtime.read()[0].detail])
   for(const privateValue of [first,work.label,work.profile])assert.ok(!observed.includes(privateValue))
+})
+
+for(const harness of ['codex','claude']){
+  test(harness+' after restart accepts a rotated session marker only with the same named Auto review',async()=>{
+    const current={...signed,method:harness==='codex'?'account':'subscription',
+      info:harness==='codex'?catalog:null,autoBinding:'c'.repeat(64)}
+    for(const scenario of ['same','changed','unavailable','signed out','API','corrupt','copied']){
+      const storage=store()
+      const pool=makeAccountPool(storage,async()=>current)
+      await pool.check(pool.add(harness,'Team'))
+      pool.allow(named(pool),true)
+      assert.ok(!JSON.stringify(pool.read()).includes(current.autoBinding))
+      assert.ok(!JSON.stringify([storage.reviews,storage.raw]).includes(first))
+      const entry=JSON.parse(storage.reviews)[0]
+      assert.deepEqual(Object.keys(entry).sort(),['harness','profile','tag'])
+      assert.equal(JSON.parse(storage.raw)[0].auto,false)
+      const rotated={...current,identity:second}
+      if(scenario==='changed')rotated.autoBinding='d'.repeat(64)
+      if(scenario==='unavailable')delete rotated.autoBinding
+      if(scenario==='signed out')Object.assign(rotated,{state:'signed-out',method:'unknown',identity:undefined,autoBinding:undefined})
+      if(scenario==='API')Object.assign(rotated,{method:'api-key',identity:undefined,autoBinding:undefined})
+      if(scenario==='corrupt')storage.reviews='not-json'
+      if(scenario==='copied')storage.reviews=JSON.stringify([{...entry,profile:'9'.repeat(32)}])
+      const reboot=makeAccountPool(storage,async()=>rotated)
+      const selected=()=>selectAccount(reboot.read().rows,harness,Date.now())
+      assert.equal(selected(),undefined)
+      await reboot.check(named(reboot))
+      if(scenario==='same'){
+        assert.equal(selected(),named(reboot))
+        assert.equal(selected().identity,second)
+        assert.ok(!JSON.stringify(pinAccount(selected())).includes(current.autoBinding))
+        reboot.forget(selected())
+        assert.deepEqual(JSON.parse(storage.reviews),[])
+      }else{
+        assert.equal(selected(),undefined)
+        assert.equal(named(reboot).auto,false)
+        assert.equal(named(reboot).label,'Team')
+        if(scenario==='changed'){
+          assert.match(named(reboot).note,/Auto turned off/)
+          assert.deepEqual(JSON.parse(storage.reviews),[])
+          reboot.allow(named(reboot),true)
+          assert.equal(selected().identity,second)
+          assert.equal(JSON.parse(storage.reviews)[0].tag,rotated.autoBinding)
+        }
+      }
+    }
+  })
+}
+
+test('old flags and method-only approvals need review after restart',async()=>{
+  const storage=store()
+  storage.raw=JSON.stringify([{harness:'claude',profile:work.profile,label:'Backup',auto:true}])
+  const next=()=>makeAccountPool(storage,async()=>({...signed,identity:undefined}))
+  const pool=next()
+  assert.equal(named(pool).auto,false)
+  assert.match(named(pool).note,/again/)
+  await pool.check(named(pool))
+  assert.equal(named(pool).auto,false)
+  pool.allow(named(pool),true)
+  assert.match(named(pool).note,/window only/)
+  assert.equal(JSON.parse(storage.raw)[0].auto,false)
+  assert.equal(named(next()).auto,false)
+  assert.equal(storage.reviews,null)
+})
+
+test('failed manual revocation stays off in this window and a second window cannot race a completed revocation',async()=>{
+  const current={...signed,autoBinding:'c'.repeat(64)}
+  const storage=store()
+  const pool=makeAccountPool(storage,async()=>current)
+  await pool.check(pool.add('claude','Studio'))
+  pool.allow(named(pool),true)
+  const oldWrite=storage.setItem
+  storage.setItem=()=>{throw Error('private detail')}
+  assert.throws(()=>pool.allow(named(pool),false),/Could not save/)
+  assert.equal(named(pool).auto,false)
+  storage.setItem=oldWrite
+  const gate=Promise.withResolvers()
+  const pending=makeAccountPool(storage,()=>gate.promise)
+  const wait=pending.check(named(pending))
+  await new Promise(resolve=>setImmediate(resolve))
+  pool.allow(named(pool),false)
+  gate.resolve(current)
+  await wait
+  assert.equal(named(pending).auto,false)
+  assert.equal(selectAccount(pending.read().rows,'claude',Date.now()),undefined)
+})
+
+test('a malformed review token is never mistaken for the session marker',async()=>{
+  for(const autoBinding of [null,first,'x','a'.repeat(65),true,{}]){
+    const pool=makeAccountPool(store(),async()=>({...signed,autoBinding}))
+    await pool.check(pool.add('claude','Office'))
+    assert.equal(named(pool).state,'unknown')
+    assert.throws(()=>pool.allow(named(pool),true))
+  }
 })

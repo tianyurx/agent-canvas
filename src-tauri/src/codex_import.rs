@@ -3,13 +3,11 @@
 mod checked_files;
 mod checkout;
 pub(crate) mod continuation;
+mod transcript;
 use crate::discovery::{uuid, Engine};
 use serde::Serialize;
-use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
-    fs::{self, File},
-    io::{BufRead, BufReader, Read},
     path::{Path, PathBuf},
     process::Command,
 };
@@ -35,6 +33,7 @@ pub(crate) struct Preview {
     workspace: PathBuf,
     home: PathBuf,
     bytes: u64,
+    records: usize,
     checkout: Option<checkout::View>,
     pub(crate) revision: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -125,41 +124,6 @@ impl Engine {
 
 impl Plan {
     pub(crate) fn preview(&self) -> Result<Preview, String> {
-        let mut file = File::open(&self.source).map_err(|_| MISSING)?;
-        let meta = file.metadata().map_err(|_| MISSING)?;
-        let bytes = meta.len();
-        if !meta.is_file() || bytes == 0 || bytes > LIMIT {
-            return Err(
-                "Choose a non-empty Claude log up to 256 MiB or share a brief instead.".into(),
-            );
-        }
-        // Check the provider identity and the project before asking Codex to read this file.
-        let mut header = Vec::new();
-        (&mut file)
-            .take(bytes.min(2 * 1024 * 1024))
-            .read_to_end(&mut header)
-            .map_err(|_| MISSING)?;
-        let first = header
-            .split(|c| *c == b'\n')
-            .filter_map(|line| serde_json::from_slice::<Value>(line).ok())
-            .find(|v| {
-                matches!(v["type"].as_str(), Some("user" | "assistant"))
-                    && v["sessionId"].is_string()
-                    && v["cwd"].is_string()
-            })
-            .ok_or(MISSING)?;
-        if first["sessionId"] != self.sid
-            || first["isSidechain"] == true
-            || first["cwd"]
-                .as_str()
-                .and_then(|p| folder(Path::new(p)))
-                .as_ref()
-                != Some(&self.workspace)
-        {
-            return Err(
-                "The transcript identity or working directory does not match this chat.".into(),
-            );
-        }
         // Bind consent to this exact source, destination, CLI and file contents.
         let mut hash = Sha256::new();
         for field in [
@@ -172,40 +136,18 @@ impl Plan {
             hash.update(field);
             hash.update([0]);
         }
-        let mut content = Sha256::new();
-        content.update(&header);
-        hash.update(&header);
-        let mut reader =
-            BufReader::with_capacity(64 * 1024, file.take(bytes - header.len() as u64));
-        let mut count = header.len() as u64;
-        loop {
-            let buf = reader.fill_buf().map_err(|_| CHANGED)?;
-            if buf.is_empty() {
-                break;
-            }
-            hash.update(buf);
-            content.update(buf);
-            let n = buf.len();
-            count += n as u64;
-            reader.consume(n);
-        }
+        let source = transcript::inspect(self, &mut hash)?;
         let checkout =
             checkout::inspect(&self.workspace, &mut hash).ok_or(checkout::UNAVAILABLE)?;
-        let end = fs::symlink_metadata(&self.source).map_err(|_| CHANGED)?;
-        if count != bytes
-            || !end.is_file()
-            || end.len() != bytes
-            || end.modified().ok() != meta.modified().ok()
-        {
-            return Err(CHANGED.into());
-        }
+        source.verify(&self.source)?;
         Ok(Preview {
             home: self.home.clone(),
             workspace: self.workspace.clone(),
-            bytes,
+            bytes: source.bytes,
+            records: source.records,
             checkout,
             previous: None,
-            source_sha: crate::agent_files::hex(&content.finalize()),
+            source_sha: source.digest,
             revision: crate::agent_files::hex(&hash.finalize()),
         })
     }

@@ -7,7 +7,7 @@ import type { Decision, PlannedStart } from './taskPlanner.ts'
 
 import { evidence, recommend, routable, routeHold, type Reply, type Route } from './routing.ts'
 import type { Activity, Agent, Detail, Space, Relation } from './types.ts'
-import { makeJournal, validSource, type ForwardJournal, type ForwardState } from './forwardJournal.ts'
+import { makeJournal, projectStamp, validSource, type ForwardJournal, type ForwardState, type ForwardRecord, type ProjectStamp } from './forwardJournal.ts'
 import { newIdentifier } from './identifier.ts'
 import { assignmentHold } from './managedLibrary.ts'
 
@@ -26,7 +26,8 @@ export type PlannedOutcome = { state: Exclude<RunNote['outcome'],'running'>; tex
 export type PlannedHandle = { id:string; done:Promise<PlannedOutcome>; stop:()=>void }
 type ReviewedTarget = { id:string; at:number }
 type Settle = (result:PlannedOutcome)=>void
-type Queued = { token: string; prompt: string; source: string; fresh: boolean; settle?:Settle }
+export type ProjectInvocation = { stamp: ProjectStamp; checked: readonly ForwardRecord[] }
+type Queued = { token: string; prompt: string; source: string; fresh: boolean; settle?:Settle; project?:ProjectStamp }
 type RetryDraft = { prompt: string; source: string; target: string; state: ForwardState }
 type Thread = Runner & { name: string; at: number; detail: Detail; receipts: Receipt[] }
 type State = { view: Thread; planned?:string; active: string; queue: Queued[]; history: Pair[]; last?: { prompt:string; at:number } }
@@ -75,13 +76,21 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
   const reserved = new Map<string,string>()
   const uncertain = new Set<string>()
   function assignmentIssue(source:string,target?:string){
+    return deliveryHold(source,target)
+  }
+  function deliveryHold(source:string,target?:string,checked?:readonly ForwardRecord[]){
+    const { records, conflict, issue } = journal.read()
+    if (conflict) return issue
     if(reserved.has(source) || (target && reserved.has(target)))return 'Follow the pending assignment.'
     if(uncertain.has(source) || (target && uncertain.has(target)))
       return 'Verify prior delivery in the original session. Automatic reassignment is paused in this window.'
-    return assignmentHold(journal.read().records,source,target)
+    // Only a new project worker can pass a manually checked, restored source.
+    // Never waive a destination, a reservation or a live ambiguity.
+    return assignmentHold(checked && !target ? records.filter(r=>
+      r.source!==source || !checked.includes(r) || !journal.canCheckProject(r)) : records,source,target)
   }
-  function checkAssignment(source:string, target?:string) {
-    const hold=assignmentIssue(source,target)
+  function checkAssignment(source:string, target?:string, checked?:readonly ForwardRecord[]) {
+    const hold=deliveryHold(source,target,checked)
     if(hold)throw Error(hold)
   }
   function refresh() {
@@ -118,7 +127,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       uncertain.add('agent:'+state.view.id)
     }
     if(status!=='Queued' && status!=='Submitted' && reserved.get(item.source)===item.token)reserved.delete(item.source)
-    if (item.source) journal.record({ token: item.token, source: item.source,
+    if (item.source) return journal.record({ token: item.token, source: item.source, project:item.project,
       target: 'agent:' + state.view.id, harness: state.view.harness, at: Date.now(), state: status })
   }
   function publish(state: State, patch: Partial<Thread>, event?: Pick<Activity, 'text'|'kind'|'error'|'usage'>) {
@@ -143,18 +152,18 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
   }
   // Bind a reviewed step to the actual request token. Looking up a runner's
   // most recent answer or sample later could attribute another turn to it.
-  function runPlanned(setup:Setup, harness:Harness, plan:PlannedStart, source:string, reuse?:ReviewedTarget):PlannedHandle {
+  function runPlanned(setup:Setup, harness:Harness, plan:PlannedStart, source:string, reuse?:ReviewedTarget, project?:ProjectInvocation) {
     if (!plan || !source || (reuse !== undefined && !reuse?.id)) throw Error('Review the task and destination.')
     let settle!:Settle
     const done = new Promise<PlannedOutcome>(resolve => { settle=resolve })
-    const {id,token}=start(setup,harness,plan,source,{settle,reuse})
-    return { id, done, stop() {
+    const {id,token}=start(setup,harness,plan,source,{settle,reuse,project})
+    return { id, token, done, stop() {
       const state=states.get(id)
       if (state?.active===token && !state.view.stopping) act(id,'stop')
     } }
   }
   function start(setup: Setup, harness: Harness, plan: PlannedStart | undefined, source: string,
-    invocation?: {settle:Settle;reuse?:ReviewedTarget}) {
+    invocation?: {settle:Settle;reuse?:ReviewedTarget;project?:ProjectInvocation}) {
     if (typeof source !== 'string' || (source && (!plan || !validSource(source)))) {
       throw Error('Review the assignment source and plan before starting.')
     }
@@ -166,7 +175,10 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       if(blocked)throw Error(blocked)
     }
     if (plan) {
-      if(source)checkAssignment(source)
+      const project=invocation?.project
+      if(project&&(!projectStamp(source,project.stamp)||(project.checked.length&&invocation?.reuse)))
+        throw Error('Check the project step and choose a new agent.')
+      if(source)checkAssignment(source,undefined,project?.checked)
       if (setup.auto || !isPlanRecord(plan.record) || plan.record.selected !== setup.harness ||
         !plan.prompt.trim() || plan.prompt.length>8000 || !setup.model || plan.route.model!==setup.model ||
         typeof plan.route.effort!=='string' || (plan.route.effort && (setup.harness==='ollama' || !['low','medium','high'].includes(plan.route.effort)))) {
@@ -209,6 +221,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       state.view = view
       if (invocation) {
         item.settle=invocation.settle
+        item.project=invocation.project?.stamp
         token=state.planned=item.token
       }
       if(source)reserved.set(source,item.token)
@@ -244,7 +257,22 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     const note = state.view.started && !item.settle ? undefined : state.view.note
     const { prompt, source, token, fresh } = item
     state.active = token
-    log(state, item, 'Submitted')
+    if (log(state, item, 'Submitted') === false) {
+      // No transport or model measurement began. Keep the draft in this
+      // window and require a new review, even if a later save succeeds.
+      state.active = ''
+      state.planned = undefined
+      if (reserved.get(source) === token) reserved.delete(source)
+      if (journal.read().records.some(record => record.token === token)) {
+        retries.set(token, { source, target: node, prompt, state: 'Not sent' })
+      }
+      const text = 'Not sent. Canvas could not verify the local receipt. Check Handoffs → Managed forwards and review the draft.'
+      publish(state, { paused: true, stopping: false, error: text,
+        ...(note ? { note: { ...note, outcome: 'notSent' } } : {}) },
+        { kind: 'system', text, error: true })
+      item.settle?.({ state: 'notSent', text: '' })
+      return
+    }
     publish(state, { started: true, error: '' }, { kind: 'user', text: prompt, error: false })
     const effort = route?.effort ?? state.view.effort ?? ''
     const start = performance.now()
@@ -311,6 +339,10 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     if (!text.trim() || text.length > 8000) throw Error('Enter a message of up to 8,000 characters.')
     if (state.queue.length >= 5) throw Error('Queue full.')
     if (source && (!validSource(source) || source === 'agent:' + state.view.id)) throw Error('Select a different source.')
+    if (source && journal.read().conflict) throw Error(journal.read().issue)
+    if (source && !journal.canQueue()) {
+      throw Error('Receipt history is full of unresolved attempts. Check Handoffs → Managed forwards and remove a verified record before assigning more work.')
+    }
     if (state.last?.prompt === text && Date.now() - state.last.at < 650) throw Error('This message was just submitted.')
     const blocked=hold(state.view,state.view.route)
     if(blocked)throw Error(blocked)

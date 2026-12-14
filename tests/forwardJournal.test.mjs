@@ -106,6 +106,7 @@ test('forget, clear and the 100-record cap prevent late completion from recreati
   for (let id = 1; id <= 101; id++) {
     journal.record(receipt('Queued', id))
     journal.record(receipt('Submitted', id))
+    if (id === 1) journal.record(receipt('Replied', id))
   }
   assert.equal(journal.read().records.length, 100)
   assert.equal(diskRecords(storage).length, 100)
@@ -120,6 +121,29 @@ test('forget, clear and the 100-record cap prevent late completion from recreati
   journal.record(receipt('Queued', 101))
   assert.deepEqual(journal.read().records, [])
   assert.deepEqual(makeJournal(storage).read().records, [])
+})
+
+test('a full saved journal protects active and uncertain attempts until a safe slot is available', () => {
+  const disk = memory()
+  const journal = makeJournal(disk)
+  journal.setEnabled(true)
+  for (let id = 1; id <= 100; id++) {
+    journal.record(receipt('Queued', id))
+    if (id % 4) journal.record(receipt('Submitted', id))
+    if (id % 4 === 1) journal.record(receipt('Unconfirmed', id))
+    if (id % 4 === 2) journal.record(receipt('Stopped', id))
+  }
+  assert.equal(journal.canQueue(), false)
+  const previous = disk.getItem(journalKey)
+  assert.equal(journal.record(receipt('Queued', 101)), false)
+  assert.equal(disk.getItem(journalKey), previous)
+  journal.record(receipt('Replied', 3))
+  assert.equal(journal.canQueue(), true)
+  journal.record(receipt('Queued', 101))
+  assert.equal(journal.canQueue(), false)
+  assert.deepEqual(diskRecords(disk).slice(-3).map(r => r.token), [token(4), token(2), token(1)])
+  journal.forget(token(2))
+  assert.equal(journal.canQueue(), true)
 })
 
 test('protected loader rejects malformed structure and rebuilds allowlisted metadata', () => {
@@ -141,6 +165,53 @@ test('protected loader rejects malformed structure and rebuilds allowlisted meta
   assert.ok(!storage.getItem(journalKey).includes('private'))
   assert.deepEqual(Object.keys(diskRecords(storage)[0]).sort(),
     ['harness', 'recovered', 'source', 'steps', 'target', 'token'])
+})
+
+test('retry after an interrupted readback accepts only the last or attempted bytes', () => {
+  for (const changed of [true,false]) {
+    const storage=memory()
+    const journal=makeJournal(storage)
+    journal.setEnabled(true)
+    const write=storage.setItem
+    const read=storage.getItem
+    storage.setItem=(key,value)=>{
+      write(key,value)
+      storage.getItem=()=>{throw Error('read interrupted')}
+    }
+    journal.record(receipt('Queued'))
+    assert.match(journal.read().issue,/could not be saved/)
+    storage.setItem=write
+    storage.getItem=read
+    const foreign='{"version":2,"records":[]}'
+    if (changed) write(journalKey,foreign)
+    journal.retrySave()
+    if (changed) {
+      assert.equal(read(journalKey),foreign)
+      assert.equal(journal.read().conflict,'replaced')
+    } else {
+      assert.equal(journal.read().issue,'')
+      assert.equal(diskRecords(storage)[0].token,token())
+    }
+  }
+})
+
+test('a replacement between writing and readback blocks dispatch and survives retry', () => {
+  const storage=memory()
+  const journal=makeJournal(storage)
+  journal.setEnabled(true)
+  journal.record(receipt('Queued'))
+  const write=storage.setItem
+  const foreign='{"version":1,"records":[]}'
+  storage.setItem=(key,value)=>{
+    write(key,value)
+    write(key,foreign)
+    storage.setItem=write
+  }
+  assert.equal(journal.record(receipt('Submitted')),false)
+  journal.retrySave()
+  assert.deepEqual(states(journal),['Queued','Submitted','Not sent'])
+  assert.equal(journal.read().conflict,'replaced')
+  assert.equal(storage.getItem(journalKey),foreign)
 })
 
 test('read, write, removal failures and null storage retain usable memory', () => {

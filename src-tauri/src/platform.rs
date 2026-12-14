@@ -98,7 +98,7 @@ pub(crate) fn open_regular(path: &Path) -> io::Result<File> {
     }
 }
 
-fn link_count(file: &File) -> io::Result<u32> {
+pub(crate) fn link_count(file: &File) -> io::Result<u32> {
     // BY_HANDLE_FILE_INFORMATION consists of 13 DWORD fields, including the three
     // FILETIME pairs. The link count is the eleventh DWORD.
     #[link(name = "kernel32")]

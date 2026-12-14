@@ -74,31 +74,67 @@ pub(crate) struct Jobs {
     active: HashMap<String, (String, Flag)>,
     seen: HashSet<String>,
     destinations: HashMap<String, NodeBinding>,
+    // Tauri can deliver synchronous Stop before the async turn gets its first poll.
+    // Retain only exact, validated IDs. Never expire an accepted stop on a timer.
+    early_stops: HashSet<(String, String)>,
+    closing: bool,
 }
 
 type Registry = Mutex<Jobs>;
+const MAX_EARLY_STOPS: usize = 256;
+fn valid_turn_ids(node: &str, token: &str) -> bool {
+    node.strip_prefix("managed:").is_some_and(hex) && hex(token)
+}
 impl Jobs {
-    fn begin(&mut self, r: &Request) -> Result<(Flag, NodeBinding), String> {
+    fn begin(&mut self, r: &Request) -> Result<(Flag, NodeBinding), TurnFailure> {
+        // A duplicate could already have reached a provider. A late stop or
+        // shutdown must never turn that ambiguity into proof of non-delivery.
+        if self.seen.len() >= 50000 || self.seen.contains(&r.token) {
+            return Err(TurnFailure {
+                delivery: Delivery::Unknown,
+                message: "Duplicate or expired operation. No new request was sent.".into(),
+            });
+        }
+        if self.closing || self.early_stops.remove(&(r.node.clone(), r.token.clone())) {
+            self.seen.insert(r.token.clone());
+            return Err(TurnFailure::before(managed_acp::NOT_SENT));
+        }
         if self.active.len() >= 8 || self.active.contains_key(&r.node) {
-            return Err("Another request is active. Wait for it to finish.".into());
+            return Err(TurnFailure {
+                delivery: Delivery::Unknown,
+                message: "Another request is active. Wait for it to finish.".into(),
+            });
         }
-        if self.seen.len() >= 50000 || !self.seen.insert(r.token.clone()) {
-            return Err("Duplicate or expired operation. No new request was sent.".into());
-        }
+        self.seen.insert(r.token.clone());
         let stop = Arc::new(AtomicBool::new(false));
         self.active
             .insert(r.node.clone(), (r.token.clone(), stop.clone()));
         let binding = self.destinations.entry(r.node.clone()).or_default().clone();
         Ok((stop, binding))
     }
-    fn stop(&self, node: &str, token: &str) -> Result<(), String> {
-        let (_, flag) = self
-            .active
-            .get(node)
-            .filter(|(t, _)| t == token)
-            .ok_or("This turn is no longer active.")?;
-        flag.store(true, Ordering::Release);
+    fn stop(&mut self, node: &str, token: &str) -> Result<(), String> {
+        if let Some((current, flag)) = self.active.get(node) {
+            if current != token {
+                return Err("This turn is no longer active.".into());
+            }
+            flag.store(true, Ordering::Release);
+            return Ok(());
+        }
+        if self.closing || !valid_turn_ids(node, token) || self.seen.contains(token) {
+            return Err("This turn is no longer active.".into());
+        }
+        let key = (node.to_owned(), token.to_owned());
+        if self.early_stops.len() >= MAX_EARLY_STOPS && !self.early_stops.contains(&key) {
+            return Err("Stop unconfirmed. Wait for the result or try Stop again.".into());
+        }
+        self.early_stops.insert(key);
         Ok(())
+    }
+    fn close(&mut self) {
+        self.closing = true;
+        for (_, stop) in self.active.values() {
+            stop.store(true, Ordering::Release);
+        }
     }
 }
 
@@ -292,59 +328,9 @@ pub(crate) async fn runtime_detect() -> Result<Vec<String>, String> {
     .await
     .map_err(|_| "Cannot inspect installed commands.".into())
 }
-fn local_tags() -> Result<Vec<String>, String> {
-    let err = "Start the local Ollama service and try again.";
-    let output = Command::new(curl().ok_or("System curl is missing.")?)
-        .args([
-            "--disable",
-            "--noproxy",
-            "*",
-            "--fail",
-            "--silent",
-            "--max-time",
-            "4",
-            "--max-filesize",
-            "1048576",
-            "http://127.0.0.1:11434/api/tags",
-        ])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .stdout(Stdio::piped())
-        .spawn()
-        .map_err(|_| err)?;
-    let mut worker = Worker(output);
-    let mut buf = vec![];
-    worker
-        .0
-        .stdout
-        .take()
-        .ok_or(err)?
-        .take(1048577)
-        .read_to_end(&mut buf)
-        .map_err(|_| err)?;
-    if buf.len() > 1048576 || !worker.0.wait().map_err(|_| err)?.success() {
-        return Err(err.into());
-    }
-    let data: Value = serde_json::from_slice(&buf).map_err(|_| err)?;
-    let mut tags: Vec<String> = data["models"]
-        .as_array()
-        .ok_or(err)?
-        .iter()
-        .filter(|m| {
-            m["remote_host"].is_null()
-                && m["remote_model"].is_null()
-                && m["size"].as_u64().unwrap_or_default() > 0
-        })
-        .filter_map(|m| m["name"].as_str())
-        .filter(|name| {
-            name.len() <= 128 && !name.contains("cloud") && !name.chars().any(char::is_control)
-        })
-        .take(256)
-        .map(str::to_owned)
-        .collect();
-    tags.sort();
-    Ok(tags)
-}
+#[path = "runtime_ollama.rs"]
+mod ollama;
+use ollama::local_tags;
 
 #[tauri::command]
 pub(crate) async fn ollama_models() -> Result<Vec<String>, String> {
@@ -393,8 +379,7 @@ fn validate(r: &Request) -> Result<Adapter, String> {
     {
         return Err("Invalid reasoning effort.".into());
     }
-    if !r.node.strip_prefix("managed:").is_some_and(hex)
-        || !hex(&r.token)
+    if !valid_turn_ids(&r.node, &r.token)
         || r.prompt.trim().is_empty()
         || r.prompt.chars().count() > 8000
         || r.history.len() > 6
@@ -418,7 +403,7 @@ fn message(r: &Request) -> String {
             messages.push(json!({"role":"assistant","content":pair.output}));
         }
         messages.push(json!({"role":"user","content":r.prompt}));
-        return json!({"model":r.model,"stream":false,"messages":messages}).to_string();
+        return json!({"model":r.model,"stream":false,"truncate":false,"shift":false,"messages":messages}).to_string();
     }
     if r.history.is_empty() {
         return r.prompt.clone();
@@ -470,6 +455,11 @@ fn cli_command(path: &Path, harness: &str, cwd: &Path) -> Result<Command, String
         "PATH",
         env::join_paths(paths()).map_err(|_| "Unsupported system search path.")?,
     );
+    isolate_child(&mut cmd);
+    Ok(cmd)
+}
+
+fn isolate_child(cmd: &mut Command) {
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -480,7 +470,6 @@ fn cli_command(path: &Path, harness: &str, cwd: &Path) -> Result<Command, String
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x08000000);
     }
-    Ok(cmd)
 }
 
 const PROVIDER_CWD_ERROR: &str = "Could not create a private provider working folder.";
@@ -660,6 +649,8 @@ fn command(adapter: &Adapter, path: &Path, r: &Request, cwd: &Path) -> Result<Co
                 "--silent",
                 "--max-time",
                 "290",
+                "--write-out",
+                "\n%{http_code}",
                 "--header",
                 "Content-Type: application/json",
                 "--data-binary",
@@ -741,12 +732,7 @@ fn decode(id: &str, raw: &str) -> Result<Reply, String> {
         }
         "ollama" => {
             let row = parse(raw)?;
-            if row["done"] != true
-                || row["message"]["role"] != "assistant"
-                || !row["error"].is_null()
-            {
-                return Err(LOST.into());
-            }
+            ollama::validate_reply(&row)?;
             reply.input = row["prompt_eval_count"].as_u64();
             reply.output = row["eval_count"].as_u64();
             reply.model = row["model"].as_str().map(str::to_owned);
@@ -876,7 +862,14 @@ fn supervise_turn(
                     if s.len() as u64 > MAX_OUTPUT {
                         return Err("The client exceeded the response size limit.".into());
                     }
-                    decode(&adapter.id, &s)
+                    decode(
+                        &adapter.id,
+                        if adapter.id == "ollama" {
+                            ollama::http_body(&s)?
+                        } else {
+                            &s
+                        },
+                    )
                 })()
             };
             let _ = tx.send(result);
@@ -960,6 +953,20 @@ impl TurnFailure {
     }
 }
 
+// Only for checks before a prompt can be submitted. A stopped check does
+// not tell us whether the account is signed in or the server is available.
+fn preflight<T>(stop: &AtomicBool, check: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    if stop.load(Ordering::Acquire) {
+        return Err(managed_acp::NOT_SENT.into());
+    }
+    let result = check();
+    if stop.load(Ordering::Acquire) {
+        Err(managed_acp::NOT_SENT.into())
+    } else {
+        result
+    }
+}
+
 fn execute(
     r: Request,
     adapter: Adapter,
@@ -971,18 +978,20 @@ fn execute(
     let err = "Cannot create a private working folder.";
     // Keep this profile reserved through the child exit. A login from
     // another window must not replace the reviewed connection mid-turn.
-    let profile = match &r.account {
-        Some(account) => Some(
-            account
-                .verify(&root, &r.harness, &r.model, &r.effort, &stop)
-                .map(|guard| (guard, account.clone())),
-        ),
-        None if matches!(r.harness.as_str(), "codex" | "claude") => Some(Account::verify_default(
-            &r.harness, &r.model, &r.effort, &stop,
-        )),
-        None => None,
-    }
-    .transpose()
+    let profile = preflight(&stop, || {
+        match &r.account {
+            Some(account) => Some(
+                account
+                    .verify(&root, &r.harness, &r.model, &r.effort, &stop)
+                    .map(|guard| (guard, account.clone())),
+            ),
+            None if matches!(r.harness.as_str(), "codex" | "claude") => Some(
+                Account::verify_default(&r.harness, &r.model, &r.effort, &stop),
+            ),
+            None => None,
+        }
+        .transpose()
+    })
     .map_err(TurnFailure::before)?;
     // Do this before constructing a message or starting any worker. A new
     // profile, changed method or loss of a known identity requires a new node.
@@ -1000,10 +1009,8 @@ fn execute(
     let prepare = || -> Result<Command, String> {
         let binary =
             resolve(&adapter).ok_or("Client unavailable. Recheck the installed command.")?;
-        if r.harness == "ollama" && !local_tags()?.contains(&r.model) {
-            return Err(
-                "Choose an installed local tag from Ollama. No model was downloaded.".into(),
-            );
+        if r.harness == "ollama" {
+            preflight(&stop, || ollama::check_model(&r.model, &stop))?;
         }
         let mut cmd = command(&adapter, &binary, &r, &dir)?;
         if let Some((profile, _)) = &profile {
@@ -1028,7 +1035,11 @@ fn execute(
         .map_err(TurnFailure::supervisor);
     // Never recursively delete files a user or a tool may have created.
     let _ = fs::remove_dir(dir);
-    result
+    let reply = result?;
+    if r.harness == "ollama" {
+        ollama::confirm_model(&r.model, reply.model.as_deref())?;
+    }
+    Ok(reply)
 }
 
 #[tauri::command]
@@ -1046,11 +1057,7 @@ pub(crate) async fn runtime_turn(
     let (stop, binding) = registry
         .lock()
         .map_err(|_| TurnFailure::unknown())?
-        .begin(&request)
-        .map_err(|message| TurnFailure {
-            delivery: Delivery::Unknown,
-            message,
-        })?;
+        .begin(&request)?;
     let res = tauri::async_runtime::spawn_blocking(move || {
         execute(request, adapter, root, stop, &binding)
     })
@@ -1074,10 +1081,8 @@ pub(crate) fn runtime_stop(
 
 pub(crate) fn shutdown(app: &tauri::AppHandle) {
     let registry = app.state::<Registry>();
-    if let Ok(jobs) = registry.lock() {
-        for (_, stop) in jobs.active.values() {
-            stop.store(true, Ordering::Release);
-        }
+    if let Ok(mut jobs) = registry.lock() {
+        jobs.close();
     }
     for _ in 0..40 {
         if registry.lock().is_ok_and(|jobs| jobs.active.is_empty()) {

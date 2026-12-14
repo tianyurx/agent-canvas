@@ -166,7 +166,7 @@ export function CanvasAssistant({ preview, context, harnesses, setBusy }: Props)
       const outcome = code === 'not_sent' ? 'notSent' : code === 'stopped' || code === 'canceled' ? 'stopped' : 'unconfirmed'
       insights.finish(proof, { ...details, elapsedMs: performance.now()-start, outcome })
       if (job !== active.current) return
-      setError(outcome === 'notSent' ? 'Message not sent. Recheck the client and model.' :
+      setError(outcome === 'notSent' ? job.stop ? 'Message not sent. No automatic retry.' : 'Message not sent. Recheck the client and model.' :
         outcome === 'stopped' ? preview ? 'Simulation stopped.' : 'Local request stopped. Check remote activity in the client.'
           : 'No confirmed answer. Check the client before trying again. No automatic retry.')
     } finally {
@@ -235,7 +235,8 @@ export function CanvasAssistant({ preview, context, harnesses, setBusy }: Props)
     </div>}
     {!selected && !!harnesses.length && <p className="ca-muted">Client unavailable. Choose an installed provider. View repairs work without a model.</p>}
     {intent === 'diagnose' && <div className="ca-health">
-      <span><b>{view.nodes}</b> cards</span><span><b>{view.edges}</b> links</span><span><b>{view.offscreen}</b> offscreen</span>
+      <span><b>{view.nodes}</b> {view.nodes === 1 ? 'card' : 'cards'}</span>
+      <span><b>{view.edges}</b> {view.edges === 1 ? 'link' : 'links'}</span><span><b>{view.offscreen}</b> offscreen</span>
       <span><b>{view.moved}</b> moved</span>{view.filtered && <span>Filters active</span>}{view.warning && <span>Read warning</span>}
     </div>}
     {intent === 'compare' && <p className="ca-muted">{extra ? 'Includes local summary rows only. Check the sample size before drawing conclusions.' :
