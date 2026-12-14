@@ -6,9 +6,19 @@
 
 **Early Access** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
 
-## What’s new in 0.40.0
+## What’s new in 0.41.0
 
-0.40.0 EA1 is available for Windows x64 and Ubuntu 24.04 amd64. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. The new features below are a preview on Mac.
+Windows x64 and Ubuntu 24.04 amd64 are on 0.41.0 EA1. Mac features in 0.41.0 are a source preview. The signed and notarized Apple Silicon download remains at 0.17.0 EA2.
+
+Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](preview/organize/README.md).
+
+Open **View members** to check task names. A quiet log cannot tell you whether a task finished. Pause or resume each managed queue separately. If a Codex follow-up is unconfirmed, check its original thread before trying again. Canvas never resends it automatically.
+
+### What if a receipt disappears?
+
+When you opt into saving receipts before assigning work, a change to saved history can put pending forwards on hold. Check the original conversation first. **Retry save** saves the record only. Turning saving back on affects future work. It cannot reconstruct cleared history, and a late reply can still appear in the open window.
+
+## Also in 0.40.0
 
 [Explore the screens](preview/README.md) · [Try 12 workflows](USE_CASES.md)
 
@@ -80,9 +90,9 @@ This route requires macOS, local Conductor, an eligible idle Claude Code session
 
 For example, ask the recipient to compare the CSV header with the export schema and list any missing columns. A reply is evidence of delivery. Compare it with an exported sample before accepting the work.
 
-### Review a returned task · Development preview
+### Review a returned task · 0.41.0
 
-This review workflow is available in the source preview only. The current Windows, Ubuntu and Mac downloads do not include it.
+This walkthrough uses local Conductor on Mac. Build 0.41.0 from source to try the Mac workflow.
 
 On Mac with Conductor, check the note below **Reply received**. If the local record does not match, check the original Codex thread before retrying. In **Handoffs** or **Latest Codex turn**, expand **Your review → Review files & tests**. Compare a linked file with its saved baseline or open a JUnit XML report from your own test run. [See a failed check and the fix](preview/review/README.md).
 
@@ -98,7 +108,7 @@ Open **Handoffs → Managed forwards**. Compare the source, target and latest st
 
 Receipt history starts in memory. On desktop you can opt to save future receipt metadata locally. Message text and retry drafts stay out of that record. An unresolved send never triggers an automatic resend.
 
-### Review before sharing · Development preview
+### Review before sharing · 0.41.0
 
 In **Next up → Projects**, choose **Review before sharing replies** before assigning a plan with dependencies. Review the recipient and excerpts, then share or stop. Optional test reports stay on this device. [Follow the four steps](preview/sharing/README.md).
 

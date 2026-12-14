@@ -2,6 +2,8 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](claude-to-codex.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions)
 
+Windows x64 和 Ubuntu 24.04 amd64 已发布 0.41.0 EA1。Mac 上的 0.41.0 功能仅供源码预览，Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2。
+
 *0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
 Claude Code 在发布检查中途停下。Codex 要核对剩余事项，先决定它需要知道多少上下文。
@@ -28,6 +30,34 @@ Claude Code 在发布检查中途停下。Codex 要核对剩余事项，先决�
 ![模拟的 Codex 会话展示账号、工作目录和仍可修改的下一条消息。](../codex-continue.png)
 
 发送新指令可能把导入的上下文交给服务商并产生费用。发送后选择 **Show on canvas**，用真实清单核对 **Latest Codex turn** 的回复。
+
+## 把 Claude Code 会话导入 Codex 前
+
+Canvas 会检查整份记录标明的会话和工作目录。发现混入其他会话时，可以改选接收方，手写一份简报。此时不会自动添加摘录。复制前请检查手动编辑的文字。
+
+## 换了账号，刚才的消息发给 Codex 了吗？
+
+**0.41.0 · 仅限 Mac 上的本机 Conductor 导入接续 · 模拟通知**
+
+真实组织切换仍待验证。
+
+你把 Claude Code 的对话导入 Codex，写好一句「还有哪些测试没跑？」，随后从工作账号切到了个人工作区。单独导入对话不会发送新消息。如果 Codex 报告账号或工作区发生变化，请查看 **Continue in Codex** 的提示。Canvas 不会自动重发。
+
+### 未发送（Message not sent）
+
+消息还没进入发送队列，Canvas 就已将它拦下。核对当前登录的账号和工作区，然后在 Codex 打开已导入的会话，无需重复导入。
+
+![模拟账号变更后，Continue in Codex 显示 Message not sent，提示核对登录账号。](../preview/organize/codex-account-unsent.png)
+
+### 结果待核实（Outcome unconfirmed）
+
+Codex 可能已经收到消息，任务也可能仍在运行。先回到原账号查看原会话，核对文件改动和用量。如果有轮次编号，用它确认是哪一次请求，再决定是否继续发送。
+
+![模拟工作区变更后，Continue in Codex 显示 Outcome unconfirmed 和示例轮次编号。](../preview/organize/codex-account-unknown.png)
+
+Canvas 无法撤回已发出的消息。如果 Codex 返回的账号信息相同，又没有发出变更通知，Canvas 可能无法识别这次切换。
+
+[从空白草稿重新核对账号](../preview/organize/README.zh-CN.md#切换-codex-账号后如何继续)
 
 ---
 

@@ -16,9 +16,17 @@ Agent Canvas brings coding agents, editor chats and local models onto one deskto
 
 *Sample data from two projects in the macOS Conductor view. Follow the wait from **Review release checklist** to **Design release exports**. All screenshots below use simulated sessions.*
 
-## What’s new in 0.40.0
+## What’s new in 0.41.0
 
-0.40.0 EA1 is available for Windows x64 and Ubuntu 24.04 amd64. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. The new features below are a preview on Mac.
+Windows x64 and Ubuntu 24.04 amd64 are on 0.41.0 EA1. Mac features in 0.41.0 are a source preview. The signed and notarized Apple Silicon download remains at 0.17.0 EA2.
+
+Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](docs/preview/organize/README.md).
+
+Open **View members** to check task names. A quiet log cannot tell you whether a task finished. Pause or resume each managed queue separately. If a Codex follow-up is unconfirmed, check its original thread before trying again. Canvas never resends it automatically.
+
+<a href="docs/preview/organize/README.md"><img src="docs/preview/organize/workstreams-changed.png" width="350" alt="Review changes appears when activity changes while grouping two simulated sessions."></a>
+
+## Also in 0.40.0
 
 Follow a shared file back to the agents that edited it. In **Next up**, let design and copy start together while implementation waits for both. Ask Sprig about schedule conflicts or which pull request to review first. Review each assignment and merge before proceeding.
 
@@ -26,29 +34,29 @@ Follow a shared file back to the agents that edited it. In **Next up**, let desi
 
 [Six illustrated examples](docs/preview/README.md) · [12 workflows](docs/USE_CASES.md) · [Updated user guide](docs/USER_GUIDE.md)
 
-## Development preview · Is the CSV fix ready?
+## 0.41.0 · Is the CSV fix ready?
 
-This review workflow is available in the source preview only. The current Windows, Ubuntu and Mac downloads do not include it.
+This walkthrough uses local Conductor on Mac. Build 0.41.0 from source to try the Mac workflow.
 
 Codex replied in the right thread, but one test still fails. [Follow the review](docs/preview/review/README.md) from the local reply record to the file changes and the next test run. This example uses the macOS Conductor workflow.
 
 [![The first report shows one failed test and one skipped test. All four pass after rework. The reviewer decides whether to accept.](docs/preview/review/images/review-flow.png)](docs/preview/review/README.md)
 
-## Development preview · What will the next agent see?
+## 0.41.0 · What will the next agent see?
 
-Two agents prepare a signup form and a welcome email. [Review the outgoing message](docs/preview/sharing/README.md) before a third agent checks the launch plan. A failed local test report can hold sharing. This desktop source preview uses simulated replies and is not in the current downloads.
+Two agents prepare a signup form and a welcome email. [Review the outgoing message](docs/preview/sharing/README.md) before a third agent checks the launch plan. A failed local test report can hold sharing. This example uses simulated replies.
 
 [![Two parallel replies wait for review before the checklist step. Sharing and acceptance are separate decisions.](docs/preview/sharing/images/sharing-flow.png)](docs/preview/sharing/README.md)
 
 ## Download
 
-**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)
+**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.41.0-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)
 
 | Platform | Direct download | Verification |
 | --- | --- | --- |
 | macOS · Apple Silicon · 0.17.0 EA2 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID signed and notarized |
-| Windows x64 · 0.40.0 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Windows-x64.zip) | **Unsigned** |
-| Ubuntu 24.04 amd64 · 0.40.0 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Ubuntu-24.04-amd64.zip) | **Unsigned** |
+| Windows x64 · 0.41.0 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.41.0-ea.1/Agent-Canvas-0.41.0-Windows-x64.zip) | **Unsigned** |
+| Ubuntu 24.04 amd64 · 0.41.0 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.41.0-ea.1/Agent-Canvas-0.41.0-Ubuntu-24.04-amd64.zip) | **Unsigned** |
 
 Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 

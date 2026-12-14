@@ -6,9 +6,19 @@
 
 **抢先体验版** · 可以在浏览器里[跟进一次模拟发布](#跟进一次发布)，也可以在桌面端[查找自己的会话](#查找会话)。浏览器演示使用模拟数据，发送操作也会模拟。桌面端的真实客户端可能把上下文发给服务商并产生费用。
 
-## 0.40.0 更新内容
+## 0.41.0 更新内容
 
-Windows x64 和 Ubuntu 24.04 amd64 已发布 0.40.0 EA1。Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2，以下新功能在 Mac 上仅供预览。
+Windows x64 和 Ubuntu 24.04 amd64 已发布 0.41.0 EA1。Mac 上的 0.41.0 功能仅供源码预览，Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2。
+
+Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat 输入「整理协作」。活动变化后，**Review changes** 只刷新提案，核对后再点 **Apply grouping**。[查看两张界面对照图](preview/organize/README.zh-CN.md)。
+
+展开 **View members** 核对任务名。日志显示 quiet 无法证明任务已经完成。同名托管 Agent 可单独暂停和恢复队列。Codex 结果待核实时先查原会话，Canvas 不会自动重发。
+
+### 找不到回执怎么办？
+
+如果分配前已开启本地回执保存，历史记录发生变化时，待发送的转交可能会暂停。先到原会话核实。**Retry save** 只重试保存记录。重新开启保存仅对之后的任务生效，无法恢复已清空的历史。延迟回复仍可能出现在当前窗口。
+
+## 回顾 0.40.0
 
 [看示例画面](preview/README.zh-CN.md) · [跟做 12 个案例](USE_CASES.zh-CN.md)
 
@@ -80,9 +90,9 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 例如，可以让接收方对照导出规范，列出 CSV 表头缺少的字段。收到回复说明有了投递结果，验收前还要拿一份实际导出样本核对。
 
-### 验收接续结果 · 开发预览
+### 验收接续结果 · 0.41.0
 
-这套验收流程目前仅在源码预览中提供，现有 Windows、Ubuntu 和 Mac 安装包均未包含。
+本例需要 Mac 上的本机 Conductor 和 0.41.0。当前 Mac 下载不含这项功能，需要从源码构建。
 
 在 Mac 上用本地 Conductor 接续后，查看 **Reply received** 下方的提示。若本地记录未匹配，重试前先核对 Codex 原线程。在 **Handoffs** 或 **Latest Codex turn** 中展开 **Your review → Review files & tests**，对比关联文件的基线，或打开自己运行测试生成的 JUnit XML 报告。[查看失败用例与修复结果](preview/review/README.zh-CN.md)。
 
@@ -98,7 +108,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 回执默认保存在内存中。桌面端可选择在本机保存后续回执的元数据，记录不含消息正文和重试草稿。投递结果未确认时，Canvas 不会自动重发。
 
-### 转交前审核 · 开发预览
+### 转交前审核 · 0.41.0
 
 在 **Next up → Projects** 中，给有依赖的计划分配任务前勾选 **Review before sharing replies**。核对接收方和回复摘录，再决定转交或停止。可选的测试报告留在本机。[查看四步图解](preview/sharing/README.zh-CN.md)。
 

@@ -4,7 +4,9 @@
 
 **Try one without an account.** Start the source demo, open **Canvas chat** and paste the first example. The browser uses sample jobs and simulated replies. Reload to reset it. For a specific example, append the indicated path to the local server address and open it in a fresh tab.
 
-**0.40.0 EA1** is available for Windows x64 and Ubuntu 24.04 amd64. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. The new features below are a preview on Mac. Local Conductor features require macOS. Real assignments can incur charges.
+Windows x64 and Ubuntu 24.04 amd64 are on 0.41.0 EA1. Mac features in 0.41.0 are a source preview. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. Local Conductor features require macOS. Real assignments can incur charges.
+
+Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](preview/organize/README.md).
 
 ## Morning market brief
 
@@ -44,7 +46,7 @@
 
 **Check** that design and copy can start together and the implementation step waits for both. Review all three replies. Choose **Needs work** if the sign-up form is missing. Inspect the actual page before marking the project complete.
 
-**Development preview** · Before the third agent starts, check exactly what it will receive. [Try a signup form and welcome email](preview/sharing/README.md) with one optional test report that holds sharing.
+**0.41.0** · Before the third agent starts, check exactly what it will receive. [Try a signup form and welcome email](preview/sharing/README.md) with one optional test report that holds sharing.
 
 ## Model choice
 
@@ -67,7 +69,7 @@
 
 **Check** the matching reply and the export itself. A useful first instruction is “Inspect the existing CSV export. Identify the first missing check and explain how to verify it.” An import creates a thread. Sending a turn takes separate approval.
 
-**Development preview** · Try a stricter requirement. Trim the CSV labels but preserve spaces inside quotes. [See why a matched Codex reply still needs a test](preview/review/README.md).
+**0.41.0** · Try a stricter requirement. Trim the CSV labels but preserve spaces inside quotes. [See why a matched Codex reply still needs a test](preview/review/README.md).
 
 ## Shared artifacts
 

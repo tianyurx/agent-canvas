@@ -6,7 +6,7 @@
 
 ## Choose the right connection
 
-0.40.0 EA1 is available for Windows x64 and Ubuntu 24.04 amd64. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. In 0.40.0, review eligible one-time permission requests from ACP clients in Canvas. Check the tool and scope before granting access.
+Windows x64 and Ubuntu 24.04 amd64 are on 0.41.0 EA1. Mac features in 0.41.0 are a source preview. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. In 0.41.0, review eligible one-time permission requests from ACP clients in Canvas. Check the tool and scope before granting access.
 
 | What you want to do | Where to start |
 | --- | --- |
@@ -22,7 +22,7 @@ Conductor supplies workspace and session context on macOS. VS Code Chat provides
 | Harness | Connection | What a managed turn uses |
 | --- | --- | --- |
 | Codex | CLI | An ephemeral run with a read-only sandbox. |
-| Claude Code | CLI | 0.40.0 requests only `AskUserQuestion` for replies in Canvas. MCP is disabled. In 0.17.0 built-in tools are disabled. Client hooks may run. |
+| Claude Code | CLI | 0.41.0 requests only `AskUserQuestion` for replies in Canvas. MCP is disabled. In 0.17.0 built-in tools are disabled. Client hooks may run. |
 | Pi | CLI | Print mode with tools and extensions disabled. |
 | Ollama | Local API | An installed chat model served by your local Ollama instance. |
 

@@ -16,9 +16,17 @@ Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面�
 
 *这张图展示了 Mac 本地 Conductor 中的两个示例项目。沿着等待箭头，从 **Review release checklist** 找到 **Design release exports**。下文截图均使用模拟会话。*
 
-## 0.40.0 更新内容
+## 0.41.0 更新内容
 
-Windows x64 和 Ubuntu 24.04 amd64 已发布 0.40.0 EA1。Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2，以下新功能在 Mac 上仅供预览。
+Windows x64 和 Ubuntu 24.04 amd64 已发布 0.41.0 EA1。Mac 上的 0.41.0 功能仅供源码预览，Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2。
+
+Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat 输入「整理协作」。活动变化后，**Review changes** 只刷新提案，核对后再点 **Apply grouping**。[查看两张界面对照图](preview/organize/README.zh-CN.md)。
+
+展开 **View members** 核对任务名。日志显示 quiet 无法证明任务已经完成。同名托管 Agent 可单独暂停和恢复队列。Codex 结果待核实时先查原会话，Canvas 不会自动重发。
+
+<a href="preview/organize/README.zh-CN.md"><img src="preview/organize/workstreams-changed.png" width="350" alt="模拟会话的活动状态发生变化，界面提示重新查看方案。"></a>
+
+## 回顾 0.40.0
 
 从一份共享文件回到改过它的 Agent。在 **Next up** 分开安排设计和文案，让实现步骤等待两份回复。小枝也能提示排期冲突，建议先审哪个合并请求。派发和合并前均需核对。
 
@@ -26,29 +34,29 @@ Windows x64 和 Ubuntu 24.04 amd64 已发布 0.40.0 EA1。Apple 芯片 Mac 仍�
 
 [六组图解](preview/README.zh-CN.md) · [12 个使用案例](USE_CASES.zh-CN.md) · [新版操作指南](USER_GUIDE.zh-CN.md)
 
-## 开发预览 · CSV 修复可以验收了吗？
+## 0.41.0 · CSV 修复可以验收了吗？
 
-这套验收流程目前仅在源码预览中提供，现有 Windows、Ubuntu 和 Mac 安装包均未包含。
+本例需要 Mac 上的本机 Conductor 和 0.41.0。当前 Mac 下载不含这项功能，需要从源码构建。
 
 Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS 本地 Conductor [验收图解](preview/review/README.zh-CN.md)展示如何核对回复、找出改动并查看下一次测试结果。
 
 [![第一次测试有一项失败、一项跳过。返工后四项全部通过，由用户决定是否验收。](preview/review/images/review-flow-zh.png)](preview/review/README.zh-CN.md)
 
-## 开发预览 · 下一位 Agent 会看到什么？
+## 0.41.0 · 下一位 Agent 会看到什么？
 
-两位 Agent 分头准备注册表单和欢迎邮件。第三位核对上线清单前，可以[先看要发给它的消息](preview/sharing/README.zh-CN.md)。所选的本机测试报告有失败项时，转交会暂缓。示例使用模拟回复，当前下载包尚未包含这项桌面源码预览。
+两位 Agent 分头准备注册表单和欢迎邮件。第三位核对上线清单前，可以[先看要发给它的消息](preview/sharing/README.zh-CN.md)。所选的本机测试报告有失败项时，转交会暂缓。此例使用模拟回复。
 
 [![先审阅并行任务的回复，再决定是否转交给核对清单的 Agent。最终验收单独进行。](preview/sharing/images/sharing-flow-zh.png)](preview/sharing/README.zh-CN.md)
 
 ## 下载
 
-**抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)
+**抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.41.0-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)
 
 | 平台 | 直接下载 | 验证状态 |
 | --- | --- | --- |
 | macOS · Apple 芯片 · 0.17.0 EA2 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID 签名，已通过 Apple 公证 |
-| Windows x64 · 0.40.0 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Windows-x64.zip) | **未签名** |
-| Ubuntu 24.04 amd64 · 0.40.0 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Ubuntu-24.04-amd64.zip) | **未签名** |
+| Windows x64 · 0.41.0 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.41.0-ea.1/Agent-Canvas-0.41.0-Windows-x64.zip) | **未签名** |
+| Ubuntu 24.04 amd64 · 0.41.0 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.41.0-ea.1/Agent-Canvas-0.41.0-Ubuntu-24.04-amd64.zip) | **未签名** |
 
 直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 
