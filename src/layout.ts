@@ -25,6 +25,7 @@ export type PlacedItem = {
   parent: string | null
   position: Point
   remaining: number
+  contextFor?: string
   owners?: string[]
   group?: { board: Workbench; count: number; open: boolean }
 }
@@ -294,13 +295,14 @@ export function preservePositions(items: PlacedItem[], previous: ReadonlyMap<str
   }
   if (positions.size === items.length) return positions
   const occupied = new CardIndex(positions)
-  for (const { key, position, owners } of items) {
+  for (const { key, position, owners, contextFor } of items) {
     if (positions.has(key)) continue
     const candidate = { ...position }
-    if (owners?.length) {
+    const anchors = contextFor ? [contextFor] : owners
+    if (anchors?.length) {
       // Anchor to the actual owner locations after polling or a drag. Leave
       // room for the relationship badge and keep siblings near the owner.
-      const points = owners.map(owner => positions.get(owner)!)
+      const points = anchors.map(owner => positions.get(owner)!)
       let x = Math.max(...points.map(p => p.x)) + CARD_WIDTH + 108
       const center = points.reduce((sum, p) => sum + p.y, 0) / points.length
       const rows = [0, 1, -1, 2, -2, 3, 4].map(i => center + i * ROW_STEP)

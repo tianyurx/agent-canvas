@@ -66,6 +66,7 @@ type Props = { library: Library; visit: Visit }
 export function ArtifactMark({ item }: { item: Artifact }) {
   if (codeAddress(item.address)) return <CodeXml size={14}/>
   if (imageAddress(item.address)) return <Image size={14} />
+  if (/\.html?$/i.test(item.address)) return <Globe size={14}/>
   return addressOf(item.address)?.local ? <FileText size={14} /> : <Globe size={14} />
 }
 

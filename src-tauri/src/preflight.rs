@@ -1,6 +1,6 @@
 //! Read-only tool evidence for a specific, currently open Conductor route.
 //! IPC accepts only indexed identities and revisions. Names and fixed scope
-//! labels cross the boundary. No user paths, hashes, arguments or lock contents.
+//! labels plus optional normalized rule hints cross the boundary. No user paths, hashes, arguments or lock contents.
 mod apm;
 use crate::{
     agent_files::trusted_dir,
@@ -132,6 +132,33 @@ struct Comparison {
     expected: bool,
     status: &'static str,
     sources: BTreeSet<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    skill: Option<SkillPair>,
+}
+
+#[derive(Serialize, Debug)]
+struct SkillPair {
+    source: SkillFile,
+    target: SkillFile,
+}
+#[derive(Serialize, Debug)]
+struct SkillFile {
+    path: String,
+    order: Option<extensions::OrderRule>,
+}
+
+// Do not guess precedence between multiple declarations or reconstruct
+// hidden category names. All roots here are fixed inventory labels.
+fn skill_file(rows: &[&Item]) -> Option<SkillFile> {
+    let [row] = rows else { return None };
+    if !usable(row) || row.nested || row.fingerprint.is_none() {
+        return None;
+    }
+    let root = row.source.trim_end_matches(" (legacy)");
+    Some(SkillFile {
+        path: format!("{root}/{}/SKILL.md", row.name),
+        order: row.order,
+    })
 }
 
 fn relevant(host: &str, item_host: &str) -> bool {
@@ -292,12 +319,25 @@ pub(crate) fn check(engine: &Engine, req: &Request) -> Result<Report, String> {
     for (key, need) in checks.0 {
         let before = left.items.get(&key).map(Vec::as_slice).unwrap_or_default();
         let after = right.items.get(&key).map(Vec::as_slice).unwrap_or_default();
+        let status = status(&need, before, after, right.incomplete(key.0, need.project));
+        let skill = if key.0 == "skill"
+            && status == "different"
+            && !left.incomplete("skill", false)
+            && !right.incomplete("skill", false)
+        {
+            skill_file(before)
+                .zip(skill_file(after))
+                .map(|(source, target)| SkillPair { source, target })
+        } else {
+            None
+        };
         rows.push(Comparison {
             kind: key.0,
             name: key.1,
             observed: need.observed,
             expected: need.declared || need.project,
-            status: status(&need, before, after, right.incomplete(key.0, need.project)),
+            status,
+            skill,
             sources: after.iter().map(|row| row.source).collect(),
         });
     }

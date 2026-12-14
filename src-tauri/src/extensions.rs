@@ -13,6 +13,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[path = "skill_order.rs"]
+mod skill_order;
+pub(crate) use skill_order::OrderRule;
+
 const CONFIG: u64 = 4 * 1024 * 1024;
 const DOCUMENT: u64 = 256 * 1024;
 const SOURCE_BYTES: u64 = 8 * 1024 * 1024;
@@ -46,6 +50,8 @@ pub(crate) struct Item {
     pub(crate) transport: Option<&'static str>,
     pub(crate) parent: Option<String>,
     pub(crate) nested: bool,
+    #[serde(skip)]
+    pub(crate) order: Option<OrderRule>,
 }
 
 // Only these fixed labels and checked identifiers can reach the window.
@@ -206,11 +212,11 @@ fn user_inventory(engine: &Engine, handoff: bool) -> Inventory {
             continue;
         }
         out.inspect(host, label, |scan| {
-            scan.skills(&home.join(&label[2..]), None)
+            scan.skills(&home.join(&label[2..]), None, handoff)
         });
     }
     out.inspect("codex", "$CODEX_HOME/skills (legacy)", |scan| {
-        scan.skills(&codex.join("skills"), None)
+        scan.skills(&codex.join("skills"), None, handoff)
     });
     out
 }
@@ -242,7 +248,7 @@ pub(crate) fn workspace_inventory(root: &Path) -> Inventory {
         ("codex", "./.codex/skills"),
     ] {
         out.inspect(host, label, |scan| {
-            scan.skills(&root.join(&label[2..]), None)
+            scan.skills(&root.join(&label[2..]), None, true)
         });
     }
     out
@@ -314,6 +320,7 @@ impl Scan {
             fingerprint: None,
             parent: None,
             nested: false,
+            order: None,
         }
     }
     fn config(&mut self, path: &Path, jsonc: bool) -> io::Result<Value> {
@@ -576,7 +583,7 @@ impl Scan {
         if !self.room() {
             return;
         }
-        if let Err(e) = self.skills(&release.join("skills"), Some(parent)) {
+        if let Err(e) = self.skills(&release.join("skills"), Some(parent), false) {
             self.partial |= e.kind() != ErrorKind::NotFound;
         }
         if !self.room() {
@@ -587,13 +594,13 @@ impl Scan {
             Err(e) => self.partial |= e.kind() != ErrorKind::NotFound,
         }
     }
-    fn skills(&mut self, root: &Path, parent: Option<&str>) -> io::Result<()> {
+    fn skills(&mut self, root: &Path, parent: Option<&str>, handoff: bool) -> io::Result<()> {
         let depth = match self.host {
             "claude" => 3,
             "hermes" => 2,
             _ => 1,
         };
-        self.skill_tree(root, depth, "", parent)
+        self.skill_tree(root, depth, "", parent, handoff)
     }
     fn skill_tree(
         &mut self,
@@ -601,6 +608,7 @@ impl Scan {
         depth: u8,
         group: &str,
         parent: Option<&str>,
+        handoff: bool,
     ) -> io::Result<()> {
         for folder in self.folders(root)? {
             if !self.room() {
@@ -623,6 +631,9 @@ impl Scan {
                     }
                     let mut item = self.item("skill", name, "present", parent.unwrap_or(group));
                     item.fingerprint = Some(digest(text.as_bytes()));
+                    if handoff {
+                        item.order = skill_order::extract(&text);
+                    }
                     item.parent = parent.map(str::to_owned);
                     item.nested = self.host == "claude" && !group.is_empty();
                     self.items.push(item)
@@ -633,7 +644,7 @@ impl Scan {
                         // categories without disclosing any grouping path.
                         let category = digest(folder.as_os_str().as_encoded_bytes());
                         if self
-                            .skill_tree(&folder, depth - 1, &category, parent)
+                            .skill_tree(&folder, depth - 1, &category, parent, false)
                             .is_err()
                         {
                             self.partial = true

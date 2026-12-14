@@ -18,7 +18,7 @@ async function setup(page:Page,mode='posted',opted=true){
       status:i===2?'done':mode==='busy'?'working':'idle',updated:Date.now()-1000,linked:true,history:false,
       routeRevision:i===2?undefined:(i?'b':'a').repeat(64)
     }))
-    let allowed=mode!=='locked'
+    let allowed=mode!=='locked' && mode!=='no-name'
     if(mode==='unverified')agents[0].routeRevision=undefined
     const requests:unknown[]=[]
     Object.assign(window,{requests,allow:()=>{allowed=true},revoke:()=>{allowed=false},agents,isTauri:true,__TAURI_INTERNALS__:{
@@ -28,6 +28,10 @@ async function setup(page:Page,mode='posted',opted=true){
           {kind:'assistant',name:'',at:Date.now(),text:'Not logged in · Please run /login',error:false}
         ]:[],before:null,source:'conductor',warning:null}
         if(command==='pending_questions')return []
+        if(command==='plugin:app|name') {
+          if(mode==='no-name') throw Error('Unsupported')
+          return 'Agent Canvas Test'
+        }
         if(command==='conductor_access') {if(args.prompt)requests.push('prompt');return allowed}
         if(command==='handoff') {requests.push(['handoff',args.id,args.text]);return 'Draft copied'}
         if(command==='conductor_send'){
@@ -48,9 +52,13 @@ async function setup(page:Page,mode='posted',opted=true){
 test('a permission request and returning to the app cannot send a draft', async ({page})=>{
   await setup(page,'locked',false)
   await input(page).fill('check this')
+  await expect(page.locator('.conductor-help strong')).toHaveText('Agent Canvas Test')
+  await expect(page.locator('.conductor-help')).toContainText('enable only')
   await expect(button(page,'Open Conductor to start')).toHaveCount(0)
   await button(page,'Allow Send on Mac').click()
   await expect(button(page,'Check again')).toBeVisible()
+  await expect(page.locator('.conductor-help')).toContainText('Enable only Agent Canvas Test')
+  await button(page,'Check again').click()
   expect(await sent(page)).toEqual(['prompt'])
   await page.evaluate(()=>{Reflect.get(window,'allow')(); window.dispatchEvent(new Event('focus'))})
   await expect(button(page,'Send')).toBeEnabled()
@@ -192,4 +200,26 @@ test('Enter is opt-in and cannot queue an instruction while the permission panel
   await input(page).press('Enter')
   await expect(page.getByText(/Sent · Recorded/)).toBeVisible()
   expect(await sent(page)).toEqual([[a,'a'.repeat(64),'send once']])
+})
+
+test('one Mac grant is enough across chats and no draft is replayed',async({page})=>{
+  await setup(page,'locked',false)
+  await input(page).fill('preserve my draft')
+  await button(page,'Allow Send on Mac').click()
+  await page.evaluate(()=>{Reflect.get(window,'allow')();window.dispatchEvent(new Event('focus'))})
+  await expect(button(page,'Send')).toBeEnabled()
+  await card(page,b).click()
+  await expect(button(page,'Send')).toBeDisabled()
+  await expect(button(page,'Allow Send on Mac')).toHaveCount(0)
+  await card(page,a).click()
+  await expect(input(page)).toHaveValue('preserve my draft')
+  await expect(button(page,'Send')).toBeEnabled()
+  expect(await sent(page)).toEqual(['prompt'])
+})
+
+test('missing app metadata never guesses a different copy to grant',async({page})=>{
+  await setup(page,'no-name',false)
+  await expect(page.locator('.conductor-help strong')).toHaveText('this copy of Canvas')
+  await expect(button(page,'Allow Send on Mac')).toBeEnabled()
+  expect(await sent(page)).toEqual([])
 })

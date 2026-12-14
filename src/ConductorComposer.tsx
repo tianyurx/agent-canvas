@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { getName } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { ArrowUpRight, Check, ChevronRight, LockKeyhole, Route, Send, TextCursorInput } from 'lucide-react'
 import { revision } from './handoffs'
@@ -63,6 +64,7 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
   const [permission,setPermission]=useState<boolean|null>(null)
   const [settings,setSettings]=useState(false)
   const [asked,setAsked]=useState(false)
+  const [appName,setAppName]=useState('')
   const [routeAtEdit,recordRoute]=useState(()=>draftRoutes.get(id)??route)
   const setRouteAtEdit=(value:string)=>{
     if(value) draftRoutes.set(id,value)
@@ -89,12 +91,25 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
     setPermission(ok===true)
   },[])
   useEffect(()=>{
-    if (!available) return
+    if (!available || mode==='off') {
+      setPermission(null)
+      setChecking(false)
+      return
+    }
     const recheck=()=>void check()
     recheck()
     window.addEventListener('focus',recheck)
     return ()=>{generation.current++;window.removeEventListener('focus',recheck)}
-  },[available,check])
+  },[available,check,mode])
+  useEffect(()=>{
+    if (!setup || appName) return
+    // System Settings lists the requesting bundle, not the chat or the window title.
+    let current=true
+    getName().then(name=>{
+      if (current && typeof name==='string') setAppName(name.trim())
+    }).catch(()=>{ /* Older shells may not expose their display name. */ })
+    return ()=>{current=false}
+  },[setup,appName])
 
   async function send() {
     if (settings || !canSend || held(status.get(id)) || currentDraft()!==draft) return
@@ -173,9 +188,11 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
           <LockKeyhole size={13}/>{checking||permission===null?'Checking…':asked?'Check again':'Allow Send on Mac'}
         </button>
       </div>
-      <p className="conductor-help">{asked?
-        'Allow this Canvas app in System Settings → Privacy & Security → Accessibility. Return here and click Send.':
-        'Accessibility lets Canvas control Conductor. Granting access won’t send your draft.'}</p>
+      <p className="conductor-help">
+        {asked ? 'System Settings → Privacy & Security → Accessibility. ' : 'In Accessibility, '}
+        {asked ? 'Enable' : 'enable'} only <strong>{appName || 'this copy of Canvas'}</strong>.{' '}
+        {asked ? 'Return here to send.' : 'This allows control of other apps. It won’t send your draft.'}
+      </p>
     </> : direct ? <>
       {changed && <div className="conductor-option">The destination changed. Review the selected chat. <button type="button" onClick={()=>setRouteAtEdit(route)}>Use this chat</button></div>}
       <div className="conductor-row">

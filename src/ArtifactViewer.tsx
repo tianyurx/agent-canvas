@@ -39,7 +39,7 @@ export function ArtifactViewer({ item, local, image, external }: Props) {
     {error ? <p role="alert">{error}</p> : <p>{!native ? 'Offline demo · Opens a sample without accessing this address.'
       : !local ? 'Opens in an isolated web session.'
       : image ? 'View and zoom this local image on your Mac.'
-      : 'Offline HTML supports inline styles and data images. Scripts and linked assets are blocked.'}</p>}
+      : 'Use Open file for an interactive page. Canvas shows static HTML. Scripts and linked assets are blocked.'}</p>}
     {demo && <ViewerDemo item={item} image={image} local={local} close={() => showDemo(false)}/>}
   </section>
 }

@@ -2,6 +2,10 @@
 
 [README](../README.md) · [简体中文](USER_GUIDE.zh-CN.md) · [Harness catalog](HARNESSES.md) · [Install](../INSTALL.md) · [Privacy](PRIVACY.md) · [Build](BUILD.md)
 
+**0.42.10 · Candidate preview · [Which order came last, 850 or 900?](preview/last-order/README.md)**
+
+Check the skill files, decide which rule to use and review the brief before sending. Downloads remain at 0.42.7 EA1.
+
 **[8 hands-on tutorials](tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
 **Early Access** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.

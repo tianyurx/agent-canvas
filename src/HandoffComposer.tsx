@@ -8,7 +8,7 @@ import { HandoffPreferencesPanel } from './HandoffPreferencesPanel'
 import { readHandoffPreferences, recommended, saveHandoffPreferences, type HandoffPreferences, type HandoffRoute } from './handoffPreferences'
 import { pendingRoute, revision, type RouteReview } from './handoffs'
 import type { Agent, Handoff, Space } from './types'
-import { HandoffTools } from './HandoffTools'
+import { HandoffTools, type ReviewGate } from './HandoffTools'
 import './handoffComposer.css'
 
 type Props = {
@@ -93,6 +93,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   const [from, setFrom] = useState(() => ({ revision: original, label: routeLabel(source, spaces.find(s => s.id === source?.space)) }))
   const [to, setTo] = useState({ revision: '', label: '' })
   const [approval, setApproval] = useState('')
+  const [reviewGate, setReviewGate] = useState<ReviewGate>('ready')
   const [goal, setGoal] = useState('')
   const [nextAction, setNextAction] = useState('')
   const [includedExcerpt, setIncludedExcerpt] = useState(() => preferences.includeExcerpt ? excerpt.trim() : '')
@@ -184,7 +185,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   ].filter(Boolean).join('\n\n')
   const hasTask = customBrief === null ? goal.trim() || nextAction.trim() || (canUseExcerpt && includedExcerpt)
     : customBrief.trim() && customBrief.trim() !== detailLines.trim()
-  const ready = Boolean(sourceAvailable && chosen && hasTask && !pending && !missing && !changed && !needsApproval && excerptReview !== 'pending')
+  const ready = Boolean(sourceAvailable && chosen && hasTask && !pending && !missing && !changed && !needsApproval && excerptReview !== 'pending' && reviewGate === 'ready')
 
   const recipient = route === 'another' ? chatProvider(chosen?.agent.provider) : otherProvider
   const canCheck = currentSource && sourceAvailable && provider && recipient && sourceRevision &&
@@ -192,6 +193,14 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   const toolCheck = canCheck ? <HandoffTools
     key={JSON.stringify([route,currentSource.id,sourceRevision,chosen?.agent.id,targetRevision])}
     from={provider === 'Claude' ? 'claude' : 'codex'} to={recipient === 'Claude' ? 'claude' : 'codex'}
+    action={route === 'another' ? customBrief ?? (nextAction.trim() || goal) : ''}
+    brief={brief} setGate={setReviewGate} addRule={rule => {
+      if (customBrief === null) setNextAction([nextAction.trimEnd(), rule].filter(Boolean).join('\n'))
+      else {
+        setCustomBrief(customBrief.trimEnd() + '\n' + rule)
+        if (excerptReview === 'checked') setExcerptReview('pending')
+      }
+    }}
     preview={preview} pending={pending} request={{ route, source: currentSource.id, sourceRevision,
       ...(route === 'another' ? { target: chosen?.agent.id, targetRevision } : {}) }} /> : null
 
@@ -522,6 +531,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
           </> : <>
           <p><GitBranch size={13} aria-hidden="true" /> Agent Canvas adds a <code>[UAC:…]</code> line to detect when you post the brief in the target chat.</p>
           <p>{preview ? 'Demo mode simulates copying and opening the target.' : 'Review the selected chat in Conductor, then paste and send when ready.'}</p>
+          {reviewGate === 'review' && <p className="handoff-problem">Review the ordering rule in Check tools before continuing.</p>}
           {chosen && (!hasTask || changed || missing || needsApproval) && <p className="handoff-problem">
             {missing ? 'Session verification unavailable.' : changed ? 'Review the changed route above.' : needsApproval ? 'Check the earlier handoffs above.' : 'Add a goal, next action or brief to continue.'}
           </p>}

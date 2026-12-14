@@ -10,6 +10,10 @@ You can also use Agent Canvas without Conductor. Bring coding agents and editor 
 
 **[Preview on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo)** · No install or sign-in. Use sample data to choose what Codex receives from Claude Code. The browser demo runs no agents.
 
+**0.42.10 · Candidate preview · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
+
+Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Downloads remain at 0.42.7 EA1.
+
 **0.42.7 EA1 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
 
 Find a project on a green card. Click its number to expand workspaces in place, or select the card to open every branch. Standalone sessions keep their own entry.

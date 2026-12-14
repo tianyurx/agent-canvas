@@ -106,7 +106,10 @@ export function imageAddress(address: string) {
 
 export function artifactLabel(address: string) {
   const parsed = addressOf(address)!
-  if (parsed.local) return parsed.label
+  if (parsed.local) {
+    const page = address.match(/\/\.context\/artifacts\/([^/]+)\/index\.html?$/i)
+    return page ? page[1] + ' · ' + parsed.label : parsed.label
+  }
   const url = new URL(address)
   if (imageAddress(address)) {
     const name = url.pathname.split('/').pop()
@@ -118,8 +121,8 @@ export function artifactLabel(address: string) {
 }
 
 export function artifactEvidence(kind?: Found['kind']) {
-  if (kind === 'output') return 'A completed file change was recorded in recent agent activity. The current contents may have changed.'
-  if (kind === 'reference') return 'Referenced in a recent agent reply. This does not verify authorship, deployment or availability.'
+  if (kind === 'output') return 'A completed file change was recorded in agent activity. The current contents may have changed.'
+  if (kind === 'reference') return 'Referenced in an agent reply. This does not verify authorship, deployment or availability.'
   return 'Linked manually on this device. No file edits or deployments inferred.'
 }
 

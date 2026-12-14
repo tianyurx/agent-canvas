@@ -30,3 +30,13 @@
  .hc-item summary>svg { grid-row:1; grid-column:3 }
  .hc-item summary>span:last-of-type { grid-row:2; grid-column:2 / 4 }
 }
+.hc-impact { padding:10px 12px; border-top:1px solid #574332; background:#28221f; color:#decfbd; font-size:12px; overflow-wrap:anywhere }
+.hc-impact>strong,.hc-impact label { display:flex; align-items:center; gap:7px; color:#ffd294 }
+.hc-impact label { width:fit-content; cursor:pointer; margin-top:10px; color:#f2edf7 }
+.hc-impact input { margin:0; accent-color:var(--accent) }
+.hc-impact summary { color:#d5c4ff }
+.hc-files { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:6px; margin:7px 0 }
+.hc-files>div { min-width:0; border-radius:6px; padding:7px 9px; background:#18181e }
+.hc-files span { font-size:11px; margin-right:8px; color:#b4b5c4 }
+.hc-files code { margin-top:3px; user-select:text }
+.hc-suggestion { padding:6px 10px 9px; border-left:2px solid #a490ee; background:#1d1c24; color:#e3dff0; user-select:text }

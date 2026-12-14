@@ -2,6 +2,10 @@
 
 [English](README.md) · [体验任务交接](https://canvas.playrill.app/zh.html#demo) · [下载当前公开版](https://canvas.playrill.app/zh.html#downloads)
 
+**0.42.10 · 候选版预览 · [最后一笔订单是 850 还是 900？](last-order/README.zh-CN.md)**
+
+六张界面截图均使用模拟会话。 公开下载仍为 0.42.7 EA1。
+
 **[所有工作区，按项目归组](workbenches/README.zh-CN.md)** · 哪个工作区还在等回复？沿「日常」找到旅行安排分支，再看看独立的 Codex 入口。 [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
 
 **0.42.7 EA1** · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。画布和任务总览截自 0.40.0 的生产构建，本页其他画面来自同一开发快照。均使用模拟数据。

@@ -121,3 +121,43 @@ test('selecting an older session adds its artifacts without evicting recent owne
   expect(new Set((await batches()).flat()).size).toBe(49)
   expect((await batches()).every(batch=>batch.length<=6)).toBe(true)
 })
+
+test('selecting a warmed session recovers both local pages without opening either or assigning the sibling',async({page})=>{
+  await page.addInitScript(()=>{
+    const spaces=[{id:'w',name:'Marketing',project:'Studio',branch:'main',source:'conductor'}]
+    const agents=['dashboard','neighbor'].map(id=>({id,space:'w',parent:null,title:id,status:'idle',kind:'session',
+      provider:'Claude',sid:id,updated:10,linked:true,history:false,model:'',total:null,context:null}))
+    localStorage.setItem('canvas.auto-setup.v1','off')
+    const calls:string[]=[]
+    Object.assign(window,{isTauri:true,calls,__TAURI_INTERNALS__:{async invoke(command:string,args:{ids:string[],focused?:string}){
+      if(command==='snapshot')return {spaces,agents,scanned:Date.now(),relations:[],warning:null,artifactDiscovery:true}
+      if(command==='detail')return {events:[],before:null,source:'fixture',output:null,warning:null}
+      if(command==='artifact_sources'){
+        calls.push(args.focused??'background')
+        return args.ids.map(id=>({id,items:args.focused===id && id==='dashboard'?[
+          {address:'/project/.context/artifacts/analytics/index.html',kind:'output',at:10},
+          {address:'/project/.context/site/board.html',kind:'reference',at:8},
+        ]:[]}))
+      }
+      if(command.includes('artifact'))calls.push(command)
+      return []
+    }}})
+  })
+  await page.goto('/')
+  await expect.poll(()=>calls(page)).toContain('background')
+  await page.locator('[data-id="agent:dashboard"] .canvas-card').click()
+  await expect(edges(page)).toHaveCount(2)
+  await page.getByRole('button',{name:'Artifacts 2',exact:true}).click()
+  const files=page.getByRole('region',{name:'Agent artifacts'})
+  await expect(files.locator('button')).toHaveCount(2)
+  await expect(files).toContainText('analytics · index.html')
+  await expect(files).toContainText('board.html')
+  await expect(files).toContainText('Mentioned')
+  await expect(files).toContainText('File change')
+  await page.locator('[data-id="agent:neighbor"] .canvas-card').click()
+  await expect.poll(()=>calls(page)).toContain('neighbor')
+  await expect(page.getByRole('button',{name:'Artifacts',exact:true}).filter({hasText:'Artifacts'}).first()).toBeVisible()
+  await expect(files).toHaveCount(0)
+  await expect(edges(page)).toHaveCount(2)
+  expect((await calls(page)).filter(s=>s.includes('artifact'))).toEqual([])
+})

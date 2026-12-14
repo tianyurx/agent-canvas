@@ -29,6 +29,11 @@ struct Preview {
 }
 
 fn allowed_name(path: &str, image: bool) -> bool {
+    // Permit static Conductor pages inside an output subdirectory.
+    // Every descendant still passes the normal component checks.
+    let context_page = path
+        .split_once("/.context/")
+        .is_some_and(|(_, tail)| tail.contains('/') && !tail.contains("/.context/"));
     !path.contains(['\\', ':', '#', '?', '*'])
         && !path
             .chars()
@@ -39,7 +44,7 @@ fn allowed_name(path: &str, image: bool) -> bool {
                 // often live in dist/ or build/ even when those aren't source.
                 !name.is_empty()
                     && !name.ends_with(['.', ' '])
-                    && ((image && name == ".context")
+                    && (((image || context_page) && name == ".context")
                         || matches!(
                             name.to_ascii_lowercase().as_str(),
                             "dist" | "build" | "coverage" | "target" | "deriveddata"
@@ -284,6 +289,16 @@ mod tests {
         for (name, bytes, mime) in [
             ("dist/网页 1.HTML", "<h1>测试</h1>".as_bytes(), c"text/html"),
             ("build/index.htm", b"hello".as_slice(), c"text/html"),
+            (
+                ".context/site/board.html",
+                b"dashboard".as_slice(),
+                c"text/html",
+            ),
+            (
+                ".context/artifacts/charts/index.html",
+                b"charts".as_slice(),
+                c"text/html",
+            ),
             (".context/output.PNG", png.as_slice(), c"image/png"),
             ("photo.jpg", b"\xff\xd8\xff".as_slice(), c"image/jpeg"),
             ("second.JPEG", b"\xff\xd8\xff".as_slice(), c"image/jpeg"),
@@ -320,6 +335,9 @@ mod tests {
             "script.js",
             "icon.svg",
             ".context/index.html",
+            ".context/secrets/report.html",
+            ".context/site/.context/other/page.html",
+            ".context/site/.private/page.html",
             ".hidden/page.htm",
             "credentials.html",
             "secrets/page.html",

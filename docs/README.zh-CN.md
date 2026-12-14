@@ -10,6 +10,10 @@
 
 **[手机或电脑打开网页预览](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)** · 无需安装或登录。用模拟数据选择从 Claude Code 交给 Codex 的内容，网页不会运行真实 Agent。
 
+**0.42.10 · 候选版预览 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
+
+发送简报前，核对 Claude Code 与 Codex 各自采用的验收规则。图解还包括关联 Agent、排期日历、早期看板和 Mac 授权。 公开下载仍为 0.42.7 EA1。
+
 **0.42.7 EA1 · [所有工作区，按项目归组](preview/workbenches/README.zh-CN.md)** · [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
 
 找到绿色工作台，点右上角数字就能原地展开工作区，点卡片主体进入完整分支。独立会话仍有自己的入口。

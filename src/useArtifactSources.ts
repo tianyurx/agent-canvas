@@ -31,7 +31,7 @@ const codeSample:SourceGroup[]=[
   ]},
 ]
 type Thread = { id: string; detail: Detail }
-type Row = SourceGroup & { revision: string; checked: number; updated: number; requested: number }
+type Row = SourceGroup & { focused: boolean; revision: string; checked: number; updated: number; requested: number }
 function getPreference() {
   if (!native) return ['#setup','#welcome','#viewer','#artifacts','#artifact-paths','#code','#tasks'].includes(location.hash) || location.protocol === 'file:'
   try { return localStorage.getItem(preferenceKey) !== 'off' } catch { return false }
@@ -97,7 +97,12 @@ export function useArtifactSources(available: boolean, agents: Agent[], managed:
     const now = Date.now()
     const pending = targets.filter(t => {
       const prior = memo.get(t.id)
-      return !prior || t.updated !== prior.updated || prior.requested !== requested || (!t.detail && now-prior.checked >= (t.selected ? 4500 : 60000))
+      if (!prior || t.updated !== prior.updated || prior.requested !== requested) return true
+      if (t.detail) return false
+      // Promote a warmed background entry on first selection. A background
+      // refresh must not immediately erase its deeper page evidence.
+      if (t.selected && !prior.focused) return true
+      return (!prior.focused || t.selected) && now-prior.checked >= 60000
     })
     if (!pending.length) { setBusy(false); return }
     let live = true
@@ -109,7 +114,7 @@ export function useArtifactSources(available: boolean, agents: Agent[], managed:
       const found = new Map<string,Found[]>()
       try {
         if (hosts.length) {
-          const response = await invoke<SourceGroup[]>('artifact_sources',{ids:hosts.map(t=>t.id)})
+          const response = await invoke<SourceGroup[]>('artifact_sources',{ids:hosts.map(t=>t.id),focused:hosts.find(t=>t.selected)?.id ?? null})
           for (const group of response) found.set(group.id,group.items)
         }
         for (const t of batch) if (t.detail && live) {
@@ -121,7 +126,7 @@ export function useArtifactSources(available: boolean, agents: Agent[], managed:
       if (!live) return
       for (const t of batch) {
         const items = found.get(t.id) ?? []
-        memo.set(t.id,{id:t.id,revision:t.revision,items,checked:Date.now(),updated:t.updated,requested})
+        memo.set(t.id,{id:t.id,focused:t.selected && found.has(t.id),revision:t.revision,items,checked:Date.now(),updated:t.updated,requested})
       }
       setRows([...memo.values()])
       if (pending.length) timer = window.setTimeout(scan,90)

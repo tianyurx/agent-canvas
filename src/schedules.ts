@@ -177,7 +177,7 @@ export function compare(left:Projection,right:Projection,margin:number):Clash|nu
   return match||count?{left,right,match,shared,first,count,exact}:null
 }
 
-export function analyse(tasks:Schedule[],now:number,margin=5){
+export function projectWindow(tasks:Schedule[],now:number){
   // Give agent calendars priority, then known system starts. Intervals
   // without an anchor must not consume a limited comparison slot.
   const active=tasks.filter(t=>t.state==='active' && !(isSystem(t.source) && t.ruleType==='interval' && !t.anchor))
@@ -194,6 +194,11 @@ export function analyse(tasks:Schedule[],now:number,margin=5){
     return row
   })
   const visible=rows.filter(r=>r.task.state==='active' && considered.has(r.task.id))
+  return {rows,visible}
+}
+
+export function analyse(tasks:Schedule[],now:number,margin=5){
+  const {rows,visible}=projectWindow(tasks,now)
   const clashes:Clash[]=[]
   for(let i=0;i<visible.length;i++)for(let j=i+1;j<visible.length;j++){
     const clash=compare(visible[i],visible[j],margin)

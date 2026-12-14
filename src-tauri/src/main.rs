@@ -374,8 +374,12 @@ async fn open_schedule_app(source: String) -> Result<(), String> {
 async fn artifact_sources(
     state: State<'_, Shared>,
     ids: Vec<String>,
+    focused: Option<String>,
 ) -> Result<Vec<artifact_sources::Source>, String> {
-    blocking(&state, move |engine| artifact_sources::sources(engine, ids)).await
+    blocking(&state, move |engine| {
+        artifact_sources::focused_sources(engine, ids, focused.as_deref())
+    })
+    .await
 }
 
 #[tauri::command]

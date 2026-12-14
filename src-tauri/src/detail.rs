@@ -177,6 +177,13 @@ impl Page {
     }
 }
 
+#[derive(Default)]
+pub(crate) struct ArtifactActivity {
+    pub recent: Vec<Activity>,
+    pub pages: Vec<Activity>,
+    pub workspace: Option<String>,
+}
+
 impl Engine {
     pub fn detail(&self, id: &str, before: Option<u64>) -> Result<Detail, String> {
         let file = self.files.get(id);
@@ -229,11 +236,17 @@ impl Engine {
     // A Conductor transcript can alternate between providers. Reading the
     // host's bounded activity window preserves reverted-event handling and
     // the workspace identity even when the current provider log is shorter.
-    pub(crate) fn artifact_activity(&self, id: &str) -> Option<Vec<Activity>> {
-        let Some(session) = self.sessions.get(id) else {
-            return self.detail(id, None).ok().map(|detail| detail.events);
+    pub(crate) fn artifact_activity(&self, id: &str, focus: bool) -> Option<ArtifactActivity> {
+        let fallback = || {
+            self.detail(id, None).ok().map(|detail| ArtifactActivity {
+                recent: detail.events,
+                ..Default::default()
+            })
         };
-        let read = || -> rusqlite::Result<Vec<Activity>> {
+        let Some(session) = self.sessions.get(id) else {
+            return fallback();
+        };
+        let read = || -> rusqlite::Result<ArtifactActivity> {
             let mut db = self.db()?;
             let tx = db.transaction()?;
             let cwd: String = tx.query_row(
@@ -247,35 +260,50 @@ impl Engine {
                  FROM session_events WHERE session_id = ?1 AND event_type='agent' AND reverted_at IS NULL
                  ORDER BY session_index DESC LIMIT ?3"
             )?;
-            let mut rows = stmt.query(params![session, DB_MAX_ROW, DB_ROWS])?;
+            // Only the selected Conductor session gets a deeper HTML pass.
+            // Keep the ordinary window and the exact same evidence decoder.
+            let limit = if focus { 4096 } else { DB_ROWS };
+            let mut rows = stmt.query(params![session, DB_MAX_ROW, limit])?;
             let mut page = Page::default();
-            let mut events = Vec::new();
-            while let Some(row) = rows.next()? {
-                let Some(value) = row
-                    .get::<_, Option<String>>(1)?
-                    .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-                else {
+            let mut result = ArtifactActivity {
+                workspace: (cwd.len() <= 4096).then_some(cwd),
+                ..Default::default()
+            };
+            let mut bytes = 0;
+            for index in 0..limit {
+                let recent = index < DB_ROWS && result.recent.len() < PAGE_EVENTS;
+                if !recent && (!focus || result.pages.len() >= 120) {
+                    break;
+                }
+                let Some(row) = rows.next()? else { break };
+                let Some(raw) = row.get::<_, Option<String>>(1)? else {
+                    continue;
+                };
+                bytes += raw.len();
+                if !recent && bytes > 24 * 1024 * 1024 {
+                    break;
+                }
+                if !recent && !raw.to_ascii_lowercase().contains(".htm") {
+                    continue;
+                }
+                let Ok(value) = serde_json::from_str::<Value>(&raw) else {
                     continue;
                 };
                 let at = received_time(row, 0)?;
-                for mut event in conductor_events(&value, at, &mut page).into_iter().rev() {
+                for event in conductor_events(&value, at, &mut page).into_iter().rev() {
                     if event.kind == "assistant" || !event.written.is_empty() {
-                        if event.cwd.is_none() && cwd.len() <= 4096 {
-                            event.cwd = Some(cwd.clone());
+                        if recent {
+                            result.recent.push(event);
+                        } else if result.pages.len() < 120 {
+                            result.pages.push(event);
                         }
-                        events.push(event);
                     }
                 }
-                if events.len() >= PAGE_EVENTS {
-                    break;
-                }
             }
-            events.reverse();
-            Ok(events)
+            result.recent.reverse();
+            Ok(result)
         };
-        read()
-            .ok()
-            .or_else(|| self.detail(id, None).ok().map(|detail| detail.events))
+        read().ok().or_else(fallback)
     }
 
     fn database_detail(&self, session: &str, before: Option<i64>) -> Result<Detail, String> {

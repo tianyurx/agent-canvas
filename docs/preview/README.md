@@ -2,6 +2,10 @@
 
 [简体中文](README.zh-CN.md) · [Try a handoff](https://canvas.playrill.app/#demo) · [Current downloads](https://canvas.playrill.app/#downloads)
 
+**0.42.10 · Candidate preview · [Which order came last, 850 or 900?](last-order/README.md)**
+
+Six screenshots with sample sessions. Downloads remain at 0.42.7 EA1.
+
 **[All workspaces, grouped by project](workbenches/README.md)** · Which workspace is waiting? Follow the travel branch in Daily, then check the independent Codex entry. [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
 
 **0.42.7 EA1** · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. The canvas and task list come from the 0.40.0 production build. The other screens on this page use the same development snapshot. All data is simulated.

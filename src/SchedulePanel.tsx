@@ -7,6 +7,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import { ArrowUpRight, CalendarClock, Check, ChevronRight, Clock3, MessageCircle, List, RefreshCw, Search, X } from 'lucide-react'
 import { analyse, compare, demoInventory, isSystem, offsets, project, safeShift, shiftRule, suggestShift, type Inventory, type Clash, type Projection, type Schedule } from './schedules'
 import './schedules.css'
+import { ScheduleCalendar } from './ScheduleCalendar'
 import { ScheduleChat, type SetupChatProps } from './ScheduleChat'
 
 const native=isTauri()
@@ -54,7 +55,7 @@ function readBack(data:Inventory,expected:Schedule){
   return matches.length===1 && t.source===expected.source && t.profile===expected.profile &&
     t.state==='active' && !t.timeZone && t.ruleType===expected.ruleType && t.rule===expected.rule
 }
-type Mode='Review'|'Active'|'Paused'|'All'|'Local system'|'Check a time'
+type Mode='Calendar'|'Review'|'Active'|'Paused'|'All'|'Local system'|'Check a time'
 export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,remote,close,createTask,projectAction,projectPanel,streams,organize,startChat=false,next,setup,welcome,reviewSetup,repairs}:SetupChatProps & {playbooks:Playbooks; initialBook?:{book:string;goal?:string};createTask:(draft:{name:string;goal:string})=>void;close:()=>void;startChat?:boolean;next:(project?:string)=>void}){
   const [chat,setChat]=useState(startChat)
   const [chatMounted,setChatMounted]=useState(startChat)
@@ -280,7 +281,14 @@ export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,
     locked.current=value
     setSaving(value)
   }
-  return <dialog className="sc-dialog" ref={dialog} aria-label="Schedules" onCancel={e=>{if(locked.current)e.preventDefault();else close()}}>
+  const filters=<div className="sc-filters"><label><Search size={14}/><input type="search" aria-label="Search schedules" placeholder="Find a task" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
+            <select aria-label="Schedule source" value={source} onChange={e=>setSource(e.target.value)}><option value="">{mode==='Local system'?'All system sources':'All sources'}</option>
+              {hasSystem && mode!=='Local system' && <option value="system">Local system</option>}
+              {hasSystem && mode==='Review' && <option value="mixed">Agent + system</option>}
+              {inventory.sources.filter(s=>mode!=='Local system'||isSystem(s.id)).map(s=><option key={s.id} value={s.id}>{s.label} · {s.status==='missing'?'not found':s.count}</option>)}</select>
+          </div>
+  const calendar=mode==='Calendar' && !chat && !books
+  return <dialog className={calendar?'sc-dialog sc-calendar-open':'sc-dialog'} ref={dialog} aria-label="Schedules" onCancel={e=>{if(locked.current)e.preventDefault();else close()}}>
     {books && <PlaybookPanel model={playbooks} view={books} back={()=>viewBooks(undefined)} close={close} inventory={inventory} incomplete={!!error||incomplete||busy}/>}
     {!books && <header className="sc-head">
       {chat?<MessageCircle size={20}/>:<CalendarClock size={20}/>}<h2>{chat?'Canvas chat':'Schedules'}</h2><span className="sc-local">{native?'Local review':'Sample data'}</span>
@@ -298,7 +306,8 @@ export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,
       lock={chatLock} replace={data=>{setRestore(null);setNotice('');select('');return replace(data)}} refresh={()=>setRevision(n=>n+1)}
       failed={()=>{setInventory(initial);setRestore(null);setNotice('');setError('Schedule change unconfirmed. Check the source apps and refresh before continuing.')}}/>}
     {!chat && !books && <><div className="sc-overview">
-      <div className="sc-tabs">{tabs.map((tab,i)=><button key={tab} aria-pressed={tab===mode} onClick={()=>choose(tab)}>{tab} <b>{amounts[i]}</b></button>)}</div>
+      <div className="sc-tabs">{tabs.map((tab,i)=><button key={tab} aria-pressed={tab===mode} onClick={()=>choose(tab)}>{tab} <b>{amounts[i]}</b></button>)}
+        <button className="sc-calendar-tab" aria-pressed={calendar} onClick={()=>choose('Calendar')}><CalendarClock size={14}/>Calendar</button></div>
       <label>Starts <select aria-label="Time overlap window" value={margin} onChange={e=>{setMargin(+e.target.value);mark(new Set())}}>
         <option value="0">Same time</option>{[5,15,30,60].map(n=><option key={n} value={n}>Within {n} min</option>)}</select></label>
     </div>
@@ -312,7 +321,9 @@ export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,
       {limitedSystem?'Some system times are unavailable. Only known starts are compared.':'Check the original apps for missing times.'}
     </div>}
     <div className="sc-body" aria-busy={busy||saving}>
-    {saving?<div className="sc-empty" role="status">Checking the saved schedule…</div>:busy?<div className="sc-empty">Checking local schedules…</div>:<>
+    {saving?<div className="sc-empty" role="status">Checking the saved schedule…</div>:busy?<div className="sc-empty">Checking local schedules…</div>:calendar?
+      <ScheduleCalendar rows={rows} visible={items} now={now} margin={margin} clashes={clashes} label={label} filters={filters}
+        open={id=>{choose('Active');select(id)}} review={clash=>{choose('Review');select(key(clash))}}/>:<>
       <div className="sc-list">
         {trial?<div className="sc-form">
           <h3>Try a schedule</h3><p>Compare with all enabled tasks before you create one.</p>
@@ -321,12 +332,7 @@ export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,
           <label>Repeat<select value={weekdays?'weekdays':'daily'} onChange={e=>setWeekdays(e.target.value==='weekdays')}><option value="daily">Every day</option><option value="weekdays">Weekdays</option></select></label>
           <p>Preview only. Nothing is scheduled or saved.</p>
         </div>:<>
-          <div className="sc-filters"><label><Search size={14}/><input type="search" aria-label="Search schedules" placeholder="Find a task" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
-            <select aria-label="Schedule source" value={source} onChange={e=>setSource(e.target.value)}><option value="">{mode==='Local system'?'All system sources':'All sources'}</option>
-              {hasSystem && mode!=='Local system' && <option value="system">Local system</option>}
-              {hasSystem && mode==='Review' && <option value="mixed">Agent + system</option>}
-              {inventory.sources.filter(s=>mode!=='Local system'||isSystem(s.id)).map(s=><option key={s.id} value={s.id}>{s.label} · {s.status==='missing'?'not found':s.count}</option>)}</select>
-          </div>
+          {filters}
           <div className="sc-scroll">
           {mode==='Review'?pairs.slice(0,limit).map(p=><button key={key(p)} className="sc-line" aria-pressed={pair===p} onClick={()=>select(key(p))}>
             <div className="sc-between"><span className={reviewed.has(key(p))?'sc-good':'sc-warn'}>{reviewed.has(key(p))?'Reviewed':title(p)}</span><span>{tip(p)}</span></div>
@@ -389,6 +395,6 @@ export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,
       </div>
     </>}
     </div>
-    <footer className="sc-foot"><span>7 days · {tz}</span><span>Local estimates only. Provider delays, sleep and account changes can affect runs.</span></footer></>}
+    <footer className="sc-foot"><span>{calendar?'From now':'7 days'} · {tz}</span><span>Local estimates only. Provider delays, sleep and account changes can affect runs.</span></footer></>}
   </dialog>
 }

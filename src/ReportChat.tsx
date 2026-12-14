@@ -144,8 +144,11 @@ export function ChatTranscript({ events }: { events:Activity[] }) {
 }
 
 export function Deliverables({ owner, more, label="Artifacts" }: {owner:string; more?:()=>void; label?:string}) {
-  const {files,visit} = useContext(ReportResources)!
-  if (!files.length) return more ? null : <p className="inspector-hint">No artifacts linked to this agent yet. Use Link artifact to add a file or site.</p>
+  const {files,visit,library} = useContext(ReportResources)!
+  if (!files.length) return more ? null : <p role="status" className="inspector-hint">
+    {library.sources.busy ? 'Checking this session for outputs…' :
+      library.sources.warning || (library.sources.active ? 'No linked outputs found in the checked history. Use Link artifact to add a file or site.' : 'Auto-link outputs is off or unavailable. Use Link artifact to add a file or site.')}
+  </p>
   return <section className="report-files" aria-label="Agent artifacts">
     <div><strong>{label}</strong><span>{files.length}</span>
       {more && files.length > 3 && <button onClick={more}>View all</button>}</div>

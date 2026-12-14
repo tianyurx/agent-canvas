@@ -560,3 +560,66 @@ fn report_emphasis_is_not_part_of_the_preview_address() {
         ["http://127.0.0.1:7312/", "http://localhost:1420/demo", "http://localhost:1420/wild/*"]
     );
 }
+
+#[test]
+fn only_selected_conductor_chat_recovers_older_html_with_matching_context() {
+    let f = handoff_fixture();
+    let root = f.base.join("project");
+    fs::create_dir_all(root.join(".context/site")).unwrap();
+    fs::write(root.join(".context/site/board.html"), b"test").unwrap();
+    let cwd = root.to_str().unwrap().replace('\\', "/");
+    f.writer
+        .execute("UPDATE workspaces SET workspace_path=?1", [&cwd])
+        .unwrap();
+    let rows = [
+        json!({"type":"assistant","message":{"content":"View `site/board.html` or /tmp/older.png"}}),
+        json!({"event":{"type":"item.completed","item":{"type":"file_change","status":"completed","changes":[{"kind":"update","path":".context/artifacts/charts/index.html"}]}}}),
+        json!({"event":{"type":"item.completed","item":{"type":"file_change","status":"failed","changes":[{"kind":"add","path":"bad.html"}]}}}),
+        json!({"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"open /tmp/wrong.html"}}]}}),
+        json!({"type":"assistant","message":{"content":"[Site](/tmp/reverted.html)"}}),
+    ];
+    for (n, raw) in rows.iter().enumerate() {
+        f.writer
+            .execute(
+                "INSERT INTO session_events VALUES(?1,?2,'agent',?3,'2026-01-02T10:02:00Z',?4)",
+                params![
+                    CID,
+                    n,
+                    json!({"type":"agent","rawPayload":raw}).to_string(),
+                    (n == 4).then_some("reverted")
+                ],
+            )
+            .unwrap();
+    }
+    f.writer
+        .execute(
+            "WITH RECURSIVE idx(n) AS (SELECT 100 UNION ALL SELECT n+1 FROM idx WHERE n<1600)
+        INSERT INTO session_events SELECT ?1,n,'agent','{}','2026-01-03T10:00:00Z',NULL FROM idx",
+            [CID],
+        )
+        .unwrap();
+    let id = format!("s:{CID}");
+    let other = format!("s:{OTHER_CID}");
+    let focused = |which: &str| {
+        crate::artifact_sources::focused_sources(&f.e, vec![id.clone(), other.clone()], Some(which))
+            .unwrap()
+    };
+    assert!(focused(&other).iter().all(|s| s.items.is_empty()));
+    let groups = focused(&id);
+    assert!(groups[1].items.is_empty());
+    let items = &groups[0].items;
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0].kind, "output");
+    assert_eq!(
+        items[0].address,
+        format!("{cwd}/.context/artifacts/charts/index.html")
+    );
+    assert_eq!(items[1].kind, "reference");
+    assert_eq!(items[1].address, format!("{cwd}/.context/site/board.html"));
+    fs::create_dir_all(root.join("site")).unwrap();
+    fs::write(root.join("site/board.html"), b"preferred").unwrap();
+    assert_eq!(
+        focused(&id)[0].items[1].address,
+        format!("{cwd}/site/board.html")
+    );
+}

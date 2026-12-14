@@ -1,3 +1,4 @@
+import { relatedAgents, relatedPageSize } from './relatedAgents'
 import { BranchSort } from './BranchSort'
 import { ranksFor, readOrder, recordOpen, storeOrder, type Order } from './branchOrder'
 import { useCardPositions } from './useCardPositions'
@@ -84,6 +85,7 @@ const shortcuts = {
 
 type CardData = {
   branch: Branch | null
+  related?: boolean
   workbench?: GraphProps['workbench']
   workspaceCount?: number
   remaining: number
@@ -156,6 +158,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
   const scope = member ? [displayName(space), space.project].filter(Boolean).join(' · ') : artifact ? (parent===workbenchKey?'Deliverable':space.branch==='Source code'?'Source code':'Artifact') : overview
     ? `${sessionCount.toLocaleString()} ${sessionCount === 1 ? 'session' : 'sessions'}`
     : root ? ['Workspace', space.directoryName].filter(Boolean).join(' · ') : branch.kind === 'subagent' ? 'Subagent' : provider.name
+  const origin = data.related ? [displayName(space), space.branch].filter(Boolean).join(' · ') : ''
   const detail = member ? space.branch : root ? [space.project, space.branch].filter(Boolean).join(' · ') : ''
   const activeWorkspaceStatus = branch.priority === 0 ? 'working' : branch.priority === 1 ? 'waiting' : null
   const scopeState = artifact ? null : agent?.status ?? data.aggregate ?? activeWorkspaceStatus
@@ -164,8 +167,8 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
   const showLabel = data.artifacts && `Show ${data.artifacts.count} linked artifact${data.artifacts.count === 1 ? '' : 's'} for ${title}`
 
   return (
-    <div className={['canvas-card', root && 'canvas-card--root', member && 'canvas-card--member', artifact && 'canvas-card--artifact', selected && 'canvas-card--selected'].filter(Boolean).join(' ')}
-      title={member ? [title, nameHint(space), space.project, status].filter(Boolean).join(' · ') : nameHint(agent ?? space) || title} data-kind={artifact ? 'artifact' : branch.kind}>
+    <div className={['canvas-card', data.related && 'canvas-card--related', root && 'canvas-card--root', member && 'canvas-card--member', artifact && 'canvas-card--artifact', selected && 'canvas-card--selected'].filter(Boolean).join(' ')}
+      title={member ? [title, nameHint(space), space.project, status].filter(Boolean).join(' · ') : [nameHint(agent ?? space) || title, origin].filter(Boolean).join(' · ')} data-kind={artifact ? 'artifact' : branch.kind}>
       {(!root || parent===workbenchKey || isGroup(parent)) && <Handle type="target" position={Position.Left} isConnectable={false} />}
       {!overview && !artifact && (children.length > 0 || root) && <Handle type="source" position={Position.Right} isConnectable={false} />}
       <Handle id="relation" className="canvas-relation-handle" type="source" position={Position.Right} isConnectable={false} />
@@ -176,7 +179,8 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
       <div className="canvas-card__body">
         <div className="canvas-card__title">{title}</div>
         <div className="canvas-card__meta">
-          <span className="canvas-card__scope" title={[detail, scope].filter(Boolean).join(' · ')}>{scope || 'Workspace'}</span>
+          {data.related && <GitBranch size={12} aria-label="Related agent" />}
+          <span className="canvas-card__scope" title={[origin, detail, scope].filter(Boolean).join(' · ')}>{origin || scope || 'Workspace'}</span>
           {status && (
             <span className="canvas-card__status" data-status={scopeState} title={status}>
               <span className="canvas-card__status-dot" />{!member && status}
@@ -235,7 +239,7 @@ function relationPriority(relation: Relation, selected: string | null, highlight
 }
 
 function Canvas({
-  streamKey, pathKind, artifactRelations, clearPaths, browsePaths,
+  context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths,
   spaces, agents, selected, onSelect, viewKey, focusTick, relations, onRelation, highlighted,
   handoffs = noHandoffs, highlightedHandoff, onHandoff, overview = false, workbench, workbenches, taskRoot, outputs, onWorkbench, lastFocus,
 }: GraphProps & { lastFocus: RefObject<number> }) {
@@ -350,6 +354,15 @@ function Canvas({
     for (const space of spaces) index.set(space.id, workspaceSummary(space, grouped.get(space.id) ?? []))
     return index
   }, [agents, spaces, overview])
+  const [relatedView, setRelatedView] = useState({ key: selected, page: 0 })
+  const { nodes: contextNodes, links: contextLinks, scoped } = context ?? {}
+  const peers = useMemo(() => selected && contextNodes && contextLinks
+    ? relatedAgents(selected, contextNodes, contextLinks, handoffs, pathKind, scoped ? parents : undefined)
+    : [], [selected, contextNodes, contextLinks, handoffs, pathKind, scoped, parents])
+  const pages = Math.ceil(peers.length / relatedPageSize)
+  const page = selected === relatedView.key && relatedView.page < pages ? relatedView.page : 0
+  const pagePeers = useMemo(() => page < 0 ? [] : peers.slice(page * relatedPageSize, (page+1) * relatedPageSize), [page, peers])
+  const peerKeys = useMemo(() => new Set(pagePeers.map(p => p.node.key)), [pagePeers])
   const items = useMemo(() => {
     if (overview) return layoutTraffic(workspaces, relations, rootLimit, path)
     const roots = workbenches
@@ -357,8 +370,21 @@ function Canvas({
       : layoutForest(workspaces, expanded, rootLimit, path)
     const tree = workbench ? layoutWorkbench(roots,taskRoot) : roots
     // Path visibility must not remove the ownership anchors or move a shared artifact.
-    return layoutArtifacts(tree, artifacts, artifactRelations, path, outputs)
-  }, [overview, workbench, workbenches, taskRoot, outputs, workspaces, artifacts, relations, artifactRelations, expanded, rootLimit, path])
+    const laidOut = layoutArtifacts(tree, artifacts, artifactRelations, path, outputs)
+    if (!selected || !pagePeers.length) return laidOut
+    const mounted = new Set(laidOut.map(item => item.key))
+    if (!mounted.has(selected)) return laidOut
+    // A hidden peer is a temporary endpoint, never a new child or board member.
+    const result = laidOut.slice()
+    for (const { node } of pagePeers) {
+      if (mounted.has(node.key)) continue
+      result.push({
+        key: node.key, contextFor: selected, parent: null, position: { x: 0, y: 0 }, remaining: 0,
+        branch: { ...node, children: [], priority: 8, updated: node.agent.updated },
+      })
+    }
+    return result
+  }, [overview, workbench, workbenches, taskRoot, outputs, workspaces, artifacts, relations, artifactRelations, expanded, rootLimit, path, selected, pagePeers])
   const positions = useMemo(() => {
     const prior = lastLayout.current?.generation === generation ? lastLayout.current.positions : moved
     return preservePositions(items, new Map([...prior, ...moved]))
@@ -462,9 +488,13 @@ function Canvas({
     }
     // A distant owner may only be mounted because its artifact is selected.
     // Keep this particular path open when navigating back to that owner.
-    if (artifactSelection || highlighted?.kind === 'artifact') setRequestedPath(key)
+    if (artifactSelection || highlighted?.kind === 'artifact' || peerKeys.has(key)) setRequestedPath(key)
+    if (branch.agent && !overview) {
+      revealChildren.current = key
+      setRelatedView({ key, page: 0 })
+    }
     onSelect(key)
-  }, [artifactSelection, highlighted?.kind, onSelect, overview, expanded, path])
+  }, [artifactSelection, highlighted?.kind, onSelect, overview, expanded, path, peerKeys])
 
   const toggle = useCallback((branch: Branch) => {
     const isOpen = branchLimit(branch.key, expanded, path) > 0
@@ -479,10 +509,20 @@ function Canvas({
     setGeneration(value => value + 1)
   }, [])
 
+  const openPeer = (key: string) => {
+    // Leave a scoped workspace only when the user follows the preview.
+    if (parents.has(key)) {
+      setRequestedPath(key)
+      setRelatedView({ key, page: 0 })
+      revealChildren.current = key
+      onSelect(key)
+    } else context?.visit(key)
+  }
+
   // Coordinate changes must not replace every card's icons and handlers.
-  const actions = useRef({ frameArtifacts, selectBranch, onWorkbench, onRelation, onHandoff })
+  const actions = useRef({ frameArtifacts, selectBranch, openPeer, onWorkbench, onRelation, onHandoff })
   useLayoutEffect(() => {
-    actions.current = { frameArtifacts, selectBranch, onWorkbench, onRelation, onHandoff }
+    actions.current = { frameArtifacts, selectBranch, openPeer, onWorkbench, onRelation, onHandoff }
   })
   const templates = useMemo<CanvasNode[]>(() => items.map(item => {
     const branch = item.branch
@@ -505,11 +545,11 @@ function Canvas({
         : highlighted ? [highlighted.source, highlighted.target].includes(item.key) : selected === item.key,
       draggable: interactive, selectable: interactive, focusable: interactive,
       data: {
-        branch, workbench: board, workspaceCount: item.group?.count, parent: item.parent, remaining: item.remaining, open,
+        branch, related: peerKeys.has(item.key), workbench: board, workspaceCount: item.group?.count, parent: item.parent, remaining: item.remaining, open,
         sessionCount: branch ? summaries.get(branch.space.id)?.sessions.length ?? null : null,
         aggregate: branch ? summaries.get(branch.space.id)?.status ?? null : null,
         artifacts: count ? { count, show: () => actions.current.frameArtifacts(item.key) } : undefined,
-        pin: branch && !overview && branch.space.source!=='artifact'
+        pin: branch && !item.contextFor && !overview && branch.space.source!=='artifact'
           ? { active: Boolean(ranks.get(branch.key)?.pin), toggle:()=>pin(branch) } : undefined,
         toggle: () => {
           if (branch) toggle(branch)
@@ -517,12 +557,13 @@ function Canvas({
         },
         activate: () => {
           if (board) actions.current.onWorkbench?.(item.group?.board.id)
+          else if (item.contextFor) actions.current.openPeer(item.key)
           else if (branch) actions.current.selectBranch(branch)
           else showMore(item.parent)
         },
       },
     }
-  }), [items, expanded, path, selected, showMore, toggle, toggleGroup, pin, ranks, overview, highlighted, summaries, activeHandoff, handoffSource, handoffTarget, workbench, artifactPeers])
+  }), [items, expanded, path, selected, showMore, toggle, toggleGroup, pin, ranks, overview, highlighted, summaries, activeHandoff, handoffSource, handoffTarget, workbench, artifactPeers, peerKeys])
   const nodes = useMemo(() => templates.map(node => {
     const point = positions.get(node.id)!
     return node.position.x === point.x && node.position.y === point.y ? node : { ...node, position: point }
@@ -555,10 +596,22 @@ function Canvas({
     const visibleKeys = new Set(items.filter(item => item.branch).map(item => item.key))
     const unique = new Set<string>()
     // Choose the family before ranking so busy message traffic cannot crowd out waits.
-    const ranked = relations.filter(relation => (!pathKind || pathKind === relation.kind)
+    const previews = new Set(items.filter(item => item.contextFor).map(item => item.key))
+    const reserved = new Set(pagePeers.map(p => p.link))
+    // Admit only evidence for the current selection across a workspace boundary.
+    // A shared deliverable stays connected through its two real ownership edges.
+    const outputs = new Set(artifactPeers.get(selected ?? '') ?? [])
+    const records = !previews.size ? relations : [
+      ...relations.filter(link => !previews.has(link.source) && !previews.has(link.target)),
+      ...(contextLinks ?? []).filter(link =>
+        (previews.has(link.source) || previews.has(link.target)) &&
+        (link.source === selected || link.target === selected || (link.kind === 'artifact' && outputs.has(link.target)))),
+    ]
+    const ranked = records.filter(relation => (!pathKind || pathKind === relation.kind)
       && !overlayOnly(pathKind) && relation.source !== relation.target
       && visibleKeys.has(relation.source) && visibleKeys.has(relation.target))
-      .sort((a, b) => relationPriority(a, selected, highlightKey) - relationPriority(b, selected, highlightKey)
+      .sort((a, b) => Number(reserved.has(b)) - Number(reserved.has(a))
+        || relationPriority(a, selected, highlightKey) - relationPriority(b, selected, highlightKey)
         || b.count - a.count || b.at - a.at || relationKey(a).localeCompare(relationKey(b)))
     let observed = 0
     const observedLinks = ranked.filter(relation => {
@@ -572,9 +625,12 @@ function Canvas({
     const sessions = new Set(items.filter(item => item.branch?.kind === 'session').map(item => item.key))
     const handoffLinks = overview || (pathKind && pathKind !== 'handoff') ? [] : newestHandoffs(handoffs, activeHandoff)
       .filter(record => sessions.has(agentKey(record.source)) && sessions.has(agentKey(record.target)))
+      .filter(row => (!previews.has(agentKey(row.source)) && !previews.has(agentKey(row.target))) ||
+        agentKey(row.source) === selected || agentKey(row.target) === selected)
+      .sort((a, b) => Number(pagePeers.some(p => p.handoff === b)) - Number(pagePeers.some(p => p.handoff === a)))
       .slice(0, 8)
     return { observedLinks, handoffLinks }
-  }, [relations, items, selected, highlightKey, overview, handoffs, activeHandoff, pathKind])
+  }, [relations, items, selected, highlightKey, overview, handoffs, activeHandoff, pathKind, pagePeers, artifactPeers, contextLinks])
 
   const interactionEdges = useMemo<(RelationEdgeType | HandoffEdgeType)[]>(() => {
     const { x, y, zoom: scale } = settledViewport
@@ -637,6 +693,15 @@ function Canvas({
     }
     return count
   }, [positions, endpoints, settledViewport, viewportWidth, viewportHeight])
+
+  const distantPeer = pagePeers.find(({ node }) => {
+    const point = positions.get(node.key)
+    if (!point) return false
+    const { x, y, zoom } = settledViewport
+    const left = x + point.x * zoom, top = y + point.y * zoom
+    return left < -1 || top < -1 || left + CARD_WIDTH * zoom > viewportWidth + 1 ||
+      top + CARD_HEIGHT * zoom > viewportHeight + 1
+  })
 
   const pointerDrag = useRef(false)
   const fitPadding = overview ? 0.22 : workbench ? 0.08 : 0.14
@@ -754,17 +819,38 @@ function Canvas({
     if (forward || activeHandoff || highlighted || !positions.has(key)) return
     const points=[positions.get(key)!]
     for (const item of items) if(item.parent===key && !item.owners) points.push(positions.get(item.key)!)
-    const bounds=cardBounds(points)
-    const width=area.clientWidth-32, height=area.clientHeight-96
+    if (points.length === 1 && !pagePeers.length) return
+    autoFrame.current = false
+    const top = pagePeers.length ? 54 : 16
+    const width=area.clientWidth-32, height=area.clientHeight-80-top
     if(width<=0 || height<=0) return
     const current=flow.getViewport()
+    let bounds = cardBounds(points)
+    function include(candidate: Point | undefined, min: number) {
+      if (!candidate) return
+      const next = getBoundsOfRects(bounds, cardBounds([candidate]))
+      if (width / next.width >= min && height / next.height >= min) bounds = next
+    }
+    // A far-away manually positioned peer must not shrink the whole screen.
+    // Retain its original location and offer a camera jump instead.
+    for (const { node, via } of pagePeers) {
+      include(positions.get(node.key), 0.5)
+      if (via) include(positions.get(via), 0.5)
+    }
+    if (pagePeers.length) include(positions.get(parents.get(key) ?? ''), 0.85)
     const zoom=Math.max(0.18,Math.min(current.zoom,width/bounds.width,height/bounds.height))
-    const within=(offset:number,start:number,size:number,available:number)=>
-      Math.max(16-start*zoom,Math.min(offset,16+available-(start+size)*zoom))
+    const within=(offset:number,start:number,size:number,available:number,inset=16)=>
+      Math.max(inset-start*zoom,Math.min(offset,inset+available-(start+size)*zoom))
     const x=within(current.x,bounds.x,bounds.width,width)
-    const y=within(current.y,bounds.y,bounds.height,height)
+    const y=within(current.y,bounds.y,bounds.height,height,top)
     if(x!==current.x || y!==current.y || zoom!==current.zoom) void flow.setViewport({x,y,zoom},{duration:duration(150)})
-  },[positions,items,flow,flow.viewportInitialized,forward,activeHandoff,highlighted])
+  },[positions,items,flow,flow.viewportInitialized,forward,activeHandoff,highlighted,pagePeers,parents])
+
+  function changePeers(next: number) {
+    invalidateRepair()
+    if (next >= 0) revealChildren.current = selected
+    setRelatedView({ key: selected, page: next })
+  }
 
   const reflow = () => {
     setMoved(new Map())
@@ -880,6 +966,18 @@ function Canvas({
           <span role="status">No matching paths on visible nodes.</span>
           {browsePaths && <button type="button" onClick={browsePaths}>{pathKind==='handoff'?'See history':'See interactions'}</button>}
           <button type="button" onClick={clearPaths}>Clear path filter</button>
+        </Panel>}
+        {selected && positions.has(selected) && peers.length > 0 && <Panel position="top-right" className="canvas-related" aria-label="Related agents">
+          <button type="button" aria-pressed={page >= 0} onClick={() => changePeers(page < 0 ? 0 : -1)}
+            title={page < 0 ? 'Show related agents' : 'Hide related previews and highlights'}>
+            <GitBranch size={14} />Related {peers.length}
+          </button>
+          {distantPeer && <button type="button" aria-label="Locate related agent"
+            title={'Locate ' + displayName(distantPeer.node.agent)} onClick={() => locate(positions.get(distantPeer.node.key)!)}>
+            <Focus size={14} />
+          </button>}
+          {pages > 1 && page >= 0 && <button type="button" aria-label="Next related agents" title="Next related agents"
+            onClick={() => changePeers((page + 1) % pages)}>{page + 1} / {pages}<ChevronRight size={14}/></button>}
         </Panel>}
         <Panel position="bottom-left" className="canvas-controls" aria-label="Zoom and layout" onClickCapture={() => { autoFrame.current = false; invalidateRepair() }}>
           <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => { invalidateRepair(); void flow.zoomOut({ duration: duration(130) }) }}>

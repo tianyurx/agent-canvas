@@ -1,5 +1,5 @@
 //! Project evidence already present in an indexed activity page. No network,
-//! filesystem enumeration, destination metadata or transcript text in IPC.
+//! filesystem enumeration, remote metadata or transcript text in IPC.
 use crate::code_editor::is_code_path;
 use crate::discovery::{Engine, Snapshot};
 use serde::Serialize;
@@ -25,6 +25,14 @@ pub(crate) struct Source {
 }
 
 pub(crate) fn sources(engine: &Engine, ids: Vec<String>) -> Result<Vec<Source>, String> {
+    focused_sources(engine, ids, None)
+}
+
+pub(crate) fn focused_sources(
+    engine: &Engine,
+    ids: Vec<String>,
+    focused: Option<&str>,
+) -> Result<Vec<Source>, String> {
     if ids.len() > MAX_SOURCES {
         return Err("Check up to six artifact sources at once.".into());
     }
@@ -34,7 +42,7 @@ pub(crate) fn sources(engine: &Engine, ids: Vec<String>) -> Result<Vec<Source>, 
         if !seen.insert(id.clone()) {
             continue;
         }
-        if let Some(items) = for_id(engine, &id) {
+        if let Some(items) = for_id(engine, &id, focused == Some(id.as_str())) {
             groups.push(Source { id, items });
         }
     }
@@ -99,31 +107,76 @@ pub(crate) fn summary(engine: &Engine, snapshot: &Snapshot) -> serde_json::Value
 pub(crate) fn observed_image(engine: &Engine, id: &str, address: &str) -> bool {
     absolute(address)
         && image(address)
-        && for_id(engine, id).is_some_and(|items| items.iter().any(|i| i.address == address))
+        && for_id(engine, id, false).is_some_and(|items| items.iter().any(|i| i.address == address))
 }
 
-fn for_id(engine: &Engine, id: &str) -> Option<Vec<ObservedArtifact>> {
-    let events = engine.artifact_activity(id)?;
+fn for_id(engine: &Engine, id: &str, focused: bool) -> Option<Vec<ObservedArtifact>> {
+    let events = engine.artifact_activity(id, focused)?;
     let mut items = Artifacts::default();
-    for row in events.iter().rev() {
+    let workspace = events.workspace.as_deref();
+    for (older, row) in events
+        .recent
+        .iter()
+        .rev()
+        .map(|r| (false, r))
+        .chain(events.pages.iter().map(|r| (true, r)))
+    {
         if row.error {
             continue;
         }
+        let cwd = row.cwd.as_deref().or(workspace);
+        items.pages_only = older;
         if row.kind == "assistant" {
+            items.resolve_context = focused && row.cwd.is_none() && workspace.is_some();
             references(
                 &mut items,
                 row.report.as_deref().unwrap_or(&row.text),
                 row.at,
-                row.cwd.as_deref(),
+                cwd,
             );
         }
         for path in &row.written {
-            if let Some(address) = local(path, row.cwd.as_deref(), Origin::Write) {
+            if let Some(address) = local(path, cwd, Origin::Write) {
                 items.add(address, row.at, "output");
             }
         }
     }
     Some(items.rows)
+}
+
+// A Conductor reply can use paths relative to .context without recording a
+// cwd. Only try this for an explicit, validated relative HTML reference. Never
+// walk the workspace, execute commands or follow a symlink into another tree.
+fn context_page(root: &str, address: &str) -> Option<String> {
+    use std::{fs, io::ErrorKind, path::Path};
+    let root = root.trim_end_matches('/');
+    let relative = address.strip_prefix(root)?.strip_prefix('/')?;
+    if root.is_empty()
+        || relative.starts_with(".context/")
+        || !relative.contains('/')
+        || fs::symlink_metadata(address).err()?.kind() != ErrorKind::NotFound
+    {
+        return None;
+    }
+    let mut candidate = Path::new(root).join(".context");
+    if !fs::symlink_metadata(&candidate).ok()?.is_dir() {
+        return None;
+    }
+    for part in relative.split('/') {
+        candidate.push(part);
+        if fs::symlink_metadata(&candidate).ok()?.is_symlink() {
+            return None;
+        }
+    }
+    candidate
+        .is_file()
+        .then(|| format!("{root}/.context/{relative}"))
+}
+
+fn html(address: &str) -> bool {
+    address
+        .rsplit_once('.')
+        .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("htm") || ext.eq_ignore_ascii_case("html"))
 }
 
 pub(crate) fn managed_replies(replies: Vec<(String, i64)>) -> Vec<ObservedArtifact> {
@@ -142,10 +195,16 @@ pub(crate) fn managed_replies(replies: Vec<(String, i64)>) -> Vec<ObservedArtifa
 struct Artifacts {
     rows: Vec<ObservedArtifact>,
     code: usize,
+    pages_only: bool,
+    resolve_context: bool,
+    probes: usize,
 }
 
 impl Artifacts {
     fn add(&mut self, address: String, at: i64, kind: &'static str) {
+        if self.pages_only && !(absolute(&address) && html(&address)) {
+            return;
+        }
         if let Some(previous) = self.rows.iter_mut().find(|i| i.address == address) {
             // Keep the timestamp of a recorded write when it is also linked in a reply.
             if kind == "output" && previous.kind != "output" {
@@ -180,10 +239,7 @@ fn image(path: &str) -> bool {
         .is_some_and(|(_, ext)| IMAGE.iter().any(|s| ext.eq_ignore_ascii_case(s)))
 }
 fn supported(path: &str) -> bool {
-    image(path)
-        || path.rsplit_once('.').is_some_and(|(_, ext)| {
-            ext.eq_ignore_ascii_case("htm") || ext.eq_ignore_ascii_case("html")
-        })
+    image(path) || html(path)
 }
 
 fn absolute(path: &str) -> bool {
@@ -461,7 +517,21 @@ fn candidate(
                 }
             })
             .unwrap_or(text);
-        decode(text).and_then(|v| local(&v, cwd, origin))
+        let Some(path) = decode(text) else { return };
+        let mut resolved = local(&path, cwd, origin);
+        if items.resolve_context
+            && items.probes < 24
+            && !absolute(&path.replace('\\', "/"))
+            && html(&path)
+        {
+            if let (Some(root), Some(address)) = (cwd, &resolved) {
+                items.probes += 1;
+                if let Some(actual) = context_page(root, address) {
+                    resolved = local(&actual, None, Origin::Other);
+                }
+            }
+        }
+        resolved
     };
     if let Some(address) = address {
         items.add(address, at, "reference")

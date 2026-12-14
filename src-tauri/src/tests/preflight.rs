@@ -264,3 +264,70 @@ fn missing_history_and_unreadable_or_unsupported_locks_do_not_imply_success() {
     assert_eq!(row(&result, "tracker")["expected"], true);
     assert_eq!(row(&result, "tracker")["observed"], false);
 }
+
+#[test]
+fn changed_skill_evidence_uses_scoped_paths_and_only_normalized_rule_fields() {
+    let (f, a, b, req) = fixture();
+    let source = ".claude/skills/notes/SKILL.md";
+    let target = ".agents/skills/notes/SKILL.md";
+    put(
+        &a,
+        source,
+        "# private-source\nLast order = highest SEQUENCE_NO private-secret",
+    );
+    put(&b, target, "Final order by max(order_id)\nprivate-target");
+    let result = read(&f, &req);
+    let notes = row(&result, "notes");
+    assert_eq!(notes["status"], "different");
+    assert_eq!(
+        notes["skill"],
+        json!({
+            "source":{"path":format!("./{source}"),"order":{"line":2,"field":"sequence_no","direction":"max"}},
+            "target":{"path":format!("./{target}"),"order":{"line":1,"field":"order_id","direction":"max"}}
+        })
+    );
+    assert!(row(&result, "tracker").get("skill").is_none());
+    put(
+        &b,
+        target,
+        "Last order by highest sequence_no\nPublish private-notes",
+    );
+    let result = read(&f, &req);
+    assert_eq!(
+        row(&result, "notes")["skill"]["target"]["order"]["field"],
+        "sequence_no"
+    );
+    put(&b, target, "Publish private-notes");
+    let result = read(&f, &req);
+    assert!(row(&result, "notes")["skill"]["target"]["order"].is_null());
+    put(
+        &b,
+        target,
+        "# private-source\nLast order = highest SEQUENCE_NO private-secret",
+    );
+    assert!(row(&read(&f, &req), "notes").get("skill").is_none());
+}
+
+#[test]
+fn ambiguity_or_unreadable_scope_never_claims_a_resolved_skill_pair() {
+    let (f, a, b, req) = fixture();
+    let text = "Last order by highest sequence_no";
+    put(&a, ".claude/skills/notes/SKILL.md", text);
+    put(
+        &b,
+        ".agents/skills/notes/SKILL.md",
+        "Last order by highest order_id",
+    );
+    put(&a, ".claude/skills/category/notes/SKILL.md", text);
+    let result = read(&f, &req);
+    assert_eq!(row(&result, "notes")["status"], "different");
+    assert!(row(&result, "notes").get("skill").is_none());
+    fs::remove_file(a.join(".claude/skills/notes/SKILL.md")).unwrap();
+    assert!(row(&read(&f, &req), "notes").get("skill").is_none());
+    fs::remove_dir_all(a.join(".claude/skills/category")).unwrap();
+    put(&a, ".claude/skills/notes/SKILL.md", text);
+    put(&a, ".claude/skills/other/SKILL.md", &"a".repeat(300_000));
+    let partial = read(&f, &req);
+    assert!(!partial["issues"].as_array().unwrap().is_empty());
+    assert!(row(&partial, "notes").get("skill").is_none());
+}

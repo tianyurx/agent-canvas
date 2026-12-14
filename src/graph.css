@@ -517,3 +517,35 @@
   .canvas-controls .branch-sort .branch-options { right:-34px; }
   .canvas-controls .branch-sort .branch-options button span { display:block; }
 }
+
+.canvas-card--related,
+.canvas-card--related:hover {
+  border-color: #67cabb;
+  box-shadow: 0 0 0 2px #65dcc51c;
+}
+.canvas-card--related .canvas-card__meta { color: #8be2d2; }
+.canvas-card--related .canvas-card__meta > svg { flex: none; }
+.agent-canvas .canvas-related {
+  display: flex;
+  margin: 10px 12px;
+  padding: 3px;
+  background: #1a1b22;
+  border: 1px solid #373947;
+  border-radius: 9px;
+  box-shadow: 0 3px 12px #08090c4d;
+}
+.canvas-related button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #c3c2d3;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.canvas-related button[aria-pressed=true] { color: #8be2d2; background: #1c3335; }
+.canvas-related button:hover { background: #313544; }

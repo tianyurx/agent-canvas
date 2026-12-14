@@ -1231,6 +1231,9 @@ function App() {
           }}>
           <Graph taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
             workbenches={allBoards}
+            context={inspectorOpen && selectedAgent && !overview && !connections && !handoffView ? {
+              nodes, links: links.direct, scoped: Boolean(filtering || streams.focused || task), visit,
+            } : undefined}
             onWorkbench={id => {
               if (!id) return boards.configure(board)
               const target = boards.boards.get(id)

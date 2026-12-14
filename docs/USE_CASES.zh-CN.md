@@ -2,6 +2,10 @@
 
 [English](USE_CASES.md) · [启动演示](README.zh-CN.md#本地演示) · [图解](preview/README.zh-CN.md) · [使用指南](USER_GUIDE.zh-CN.md)
 
+**0.42.10 · 候选版预览 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
+
+两行数据颠倒后仍然是两行。试试用示例简报找出末笔订单错误。 公开下载仍为 0.42.7 EA1。
+
 **[所有工作区，按项目归组](preview/workbenches/README.zh-CN.md)** · 哪个工作区还在等回复？沿「日常」找到旅行安排分支，再看看独立的 Codex 入口。 [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
 
 **不登录就能试。** 启动当前源码演示，打开 **Canvas chat**，粘贴第一个例子。浏览器使用虚构的任务和模拟回复，刷新后重置。想直接进入某个场景，可以在本地服务地址后加上示例路径，用新标签页打开。
