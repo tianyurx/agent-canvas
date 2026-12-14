@@ -2,7 +2,7 @@
 
 [简体中文](docs/INSTALL.zh-CN.md) · [Checksums](SHA256SUMS.txt) · [Privacy](docs/PRIVACY.md)
 
-Windows x64 and Ubuntu 24.04 amd64 use **0.42.0 EA1**. Apple Silicon Macs use **0.17.0 EA2**.
+Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64 use **0.42.0 EA2**.
 
 The Mac DMG is **signed and notarized**. The Windows and Ubuntu packages are **unsigned**. Choose the matching platform. Run the first block to download and verify, then inspect the download. To install, run the second block in the same terminal and confirm. Stop on any error or unexpected warning. Keep the notices with the package. Hashes verify file integrity. They do not establish publisher identity.
 
@@ -10,7 +10,7 @@ Automatic setup checks start enabled. Installed clients may contact their provid
 
 ## Windows x64 · PowerShell
 
-[Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.1/Agent-Canvas-0.42.0-Windows-x64.zip) · Unsigned MSI
+[Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-Windows-x64.zip) · Unsigned MSI
 
 **1. Download and verify**
 
@@ -25,7 +25,7 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem -or
 $folder = Join-Path ([IO.Path]::GetTempPath()) ('canvas-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $folder | Out-Null
 $archive = Join-Path $folder 'canvas.zip'
-Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.1/Agent-Canvas-0.42.0-Windows-x64.zip' -OutFile $archive
+Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-Windows-x64.zip' -OutFile $archive
 if ((Get-Item -LiteralPath $archive).Length -ne 5056256 -or
     (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne '28adbd56c68c808c95b2643023e44d91f2df798c8544b7ab45fdd3d85cb21e54') {
     throw 'ZIP verification failed'
@@ -55,13 +55,13 @@ if ((Read-Host 'Install unsigned Agent Canvas? Type INSTALL to continue') -ceq '
 
 ## Ubuntu 24.04 amd64 · Bash
 
-[Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.1/Agent-Canvas-0.42.0-Ubuntu-24.04-amd64.zip) · Unsigned DEB
+[Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-Ubuntu-24.04-amd64.zip) · Unsigned DEB
 
 Requires curl and unzip. **1. Download and verify**
 
 ```bash
 unset canvas_deb
-canvas_fetch_040() (
+canvas_fetch_042() (
   set -eu
   . /etc/os-release || exit 1
   [ "$ID" = ubuntu ] && [ "$VERSION_ID" = 24.04 ] &&
@@ -70,7 +70,7 @@ canvas_fetch_040() (
   umask 077
   folder=$(mktemp -d /tmp/agent-canvas.XXXXXXXX) || exit 1
   cd "$folder" || exit 1
-  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.1/Agent-Canvas-0.42.0-Ubuntu-24.04-amd64.zip' || exit 1
+  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-Ubuntu-24.04-amd64.zip' || exit 1
   test "$(stat -c %s canvas.zip)" = 5995824 || exit 1
   echo 'c05d2186db8fa5ee2d894857128e43a98a14b29ab113c439389b39afa91680b3  canvas.zip' | sha256sum -c - >&2 || exit 1
   unzip -q canvas.zip || exit 1
@@ -79,7 +79,7 @@ canvas_fetch_040() (
   echo "508a44eed45d436429c4c0ff3fba3966440ba2ccf8c16f15fe0c6ba45ef4f732  $file" | sha256sum -c - >&2 || exit 1
   printf '%s\n' "$folder/$file"
 )
-canvas_deb=$(canvas_fetch_040)
+canvas_deb=$(canvas_fetch_042)
 [ -n "$canvas_deb" ] && printf 'Verified unsigned DEB at %s\n' "$canvas_deb"
 ```
 
@@ -97,7 +97,7 @@ canvas_deb=$(canvas_fetch_040)
 
 ## macOS · Apple Silicon · zsh / Bash
 
-[Download DMG](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) · Developer ID signed and notarized
+[Download DMG](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-macOS-arm64.dmg) · Developer ID signed and notarized
 
 Use a native Apple Silicon terminal. The first block verifies the DMG and the app, then ejects the image. The second installs in ~/Applications and stops if a copy already exists there or in /Applications. To install manually, open the verified DMG, drag the app to Applications and eject the volume.
 
@@ -105,30 +105,30 @@ Use a native Apple Silicon terminal. The first block verifies the DMG and the ap
 
 ```bash
 unset canvas_dmg
-canvas_fetch_mac_017() (
+canvas_fetch_mac_042() (
   set -eu
   [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] ||
     { echo 'Apple Silicon and a native terminal required' >&2; exit 1; }
   umask 077
   dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-canvas.XXXXXXXX") || exit 1
   cd "$dir" || exit 1
-  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg' || exit 1
-  test "$(stat -f %z canvas.dmg)" = 5718875 || exit 1
-  echo '19583591cbf780218a5e5d75d89b4e28c8256339fbca4a020044eaeaea584ad7  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
+  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-macOS-arm64.dmg' || exit 1
+  test "$(stat -f %z canvas.dmg)" = 6638628 || exit 1
+  echo '8c9dffdf6812c40911084cd61e222a816593be2b1762965ee229631f48197cc1  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
   spctl --assess --type open --context context:primary-signature -vv canvas.dmg >&2 || exit 1
   mkdir volume || exit 1
   hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
   trap 'hdiutil detach -quiet "$dir/volume"' EXIT
   app='volume/Universal Agent Canvas.app'
-  test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 12388352 || exit 1
-  echo '7732e88c33d81794949059a086145318d868fa99c704d0d9fb0de185f1e60c8f  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
+  test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 14581600 || exit 1
+  echo '90c49b433c242247222b954fa970d4250b422ba9788316705e3883a1e7b4faf5  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
   codesign --verify --deep --strict "$app" || exit 1
   spctl --assess --type execute -vv "$app" >&2 || exit 1
   hdiutil detach -quiet "$dir/volume" || exit 1
   trap - EXIT
   printf '%s\n' "$dir/canvas.dmg"
 )
-canvas_dmg=$(canvas_fetch_mac_017)
+canvas_dmg=$(canvas_fetch_mac_042)
 [ -n "$canvas_dmg" ] && printf 'Verified DMG at %s\n' "$canvas_dmg"
 ```
 
@@ -140,7 +140,7 @@ canvas_dmg=$(canvas_fetch_mac_017)
   test -n "${canvas_dmg:-}" || exit 1
   dir=$(dirname "$canvas_dmg")
   cd "$dir" || exit 1
-  echo '19583591cbf780218a5e5d75d89b4e28c8256339fbca4a020044eaeaea584ad7  canvas.dmg' | shasum -a 256 -c - || exit 1
+  echo '8c9dffdf6812c40911084cd61e222a816593be2b1762965ee229631f48197cc1  canvas.dmg' | shasum -a 256 -c - || exit 1
   name='Universal Agent Canvas.app'
   dst="$HOME/Applications/$name"
   for existing in "$dst" "/Applications/$name"; do
@@ -152,7 +152,7 @@ canvas_dmg=$(canvas_fetch_mac_017)
   [ "$answer" = INSTALL ] || exit 0
   hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
   trap 'hdiutil detach -quiet "$dir/volume"' EXIT
-  echo '7732e88c33d81794949059a086145318d868fa99c704d0d9fb0de185f1e60c8f  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
+  echo '90c49b433c242247222b954fa970d4250b422ba9788316705e3883a1e7b4faf5  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
   codesign --verify --deep --strict "volume/$name" || exit 1
   spctl --assess --type execute -vv "volume/$name" || exit 1
   mkdir -p "$HOME/Applications" || exit 1

@@ -2,13 +2,13 @@
 
 [English](README.md) · [体验任务交接](https://canvas.playrill.app/zh.html#demo) · [下载当前公开版](https://canvas.playrill.app/zh.html#downloads)
 
-**0.42.0 EA1** · Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。画布和任务总览截自 0.40.0 的生产构建，本页其他画面来自同一开发快照。均使用模拟数据。
+**0.42.0 EA2** · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。画布和任务总览截自 0.40.0 的生产构建，本页其他画面来自同一开发快照。均使用模拟数据。
 
 [按步骤体验 12 个案例](../USE_CASES.zh-CN.md) · [使用指南](../USER_GUIDE.zh-CN.md)
 
 一次发布卡在 CSV 检查上。三个 Agent 都接触过同一张截图。早报又碰上两个构建任务。下面用这些例子看看如何判断下一步该做什么。
 
-**0.42.0 · Windows 和 Ubuntu · Mac 源码预览** · [只传本轮问题，跟踪转交进度，撤回排队消息或请求在本机停止](forwarding/README.zh-CN.md)
+**0.42.0 · Apple 芯片 Mac、Windows 和 Ubuntu** · [只传本轮问题，跟踪转交进度，撤回排队消息或请求在本机停止](forwarding/README.zh-CN.md)
 
 ## 看谁动过同一份文件
 

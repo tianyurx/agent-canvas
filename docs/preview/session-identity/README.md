@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Website](https://canvas.playrill.app/#sessions) · [User guide](../../USER_GUIDE.md)
 
-**0.41.1** · Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2.
+**0.41.1** · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Claude Code and Codex can use the same session ID. In earlier builds, opening one card could show text from the other. Version 0.41.1 checks the source before displaying a question or preparing an excerpt. On earlier builds, open the original conversation to verify each excerpt and recipient before sending. If it looks wrong, cancel the draft.
 

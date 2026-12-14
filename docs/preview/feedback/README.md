@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**Source preview** · The 0.42.0 EA1 Windows and Ubuntu downloads and the 0.17.0 EA2 Mac download do not include this tab. The screenshots use a sample draft. You can use the links below today.
+**Source preview** · The 0.42.0 EA2 downloads do not include this tab. The screenshots use a sample draft. You can use the links below today.
 
 Open **Settings → Feedback** or choose **Feedback** in **General**. You can also search for **feedback** or **反馈**. Choose the channel that fits.
 

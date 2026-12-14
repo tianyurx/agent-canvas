@@ -2,7 +2,7 @@
 
 [English](README.md) · [官网](https://canvas.playrill.app/zh.html#sessions) · [使用指南](../../USER_GUIDE.zh-CN.md)
 
-**0.41.1** · Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。
+**0.41.1** · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 Claude Code 和 Codex 可能使用相同的会话编号。旧版打开一个节点时，可能显示另一个会话的文字。0.41.1 会在显示问题和准备转交摘录时核对来源。使用旧版时，发送前请回原会话逐条核对摘录和接收方。内容不符就取消草稿。
 

@@ -6,7 +6,7 @@
 
 ## Choose the right connection
 
-0.42.0 EA1 · Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2. In 0.41.0, review eligible one-time permission requests from ACP clients in Canvas. Check the tool and scope before granting access.
+0.42.0 EA2 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. In 0.41.0, review eligible one-time permission requests from ACP clients in Canvas. Check the tool and scope before granting access.
 
 | What you want to do | Where to start |
 | --- | --- |

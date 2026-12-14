@@ -4,7 +4,7 @@
 
 **Try one without an account.** Start the source demo, open **Canvas chat** and paste the first example. The browser uses sample jobs and simulated replies. Reload to reset it. For a specific example, append the indicated path to the local server address and open it in a fresh tab.
 
-0.42.0 EA1 · Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2. Local Conductor features require macOS. Real assignments can incur charges.
+0.42.0 EA2 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Local Conductor features require macOS. Real assignments can incur charges.
 
 Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](preview/organize/README.md).
 

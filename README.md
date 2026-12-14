@@ -18,7 +18,7 @@ Agent Canvas brings coding agents, editor chats and local models onto one deskto
 
 ## 0.42.0 · Can I take back a forwarded message?
 
-Available in 0.42.0 EA1 for Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed 0.17.0 EA2 Mac download does not include these controls.
+Available in 0.42.0 EA2 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Send a mobile tester only the question about an expired link. Choose the excerpt in **Forward** and check its receipt under **Handoffs → Managed forwards**. Withdraw one queued message or request a local stop after submission. Remote work may continue. [Follow the walkthrough](docs/preview/forwarding/README.md).
 
@@ -28,7 +28,7 @@ Send a mobile tester only the question about an expired link. Choose the excerpt
 
 ## 0.41.1 · Which agent asked the question?
 
-Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2.
+Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Claude Code and Codex can use the same session ID. In earlier builds, opening one card could show text from the other. Version 0.41.1 checks the source before displaying a question or preparing an excerpt. On earlier builds, open the original conversation to verify each excerpt and recipient before sending. If it looks wrong, cancel the draft. [See both cards, the draft and the reply](docs/preview/session-identity/README.md)
 
@@ -50,7 +50,7 @@ Follow a shared file back to the agents that edited it. In **Next up**, let desi
 
 ## 0.41.0 · Is the CSV fix ready?
 
-This walkthrough uses local Conductor on Mac. Build 0.42.0 from source to try the Mac workflow.
+This walkthrough uses local Conductor on Mac. Use the 0.42.0 Apple Silicon build.
 
 Codex replied in the right thread, but one test still fails. [Follow the review](docs/preview/review/README.md) from the local reply record to the file changes and the next test run. This example uses the macOS Conductor workflow.
 
@@ -64,13 +64,13 @@ Two agents prepare a signup form and a welcome email. [Review the outgoing messa
 
 ## Download
 
-**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.0-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49352638949)
+**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.0-ea.2) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49352638949)
 
 | Platform | Direct download | Verification |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.17.0 EA2 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID signed and notarized |
-| Windows x64 · 0.42.0 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.1/Agent-Canvas-0.42.0-Windows-x64.zip) | **Unsigned** |
-| Ubuntu 24.04 amd64 · 0.42.0 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.1/Agent-Canvas-0.42.0-Ubuntu-24.04-amd64.zip) | **Unsigned** |
+| macOS · Apple Silicon · 0.42.0 EA2 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-macOS-arm64.dmg) | Developer ID signed and notarized |
+| Windows x64 · 0.42.0 EA2 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-Windows-x64.zip) | **Unsigned** |
+| Ubuntu 24.04 amd64 · 0.42.0 EA2 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.2/Agent-Canvas-0.42.0-Ubuntu-24.04-amd64.zip) | **Unsigned** |
 
 Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 

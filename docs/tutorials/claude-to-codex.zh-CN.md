@@ -2,7 +2,7 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](claude-to-codex.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions)
 
-0.42.0 EA1 · Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。
+0.42.0 EA2 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 *0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
@@ -14,7 +14,7 @@ Claude Code 在发布检查中途停下。Codex 要核对剩余事项，先决�
 
 **只转交本轮问答** · 可选取最新问题和对应答复。来源变动时先复核草稿。通过实时回执可以单独撤回排队消息，或请求在本机停止已提交的这一轮。远端可能仍在执行。 [对照两种回执](../preview/forwarding/README.zh-CN.md)
 
-Windows x64 和 Ubuntu 24.04 amd64 已在 0.42.0 EA1 中提供此功能。Mac 仅供源码预览，签名公证版 0.17.0 EA2 尚不包含这些操作。
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.0 EA2 中提供此功能。
 
 ## 决定传递哪些信息
 

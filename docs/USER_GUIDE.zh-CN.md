@@ -8,13 +8,13 @@
 
 **只转交本轮问答** · 可选取最新问题和对应答复。来源变动时先复核草稿。通过实时回执可以单独撤回排队消息，或请求在本机停止已提交的这一轮。远端可能仍在执行。 [对照两种回执](preview/forwarding/README.zh-CN.md)
 
-Windows x64 和 Ubuntu 24.04 amd64 已在 0.42.0 EA1 中提供此功能。Mac 仅供源码预览，签名公证版 0.17.0 EA2 尚不包含这些操作。
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.0 EA2 中提供此功能。
 
 **设置反馈 · 源码预览**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。现有安装包还没有这个入口。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
 
 ## 0.41.1 · 哪个 Agent 在等你回答？
 
-Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。
+已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 Claude Code 和 Codex 可能使用相同的会话编号。旧版打开一个节点时，可能显示另一个会话的文字。0.41.1 会在显示问题和准备转交摘录时核对来源。使用旧版时，发送前请回原会话逐条核对摘录和接收方。内容不符就取消草稿。 [查看两张卡片、转交草稿和回执](preview/session-identity/README.zh-CN.md)
 
@@ -102,7 +102,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 ### 验收接续结果 · 0.41.0
 
-本例需要在 Mac 上安装 Conductor。当前 Mac 下载不含这项功能，请从 0.42.0 源码构建。
+本例需要在 Mac 上安装 Conductor。请使用 0.42.0 Apple 芯片版。
 
 在 Mac 上用本地 Conductor 接续后，查看 **Reply received** 下方的提示。若本地记录未匹配，重试前先核对 Codex 原线程。在 **Handoffs** 或 **Latest Codex turn** 中展开 **Your review → Review files & tests**，对比关联文件的基线，或打开自己运行测试生成的 JUnit XML 报告。[查看失败用例与修复结果](preview/review/README.zh-CN.md)。
 

@@ -4,7 +4,7 @@
 
 **不登录就能试。** 启动当前源码演示，打开 **Canvas chat**，粘贴第一个例子。浏览器使用虚构的任务和模拟回复，刷新后重置。想直接进入某个场景，可以在本地服务地址后加上示例路径，用新标签页打开。
 
-**0.40.0 使用示例**　0.42.0 EA1 · Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。本地 Conductor 需要 macOS。实际派发可能产生费用。
+**0.40.0 使用示例**　0.42.0 EA2 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。本地 Conductor 需要 macOS。实际派发可能产生费用。
 
 Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat 输入「整理协作」。活动变化后，**Review changes** 只刷新提案，核对后再点 **Apply grouping**。[查看两张界面对照图](preview/organize/README.zh-CN.md)。
 
