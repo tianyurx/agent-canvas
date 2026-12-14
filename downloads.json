@@ -1,56 +1,58 @@
 {
   "schema_version": 2,
   "product": "Universal Agent Canvas",
-  "version": "0.17.0",
+  "version": "0.40.0",
   "channel": "early-access",
   "repository": "tianyurx/agent-canvas",
-  "tag": "v0.17.0-ea.2",
-  "release_url": "https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2",
+  "tag": "v0.40.0-ea.1",
+  "release_url": "https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1",
   "access": "public",
   "canvas_account_required": false,
   "cloud_sync": false,
   "manifest_url": "https://canvas.playrill.app/downloads.json",
   "agent_guide": "https://canvas.playrill.app/llms.txt",
   "checksums_url": "https://canvas.playrill.app/SHA256SUMS.txt",
-  "source_snapshot": "https://github.com/tianyurx/agent-canvas/tree/e0c8d585d8ed8704621bfd76a0b723c18814efd7",
+  "source_snapshot": "https://github.com/tianyurx/agent-canvas/tree/d8ddbf425d560fad60f96f047d98d7a35c2dc9d4",
   "platforms": [
     {
       "target": "windows-x64",
       "os": "windows",
       "arch": "x64",
       "format": "zip",
-      "filename": "Agent-Canvas-0.17.0-Windows-x64.zip",
-      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip",
-      "bytes": 5684441,
-      "sha256": "44a4574029f95e1e09b8faf0bfd81d95cf0780fd72909ca355039bff917965f7",
+      "filename": "Agent-Canvas-0.40.0-Windows-x64.zip",
+      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Windows-x64.zip",
+      "bytes": 5048127,
+      "sha256": "2aa22dee446d4d05da9404ce573e4289b80894d22979ac569e718f87ab1f3356",
       "signed": false,
-      "public_source_commit": "e0c8d585d8ed8704621bfd76a0b723c18814efd7",
+      "public_source_commit": "d8ddbf425d560fad60f96f047d98d7a35c2dc9d4",
       "installer": {
-        "path": "Agent-Canvas-0.17.0-Windows-x64/Agent-Canvas-0.17.0-Windows-x64.msi",
+        "path": "Agent-Canvas-0.40.0-Windows-x64/Agent-Canvas-0.40.0-Windows-x64.msi",
         "format": "msi",
-        "bytes": 5816320,
-        "sha256": "7f5370578d52ae34dec7780ecb76a3ff2dfebeb60cae3ee95ff6293ab62c2936",
+        "bytes": 5189632,
+        "sha256": "d7fe8d83757bdb241877485b95c41de51ddaded1c8d251b08edc761932a3dd1f",
         "signed": false
-      }
+      },
+      "version": "0.40.0"
     },
     {
       "target": "ubuntu-24.04-amd64",
       "os": "ubuntu",
       "arch": "amd64",
       "format": "zip",
-      "filename": "Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip",
-      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip",
-      "bytes": 5793772,
-      "sha256": "11cbbb10fcf404be0be2e127b97283345b5a32952f56a49b313acf5132411443",
+      "filename": "Agent-Canvas-0.40.0-Ubuntu-24.04-amd64.zip",
+      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Ubuntu-24.04-amd64.zip",
+      "bytes": 5954446,
+      "sha256": "9d017ef71a5d8b4447a7b4ac0b786fa183e5d360f518aee3bf218b62c341a608",
       "signed": false,
-      "public_source_commit": "e0c8d585d8ed8704621bfd76a0b723c18814efd7",
+      "public_source_commit": "d8ddbf425d560fad60f96f047d98d7a35c2dc9d4",
       "installer": {
-        "path": "Agent-Canvas-0.17.0-Ubuntu-24.04-amd64/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.deb",
+        "path": "Agent-Canvas-0.40.0-Ubuntu-24.04-amd64/Agent-Canvas-0.40.0-Ubuntu-24.04-amd64.deb",
         "format": "deb",
-        "bytes": 5703712,
-        "sha256": "12d39302935930028cf54f4471e0e9f0390fa090b6727532d49359d8a0779418",
+        "bytes": 5869412,
+        "sha256": "ec384270abbb60dda2060c9b28776529c0ffd8135dd7ba9750a95dc66d879ac6",
         "signed": false
-      }
+      },
+      "version": "0.40.0"
     },
     {
       "target": "macos-arm64",
@@ -71,7 +73,8 @@
         "bytes": 12388352,
         "sha256": "7732e88c33d81794949059a086145318d868fa99c704d0d9fb0de185f1e60c8f",
         "signed": true
-      }
+      },
+      "version": "0.17.0"
     }
   ],
   "unavailable": []
