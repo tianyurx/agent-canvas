@@ -43,7 +43,7 @@ async function nativeImport(page: Page) {
     const checkout = {branch:'feature/verified-handoff',commit:'ac3ee15ac8edd987f53fb53ed0d9771b3a3d370b',index:true}
     bridge.__TAURI_INTERNALS__ = {async invoke(command,args) {
       if (command === 'pending_questions') return !fixture.questionUntil ? [] : [{
-        node:'l:' + session, id:'callback-1', harness:'codex', expiresAt:fixture.questionUntil,
+        node:'l:codex:' + session, id:'callback-1', harness:'codex', expiresAt:fixture.questionUntil,
         prompt:{title:'Choose format',detail:'',permission:false,fields:[{
           question:'Which format?',options:[{label:'Compact',description:'',grant:false}],multi:false,free:false,
         }]},

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { ArrowRight, ChevronRight, ExternalLink, History, Trash2 } from 'lucide-react'
-import { projectStep, type ForwardJournal, type ForwardRecord } from './forwardJournal'
+import { projectStep, unscopedSource, type ForwardJournal, type ForwardRecord } from './forwardJournal'
 import type { AgentNode } from './nodes'
 import harnesses from './harnesses.json' with { type: 'json' }
 import './forwardHistory.css'
@@ -50,6 +50,7 @@ export function Time({ at, now }: { at: number; now?: number }) {
 }
 
 function endpoint(nodes: Props['nodes'], id: string, label: string, provider = ''): Endpoint {
+  if (unscopedSource(id) === id) return { id, title: 'Original platform unknown', provider: '', available: false }
   const agent = nodes.get(id)?.agent
   return { id, title: agent?.title || `${label} unavailable`, provider: agent?.provider || provider, available: Boolean(agent) }
 }

@@ -304,7 +304,7 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
     {terminal ? <Result receipt={receipt} preview={preview} /> : preparing ?
       <p role="status">Checking the session, account and model…</p> : progress ?
       <div className="continuation-actions">
-        <QuestionShortcut node={'l:' + session}/>
+        <QuestionShortcut node={'l:codex:' + session}/>
         <div role="status">
           <strong>{stop === 'unknown' ? 'Could not confirm the stop request. Waiting for a receipt…' :
             waiting[stop ? 'stopping' : progress.phase]}</strong>

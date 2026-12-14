@@ -4,6 +4,20 @@ import { assignmentHold, findManaged } from '../src/managedLibrary.ts'
 import { makeRuntime, forwardLinks } from '../src/runtime.ts'
 
 const source='agent:review-source'
+test('older unresolved forwards hold both possible sources without attributing prior success',()=>{
+  const sid='11111111-1111-4111-8111-111111111111'
+  const runner={id:'managed:'+'b'.repeat(32),started:true}
+  const receipt={source:'agent:l:'+sid,target:'agent:'+runner.id,steps:[{state:'Submitted'}]}
+  for(const provider of ['claude','codex']){
+    const key='agent:l:'+provider+':'+sid
+    assert.match(assignmentHold([receipt],key),/older receipt/)
+    const replied={...receipt,steps:[{state:'Replied'}]}
+    assert.deepEqual(findManaged(key,'review',[runner],[replied],{}),{hold:'',match:null})
+    assert.equal(findManaged(key,'review',[runner],[{...replied,source:key}],{}).match.rank,0)
+  }
+  assert.equal(assignmentHold([receipt],'agent:l:copilot:'+sid),'')
+  assert.equal(assignmentHold([{...receipt,source:'agent:l:codex:'+sid}],'agent:l:claude:'+sid),'')
+})
 const harness={id:'claude',name:'Claude Code',installed:true,supported:true,model:'optional'}
 const setup={harness:'claude',model:'sonnet',title:'Reviewer'}
 const plan={

@@ -47,6 +47,8 @@ pub struct Agent {
 pub struct Snapshot {
     #[serde(rename = "artifactDiscovery")]
     pub artifact_discovery: bool,
+    #[serde(rename = "ambiguousLogs", skip_serializing_if = "Option::is_none")]
+    pub ambiguous_logs: Option<usize>,
     pub spaces: Vec<Space>,
     pub agents: Vec<Agent>,
     pub relations: Vec<crate::relations::Relation>,
@@ -63,7 +65,26 @@ pub struct Engine {
     pub sessions: HashMap<String, String>,
     tool_index: crate::tool_links::ToolIndex,
     meta: HashMap<PathBuf, (i64, Value)>,
-    headers: HashMap<PathBuf, Header>,
+    headers: HashMap<PathBuf, (Stamp, Header)>,
+}
+
+#[derive(PartialEq)]
+struct Stamp {
+    identity: Option<(u64, u64)>,
+    modified: std::time::SystemTime,
+    length: u64,
+}
+
+pub(crate) fn standalone_id(provider: &str, sid: &str) -> String {
+    format!("l:{provider}:{sid}")
+}
+
+// A repeated native ID has no reliable winner, even if only one file is recent.
+fn unique<T>(index: &mut HashMap<String, Option<T>>, key: String, value: T) {
+    index
+        .entry(key)
+        .and_modify(|v| *v = None)
+        .or_insert(Some(value));
 }
 
 fn entries(path: &Path) -> impl Iterator<Item = PathBuf> {
@@ -108,9 +129,9 @@ fn fallback_status(now: i64, updated: i64) -> String {
     }
     .into()
 }
-fn line_header(p: &Path) -> Option<Value> {
+fn line_header(file: &fs::File) -> Option<Value> {
     let mut data = Vec::new();
-    BufReader::new(fs::File::open(p).ok()?)
+    BufReader::new(file)
         .take(2048 * 1024)
         .read_until(b'\n', &mut data)
         .ok()?;
@@ -125,8 +146,8 @@ struct Header {
     project: String,
     child: bool,
 }
-fn header(p: &Path) -> Option<Header> {
-    let v = line_header(p)?;
+fn header(file: &fs::File) -> Option<Header> {
+    let v = line_header(file)?;
     if v["type"] != "session_meta" {
         return None;
     }
@@ -155,7 +176,14 @@ fn header(p: &Path) -> Option<Header> {
     })
 }
 
+pub(crate) fn matches_rollout(file: &fs::File, sid: &str) -> bool {
+    header(file).is_some_and(|h| h.id == sid)
+}
+
 impl Engine {
+    pub(crate) fn rollout_id(&self, file: &Path) -> Option<&str> {
+        self.headers.get(file).map(|(_, h)| h.id.as_str())
+    }
     pub fn new() -> Self {
         Self {
             codex_home: std::env::var_os("CODEX_HOME").map(PathBuf::from),
@@ -210,7 +238,7 @@ impl Engine {
             };
             let (space, cid, sid) = (get(0), get(5), get(6));
             if !sid.is_empty() {
-                seen.insert(sid.clone());
+                seen.insert(standalone_id(&get(7).to_ascii_lowercase(), &sid));
             }
             let archived = get(4) == "archived";
             if !(get(4) == "ready" || (history && archived)) {
@@ -256,7 +284,7 @@ impl Engine {
             out.agents.push(Agent {
                 id: format!("s:{cid}"),
                 space,
-                provider: get(7),
+                provider: get(7).to_ascii_lowercase(),
                 kind: "session".into(),
                 status: if hidden { "archived".into() } else { get(8) },
                 history: hidden,
@@ -277,8 +305,9 @@ impl Engine {
         }
         Ok((out, seen))
     }
-    fn claude_children(&mut self, root: &Agent, p: &Path, now: i64, out: &mut Vec<Agent>) {
+    fn claude_children(&mut self, root: &Agent, p: &Path, now: i64, out: &mut Vec<Agent>) -> usize {
         let base = p.with_extension("").join("subagents");
+        let mut candidates = HashMap::new();
         let mut dirs = vec![base.clone()];
         dirs.extend(entries(&base.join("workflows")).filter(|p| p.is_dir()));
         for file in dirs
@@ -293,6 +322,17 @@ impl Engine {
             else {
                 continue;
             };
+            if !short.is_empty() && file.is_file() {
+                unique(&mut candidates, short.to_owned(), file);
+            }
+        }
+        let mut conflicts = 0;
+        for (short, file) in candidates {
+            let Some(file) = file else {
+                conflicts += 1;
+                continue;
+            };
+            let short = short.as_str();
             let key = format!("{}:{short}", root.id);
             let meta = file.with_extension("meta.json");
             let stamp = mtime(&meta);
@@ -344,6 +384,7 @@ impl Engine {
             });
             self.files.insert(key, file);
         }
+        conflicts
     }
 
     #[cfg(test)]
@@ -382,7 +423,7 @@ impl Engine {
         out.artifact_discovery = true;
         self.files.clear();
         self.sessions.clear();
-        let mut index: HashMap<String, PathBuf> = HashMap::new();
+        let mut index = HashMap::new();
         let mut standalone = Vec::new();
         let mut codex_children = Vec::new();
         let since = now - 48 * 3600 * 1000;
@@ -394,10 +435,11 @@ impl Engine {
                     .unwrap_or_default()
                     .to_string_lossy()
                     .to_string();
-                if !uuid(&sid) {
+                if !uuid(&sid) || !f.is_file() {
                     continue;
                 }
-                if local && !seen.contains(&sid) {
+                let key = standalone_id("claude", &sid);
+                if local && !seen.contains(&key) {
                     let date = mtime(&f);
                     if date >= since {
                         let dir_name = basename(&dir.to_string_lossy());
@@ -408,7 +450,7 @@ impl Engine {
                         standalone.push(standalone_agent("claude", &sid, name, date, now));
                     }
                 }
-                index.insert(sid, f);
+                unique(&mut index, key, f);
             }
         }
         let codex = self
@@ -416,6 +458,7 @@ impl Engine {
             .clone()
             .unwrap_or_else(|| self.home.join(".codex"))
             .join("sessions");
+        let mut previous = std::mem::take(&mut self.headers);
         for f in entries(&codex)
             .flat_map(|p| entries(&p))
             .flat_map(|p| entries(&p))
@@ -428,19 +471,47 @@ impl Engine {
             {
                 continue;
             }
-            if !self.headers.contains_key(&f) {
-                let Some(h) = header(&f) else { continue };
-                self.headers.insert(f.clone(), h);
+            let Ok(meta) = f.symlink_metadata() else {
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
             }
-            let h = self.headers[&f].clone();
-            let date = mtime(&f);
-            index.insert(h.id.clone(), f);
+            let Ok(modified) = meta.modified() else {
+                continue;
+            };
+            let stamp = Stamp {
+                identity: crate::tool_links::identity(&meta),
+                modified,
+                length: meta.len(),
+            };
+            let h = match previous.remove(&f) {
+                Some((old, h)) if old == stamp => h,
+                _ => {
+                    let Ok(file) = crate::detail::open_log(&f) else {
+                        continue;
+                    };
+                    let Some(h) = header(&file) else { continue };
+                    h
+                }
+            };
+            self.headers.insert(f.clone(), (stamp, h.clone()));
+            let date = modified
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis() as i64;
+            let key = standalone_id("codex", &h.id);
+            unique(&mut index, key.clone(), f);
             if h.child {
-                codex_children.push((h, date));
-            } else if local && !seen.contains(&h.id) && date >= since {
+                if !seen.contains(&key) {
+                    codex_children.push((h, date));
+                }
+            } else if local && !seen.contains(&key) && date >= since {
                 standalone.push(standalone_agent("codex", &h.id, &h.project, date, now));
             }
         }
+        let mut conflicts = index.values().filter(|value| value.is_none()).count();
+        standalone.retain(|a| matches!(index.get(&a.id), Some(Some(_))));
         // Native session IDs are scoped to a provider, surface and sometimes workspace.
         let mut local_files = HashMap::new();
         let mut older = Vec::new();
@@ -512,19 +583,22 @@ impl Engine {
                     a.parent = None
                 }
             }
-            if a.provider == "codex" {
-                codex_ids.insert(a.sid.clone(), (a.id.clone(), a.space.clone(), a.history));
+            let key = standalone_id(&a.provider, &a.sid);
+            if a.provider == "codex" && !a.sid.is_empty() && !matches!(index.get(&key), Some(None))
+            {
+                unique(
+                    &mut codex_ids,
+                    a.sid.clone(),
+                    (a.id.clone(), a.space.clone(), a.history),
+                );
             }
             if let Some(file) = local_files.remove(&a.id) {
                 self.files.insert(a.id.clone(), file);
-            } else if let Some(file) = index
-                .get(&a.sid)
-                .filter(|_| matches!(a.provider.as_str(), "codex" | "claude"))
-            {
+            } else if let Some(Some(file)) = index.get(&key) {
                 a.linked = true;
                 self.files.insert(a.id.clone(), file.clone());
                 if a.provider == "claude" {
-                    self.claude_children(a, file, now, &mut children);
+                    conflicts += self.claude_children(a, file, now, &mut children);
                 }
             }
         }
@@ -533,16 +607,25 @@ impl Engine {
                 header.parent.clone_from(&header.root);
             }
         }
-        let mut pending = codex_children;
+        if conflicts > 0 {
+            out.ambiguous_logs = Some(conflicts);
+        }
+        let mut pending: Vec<_> = codex_children
+            .into_iter()
+            .filter_map(|(h, date)| {
+                let file = index.get(&standalone_id("codex", &h.id))?.as_ref()?;
+                Some((h, date, file))
+            })
+            .collect();
         for _ in 0..20 {
             let old = pending.len();
-            pending.retain(|(h, date)| {
-                let Some((parent, space, hist)) = codex_ids.get(&h.parent).cloned() else {
+            pending.retain(|(h, date, file)| {
+                let Some(Some((parent, space, hist))) = codex_ids.get(&h.parent).cloned() else {
                     return true;
                 };
                 let id = format!("cx:{}", h.id);
-                codex_ids.insert(h.id.clone(), (id.clone(), space.clone(), hist));
-                self.files.insert(id.clone(), index[&h.id].clone());
+                codex_ids.insert(h.id.clone(), Some((id.clone(), space.clone(), hist)));
+                self.files.insert(id.clone(), (*file).clone());
                 children.push(Agent {
                     id,
                     space,
@@ -605,7 +688,7 @@ impl Engine {
 }
 fn standalone_agent(provider: &str, sid: &str, name: &str, date: i64, now: i64) -> Agent {
     Agent {
-        id: format!("l:{sid}"),
+        id: standalone_id(provider, sid),
         sid: sid.into(),
         provider: provider.into(),
         space: format!("local:{provider}"),

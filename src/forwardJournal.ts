@@ -31,6 +31,12 @@ const states: ReadonlySet<string> = new Set<ForwardState>([
 const tokenPattern = /^[a-f0-9]{32}$/u
 const sourcePattern = /^agent:[a-zA-Z0-9][a-zA-Z0-9_-]*(?::[a-zA-Z0-9][a-zA-Z0-9_-]*)*(?![\s\S])/u
 const targetPattern = /^agent:managed:[a-f0-9]{32}$/u
+// Pre-scope records cannot identify a provider. Use this key only to stop
+// an automatic retry, never to credit a reply, draw a link or route a draft.
+export function unscopedSource(source: string) {
+  const parts = /^agent:l:(?:(?:claude|codex):)?([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}(?::[a-z0-9_-]+)?)$/i.exec(source)
+  return parts ? 'agent:l:' + parts[1] : undefined
+}
 const harnessPattern = /^[a-z][a-z0-9-]{0,63}(?![\s\S])/u
 // Reserve the on-disk suffix. Live endpoints, provider requests and the
 // in-memory assignment guard always use the original task and slot.

@@ -1,4 +1,5 @@
-import { validSource, type ForwardRecord } from './forwardJournal.ts'
+import { unscopedSource, validSource, type ForwardRecord } from './forwardJournal.ts'
+import { receiptGuard } from './agentLibrary.ts'
 import { agentKey } from './nodes.ts'
 import type { Agent, Handoff, Relation, Space } from './types.ts'
 
@@ -14,6 +15,7 @@ type Input = {
 }
 type Suggestion=Pick<NextTask,'category'|'title'|'reason'|'prompt'|'assignable'|'needsCheck'>
 type Signals={
+  older?:ForwardRecord[]
   children:Agent[]; edges:Relation[]; handoffs:Handoff[]; forwards:ForwardRecord[]
 }
 
@@ -36,6 +38,8 @@ function inspect(title:string,reason:string,category:NextTask['category']='revie
 }
 
 function outstanding(s:Signals) {
+  if(s.older?.length)
+    return inspect('Check the older receipt','An earlier forward has no confirmed outcome or source platform. Verify delivery before retrying.')
   // Check every unresolved receipt in either direction. A later successful
   // request to another target cannot establish what happened to this one.
   if(s.forwards.some(f=>['Unconfirmed','Stopped'].includes(f.steps.at(-1)?.state??'Unconfirmed')))
@@ -124,7 +128,19 @@ export function nextTasks({agents,spaces,relations,handoffs,forwards}:Input):Nex
   }
   for(const a of unique.values())if(a.parent)signals.get(agentKey(a.parent))?.children.push(a)
   for(const r of relations)for(const k of [r.source,r.target])signals.get(k)?.edges.push(r)
-  for(const f of forwards)for(const k of [f.source,f.target])signals.get(k)?.forwards.push(f)
+  const older=new Map<string,ForwardRecord[]>()
+  for(const f of forwards){
+    for(const k of [f.source,f.target])signals.get(k)?.forwards.push(f)
+    if(unscopedSource(f.source)===f.source && receiptGuard([f])){
+      const rows=older.get(f.source)??[]
+      rows.push(f)
+      older.set(f.source,rows)
+    }
+  }
+  if(older.size)for(const [key,s] of signals){
+    const legacy=unscopedSource(key)
+    if(legacy && legacy!==key)s.older=older.get(legacy)
+  }
   for(const h of handoffs)for(const id of [h.source,h.target])signals.get(agentKey(id))?.handoffs.push(h)
   // Propagate active work through nested subagents without relying on input
   // order or recursively walking a malformed parent cycle.
@@ -148,7 +164,7 @@ export function nextTasks({agents,spaces,relations,handoffs,forwards}:Input):Nex
     const version=JSON.stringify([identity(agent),space.name,space.project,space.repository,space.branch,space.source,valid,
       stable(dependencies.map(({child,busy})=>[identity(child),busy])),
       stable(s.edges.map(r=>[r.kind,r.source,r.target,r.count,r.at,r.importTurn,r.timeline])),
-      stable(s.forwards.map(f=>[f.token,f.source,f.target,f.steps])),
+      stable([...s.forwards,...s.older??[]].map(f=>[f.token,f.source,f.target,f.steps])),
       stable(s.handoffs.map(h=>[h.token,h.source,h.target,h.at,h.posted,h.replied,h.openFailed,h.review])),
     ])
     result.push({agent,space,key,version,...item})

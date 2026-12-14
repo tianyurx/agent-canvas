@@ -17,7 +17,7 @@ export type Handoff = {
   openFailed?: true; review?: { result: ReviewResult; at: number }
   token: string; source: string; target: string; at: number; posted: number | null; replied: number | null
 }
-export type Snapshot = { artifactDiscovery?: boolean; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
+export type Snapshot = { artifactDiscovery?: boolean; ambiguousLogs?: number; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
 export type Activity = {
   kind: 'user' | 'assistant' | 'tool' | 'result' | 'system'
   at: number; text: string; name: string; error: boolean; usage?: import('./routing.ts').Evidence

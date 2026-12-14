@@ -120,7 +120,7 @@ export function simulateImport(sourceId: string) {
   if (!source) throw new Error('Choose an open Claude session.')
   const sid = crypto.randomUUID()
   const at = Date.now()
-  const thread: Agent = { ...source, id: 'l:' + sid, sid, space: 'local', provider: 'Codex', model: '',
+  const thread: Agent = { ...source, id: 'l:codex:' + sid, sid, space: 'local', provider: 'Codex', model: '',
     updated: at, title: 'Imported · ' + source.title, kind: 'local', status: 'recent', total: null, context: null }
   scripts[thread.id] = scripts[sourceId].filter(([role]) => role === 'user' || role === 'assistant')
   demoImports.set(sourceId, { thread, at })

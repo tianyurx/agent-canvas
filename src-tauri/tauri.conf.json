@@ -1,6 +1,6 @@
 {
   "productName": "Universal Agent Canvas",
-  "version": "0.41.0",
+  "version": "0.41.1",
   "identifier": "dev.tianyurx.agentcanvas",
   "build": {
     "beforeBuildCommand": "npm run build",

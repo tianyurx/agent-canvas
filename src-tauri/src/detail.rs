@@ -208,7 +208,7 @@ impl Engine {
                 }
                 LogFormat::Muse(sid)
             } else {
-                LogFormat::Standard(id.strip_prefix("l:").or_else(|| id.strip_prefix("cx:")))
+                LogFormat::Standard(self.rollout_id(path))
             };
             if let Ok(detail) = read_log(path, before, format) {
                 return Ok(detail);
@@ -415,7 +415,7 @@ impl PatchContext {
     }
 }
 
-fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Result<Detail> {
+pub(crate) fn open_log(path: &Path) -> io::Result<fs::File> {
     if !fs::symlink_metadata(path)?.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -434,6 +434,10 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
         use std::os::windows::fs::OpenOptionsExt;
         options.custom_flags(0x0020_0000); // FILE_FLAG_OPEN_REPARSE_POINT
     }
+    options.open(path)
+}
+
+fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Result<Detail> {
     let mut file = if let LogFormat::Copilot(sid) = format {
         let mut file = crate::text_io::open_read(path).map_err(io::Error::other)?;
         if !crate::copilot::validate_file(&mut file, sid) {
@@ -441,7 +445,7 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
         }
         file
     } else {
-        options.open(path)?
+        open_log(path)?
     };
     let metadata = file.metadata()?;
     if !metadata.is_file() || metadata.len() >= DATABASE_CURSOR {
@@ -449,6 +453,11 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
             io::ErrorKind::InvalidData,
             "invalid log file",
         ));
+    }
+    if let LogFormat::Standard(Some(sid)) = format {
+        if !crate::discovery::matches_rollout(&file, sid) {
+            return Err(io::Error::other("Codex session changed. Refresh sessions."));
+        }
     }
     let end = before.unwrap_or(metadata.len()).min(metadata.len());
     let start = end.saturating_sub(FILE_WINDOW);

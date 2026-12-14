@@ -551,7 +551,7 @@ fn observe_live(
                 started(id);
                 deadline = Instant::now() + Duration::from_secs(300);
                 route = Some(Route::new(
-                    &format!("l:{sid}"),
+                    &crate::discovery::standalone_id("codex", sid),
                     "codex",
                     stop.clone(),
                     deadline,

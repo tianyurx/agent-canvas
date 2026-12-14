@@ -8,8 +8,8 @@
     node.title?.replaceAll('\\', '/').endsWith('/' + name))
   const cardsSelector = '.canvas-card[data-kind="session"]'
   const sessions = [
-    ['l:11111111-1111-4111-8111-111111111111', 'Claude portable message'],
-    ['l:22222222-2222-4222-8222-222222222222', 'Codex portable message'],
+    ['l:claude:22222222-2222-4222-8222-222222222222', 'Claude portable message'],
+    ['l:codex:22222222-2222-4222-8222-222222222222', 'Codex portable message'],
     ['l:antigravity:app:33333333-3333-4333-8333-333333333333', 'Antigravity portable message', 'Antigravity portable answer', 'antigravity_fixture_tool'],
     ['l:muse:44444444-4444-4444-8444-444444444444', 'Muse portable message', 'Muse portable answer', 'muse_fixture_tool'],
     ['l:vscode:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:55555555-5555-4555-8555-555555555555', 'VS Code portable message', 'VS Code portable answer', 'vscode_fixture_tool'],
@@ -92,6 +92,7 @@
       if (!detail || !card.classList.contains('canvas-card--selected')) return
       const matches = (selector, text) => all(selector, detail).some(node => node.textContent === text)
       if (matches('.event-user .event-body', user)
+          && !sessions.some(([, other]) => other !== user && matches('.event-user .event-body', other))
           && (!assistant || matches('.event-assistant .event-body', assistant))
           && (!tool || matches('.event-tool .event-name', tool))) step += 1
     } else if (step === settingsStep && one('[aria-label="Settings"]')) {

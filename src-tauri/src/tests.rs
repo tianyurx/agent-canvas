@@ -1,3 +1,4 @@
+mod local_identity;
 mod preflight;
 use crate::discovery::Engine;
 use rusqlite::{params, Connection};
@@ -208,7 +209,7 @@ fn local_activity_can_change_without_changing_the_session_or_transcript() {
             .unwrap();
         let snapshot = f.e.scan(false, true);
         let thread = snapshot.agents.iter().find(|a| a.sid == CHILD).unwrap();
-        assert_eq!(thread.id, format!("l:{CHILD}"));
+        assert_eq!(thread.id, format!("l:claude:{CHILD}"));
         assert_eq!(thread.status, expected);
     }
     assert_eq!(fs::read_to_string(log).unwrap(), "{}\n");

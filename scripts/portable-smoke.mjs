@@ -21,8 +21,9 @@ const temp = process.platform === 'win32'
   : realpathSync(tmpdir())
 const home = mkdtempSync(join(temp, 'canvas-platform-'))
 // Keep these synthetic IDs in sync with portable_check.js.
-const claudeId = '11111111-1111-4111-8111-111111111111'
 const codexId = '22222222-2222-4222-8222-222222222222'
+// Exercise a cross-provider collision in current builds. Older binaries use bare IDs.
+const claudeId = legacy || mode === '--baseline' ? '11111111-1111-4111-8111-111111111111' : codexId
 const antigravityId = '33333333-3333-4333-8333-333333333333'
 const museId = '44444444-4444-4444-8444-444444444444'
 const vscodeWorkspace = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'

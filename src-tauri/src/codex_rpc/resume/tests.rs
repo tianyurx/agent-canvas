@@ -360,7 +360,7 @@ fn account_notice_after_dispatch_never_certifies_a_reply() {
             .unwrap();
         assert_eq!(started, position != "turn/start");
         assert_eq!(outcome.turn.as_deref(), started.then_some(TURN));
-        assert!(crate::questions::testing::by_node(&format!("l:{SID}")).is_none());
+        assert!(crate::questions::testing::by_node(&format!("l:codex:{SID}")).is_none());
         if position == "terminal" {
             assert!(!outcome.account_changed);
             assert_eq!(outcome.status, "replied");
@@ -442,7 +442,7 @@ fn callback(sid: &str) -> Value {
 fn live_callback_returns_exact_fields_on_one_started_turn() {
     use crate::questions::{testing, Answer, Response};
     let sid = "01a26fef-fe22-7703-878d-72c0a4a18477";
-    let node = format!("l:{sid}");
+    let node = format!("l:codex:{sid}");
     let (io, events, output) = wire();
     let reader = std::thread::spawn(move || observe(&io, sid, &AtomicBool::new(false), |_| {}));
     for frame in [ack(), event(sid, TURN, "inProgress"), callback(sid)] {
@@ -456,6 +456,8 @@ fn live_callback_returns_exact_fields_on_one_started_turn() {
         assert!(Instant::now() < end);
         std::thread::sleep(Duration::from_millis(5));
     };
+    assert!(testing::by_node(&format!("l:claude:{sid}")).is_none());
+    assert!(testing::by_node(&format!("l:{sid}")).is_none());
     assert_eq!(row.harness, "codex");
     assert!(!row.prompt.permission);
     let ack = testing::submit(

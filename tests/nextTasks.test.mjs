@@ -13,6 +13,22 @@ const pick=(a={},input={})=>nextTasks({...base,agents:[{...agent,...a}],...input
 const fwd=(state,at=90)=>({token:'a'.repeat(32),source:'agent:root',target:'agent:managed:'+'b'.repeat(32),harness:'claude',steps:[{at,state}]})
 const handoff={source:'root',target:'peer',at:55,token:'origin',posted:null,replied:null}
 
+test('a legacy receipt can delay a retry but cannot establish a provider or a completed task',()=>{
+  const sid='11111111-1111-4111-8111-111111111111'
+  for(const suffix of ['',':worker']){
+    const older={...fwd('Unconfirmed'),source:'agent:l:'+sid+suffix}
+    for(const provider of ['claude','codex']){
+      const row={...local,provider,sid,id:'l:'+provider+':'+sid+suffix}
+      const held=pick(row,{forwards:[older]})
+      assert.equal(held.assignable,false)
+      assert.match(held.title,/older receipt/)
+      const resolved=pick(row,{forwards:[{...older,steps:[{state:'Replied'}]}]})
+      assert.deepEqual(resolved,pick(row))
+      assert.notEqual(held.version,resolved.version)
+    }
+  }
+})
+
 test('all non-archived sources are ranked independently of filters and grouping',()=>{
  const snapshot=demoSnapshot(true,true,true)
  const rows=nextTasks({...base,...snapshot})

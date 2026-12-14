@@ -1183,6 +1183,10 @@ function App() {
           </div>
         </div>
         {preference.warning && !settings && <div className="canvas-warning" role="alert">{preference.warning}</div>}
+        {!!snapshot.ambiguousLogs && <div className="canvas-warning" role="status">
+          <CircleAlert size={15} aria-hidden="true"/><span>Conflicting logs hidden for {snapshot.ambiguousLogs === 1
+            ? 'one session ID' : snapshot.ambiguousLogs + ' session IDs'}. Check the original tools for duplicate copies.</span>
+        </div>}
         {journal.issue && <div className="canvas-warning" role="alert">
           <CircleAlert size={15} aria-hidden="true" /><span>{journal.issue}</span>
           {journal.enabled && <button className="ca-shortcut" onClick={runtime.journal.retrySave}>Retry save</button>}

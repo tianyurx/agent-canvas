@@ -1,9 +1,12 @@
 import { receiptGuard } from './agentLibrary.ts'
-import type { ForwardRecord } from './forwardJournal.ts'
+import { unscopedSource, type ForwardRecord } from './forwardJournal.ts'
 import type { Runner } from './runtime.ts'
 import type { TaskKind } from './taskKinds.ts'
 
 export function assignmentHold(records:readonly ForwardRecord[],source:string,target?:string) {
+  const legacy=unscopedSource(source)
+  if(legacy && legacy!==source && receiptGuard(records.filter(r=>r.source===legacy)))
+    return 'Check the older receipt before retrying. Its source platform is unknown.'
   const guard=receiptGuard(records.filter(r=>r.source===source || r.target===source ||
     (target && (r.source===target || r.target===target))))
   return guard==='verify'?'Verify delivery before retrying.':guard==='follow'?'Follow the pending assignment.':''

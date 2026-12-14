@@ -13,7 +13,7 @@ pub(crate) fn probe() {
     }
     std::thread::spawn(|| {
         let route = Route::new(
-            "l:22222222-2222-4222-8222-222222222222",
+            "l:codex:22222222-2222-4222-8222-222222222222",
             "codex",
             Arc::new(AtomicBool::new(false)),
             Instant::now() + Duration::from_secs(25),
