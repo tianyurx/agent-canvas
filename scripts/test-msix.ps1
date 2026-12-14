@@ -12,14 +12,20 @@ Confirm-Digest $key 'c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264
 $gpg = @('C:\Program Files\Git\usr\bin\gpg.exe', 'C:\Program Files (x86)\GnuPG\bin\gpg.exe',
     'C:\Program Files\GnuPG\bin\gpg.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (!$gpg) { $gpg = (Get-Command gpg.exe).Source }
-$ring = New-Item -ItemType Directory -Path "$work\gnupg"
-& $gpg --batch --homedir $ring.FullName --import $key
-if ($LASTEXITCODE) { throw 'Public key import failed' }
+# Git for Windows ships an MSYS gpg. Relative paths also work with native GnuPG.
+New-Item -ItemType Directory -Path "$work\gnupg" | Out-Null
+Copy-Item -LiteralPath $key -Destination "$work\release.gpg"
 function Confirm-Signature([string]$file) {
     $leaf = Split-Path -Leaf $file
     Invoke-WebRequest "$base/$leaf.asc" -OutFile "$file.asc"
-    & $gpg --batch --homedir $ring.FullName --verify "$file.asc" $file
-    if ($LASTEXITCODE) { throw "OpenPGP validation failed for $leaf" }
+    Push-Location $work.FullName
+    try {
+        $local = (Resolve-Path -LiteralPath $file -Relative).Replace('\','/')
+        & $gpg --no-options --batch --homedir ./gnupg --no-default-keyring --keyring ./release.gpg --verify "$local.asc" $local
+        if ($LASTEXITCODE) { throw "OpenPGP validation failed for $leaf" }
+    } finally {
+        Pop-Location
+    }
 }
 $zip = "$work\$name.zip"
 Invoke-WebRequest "$base/$name.zip" -OutFile $zip
