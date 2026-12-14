@@ -8,7 +8,7 @@
 
 **Forward a single question** · Select the latest request and its matching reply. Check the draft again if the local source changes. From the live receipt you can withdraw one queued message or request a local stop for a submitted turn. Remote work may continue. [See both receipts](preview/forwarding/README.md)
 
-Development preview for 0.42.0. Current downloads do not include these controls.
+Available in 0.42.0 EA1 for Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed 0.17.0 EA2 Mac download does not include these controls.
 
 ## 0.41.1 · Which agent asked the question?
 
@@ -59,7 +59,7 @@ Use **⌘K** on Mac or **Ctrl K** on Windows and Linux. Expand a workspace, then
 | Inspect an editor session | Search for VS Code Chat or GitHub Copilot CLI and use **View recent sessions** where available. Your original editor retains control of its chat. |
 | Start a new conversation | Choose an installed client or plan a task. For an Agent Client Protocol (ACP) client, **Check protocol** starts the command and tests initialization. It leaves sign-in and a real task untested. |
 
-Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [three-platform installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341) uses six synthetic sessions. External client versions and local formats vary.
+Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49352638949) uses six synthetic sessions. External client versions and local formats vary.
 
 ## Follow a release
 
@@ -100,7 +100,7 @@ For example, ask the recipient to compare the CSV header with the export schema 
 
 ### Review a returned task · 0.41.0
 
-This walkthrough uses local Conductor on Mac. Build 0.41.1 from source to try the Mac workflow.
+This walkthrough uses local Conductor on Mac. Build 0.42.0 from source to try the Mac workflow.
 
 On Mac with Conductor, check the note below **Reply received**. If the local record does not match, check the original Codex thread before retrying. In **Handoffs** or **Latest Codex turn**, expand **Your review → Review files & tests**. Compare a linked file with its saved baseline or open a JUnit XML report from your own test run. [See a failed check and the fix](preview/review/README.md).
 

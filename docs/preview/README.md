@@ -2,13 +2,13 @@
 
 [简体中文](README.zh-CN.md) · [Try a handoff](https://canvas.playrill.app/#demo) · [Current downloads](https://canvas.playrill.app/#downloads)
 
-**0.40.0** · 0.41.1 EA1 · Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2. The canvas and task list come from the 0.40.0 production build. The other screens use the same development snapshot. All data is simulated.
+**0.42.0 EA1** · Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2. The canvas and task list come from the 0.40.0 production build. The other screens on this page use the same development snapshot. All data is simulated.
 
 [Try 12 workflows](../USE_CASES.md) · [User guide](../USER_GUIDE.md)
 
 A release is waiting on a CSV check. Three agents have seen the same screenshot. Two other jobs start at the time you wanted a report. Here is how the new views help you decide what to do next.
 
-**Desktop preview** · [Forward one question, track the receipt and withdraw a queued message or request a local stop](forwarding/README.md)
+**0.42.0 · Windows and Ubuntu · Mac source preview** · [Forward one question, track the receipt and withdraw a queued message or request a local stop](forwarding/README.md)
 
 ## Follow a shared file
 

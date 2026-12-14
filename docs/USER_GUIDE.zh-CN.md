@@ -8,7 +8,7 @@
 
 **只转交本轮问答** · 可选取最新问题和对应答复。来源变动时先复核草稿。通过实时回执可以单独撤回排队消息，或请求在本机停止已提交的这一轮。远端可能仍在执行。 [对照两种回执](preview/forwarding/README.zh-CN.md)
 
-0.42.0 开发预览，现有安装包尚未包含这些操作。
+Windows x64 和 Ubuntu 24.04 amd64 已在 0.42.0 EA1 中提供此功能。Mac 仅供源码预览，签名公证版 0.17.0 EA2 尚不包含这些操作。
 
 ## 0.41.1 · 哪个 Agent 在等你回答？
 
@@ -59,7 +59,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 | 查阅编辑器对话 | 搜索 VS Code Chat 或 GitHub Copilot CLI，选择可用的 **View recent sessions**。原编辑器仍然控制原对话。 |
 | 启动新会话 | 选择已安装的客户端，或先规划任务。对于支持 Agent Client Protocol（ACP）的客户端，**Check protocol** 会启动命令并测试初始化。登录状态和实际任务需另行确认。 |
 
-独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
+独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49352638949)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
 
 ## 跟进一次发布
 
@@ -100,7 +100,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 ### 验收接续结果 · 0.41.0
 
-本例需要在 Mac 上安装 Conductor。当前 Mac 下载不含这项功能，请从 0.41.1 源码构建。
+本例需要在 Mac 上安装 Conductor。当前 Mac 下载不含这项功能，请从 0.42.0 源码构建。
 
 在 Mac 上用本地 Conductor 接续后，查看 **Reply received** 下方的提示。若本地记录未匹配，重试前先核对 Codex 原线程。在 **Handoffs** 或 **Latest Codex turn** 中展开 **Your review → Review files & tests**，对比关联文件的基线，或打开自己运行测试生成的 JUnit XML 报告。[查看失败用例与修复结果](preview/review/README.zh-CN.md)。
 

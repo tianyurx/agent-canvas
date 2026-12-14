@@ -22,7 +22,7 @@ For a local Apple Silicon build, use `aarch64-apple-darwin` and `app` in the pac
 
 The [0.17.0 EA2 Mac app](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) contains its inventory and notices in `Universal Agent Canvas.app/Contents/Resources/`. For each release, use the notices shipped with that package. This branch tracks 0.42.0.
 
-Windows and Ubuntu 0.41.1 packages were built from the [public source tag](https://github.com/tianyurx/agent-canvas/tree/v0.41.1-ea.1). The [native build and upgrade checks](https://github.com/tianyurx/agent-canvas/actions/runs/49337656934) use 0.41.0 EA1 as the upgrade and rollback target. Toolchains, timestamps and packaging affect binary hashes. [Check the distributed files](../SHA256SUMS.txt) separately.
+Windows and Ubuntu 0.42.0 packages were built from the [public source tag](https://github.com/tianyurx/agent-canvas/tree/v0.42.0-ea.1). The [native build and upgrade checks](https://github.com/tianyurx/agent-canvas/actions/runs/49352638949) use 0.41.1 EA1 as the upgrade and rollback target. Toolchains, timestamps and packaging affect binary hashes. [Check the distributed files](../SHA256SUMS.txt) separately.
 
 ## 简体中文
 
@@ -32,4 +32,4 @@ Windows and Ubuntu 0.41.1 packages were built from the [public source tag](https
 
 [Mac 0.17.0 EA2](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) 的清单和声明位于 `Universal Agent Canvas.app/Contents/Resources/`。请按实际下载的版本查看随包声明。当前分支为 0.42.0。
 
-Windows 和 Ubuntu 的 0.41.1 安装包从[公开标签](https://github.com/tianyurx/agent-canvas/tree/v0.41.1-ea.1)构建。[原生构建和升级测试](https://github.com/tianyurx/agent-canvas/actions/runs/49337656934)使用 0.41.0 EA1 校验升级和回退。构建时间、工具链和打包过程可能影响哈希。请按[校验表](../SHA256SUMS.txt)核对发布文件。源码不含 Apple SDK 和生成的框架绑定源码。分发 Mac 版本前请复核上方的 objc2 声明及 Apple 条款。
+Windows 和 Ubuntu 的 0.42.0 安装包从[公开标签](https://github.com/tianyurx/agent-canvas/tree/v0.42.0-ea.1)构建。[原生构建和升级测试](https://github.com/tianyurx/agent-canvas/actions/runs/49352638949)使用 0.41.1 EA1 校验升级和回退。构建时间、工具链和打包过程可能影响哈希。请按[校验表](../SHA256SUMS.txt)核对发布文件。源码不含 Apple SDK 和生成的框架绑定源码。分发 Mac 版本前请复核上方的 objc2 声明及 Apple 条款。

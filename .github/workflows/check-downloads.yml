@@ -35,15 +35,15 @@ jobs:
           $folder = Join-Path ([IO.Path]::GetTempPath()) ('canvas-' + [guid]::NewGuid())
           New-Item -ItemType Directory -Path $folder | Out-Null
           $archive = Join-Path $folder 'canvas.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.41.1-ea.1/Agent-Canvas-0.41.1-Windows-x64.zip' -OutFile $archive
-          if ((Get-Item -LiteralPath $archive).Length -ne 5053635 -or
-              (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne 'e338b07f8875dc85c01c966606c7a75d3bcd0f6ffe387b44e15f1e8eaeeb9226') {
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.1/Agent-Canvas-0.42.0-Windows-x64.zip' -OutFile $archive
+          if ((Get-Item -LiteralPath $archive).Length -ne 5056256 -or
+              (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne '28adbd56c68c808c95b2643023e44d91f2df798c8544b7ab45fdd3d85cb21e54') {
               throw 'ZIP verification failed'
           }
           Expand-Archive -LiteralPath $archive -DestinationPath $folder
-          $candidate = Join-Path $folder 'Agent-Canvas-0.41.1-Windows-x64/Agent-Canvas-0.41.1-Windows-x64.msi'
-          if ((Get-Item -LiteralPath $candidate).Length -ne 5193728 -or
-              (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash -ne '79ff9abbde4892127094e4bf3a42f2983aba6fa3e124557bc5227627a8bdcea5') {
+          $candidate = Join-Path $folder 'Agent-Canvas-0.42.0-Windows-x64/Agent-Canvas-0.42.0-Windows-x64.msi'
+          if ((Get-Item -LiteralPath $candidate).Length -ne 5197824 -or
+              (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash -ne '8595fe1c206257fbcfcf3b9d680a584439f9d6a09b7711a909b553aa385e0f5c') {
               throw 'MSI verification failed'
           }
           Write-Host "Verified unsigned MSI at $candidate"
@@ -88,20 +88,20 @@ jobs:
             umask 077
             folder=$(mktemp -d /tmp/agent-canvas.XXXXXXXX) || exit 1
             cd "$folder" || exit 1
-            curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.41.1-ea.1/Agent-Canvas-0.41.1-Ubuntu-24.04-amd64.zip' || exit 1
-            test "$(stat -c %s canvas.zip)" = 5994100 || exit 1
-            echo 'c13899ce6e07b995dacca3e94e40c978054d0aadc79474578e8e379dd7a7fae5  canvas.zip' | sha256sum -c - >&2 || exit 1
+            curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.0-ea.1/Agent-Canvas-0.42.0-Ubuntu-24.04-amd64.zip' || exit 1
+            test "$(stat -c %s canvas.zip)" = 5995824 || exit 1
+            echo 'c05d2186db8fa5ee2d894857128e43a98a14b29ab113c439389b39afa91680b3  canvas.zip' | sha256sum -c - >&2 || exit 1
             unzip -q canvas.zip || exit 1
-            file='Agent-Canvas-0.41.1-Ubuntu-24.04-amd64/Agent-Canvas-0.41.1-Ubuntu-24.04-amd64.deb'
-            test "$(stat -c %s "$file")" = 5907520 || exit 1
-            echo "59cc6e32d3c947b51c4eab68724577643bd2d14eaf6a14b44575f1a8312bca72  $file" | sha256sum -c - >&2 || exit 1
+            file='Agent-Canvas-0.42.0-Ubuntu-24.04-amd64/Agent-Canvas-0.42.0-Ubuntu-24.04-amd64.deb'
+            test "$(stat -c %s "$file")" = 5909440 || exit 1
+            echo "508a44eed45d436429c4c0ff3fba3966440ba2ccf8c16f15fe0c6ba45ef4f732  $file" | sha256sum -c - >&2 || exit 1
             printf '%s\n' "$folder/$file"
           )
           canvas_deb=$(canvas_fetch_040)
           [ -n "$canvas_deb" ] && printf 'Verified unsigned DEB at %s\n' "$canvas_deb"
 
           test -f "$canvas_deb"
-          test "$(dpkg-deb -f "$canvas_deb" Version)" = 0.41.1
+          test "$(dpkg-deb -f "$canvas_deb" Version)" = 0.42.0
           test "$(dpkg-deb -f "$canvas_deb" Package)" = universal-agent-canvas
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth dbus-x11 "$canvas_deb"
