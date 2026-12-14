@@ -24,6 +24,8 @@ Windows x64 和 Ubuntu 24.04 amd64 已在 0.42.0 EA1 中提供此功能。Mac �
 
 [![模拟会话展示排队时撤回和提交后请求本机停止的区别。](preview/forwarding/choices-zh.png)](preview/forwarding/README.zh-CN.md)
 
+**设置反馈 · 源码预览**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。现有安装包还没有这个入口。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
+
 ## 0.41.1 · 哪个 Agent 在等你回答？
 
 Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArchiveRestore, ArrowUpRight, Bot, Boxes, Cable, CalendarClock, ChevronRight, FlaskConical,
   FolderKanban, GitBranch, Image, Keyboard, MonitorSmartphone, Palette, Search, Settings2, Sparkles,
-  UserRound, Wand2, X } from 'lucide-react'
+  MessageSquare, UserRound, Wand2, X } from 'lucide-react'
 import { AlertPreference, type useAgentUpdates } from './AgentUpdates'
 import { LibraryButton } from './AgentLibraryView'
 import { autoModel, builtIn, validDefault, type DeviceSettings, type DeviceValues } from './useDeviceSettings'
@@ -29,6 +29,7 @@ const entries = [
   ['Workspace','remote','Remote control',MonitorSmartphone,'phone devices cloud mobile preview 远程 手机 设备'],
   ['More','labs','Experimental',FlaskConical,'agent library skill evolution demo preview 实验 演进'],
   ['More','advanced','Advanced',ArchiveRestore,'device settings git restore history reset defaults 历史 还原 高级 恢复'],
+  ['More','feedback','Feedback',MessageSquare,'bug issue report feature request suggestion idea question help support contact security feedback 意见反馈 建议 功能请求 报错 问题 求助 联系 安全 漏洞'],
 ] as const
 type Page = typeof entries[number][1]
 export type SettingsSection = Page | 'planner'
@@ -185,6 +186,7 @@ export function HubPane({section,hub,setup,go,harness,preview}:{section:Settings
       <h3>On this device</h3>
       {link('Automatic checks',setup.enabled?'On · review clients, models and missing tools':'Off · review before enabling',()=>go('setup'))}
       {link('Account & privacy','Sign in, review usage or manage optional sharing',()=>go('accounts'))}
+      {link('Feedback','Suggest a feature, report a bug or ask for help',()=>go('feedback'))}
       <h3>Managed agent notifications</h3>
       <AlertPreference updates={updates}/>
       <PushAlerts push={updates.push}/>

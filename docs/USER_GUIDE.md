@@ -10,6 +10,8 @@
 
 Available in 0.42.0 EA1 for Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed 0.17.0 EA2 Mac download does not include these controls.
 
+**Settings feedback · Source preview** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. Current downloads do not include this tab. [See the screenshots or give feedback directly](preview/feedback/README.md)
+
 ## 0.41.1 · Which agent asked the question?
 
 Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2.

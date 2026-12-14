@@ -17,6 +17,7 @@ import type { Action, Harness, Runner, Setup } from './runtime'
 import { invoke } from '@tauri-apps/api/core'
 import './runtimeUI.css'
 import { SettingsNav, settingsLabel, HubPane, type HubContext, type SettingsSection } from './SettingsHub'
+import { FeedbackPane, type FeedbackDraft } from './FeedbackPane'
 import { autoModel } from './useDeviceSettings'
 
 type Recent = (provider: string) => void
@@ -121,6 +122,7 @@ export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, 
   const [section, setSection] = useState<SettingsSection>(openAccounts ? 'accounts' : openSetup ? 'setup' : openAssistant ? 'assistant'
     : openPlanner || preview && location.hash==='#planner' ? 'planner' : 'agent')
   const [task,setTask] = useState(continuation?.draft??branchDraft??(preview && location.hash==='#planner' ? 'Debug a failing CSV import and propose a regression test.' : ''))
+  const [feedback,setFeedback] = useState<FeedbackDraft>({kind:'idea',text:''})
   const assistant = section === 'assistant'
   const automatic = section === 'setup'
   const requested = useRef<{id:string;model:string}|null>(null)
@@ -301,7 +303,8 @@ export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, 
         <div><div className="runtime-settings-path">Settings</div><h2>{settingsLabel(section)}</h2></div>
         <button type="button" className="icon-button" aria-label="Close connections" disabled={locked} onClick={close}><X size={17} /></button>
       </header>
-      {section==='planner' ? <TaskPlanner continuation={continuation} preview={preview} detect={detect} setup={setup} text={task} setText={setTask}
+      {section==='feedback' ? <FeedbackPane draft={feedback} change={setFeedback} preview={preview}/> :
+        section==='planner' ? <TaskPlanner continuation={continuation} preview={preview} detect={detect} setup={setup} text={task} setText={setTask}
         back={()=>setSection('agent')} accounts={()=>setSection('accounts')}
         start={plan=>create({harness:plan.record.selected, model:plan.route.model,title:''},plan)} /> :
         automatic ? <AutomaticSetup setup={setup} preview={preview} accounts={()=>setSection('accounts')}

@@ -88,3 +88,13 @@ dialog.settings-hub.runtime-extensions {width:min(1050px,calc(100vw - 24px))}
 .push-alerts blockquote {font-size:12px;margin:5px 0 12px;background:#20212b;border-left:2px solid #aa96ef;padding:9px 12px}
 .push-alerts .push-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .push-alerts .hub-toggle {display:flex;gap:9px;align-items:center;margin:4px 0}
+.feedback-kinds {display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
+.feedback-kinds button {display:flex;align-items:center;gap:7px;background:#202129;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.feedback-kinds button[aria-pressed=true] {border-color:var(--accent);background:#322c4b;color:#dfd6ff}
+.feedback-pane textarea {resize:vertical;min-height:94px;font-family:inherit;font-size:13px;line-height:1.55}
+.feedback-pane .feedback-open {background:#b6a4ff;color:#16141f;border-color:transparent}
+.feedback-pane .hub-actions button {height:34px;gap:7px;padding:0 12px}
+.feedback-pane .hub-link {border-top:1px solid var(--line);border-bottom:none;margin-top:18px}
+.feedback-pane .hub-link span {flex:1}
+.feedback-pane [role=status] {color:#c4b6fd}
+.feedback-pane code {display:block;user-select:text;overflow-wrap:anywhere}

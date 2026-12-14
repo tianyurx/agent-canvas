@@ -163,7 +163,7 @@ test('every category remains reachable at narrow and desktop sizes',async({page:
   for(const [width,height] of [[390,780],[970,640],[1360,880]]){
     await p.setViewportSize({width,height})
     const buttons=hub(p).getByRole('navigation').getByRole('button')
-    await expect(buttons).toHaveCount(16)
+    await expect(buttons).toHaveCount(17)
     for(const item of await buttons.all()){
       await item.click()
       await expect(item).toHaveAttribute('aria-pressed','true')
