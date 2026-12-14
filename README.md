@@ -16,6 +16,14 @@ Agent Canvas brings coding agents, editor chats and local models onto one deskto
 
 *Sample data from two projects in the macOS Conductor view. Follow the wait from **Review release checklist** to **Design release exports**. All screenshots below use simulated sessions.*
 
+## 0.40.0 development preview
+
+Follow a shared file back to the agents that edited it. In **Next up**, let design and copy start together while implementation waits for both. Ask Sprig about schedule conflicts or which pull request to review first. Review each assignment and merge before proceeding.
+
+[![Three sample sessions share one image. Two recorded edits and one mentioned the file.](docs/preview/images/canvas.png)](docs/preview/README.md)
+
+[Six illustrated examples](docs/preview/README.md) · [12 workflows](docs/USE_CASES.md) · [Updated user guide](docs/USER_GUIDE.md)
+
 ## Download
 
 **Early Access 0.17.0** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254)

@@ -1,0 +1,92 @@
+# 12 ways to use Agent Canvas
+
+[简体中文](USE_CASES.zh-CN.md) · [Run the demo](../README.md#run-the-demo) · [Screens](preview/README.md) · [User guide](USER_GUIDE.md)
+
+**Try one without an account.** Start the source demo, open **Canvas chat** and paste the first example. The browser uses sample jobs and simulated replies. Reload to reset it. For a specific example, append the indicated path to the local server address and open it in a fresh tab.
+
+**0.40.0 development preview.** Use the routes below on the local demo server. Browser examples use simulated data. Local Conductor features require macOS. Real assignments can incur charges.
+
+## Morning market brief
+
+**Canvas chat** · Demo `/#chat` · Mac Playbooks
+
+> Every morning, analyze the US stock market, summarize the news and technical indicators, then write a report.
+
+1. Look for **Daily** and **08:00** in your device’s time zone. “Every morning” includes weekends. Choose **Weekdays** for Monday through Friday. Neither setting checks exchange holidays.
+2. In the demo, try **09:00**. The warning lists nearby jobs including **Daily build report**. Switch back to **08:00** and watch it clear. Canvas compares known starts within five minutes over the next seven days. A longer job could still overlap.
+3. Under **Advanced → Acceptance criteria**, try “Check the date and sources. Flag missing data.” Choose **Schedule reminder** to save. **Cancel** leaves the schedule unchanged.
+4. To rehearse right away, select **Start now**. At the scheduled time, use the bell → **Playbook due**. Choose **Create task**. Gather the current data from your own sources, prepare the report and link it with **Add deliverable**.
+5. Choose **Edit task → Task status → Complete → Save task**. Open the bell → **Review result**. Check the report against your criteria, then choose **Accept result** or **Request changes**. Finish or skip the outstanding run before the next one starts.
+
+!The demo shows a warning about nearby build jobs after changing the proposed time to 09:00
+
+**What runs automatically?** The default sends a reminder inside Canvas. Optional local Ollama drafts use the goal and criteria only. They cannot retrieve current news, quotes or indicators. Keep Canvas running. The Mac background option covers closing the window. Quitting stops scheduling. **Pause** stops future starts.
+
+**Want a phone alert?** In Settings → General → Telegram & Discord, send a test to your own destination, verify it there, select the events and choose **Received · Enable**. Reminders, results ready for review and acceptance are separate choices. The alert leaves out the report. Verify delivery on the receiving device.
+
+[How Canvas reads the request](../src/playbookTime.ts) · Croner recurrence and checks · [Browser tests](../tests/playbooks.spec.ts)
+
+## Overlapping schedules
+
+**Demo or Mac** · Two build jobs start together. In **Canvas chat**, send `Group my schedules by topic`, then `Show group 1`. Check the names and sources. In **Schedules → Review**, compare their goals and preview **Suggested change**. Two nearby starts can serve different purposes.
+
+**Check** the projected starts before applying any change. Eligible Mac jobs require confirmation. Verify the next run in the original app. Hiding a group affects only the chat view.
+
+## Website launch
+
+**Demo or Mac** · In **Canvas chat**, send `Create a project called Launch site, goal is Deliver the homepage`. Check the name, goal and branches, then **Save task**. Choose **Add deliverable**, enter `/demo/site/landing.tsx` in the demo or select your own file on Mac, then **Link deliverable**.
+
+**Check** that searching **Tasks** for `landing` returns the project. The file should appear as a deliverable. A manual link alone records no agent activity.
+
+## Parallel work
+
+**Demo or Mac** · Give a project the goal “Build a landing page for a hiking club with a trail guide and a member sign-up form.” Open Plan subtasks. Inspect each prompt, destination and acceptance check before choosing **Assign**.
+
+**Check** that design and copy can start together and the implementation step waits for both. Review all three replies. Choose **Needs work** if the sign-up form is missing. Inspect the actual page before marking the project complete.
+
+## Model choice
+
+**Demo or Mac** · For a sorting bug, open **Settings → New agent → Plan a task**. Enter “Fix a sorting bug in this example” with a small example and an expected result. Compare **Lower cost** and **Faster replies** under **Planning priority**. Use **Local only** before checking models if the example must stay on the device.
+
+**Check** the account, model and supported effort before starting. The planner considers Codex, Claude Code and eligible local Ollama models. For feedback to influence ranking, at least two candidates each need three comparable ratings for that task type. The order can stay the same. The client picker also offers suggestions within selected clients. A launch profile alone says nothing about automatic model selection.
+
+## Waiting agents
+
+**Demo** `/#next` · Open **Next up → Sessions** and find **Design release exports**. Two children are marked done. Choose **Open source** and read the messages before assigning any follow-up. In a connected Mac session with a live question, open Questions, verify the recipient and choose **Reply**. Permissions have a separate review.
+
+**Check** the receiving session for the next answer. If you use Assign, follow the forward link and receipt. If delivery is uncertain, inspect the receiver before retrying.
+
+## Usage limits
+
+**Mac with local Conductor** · Claude Code stopped after adding CSV export. Confirm it is idle. Select **Hand off → Codex CLI → Check tools**. Look for a missing `issues` MCP server or a different `release-notes` skill. Review the tool comparison and the Git checkout first.
+
+- For a short brief, choose **Another chat**. For full history, approve Import into Codex only if the destination may read it. Choose **Review next turn** and verify the account, workspace and thread before sending.
+- For a Canvas-managed agent changing accounts, use Continue elsewhere instead. The source keeps its draft. Review the exact text for the new conversation.
+
+**Check** the matching reply and the export itself. A useful first instruction is “Inspect the existing CSV export. Identify the first missing check and explain how to verify it.” An import creates a thread. Sending a turn takes separate approval.
+
+## Shared artifacts
+
+**Demo** `/#artifacts` · Choose **canvas.png** under **Artifacts**. Inspect its owners, then filter **Paths → Artifacts**. Use **Keep in library** for a site you revisit. On Mac, Open in Canvas and reload after an edit.
+
+**Check** which agent has a [recorded file change](USER_GUIDE.md#shared-files-and-sites) and which only mentioned the image. For a website, verify the deployed URL separately.
+
+## File recovery
+
+**Mac** · A release skill changed unexpectedly. Use Settings → Extensions → Compare only to inspect sources. For a saved skill or memory file, open **Agent files → History**. If missing, select **File type → Deleted**, compare the saved contents and choose **Restore as new revision**.
+
+**Check** the restored text and companion scripts. For missing code, compare a saved file revision through **Artifacts → Code → Git history**. Stop other writers first. Files without a captured revision may be unrecoverable.
+
+## Merge order
+
+**Demo** · Demo `/#merge` · Ask Sprig `Which PRs can I merge?` in chat and choose **Review merge order**, or open the sample map directly. PR #42 targets the branch in #41. Inspect the conflict on #42 and the proposed review of #41.
+
+**Check** the base, head, approvals and required checks on GitHub. Sprig suggests one review. Confirm each merge separately.
+
+## Rehearse a remote plan
+
+In the demo, choose **Remote tasks → Auto plan** and enter “Continue this project tonight and keep costs low.” Choose **Review plan**. Check each instruction, device and estimate against the sample result. This rehearsal cannot dispatch a live job or change another device. The standard build includes no hosted dispatch service or mobile download.
+
+## Check settings on a second computer
+
+Open `/#welcome` and `/#profile` in separate tabs. Use **Review setup** to check which tools are detected, then **Set preferences** to favor lower costs or **Skip** to leave the defaults. The sample account illustrates the interface. Standard builds keep preferences on the device, so verify your settings on each computer.

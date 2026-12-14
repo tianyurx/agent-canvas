@@ -16,6 +16,14 @@ Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面�
 
 *这张图展示了 Mac 本地 Conductor 中的两个示例项目。沿着等待箭头，从 **Review release checklist** 找到 **Design release exports**。下文截图均使用模拟会话。*
 
+## 0.40.0 开发预览
+
+从一份共享文件回到改过它的 Agent。在 **Next up** 分开安排设计和文案，让实现步骤等待两份回复。小枝也能提示排期冲突，建议先审哪个合并请求。派发和合并前均需核对。
+
+[![模拟画布中，三条会话关联同一张图片，两条有改动，一条只提到它。](preview/images/canvas.png)](preview/README.zh-CN.md)
+
+[六组图解](preview/README.zh-CN.md) · [12 个使用案例](USE_CASES.zh-CN.md) · [新版操作指南](USER_GUIDE.zh-CN.md)
+
 ## 下载
 
 **抢先体验版 0.17.0** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254)

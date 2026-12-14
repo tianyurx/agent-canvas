@@ -6,6 +6,17 @@
 
 **Early Access 0.17.0** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
 
+## 0.40.0 development preview
+
+[Explore the screens](preview/README.md) · [Try 12 workflows](USE_CASES.md)
+
+1. Open **Tasks → Waiting** to find a blocked export. Select **canvas.png**. Follow a recorded edit back to its agent and compare it with a mention.
+2. Open **Next up**. Review the design and writing steps, then the implementation that waits for both. Check each account, model, shared excerpt and acceptance criterion. Inspect the result before accepting it.
+3. Choose **Suggest a model** for an Ollama agent. Compatible ACP selectors can offer choices too. Check availability before starting. History can influence ranking only when two candidates each have three comparable ratings for the task type.
+4. Ask Sprig to schedule a morning report and change its time to check conflicts. The default is a reminder. Local drafting needs separate approval and current data from you. Background operation after closing a Mac window is optional. Quitting stops local schedules. Verify external alerts on the receiving device.
+5. In **Questions**, check that the destination accepts replies. Use **Continue elsewhere** to review a draft before changing accounts. Compare saved files in **Agent files → History** before restoring.
+6. Ask Sprig which pull request to review. Check conflicts, approvals and the current GitHub head. Confirm each merge separately.
+
 ## First launch
 
 The desktop app starts automatic setup by default. It can run status checks for installed Codex and Claude Code clients, query local Ollama, and summarize schedules and extensions. It checks again about every five minutes while visible. These checks can cause client network requests.
