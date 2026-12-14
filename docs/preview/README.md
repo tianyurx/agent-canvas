@@ -2,15 +2,17 @@
 
 [简体中文](README.zh-CN.md) · [Try a handoff](https://canvas.playrill.app/#demo) · [Current downloads](https://canvas.playrill.app/#downloads)
 
-**0.42.1 EA1** · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. The canvas and task list come from the 0.40.0 production build. The other screens on this page use the same development snapshot. All data is simulated.
+**[All workspaces, grouped by project](workbenches/README.md)** · Which workspace is waiting? Follow the travel branch in Daily, then check the independent Codex entry. [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
+
+**0.42.7 EA1** · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. The canvas and task list come from the 0.40.0 production build. The other screens on this page use the same development snapshot. All data is simulated.
 
 [Try 12 workflows](../USE_CASES.md) · [User guide](../USER_GUIDE.md)
 
 A release is waiting on a CSV check. Three agents have seen the same screenshot. Two other jobs start at the time you wanted a report. Here is how the new views help you decide what to do next.
 
-**[0.42.1 · Early Access · Which agent checked the export?](reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Available in 0.42.1 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+**[0.42.7 · Early Access · Which agent checked the export?](reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Available in 0.42.7 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
-**0.42.1 · Apple Silicon Mac, Windows and Ubuntu** · [Forward one question, track the receipt and withdraw a queued message or request a local stop](forwarding/README.md)
+**0.42.7 · Apple Silicon Mac, Windows and Ubuntu** · [Forward one question, track the receipt and withdraw a queued message or request a local stop](forwarding/README.md)
 
 ## Follow a shared file
 

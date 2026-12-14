@@ -6,13 +6,23 @@
 
 **Early Access** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
 
-**[0.42.1 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Read the report in **Chat**, expand a tool group if it shows failures, or select **Activity → Tools only**. **Copy** keeps the Markdown. For records beyond the 2 MiB window or missing text, check the original client. Available in 0.42.1 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+**[0.42.7 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Read the report in **Chat**, expand a tool group if it shows failures, or select **Activity → Tools only**. **Copy** keeps the Markdown. For records beyond the 2 MiB window or missing text, check the original client. Available in 0.42.7 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 **Forward a single question** · Select the latest request and its matching reply. Check the draft again if the local source changes. From the live receipt you can withdraw one queued message or request a local stop for a submitted turn. Remote work may continue. [See both receipts](preview/forwarding/README.md)
 
-Available in 0.42.1 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+Available in 0.42.7 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
-**Settings feedback · 0.42.1** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](preview/feedback/README.md)
+**Settings feedback · 0.42.7** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](preview/feedback/README.md)
+
+## All workspaces, grouped by project
+
+Find a project on a green card. Click its number to expand workspaces in place, or select the card to open every branch. Standalone sessions keep their own entry. Search for a workspace or filter the list to keep the project in view. Lines here show membership. Check Interactions for actual messages.
+
+[All workspaces, grouped by project](preview/workbenches/README.md) · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
+
+**Next up** shows replies and shared artifacts before you prepare an assignment. Inspect any excerpts before assigning. **Sort nodes** can use seven days of local opening history. **Edit canvas name** stores a local alias and offers optional Ollama suggestions.
+
+**Experimental Mac direct send** requires macOS Accessibility and a verified, idle local Conductor main chat. A click can send a real, billable message. Choose **Use drafts only** to stay in manual mode. Check the target before retrying an uncertain result. [Privacy and permissions](PRIVACY.md)
 
 ## 0.41.1 · Which agent asked the question?
 
@@ -63,7 +73,7 @@ Use **⌘K** on Mac or **Ctrl K** on Windows and Linux. Expand a workspace, then
 | Inspect an editor session | Search for VS Code Chat or GitHub Copilot CLI and use **View recent sessions** where available. Your original editor retains control of its chat. |
 | Start a new conversation | Choose an installed client or plan a task. For an Agent Client Protocol (ACP) client, **Check protocol** starts the command and tests initialization. It leaves sign-in and a real task untested. |
 
-Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49384110528) uses six synthetic sessions. External client versions and local formats vary.
+Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49392647846) uses six synthetic sessions. External client versions and local formats vary.
 
 ## Follow a release
 
@@ -104,7 +114,7 @@ For example, ask the recipient to compare the CSV header with the export schema 
 
 ### Review a returned task · 0.41.0
 
-This walkthrough uses local Conductor on Mac. Use the 0.42.1 Apple Silicon build.
+This walkthrough uses local Conductor on Mac. Use the 0.42.7 Apple Silicon build.
 
 On Mac with Conductor, check the note below **Reply received**. If the local record does not match, check the original Codex thread before retrying. In **Handoffs** or **Latest Codex turn**, expand **Your review → Review files & tests**. Compare a linked file with its saved baseline or open a JUnit XML report from your own test run. [See a failed check and the fix](preview/review/README.md).
 

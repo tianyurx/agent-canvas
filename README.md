@@ -8,7 +8,13 @@ You can also use Agent Canvas without Conductor. Bring coding agents and editor 
 
 [简体中文](docs/README.zh-CN.md) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-**[0.42.1 · Early Access](docs/preview/reports/README.md)** · Which agent checked the export? [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
+**[Preview on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo)** · No install or sign-in. Use sample data to choose what Codex receives from Claude Code. The browser demo runs no agents.
+
+**0.42.7 EA1 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
+
+Find a project on a green card. Click its number to expand workspaces in place, or select the card to open every branch. Standalone sessions keep their own entry.
+
+[![Simulated workspaces grouped under Daily and Development, with an independent Codex session.](docs/preview/workbenches/workbench-all.png)](docs/preview/workbenches/README.md)
 
 **Which branch was the release review waiting for?** In this example, the review on `main` waited for the export design on `feat/export`. Select the yellow **Wait** connection in Canvas to inspect the event. A past wait may already be resolved.
 
@@ -26,9 +32,11 @@ You can also use Agent Canvas without Conductor. Bring coding agents and editor 
 
 **[8 hands-on tutorials](docs/tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
-## 0.42.1 · Which agent checked the export?
+## Which agent checked the export?
 
-**0.42.1 EA1** · Available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Both examples use simulated Conductor sessions on macOS.
+**[Agent reports](docs/preview/reports/README.md)** · Which agent checked the export? [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
+
+**0.42.7 EA1** · Available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Both examples use simulated Conductor sessions on macOS.
 
 The parent prepared a website. Its subagent checked the mobile and desktop layouts. Select either one to read its latest reply in **Chat** and inspect its own **Artifacts**.
 
@@ -38,13 +46,13 @@ Copy keeps the original Markdown. Tool calls start collapsed with a failure coun
 
 ## Forwarding · Can I take back a forwarded message?
 
-Available in 0.42.1 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+Available in 0.42.7 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Send a mobile tester only the question about an expired link. Choose the excerpt in **Forward** and check its receipt under **Handoffs → Managed forwards**. Withdraw one queued message or request a local stop after submission. Remote work may continue. [Follow the walkthrough](docs/preview/forwarding/README.md).
 
 [![Simulated receipts show how to withdraw a queued message or request a local stop.](docs/preview/forwarding/choices.png)](docs/preview/forwarding/README.md)
 
-**Settings feedback · 0.42.1** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
+**Settings feedback · 0.42.7** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
 
 ## 0.41.1 · Which agent asked the question?
 
@@ -70,7 +78,7 @@ Follow a shared file back to the agents that edited it. In **Next up**, let desi
 
 ## 0.41.0 · Is the CSV fix ready?
 
-This walkthrough uses local Conductor on Mac. Use the 0.42.1 Apple Silicon build.
+This walkthrough uses local Conductor on Mac. Use the 0.42.7 Apple Silicon build.
 
 Codex replied in the right thread, but one test still fails. [Follow the review](docs/preview/review/README.md) from the local reply record to the file changes and the next test run. This example uses the macOS Conductor workflow.
 
@@ -84,13 +92,13 @@ Two agents prepare a signup form and a welcome email. [Review the outgoing messa
 
 ## Download
 
-**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.1-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49384110528)
+**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.7-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49392647846)
 
 | Platform | Direct download | Verification |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.42.1 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.1-ea.1/Agent-Canvas-0.42.1-macOS-arm64.dmg) | Developer ID signed and notarized |
-| Windows x64 · 0.42.1 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.1-ea.1/Agent-Canvas-0.42.1-Windows-x64.zip) | **Unsigned** |
-| Ubuntu 24.04 amd64 · 0.42.1 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.1-ea.1/Agent-Canvas-0.42.1-Ubuntu-24.04-amd64.zip) | **Unsigned** |
+| macOS · Apple Silicon · 0.42.7 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-macOS-arm64.dmg) | Developer ID signed and notarized |
+| Windows x64 · 0.42.7 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Windows-x64.zip) | **Unsigned** |
+| Ubuntu 24.04 amd64 · 0.42.7 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Ubuntu-24.04-amd64.zip) | **Unsigned** |
 
 Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 

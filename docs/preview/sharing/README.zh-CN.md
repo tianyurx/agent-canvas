@@ -1,6 +1,6 @@
 # 下一位 Agent 会看到什么？
 
-[English](README.md) · **0.42.1 EA1** · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+[English](README.md) · **0.42.7 EA1** · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 两位 Agent 分头准备注册表单和欢迎邮件，第三位负责核对上线清单。在第三位开始前，你可以先读一遍准备发给它的任务和回复摘录，再决定是否转交。
 

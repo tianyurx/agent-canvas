@@ -6,13 +6,23 @@
 
 **抢先体验版** · 可以在浏览器里[跟进一次模拟发布](#跟进一次发布)，也可以在桌面端[查找自己的会话](#查找会话)。浏览器演示使用模拟数据，发送操作也会模拟。桌面端的真实客户端可能把上下文发给服务商并产生费用。
 
-**[0.42.1 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 在 **Chat** 阅读最新回复，遇到失败可展开工具组，或用 **Activity → Tools only** 筛选。**Copy** 保留 Markdown 原文。记录超过 2 MiB 或有内容缺失时，请回原应用核对。 0.42.1 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+**[0.42.7 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 在 **Chat** 阅读最新回复，遇到失败可展开工具组，或用 **Activity → Tools only** 筛选。**Copy** 保留 Markdown 原文。记录超过 2 MiB 或有内容缺失时，请回原应用核对。 0.42.7 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 **只转交本轮问答** · 可选取最新问题和对应答复。来源变动时先复核草稿。通过实时回执可以单独撤回排队消息，或请求在本机停止已提交的这一轮。远端可能仍在执行。 [对照两种回执](preview/forwarding/README.zh-CN.md)
 
-Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.1 EA1 中提供此功能。
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.7 EA1 中提供此功能。
 
-**设置反馈 · 0.42.1**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
+**设置反馈 · 0.42.7**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
+
+## 所有工作区，按项目归组
+
+找到绿色工作台，点右上角数字就能原地展开工作区，点卡片主体进入完整分支。独立会话仍有自己的入口。 搜索或筛选时仍能看到所属项目。连线表示归属，消息记录请到 Interactions 核对。
+
+[所有工作区，按项目归组](preview/workbenches/README.zh-CN.md) · [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
+
+在 **Next up** 中先看回复和共享成果，再决定是否分配任务。分配前先核对摘录。**Sort nodes** 可以使用七天内的本地打开记录。**Edit canvas name** 可设置本地别名，也可选用 Ollama 建议。
+
+**Mac 实验性直发**需要系统辅助功能权限和经核验、空闲的本地 Conductor 主会话。点击发送可产生真实消息和费用。选择 **Use drafts only** 保持手动发送。结果不明确时先到原会话核实。[隐私与权限](PRIVACY.md)
 
 ## 0.41.1 · 哪个 Agent 在等你回答？
 
@@ -63,7 +73,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 | 查阅编辑器对话 | 搜索 VS Code Chat 或 GitHub Copilot CLI，选择可用的 **View recent sessions**。原编辑器仍然控制原对话。 |
 | 启动新会话 | 选择已安装的客户端，或先规划任务。对于支持 Agent Client Protocol（ACP）的客户端，**Check protocol** 会启动命令并测试初始化。登录状态和实际任务需另行确认。 |
 
-独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49384110528)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
+独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49392647846)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
 
 ## 跟进一次发布
 
@@ -104,7 +114,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 ### 验收接续结果 · 0.41.0
 
-本例需要在 Mac 上安装 Conductor。请使用 0.42.1 Apple 芯片版。
+本例需要在 Mac 上安装 Conductor。请使用 0.42.7 Apple 芯片版。
 
 在 Mac 上用本地 Conductor 接续后，查看 **Reply received** 下方的提示。若本地记录未匹配，重试前先核对 Codex 原线程。在 **Handoffs** 或 **Latest Codex turn** 中展开 **Your review → Review files & tests**，对比关联文件的基线，或打开自己运行测试生成的 JUnit XML 报告。[查看失败用例与修复结果](preview/review/README.zh-CN.md)。
 
