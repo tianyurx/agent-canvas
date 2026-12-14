@@ -4,9 +4,11 @@
 
 **Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均为 0.42.7 EA1。**
 
-Mac 镜像已签名并公证，Windows 和 Ubuntu 安装包**未签名**。选择匹配的平台，先运行第一段下载并校验，再检查下载的文件。确定安装后，在同一终端运行第二段并确认。遇到错误或意外警告请停止，保留随包声明。哈希用于验证文件完整性，无法验证发布者身份。
+Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，MSI 无 Authenticode，ZIP 内的 DEB 无内嵌签名。选择匹配的平台，先运行第一段下载并校验，再检查下载的文件。确定安装后，在同一终端运行第二段并确认。遇到错误或意外警告请停止，保留随包声明。哈希用于验证文件完整性，无法验证发布者身份。
 
 自动设置检查默认开启，已安装客户端可能联系服务商。
+
+[OpenPGP 验签与 Ubuntu 签名 APT 源](signing/README.zh-CN.md)
 
 ## Windows x64 · PowerShell
 

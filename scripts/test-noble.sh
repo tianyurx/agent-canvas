@@ -26,6 +26,8 @@ if [[ "$TEST_CHANNEL" == true ]]; then
   get https://canvas.playrill.app/apt/agent-canvas-release.gpg public.gpg
   cmp "$key" public.gpg
   sudo install -m 644 public.gpg /etc/apt/keyrings/agent-canvas-release.gpg
+  printf '%s\n' 'Package: universal-agent-canvas' 'Pin: origin "canvas.playrill.app"' 'Pin-Priority: 500' '' 'Package: *' 'Pin: origin "canvas.playrill.app"' 'Pin-Priority: -1' > agent-canvas.pref
+  sudo install -m 0644 agent-canvas.pref /etc/apt/preferences.d/agent-canvas.pref
   printf '%s\n' 'deb [arch=amd64 signed-by=/etc/apt/keyrings/agent-canvas-release.gpg] https://canvas.playrill.app/apt/ noble main' | sudo tee /etc/apt/sources.list.d/agent-canvas.list
   target="$pkg=0.42.7-1"
 else
@@ -48,6 +50,11 @@ else
 fi
 popd
 sudo apt-get update
+if [[ "$TEST_CHANNEL" == true ]]; then
+  apt-cache policy "$pkg"
+  apt-get download "$target"
+  echo "3b329646892f1f81e67db1e6b19032f731960b0b6978f29989f64f4de321a3f3  $candidate" | sha256sum -c -
+fi
 sudo apt-get install -y --no-install-recommends xvfb xauth dbus-x11 "$deb"
 test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.42.7
 for scenario in upgrade fresh; do

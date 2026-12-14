@@ -4,9 +4,11 @@
 
 Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64 use **0.42.7 EA1**.
 
-The Mac DMG is **signed and notarized**. The Windows and Ubuntu packages are **unsigned**. Choose the matching platform. Run the first block to download and verify, then inspect the download. To install, run the second block in the same terminal and confirm. Stop on any error or unexpected warning. Keep the notices with the package. Hashes verify file integrity. They do not establish publisher identity.
+The Mac DMG is **signed and notarized**. Windows and Ubuntu downloads have detached OpenPGP signatures. The MSI lacks Authenticode and the DEB in the ZIP has no embedded signature. Choose the matching platform. Run the first block to download and verify, then inspect the download. To install, run the second block in the same terminal and confirm. Stop on any error or unexpected warning. Keep the notices with the package. Hashes verify file integrity. They do not establish publisher identity.
 
 Automatic setup checks start enabled. Installed clients may contact their providers.
+
+[Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
 
 ## Windows x64 · PowerShell
 

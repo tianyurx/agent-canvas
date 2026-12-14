@@ -97,8 +97,10 @@ Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS �
 | 平台 | 直接下载 | 验证状态 |
 | --- | --- | --- |
 | macOS · Apple 芯片 · 0.42.7 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-macOS-arm64.dmg) | Developer ID 签名，已通过 Apple 公证 |
-| Windows x64 · 0.42.7 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Windows-x64.zip) | **未签名** |
-| Ubuntu 24.04 amd64 · 0.42.7 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Ubuntu-24.04-amd64.zip) | **未签名** |
+| Windows x64 · 0.42.7 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Windows-x64.zip) | 独立 OpenPGP 签名，MSI 无 Authenticode |
+| Ubuntu 24.04 amd64 · 0.42.7 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Ubuntu-24.04-amd64.zip) | 独立 OpenPGP 签名，另有签名 APT 源 |
+
+[OpenPGP 验签与 Ubuntu 签名 APT 源](signing/README.zh-CN.md)
 
 直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 

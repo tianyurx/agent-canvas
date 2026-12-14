@@ -97,8 +97,10 @@ Two agents prepare a signup form and a welcome email. [Review the outgoing messa
 | Platform | Direct download | Verification |
 | --- | --- | --- |
 | macOS · Apple Silicon · 0.42.7 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-macOS-arm64.dmg) | Developer ID signed and notarized |
-| Windows x64 · 0.42.7 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Windows-x64.zip) | **Unsigned** |
-| Ubuntu 24.04 amd64 · 0.42.7 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Ubuntu-24.04-amd64.zip) | **Unsigned** |
+| Windows x64 · 0.42.7 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Windows-x64.zip) | Detached OpenPGP signature, no Authenticode |
+| Ubuntu 24.04 amd64 · 0.42.7 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/Agent-Canvas-0.42.7-Ubuntu-24.04-amd64.zip) | Detached OpenPGP signature, signed APT available |
+
+[Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
 
 Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 
