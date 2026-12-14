@@ -1,20 +1,28 @@
 # Universal Agent Canvas
 
-**Switch agents. Keep your place.**
+**See how your AI agents work together.**
+
+Use Conductor on your Mac as usual. In Agent Canvas, group branches across workspaces, trace messages between Claude Code and Codex, and see who changed a shared file.
+
+You can also use Agent Canvas without Conductor. Bring coding agents and editor chats onto the same desktop canvas, or ask a local Ollama model to review a brief.
 
 [简体中文](docs/README.zh-CN.md) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-**[8 hands-on tutorials](docs/tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+**Which branch was the release review waiting for?** In this example, the review on `main` waited for the export design on `feat/export`. Select the yellow **Wait** connection in Canvas to inspect the event. A past wait may already be resolved.
 
-Agent Canvas brings coding agents, editor chats and local models onto one desktop canvas. Follow a task across Conductor workspaces, hand a Claude Code session to Codex on macOS, or ask a local Ollama model to review a brief.
+![In a sample release across three branches, the Wait arrow points from Review release checklist to Design release exports.](docs/branch-task.png)
+
+*Simulated Conductor data on macOS. One main task groups three branches across two projects. All screenshots below use sample sessions.*
+
+[Explore the interactive map](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#conductor) · [Follow the release step by step](docs/USER_GUIDE.md#follow-a-release)
+
+**One file, three sessions.** Two sessions recorded changes to `canvas.png`. The third only mentioned it. [Inspect the shared file](docs/preview/README.md#follow-a-shared-file).
 
 **[35 harness profiles](docs/HARNESSES.md)** include **31 Agent Client Protocol (ACP) profiles** for tools such as Gemini CLI, GitHub Copilot CLI, OpenCode, Qwen Code and Kimi Code. You can also browse **6 local session sources**, including VS Code Chat. Some agents offer multiple connection methods. [See how five agents initialized on Mac](https://github.com/tianyurx/agent-canvas/discussions/8) or share your results.
 
 **Claude Code hits a limit with one CSV row left to check.** [Try handing the task to Codex in your browser](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo). See which tools are missing, choose a brief or the full transcript, then preview what you would share. The simulation uses sample data without a login or model calls. You can also [try three handoff questions](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#challenge).
 
-![A demo release spans three branches. Review release checklist is waiting on Design release exports.](docs/branch-task.png)
-
-*Sample data from two projects in the macOS Conductor view. Follow the wait from **Review release checklist** to **Design release exports**. All screenshots below use simulated sessions.*
+**[8 hands-on tutorials](docs/tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
 ## 0.42.0 · Can I take back a forwarded message?
 

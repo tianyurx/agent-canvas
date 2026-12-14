@@ -1,20 +1,28 @@
 # Universal Agent Canvas
 
-**换个 Agent，接着上次的工作。**
+**一张图看清 AI Agent 如何协作。**
+
+在 Mac 上照常使用 Conductor。打开 Agent Canvas，把不同工作区的分支归到同一任务下，追踪 Claude Code 和 Codex 之间的消息，看谁在等谁、谁改过同一份文件。
+
+不使用 Conductor 也能用 Agent Canvas。你可以在同一张桌面画布上查看编程 Agent 和编辑器对话，或让本地 Ollama 模型审阅简报。
 
 [English](../README.md) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-**[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+**这次发布在等哪个分支？** 图中，`main` 分支的发布评审曾等待 `feat/export` 的导出设计。点开黄色 **Wait** 连线查看原始记录，判断这次等待是否已经结束。
 
-Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面画布上。你可以在 Mac 上跨 Conductor 工作区跟进任务，让 Codex 接手 Claude Code 的工作，也可以把一份简报交给本地 Ollama 模型复核。
+![模拟发布任务横跨三个分支，Wait 箭头由核对发布清单指向设计发布导出功能。](branch-task.png)
+
+*图为 macOS 上的 Conductor 模拟数据。一个主任务关联了两个项目、三个分支。下文使用的都是模拟会话。*
+
+[体验交互关系图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#conductor) · [跟着示例操作](USER_GUIDE.zh-CN.md#跟进一次发布)
+
+**一个文件，三条会话。** 两条会话记录了对 `canvas.png` 的改动，第三条只提到了它。[查看共享文件示例](preview/README.zh-CN.md#看谁动过同一份文件)。
 
 **[35 个 Harness 启动配置](HARNESSES.zh-CN.md)** 中有 **31 个使用 Agent Client Protocol（ACP）**，涵盖 Gemini CLI、GitHub Copilot CLI、OpenCode、Qwen Code、Kimi Code 等工具。还能查看包括 VS Code Chat 在内的 **6 类本地会话**。同一个 Agent 可以有多种接入方式。 [查看五个 Agent 在 Mac 上的初始化实测](https://github.com/tianyurx/agent-canvas/discussions/8)，也欢迎分享你的测试结果。
 
 **Claude Code 额度用完了，最后一行 CSV 还没核对。** [在浏览器里试试交给 Codex](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)。先看接手方缺少哪些工具，再选任务简报或完整对话，预览将要共享的内容。演示只用模拟数据，无需登录，不调用模型。也可以[试试三道交接题](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#challenge)。
 
-![演示任务跨越三个分支，评审会话正在等待导出工作。](branch-task.png)
-
-*这张图展示了 Mac 本地 Conductor 中的两个示例项目。沿着等待箭头，从 **Review release checklist** 找到 **Design release exports**。下文截图均使用模拟会话。*
+**[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
 ## 0.42.0 · 刚转交的消息还能撤回吗？
 
