@@ -4,11 +4,11 @@
 
 **不登录就能试。** 启动当前源码演示，打开 **Canvas chat**，粘贴第一个例子。浏览器使用虚构的任务和模拟回复，刷新后重置。想直接进入某个场景，可以在本地服务地址后加上示例路径，用新标签页打开。
 
-**0.40.0 使用示例**　0.42.0 EA2 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。本地 Conductor 需要 macOS。实际派发可能产生费用。
+**0.40.0 使用示例**　0.42.1 EA1 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。本地 Conductor 需要 macOS。实际派发可能产生费用。
 
 Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat 输入「整理协作」。活动变化后，**Review changes** 只刷新提案，核对后再点 **Apply grouping**。[查看两张界面对照图](preview/organize/README.zh-CN.md)。
 
-**0.42.0 · 我转交的是这次的问题吗？** 上次在聊账单，这次要测试过期的注册链接。在 **Forward** 里只选最新问题。发现发错了就查看实时回执。排队中的消息可以单独撤回，已提交的任务可以请求在本机停止，远端仍可能继续执行。[对照两种回执](preview/forwarding/README.zh-CN.md)
+**消息转交 · 我转交的是这次的问题吗？** 上次在聊账单，这次要测试过期的注册链接。在 **Forward** 里只选最新问题。发现发错了就查看实时回执。排队中的消息可以单独撤回，已提交的任务可以请求在本机停止，远端仍可能继续执行。[对照两种回执](preview/forwarding/README.zh-CN.md)
 
 **0.41.1 · 哪个 Agent 在等你回答？** Claude Code 和 Codex 可能使用相同的会话编号。旧版打开一个节点时，可能显示另一个会话的文字。0.41.1 会在显示问题和准备转交摘录时核对来源。使用旧版时，发送前请回原会话逐条核对摘录和接收方。内容不符就取消草稿。 [查看两张卡片、转交草稿和回执](preview/session-identity/README.zh-CN.md)
 
@@ -44,7 +44,7 @@ Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat �
 
 **如何确认**　在 **Tasks** 搜索 `landing`，应能找到发布网站任务，文件显示为交付物。手动关联不会计入 Agent 的实际活动。
 
-**[0.42.1 · 源码预览 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 现有 0.42.0 EA2 安装包尚未包含这个界面。
+**[0.42.1 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 0.42.1 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 ## 并行分工
 

@@ -4,11 +4,11 @@
 
 **Try one without an account.** Start the source demo, open **Canvas chat** and paste the first example. The browser uses sample jobs and simulated replies. Reload to reset it. For a specific example, append the indicated path to the local server address and open it in a fresh tab.
 
-0.42.0 EA2 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Local Conductor features require macOS. Real assignments can incur charges.
+0.42.1 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Local Conductor features require macOS. Real assignments can incur charges.
 
 Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](preview/organize/README.md).
 
-**0.42.0 · Did I send the right question?** You discussed billing yesterday. Today a sign-up link has expired. In **Forward**, select only the latest request. If you spot a mistake, inspect the live receipt. You can withdraw a queued message. After submission, you can request a local stop, but the provider may continue working. [Compare the two receipts](preview/forwarding/README.md)
+**Forwarding · Did I send the right question?** You discussed billing yesterday. Today a sign-up link has expired. In **Forward**, select only the latest request. If you spot a mistake, inspect the live receipt. You can withdraw a queued message. After submission, you can request a local stop, but the provider may continue working. [Compare the two receipts](preview/forwarding/README.md)
 
 **0.41.1 · Which agent asked the question?** Claude Code and Codex can use the same session ID. In earlier builds, opening one card could show text from the other. Version 0.41.1 checks the source before displaying a question or preparing an excerpt. On earlier builds, open the original conversation to verify each excerpt and recipient before sending. If it looks wrong, cancel the draft. [See both cards, the draft and the reply](preview/session-identity/README.md)
 
@@ -44,7 +44,7 @@ Claude Code is writing a welcome email while Codex checks the signup form. Ask C
 
 **Check** that searching **Tasks** for `landing` returns the project. The file should appear as a deliverable. A manual link alone records no agent activity.
 
-**[0.42.1 · Source preview · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. The 0.42.0 EA2 downloads do not include this view.
+**[0.42.1 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Available in 0.42.1 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 ## Parallel work
 

@@ -1,6 +1,6 @@
 # What will the next agent see?
 
-[简体中文](README.zh-CN.md) · **0.42.0 EA2** · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+[简体中文](README.zh-CN.md) · **0.42.1 EA1** · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Two agents prepare a signup form and a welcome email. A third will check the launch plan. Before it starts, you can read the exact task message and decide whether to share the first two replies.
 

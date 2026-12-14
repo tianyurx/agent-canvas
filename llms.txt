@@ -1,7 +1,7 @@
-# Agent Canvas · Early Access 0.42.0 · macOS / Windows / Ubuntu
+# Agent Canvas · Early Access 0.42.1 · macOS / Windows / Ubuntu
 
 - Catalog https://canvas.playrill.app/downloads.json
-- Release https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.0-ea.2
+- Release https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.1-ea.1
 - Checksums https://canvas.playrill.app/SHA256SUMS.txt
 - Terminal guide https://github.com/tianyurx/agent-canvas/blob/main/INSTALL.md
 - 中文安装指南 https://github.com/tianyurx/agent-canvas/blob/main/docs/INSTALL.zh-CN.md
@@ -11,16 +11,16 @@ Select one exact target in downloads.json using the computer’s actual OS and C
 Use the version, public_source_commit and URL in the selected platform entry. The catalog version is the newest release. If the user requested another version, stop.
 Stop if the platform is unknown or unsupported. Never substitute another release.
 Download over HTTPS into a fresh temporary directory. Check bytes and SHA-256 first.
-- macOS Apple Silicon (macos-arm64) · 0.42.0 EA2 · Developer ID signed and notarized DMG with a stapled ticket. Check Gatekeeper on the image, mount read-only and verify the app signature and Gatekeeper assessment. installer.path points to the main executable relative to the mounted volume. Eject after verification.
-- Windows x64 (windows-x64) · 0.42.0 EA2 · ZIP with unsigned MSI.
-- Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.42.0 EA2 · ZIP with unsigned DEB.
+- macOS Apple Silicon (macos-arm64) · 0.42.1 EA1 · Developer ID signed and notarized DMG with a stapled ticket. Check Gatekeeper on the image, mount read-only and verify the app signature and Gatekeeper assessment. installer.path points to the main executable relative to the mounted volume. Eject after verification.
+- Windows x64 (windows-x64) · 0.42.1 EA1 · ZIP with unsigned MSI.
+- Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.42.1 EA1 · ZIP with unsigned DEB.
 Reject unsafe or duplicate ZIP paths before extracting. Keep all notices.
 Verify installer.path, installer.bytes and installer.sha256 inside the verified archive or mounted volume.
 Stop on errors or unexpected warnings. Report paths and hashes. Stop before installation.
 Only install after separate user confirmation. Never bypass system warnings or run a remote shell script.
 Automatic local setup checks are enabled on first launch. Installed clients may contact their providers.
 
-按各平台条目的版本、公开提交和 URL 选择安装包。Mac、Windows 和 Ubuntu 均为 0.42.0 EA2。指定版本不符时停止。
+按各平台条目的版本、公开提交和 URL 选择安装包。Mac、Windows 和 Ubuntu 均为 0.42.1 EA1。指定版本不符时停止。
 匹配实际系统和架构。可匿名下载到新的临时目录，先核对大小及 SHA-256。
 Apple 芯片 Mac 的 DMG 已签名、公证并装订票据。通过系统检查后只读挂载，验证应用签名、Gatekeeper 和主程序文件，完成后推出镜像。
 Windows x64 和 Ubuntu 24.04 amd64 的 ZIP 内分别为未签名 MSI 与 DEB。保留声明并校验内部文件。
@@ -33,9 +33,19 @@ For standalone sessions, use the provider and session ID together. On versions b
 独立会话请同时核对平台和会话编号。使用 0.41.1 之前的版本时，转交前请与原会话逐字核对摘录并确认接收方。
 
 Forwarding · https://canvas.playrill.app/#forwarding
-Available in 0.42.0 EA2 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+Available in 0.42.1 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 Quote only the current request and its matching reply. Recheck the local excerpt if it changes. Opening a draft does not send it.
 Only use the exact live receipt in the current window. A queued message can be withdrawn before dispatch. A submitted turn can request a local stop. Verify remote execution and billing separately. Do not retry an uncertain delivery automatically.
 转交图解 https://canvas.playrill.app/zh.html#forwarding
-Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.0 EA2 中提供此功能。
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.1 EA1 中提供此功能。
 仅摘录本轮问题和匹配的答复，来源变动时先复核。打开草稿不会发送。只操作当前窗口中匹配的实时回执。排队中可单独撤回，提交后可请求在本机停止。远端执行与计费需另行确认，结果不明时不要自动重发。
+
+Agent reports · https://canvas.playrill.app/#reports
+In 0.42.1 EA1, compare parent and child replies in Chat and inspect each node’s own Artifacts. Activity can filter tool events. Check the original client if a record is missing or larger than 2 MiB. Reading longer replies does not expand Forward excerpts. Only copy or share text after review.
+Agent 汇报 https://canvas.playrill.app/zh.html#reports
+在 0.42.1 EA1 中分别查看母子 Agent 的 Chat 与 Artifacts，用 Activity 筛选工具记录。单条超过 2 MiB 或缺失时请回原应用核对。可读范围变长后，转交摘录范围不变。
+
+Feedback · https://canvas.playrill.app/#feedback
+Settings → Feedback prepares a draft locally. Review and remove sensitive information before posting. GitHub discussions and issues are public.
+设置反馈 https://canvas.playrill.app/zh.html#feedback
+设置中的 Feedback 仅在本地准备草稿。发布前请移除敏感信息，GitHub 讨论和问题公开可见。

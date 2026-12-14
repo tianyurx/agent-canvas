@@ -2,7 +2,7 @@
 
 [English](README.md) · [体验任务交接](https://canvas.playrill.app/#demo) · [查看当前下载版本](https://canvas.playrill.app/#downloads)
 
-**0.41.0**　本例需要在 Mac 上安装 Conductor。请使用 0.42.0 Apple 芯片版。
+**0.41.0**　本例需要在 Mac 上安装 Conductor。请使用 0.42.1 Apple 芯片版。
 
 图中使用模拟数据。真实的 Conductor 接续和关联文件对比需要 macOS。网页演示展示的是交接前的准备步骤。
 

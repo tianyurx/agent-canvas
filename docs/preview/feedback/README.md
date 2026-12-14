@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**Source preview** · The 0.42.0 EA2 downloads do not include this tab. The screenshots use a sample draft. You can use the links below today.
+**Early Access** · Open Settings → Feedback in 0.42.1 EA1. The screenshots show a sample draft.
 
 Open **Settings → Feedback** or choose **Feedback** in **General**. You can also search for **feedback** or **反馈**. Choose the channel that fits.
 
