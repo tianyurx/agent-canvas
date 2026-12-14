@@ -44,6 +44,8 @@
 
 **如何确认**　设计和文案可以同时开始，实现步骤要等两份回复到齐。逐项检查回复。缺少注册表单时点 **Needs work**，查看实际页面后再把项目标为完成。
 
+**开发预览**　第三位 Agent 开始前，先核对它会收到什么。用[注册表单和欢迎邮件](preview/sharing/README.zh-CN.md)试试在转交前检查一份本机测试报告。
+
 ## 模型选择
 
 **演示或 Mac** · 想修复排序错误时，打开 **Settings → New agent → Plan a task**。写下“修复这个例子里的排序错误”，附一组简短的输入和预期结果。在 **Planning priority** 比较 **Lower cost** 和 **Faster replies**。如果示例只能留在本机，检查模型前先选 **Local only**。

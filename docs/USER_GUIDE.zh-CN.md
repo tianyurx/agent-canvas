@@ -98,6 +98,10 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 回执默认保存在内存中。桌面端可选择在本机保存后续回执的元数据，记录不含消息正文和重试草稿。投递结果未确认时，Canvas 不会自动重发。
 
+### 转交前审核 · 开发预览
+
+在 **Next up → Projects** 中，给有依赖的计划分配任务前勾选 **Review before sharing replies**。核对接收方和回复摘录，再决定转交或停止。可选的测试报告留在本机。[查看四步图解](preview/sharing/README.zh-CN.md)。
+
 ## 模型与验收
 
 打开 **Settings → New agent → Plan a task**。新计划在空目录中创建独立对话。接收方需要测试用例或样本时，请把必要内容写进任务说明，发送前检查客户端的权限。

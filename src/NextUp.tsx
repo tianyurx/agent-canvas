@@ -40,10 +40,11 @@ function available(t:Target,drafts:Props['drafts']){
 
 export function NextShortcut({rows,open,projects,dock}:{dock?:boolean;projects:ProjectNext[];rows:NextTask[];open:()=>void}) {
   const first=rows.find(t=>t.assignable)??rows.find(t=>t.needsCheck)
-  const project=projects.find(t=>t.assignable)
+  const waiting=projects.find(t=>t.awaitingShare)
+  const project=waiting??projects.find(t=>t.assignable)
   const count=rows.filter(t=>t.assignable).length+projects.filter(t=>t.assignable).length
   return <button type="button" className={dock?'dock-next':'nu-shortcut'} aria-label={dock?'Next up in Canvas chat':'Next up'} onClick={open}
-    title={first?first.title+' · '+first.agent.title:'Review detected tasks'}>
+    title={waiting?'Review before sharing · '+waiting.task.name:first?first.title+' · '+first.agent.title:'Review detected tasks'}>
     <ListChecks size={16}/><span>Next up</span>{(!!count||!dock) && <b aria-live={dock?undefined:'polite'}>{count||<ChevronRight size={14}/>}</b>}
     {!dock && (project?<small>{project.task.name}</small>:first && <small>{first.agent.title}</small>)}
   </button>

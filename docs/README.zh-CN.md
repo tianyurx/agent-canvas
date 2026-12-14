@@ -34,6 +34,12 @@ Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS �
 
 [![第一次测试有一项失败、一项跳过。返工后四项全部通过，由用户决定是否验收。](preview/review/images/review-flow-zh.png)](preview/review/README.zh-CN.md)
 
+## 开发预览 · 下一位 Agent 会看到什么？
+
+两位 Agent 分头准备注册表单和欢迎邮件。第三位核对上线清单前，可以[先看要发给它的消息](preview/sharing/README.zh-CN.md)。所选的本机测试报告有失败项时，转交会暂缓。示例使用模拟回复，当前下载包尚未包含这项桌面源码预览。
+
+[![先审阅并行任务的回复，再决定是否转交给核对清单的 Agent。最终验收单独进行。](preview/sharing/images/sharing-flow-zh.png)](preview/sharing/README.zh-CN.md)
+
 ## 下载
 
 **抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)

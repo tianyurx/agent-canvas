@@ -688,6 +688,8 @@ function App() {
   const runs=useSyncExternalStore(projectRuns.subscribe,projectRuns.read)
   const projects=useMemo(()=>projectNext({...projectInput,records:journal.records}).map((p):ProjectNext=>{
     const run=runs.get(p.source)
+    if(run?.phase==='sharing')return {...p,category:'review',awaitingShare:true,assignable:false,
+      title:'Review before sharing',reason:'Check the replies and recipients before starting the next steps.'}
     if(!run||!p.assignable)return p
     return {...p,assignable:false,category:finished(run)?'review':'running',
       title:finished(run)?'Check the project plan':'Follow the assignment',reason:'Review the current plan and its receipts.'}
@@ -750,7 +752,7 @@ function App() {
       boards.edit({refs:[],draft:{name:project.length<=80?project:'',goal:project.length>80?project:''}})
       return
     }
-    openNext(preferred?.task.id??task?.id??projects[0]?.task.id??true)
+    openNext(preferred?.task.id??projects.find(p=>p.awaitingShare)?.task.id??task?.id??projects[0]?.task.id??true)
   }
   const openRecord = handoffs.records.find(row => row.token === handoffView) ?? null
   const candidate = selected ? nodes.get(selected) : undefined

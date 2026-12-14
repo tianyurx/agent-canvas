@@ -11,7 +11,7 @@ const ctx={profile:{v:1,language:'en',axis:'topic',priority:'balanced',byTask:{}
   availability:{checkedAt:now,installed:['ollama'],tags:['qwen3-coder:30b'],auth:{}},priority:'local'}
 const plan=()=>planProject(source,objective,splitProject(objective),'work',ctx)
 
-function fixture(verify=async()=>true){
+function fixture(verify=async()=>true,reviewSharing=false){
   const runs=createProjectRuns(),jobs=[]
   const deps={verify,start(step,request,key){
     const {promise,resolve}=Promise.withResolvers()
@@ -19,7 +19,7 @@ function fixture(verify=async()=>true){
     jobs.push({request,key,reply})
     return {id:step.piece.id,done:promise,stop:()=>reply('','stopped')}
   }}
-  const launch=()=>runs.launch(plan(),deps)
+  const launch=()=>runs.launch({...plan(),reviewSharing},deps)
   launch()
   return {jobs,launch,runs,get:()=>runs.read().get(source)}
 }
@@ -104,4 +104,111 @@ test('future project plans use comparable outcomes, honor local-only work and ig
   assert.equal(select({...inputs,rows:rows.slice(0,5)})[0],'codex')
   assert.equal(select({...inputs,rows})[0],'claude')
   assert.deepEqual(select({...inputs,rows,profile:{...ctx.profile,byTask:{writing:'local'}}}),['ollama','ollama','ollama'])
+})
+
+test('review holds a clipped join, approves one exact payload once and does not rate it',async()=>{
+  let checks=0
+  const {runs,jobs,get}=fixture(async()=>{checks++;return true},true)
+  await tick()
+  jobs[1].reply('second'+'b'.repeat(9000))
+  jobs[0].reply('first'+'a'.repeat(9000))
+  await tick()
+  const review=get()
+  assert.equal(review.phase,'sharing')
+  assert.equal(checks,1)
+  assert.equal(jobs.length,2)
+  const [{index,prompt}]=review.transfers
+  assert.equal(index,2)
+  assert.match(prompt,/first.*\[excerpt\].*second.*\[excerpt\]/s)
+  const control=runs.control(source)
+  control.share(review)
+  control.share(review)
+  await tick()
+  assert.equal(jobs.length,3)
+  assert.equal(checks,2)
+  assert.equal(jobs[2].request.prompt,prompt)
+  assert(get().steps.every(s=>!s.rating))
+})
+
+test('pausing during a handoff check consumes approval and stale controls cannot resume it',async()=>{
+  const gate=Promise.withResolvers()
+  let checks=0
+  const {runs,jobs,get}=fixture(async()=>++checks===2?gate.promise:true,true)
+  await tick()
+  jobs.forEach(job=>job.reply('OK'))
+  await tick()
+  const old=get(),control=runs.control(source)
+  control.share(old)
+  control.pause()
+  gate.resolve(true)
+  await tick()
+  assert.equal(get().phase,'paused')
+  control.resume()
+  control.share(old)
+  await tick()
+  assert.equal(get().phase,'sharing')
+  assert.equal(jobs.length,2)
+  control.share(get())
+  await tick()
+  assert.equal(jobs.length,3)
+})
+
+test('a changed recipient during verification cannot receive approved text',async()=>{
+  const {runs,jobs,get}=fixture(async steps=>{
+    if(steps.length===1)steps[0].reuse={id:'managed:other',at:now,title:'Changed'}
+    return true
+  },true)
+  await tick()
+  jobs.forEach(job=>job.reply('OK'))
+  await tick()
+  runs.control(source).share(get())
+  await tick()
+  assert.equal(get().phase,'interrupted')
+  assert.equal(jobs.length,2)
+})
+
+test('only current replies and file reads can authorize sharing or acceptance',async()=>{
+  const {runs,jobs,get,launch}=fixture(undefined,true)
+  await tick()
+  jobs.forEach(job=>job.reply('OK'))
+  await tick()
+  const review=get(),reply=review.steps[0].result
+  const replace=next=>runs.report(source,0,reply,get().reports.get(0),next)
+  const clean={tests:1,errors:0,skipped:0,failures:0,modified:Date.now(),name:'',issues:[]}
+  const pending={pending:true},confirmed={confirmed:true,result:clean}
+  const control=runs.control(source)
+  for(const report of [pending,{error:'invalid'}, {...confirmed,confirmed:false},
+    ...[{failures:1},{skipped:1},{errors:1},{tests:0},{modified:0}].map(change=>({...confirmed,result:{...clean,...change}}))]){
+    replace(report)
+    control.share(review)
+    control.share(get())
+    await tick()
+    assert.equal(jobs.length,2)
+  }
+  replace(undefined)
+  runs.report(source,0,reply,pending,confirmed)
+  assert.equal(get().reports.size,0)
+  replace(confirmed)
+  control.share(get())
+  await tick()
+  jobs[2].reply('OK')
+  await tick()
+  replace(pending)
+  const rate=rating=>runs.rate(source,0,get().steps[0].result,rating,()=>undefined)
+  rate('accepted')
+  assert.equal(get().steps[0].rating,undefined)
+  rate('rework')
+  runs.report(source,0,reply,pending,confirmed)
+  rate('accepted')
+  assert.equal(get().steps[0].rating,'rework')
+  runs.dismiss(source)
+  launch()
+  await tick()
+  jobs.slice(3).forEach(job=>job.reply('new'))
+  await tick()
+  runs.report(source,0,reply,undefined,pending)
+  runs.control(source).share(review)
+  assert.equal(get().phase,'sharing')
+  assert.equal(get().reports.size,0)
+  assert.equal(jobs.length,5)
 })

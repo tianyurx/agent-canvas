@@ -7,6 +7,17 @@ const invalid = (): never => { throw Error(unsupported) }
 type Counts = { tests: number; failures: number; errors: number; skipped: number }
 export type TestSummary = Counts & { issues: string[]; modified: number; name: string }
 
+export type Report = { pending: true } | { error: string } | { result: TestSummary; confirmed: boolean }
+
+export function reportStatus(report: Report | undefined, started: number, newerAt = 0) {
+  const result = report && 'result' in report ? report.result : undefined
+  const stale = !!result && (!Number.isFinite(result.modified) || result.modified < started || result.modified > Date.now() + 60000)
+  const newerFile = !!result && newerAt > result.modified
+  const clean = !!result && result.tests > 0 && !stale && !newerFile && !result.errors && !result.failures && !result.skipped
+  const pendingReport = !!report && !(clean && 'confirmed' in report && report.confirmed)
+  return { result, stale, newerFile, clean, blocked: pendingReport }
+}
+
 function matchesCounts(element: Element, counts: Counts) {
   for (const key of Object.keys(counts) as (keyof Counts)[]) {
     const value = element.getAttribute(key)

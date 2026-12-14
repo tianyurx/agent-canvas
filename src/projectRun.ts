@@ -2,6 +2,7 @@ import { planningPrompt, validatePieces, type Piece } from './projectSplit.ts'
 import { planTask, type Availability, type Decision, type PlannedStart } from './taskPlanner.ts'
 import { planningHints } from './workStyle.ts'
 import { validSource } from './forwardJournal.ts'
+import { reportStatus, type Report } from './junitReport.ts'
 import type { WorkStyle } from './canvasMemory.ts'
 import type { Profile } from './profileData.ts'
 import type { Sample } from './canvasInsights.ts'
@@ -14,11 +15,14 @@ type Context={
   catalog:(RoutingInfo & {at:number})|null; now:number; priority:PlanPriority|null
 }
 export type Step={piece:Piece; decision:Decision|null; prompt:string; reuse?:{id:string;at:number;title:string}}
-export type ProjectPlan={scope?:string;preference:PlanPriority|null;source:string; objective:string; role:'work'|'planner'; steps:Step[]}
-export type Progress=Step & {state:'queued'|'running'|'held'|PlannedOutcome['state']; runner?:string; result?:PlannedOutcome; rating?:'accepted'|'rework'}
+export type ProjectPlan={scope?:string;preference:PlanPriority|null;source:string; objective:string; role:'work'|'planner'; steps:Step[]; reviewSharing?:boolean}
+export type Progress=Step & {state:'queued'|'running'|'held'|PlannedOutcome['state']; runner?:string; started?:number; result?:PlannedOutcome; rating?:'accepted'|'rework'}
+type Transfer={index:number;prompt:string;destination:string}
 export type Batch=Omit<ProjectPlan,'steps'> & {
-  phase:'checking'|'active'|'pausing'|'paused'|'stopping'|'review'|'interrupted'; reason:string
+  phase:'checking'|'active'|'pausing'|'paused'|'stopping'|'sharing'|'review'|'interrupted'; reason:string
   steps:Progress[]
+  transfers:Transfer[]
+  reports:ReadonlyMap<number,Report>
 }
 type Dependencies={
   verify:(steps:Step[])=>Promise<boolean>
@@ -76,6 +80,15 @@ function withInputs(step:Progress,steps:Progress[]):PlannedStart{
   return {...step.decision,prompt}
 }
 export const finished=(run:Batch)=>run.phase==='review'||run.phase==='interrupted'
+export const sharingInput=(run:Batch,index:number)=>run.phase==='sharing' &&
+  run.transfers.some(t=>run.steps[t.index].piece.after.includes(run.steps[index].piece.id))
+export function reportBlocked(run:Batch,index:number){
+  return reportStatus(run.reports.get(index),run.steps[index].started??Infinity).blocked
+}
+export function canShare(run:Batch){
+  return run.phase==='sharing' && !!run.transfers.length &&
+    run.steps.every((s,i)=>!sharingInput(run,i)||s.state==='replied'&&!reportBlocked(run,i))
+}
 
 // Window-scoped state survives closing the panel. No serialized prompt,
 // output, action or implicit retry is restored when Canvas restarts.
@@ -87,7 +100,7 @@ export function createProjectRuns() {
     if(run)state.set(source,run);else state.delete(source)
     listeners.forEach(f=>f())
   }
-  type Controls={pause:()=>void;resume:()=>void;stop:()=>void}
+  type Controls={pause:()=>void;resume:()=>void;stop:()=>void;share:(review:Batch)=>void}
   const controls=new Map<string,Controls>()
   const uncertain=new Set<string>()
   function launch(plan:ProjectPlan,deps:Dependencies){
@@ -101,8 +114,9 @@ export function createProjectRuns() {
     const steps:Progress[]=plan.steps.map(s=>({...s,state:'queued'}))
     let paused=false,stopped=false,checking=false,closed=false
     const handles=new Map<string,PlannedHandle>()
-    function update(phase:Batch['phase'],reason=''){
-      publish(source,{...plan,phase,reason,steps:steps.map(s=>({...s}))})
+    function update(phase:Batch['phase'],reason='',transfers:Transfer[]=[]){
+      const reports=state.get(source)?.reports??new Map<number,Report>()
+      publish(source,{...plan,phase,reason,transfers,reports,steps:steps.map(s=>({...s}))})
     }
     function end(reason=''){
       if(closed)return
@@ -111,11 +125,11 @@ export function createProjectRuns() {
       for(const s of steps)if(s.state==='queued')s.state='held'
       update(reason?'interrupted':'review',reason)
     }
-    async function run(step:Progress){
+    async function run(step:Progress,payload:PlannedStart){
       if(stopped||paused)return
       let handle:PlannedHandle
       try{
-        const payload=withInputs(step,steps)
+        step.started=Date.now()
         handle=deps.start(step,payload,source+':'+step.piece.id)
       }catch{
         step.state='notSent'
@@ -135,7 +149,7 @@ export function createProjectRuns() {
     }
     // Two independent turns at a time. Recheck the source and exact routes
     // before every wave, including a resume. Never continue after uncertainty.
-    async function advance(){
+    async function advance(approved?:Batch){
       if(closed||checking||handles.size)return
       if(stopped){end('Stopped. Check each receipt before assigning more work.');return}
       if(steps.some(s=>!['queued','replied'].includes(s.state))){
@@ -143,9 +157,22 @@ export function createProjectRuns() {
       }
       if(steps.every(s=>s.state==='replied')){end();return}
       if(paused){update('paused');return}
-      const ready=steps.filter(s=>s.state==='queued'&&s.piece.after.every(id=>
-        steps.some(previous=>previous.piece.id===id&&previous.state==='replied'))).slice(0,2)
+      const available=steps.filter(s=>s.state==='queued'&&s.piece.after.every(id=>
+        steps.some(previous=>previous.piece.id===id&&previous.state==='replied')))
+      const independent=available.filter(s=>!s.piece.after.length)
+      const ready=(plan.reviewSharing&&independent.length?independent:available).slice(0,2)
       if(!ready.length){end('Review the task dependencies.');return}
+      let payloads:PlannedStart[]
+      try{payloads=ready.map(s=>withInputs(s,steps))}
+      catch{end('A prerequisite or its excerpt could not be prepared. No further steps were sent.');return}
+      const describe=(requests:PlannedStart[])=>ready.map((s,i)=>({index:steps.indexOf(s),prompt:requests[i].prompt,destination:approvalKey(s)}))
+      if(plan.reviewSharing&&ready.some(s=>s.piece.after.length)){
+        const transfers=describe(payloads)
+        if(!approved){update('sharing','',transfers);return}
+        if(!canShare(approved)||JSON.stringify(approved.transfers)!==JSON.stringify(transfers)){
+          end('The proposed handoff changed. No further steps were sent.');return
+        }
+      }
       checking=true
       update('checking')
       let valid=false
@@ -153,10 +180,23 @@ export function createProjectRuns() {
       checking=false
       if(stopped||paused){void advance();return}
       if(!valid){end('The task, model or availability changed. Review before starting again.');return}
-      await Promise.all(ready.map(run))
+      if(approved){
+        try{
+          if(!canShare(approved)||JSON.stringify(approved.transfers)!==JSON.stringify(describe(ready.map(s=>withInputs(s,steps))))) {
+            end('The proposed handoff changed. No further steps were sent.');return
+          }
+        }catch{end('The proposed handoff could not be checked. No further steps were sent.');return}
+      }
+      await Promise.all(ready.map((step,i)=>run(step,payloads[i])))
       void advance()
     }
     controls.set(source,{
+      share(review){
+        // Only the exact currently displayed wave can release its excerpts.
+        // A pause during the async preflight consumes this approval.
+        if(closed||paused||stopped||checking||state.get(source)!==review||!canShare(review))return
+        void advance(review)
+      },
       pause(){if(!closed&&!stopped){paused=true;update('pausing')}},
       resume(){if(!paused||stopped||checking||handles.size||closed)return;paused=false;void advance()},
       stop(){
@@ -175,15 +215,30 @@ export function createProjectRuns() {
       const current=state.get(source)
       if(current&&finished(current))publish(source)
     },
-    rate(source:string,index:number,rating:'accepted'|'rework',save:(row:Sample,check:'accepted'|'rework')=>Sample|undefined){
+    report(source:string,index:number,reply:PlannedOutcome,expected:Report|undefined,next:Report|undefined){
+      const run=state.get(source)
+      const step=run?.steps[index]
+      if(!run||run.role!=='work'||!step||step.state!=='replied'||step.result!==reply||
+        step.rating==='accepted'||(!finished(run)&&!sharingInput(run,index))||run.reports.get(index)!==expected)return
+      const reports=new Map(run.reports)
+      if(next)reports.set(index,next)
+      else reports.delete(index)
+      publish(source,{...run,reports})
+    },
+    rate(source:string,index:number,reply:PlannedOutcome,rating:'accepted'|'rework',save:(row:Sample,check:'accepted'|'rework')=>Sample|undefined){
       const run=state.get(source)
       if(!run||!finished(run)||run.role!=='work')return
       const step=run.steps[index]
-      if(!step||step.state!=='replied'||!step.result)return
+      if(!step||step.state!=='replied'||step.result!==reply||!step.result||step.rating===rating)return
+      if(rating==='accepted'&&reportBlocked(run,index))return
       const sample=step.result.sample && save(step.result.sample,rating)
       const steps=run.steps.slice()
       steps[index]={...step,rating,result:{...step.result,sample}}
-      publish(source,{...run,steps})
+      const reports=new Map(run.reports)
+      const report=reports.get(index)
+      if(rating==='accepted')reports.delete(index)
+      else if(report&&'pending' in report)reports.set(index,{error:'Review changed. Choose this report again.'})
+      publish(source,{...run,steps,reports})
     },
   }
 }

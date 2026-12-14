@@ -595,6 +595,15 @@ fn ui_checked(app: tauri::AppHandle, report: UiReport) {
     }
 }
 
+// Only evaluated in the isolated portable diagnostic, including after reload.
+fn portable_script() -> String {
+    let picker = std::env::args().any(|arg| arg == "--report-picker-check");
+    format!(
+        "window.__canvasReportPicker = {picker};\n{}",
+        include_str!("portable_check.js")
+    )
+}
+
 #[tauri::command]
 fn portable_progress(step: u32, cards: u32, error: bool) {
     if std::env::args().any(|a| a == "--portable-check") {
@@ -718,7 +727,11 @@ fn main() {
         }
         // An unfocused WKWebView can advance at just one timer tick per
         // second. Keep a finite deadline longer than the checked steps.
-        let deadline = if portable || background {
+        let deadline = if portable && cfg!(target_os = "macos") {
+            // On an occluded Mac the Git history checks, reload and review
+            // can together require more than 120 one-second WebView ticks.
+            180
+        } else if portable || background {
             // All platforms run the settings, scans and question round trip.
             120
         } else {
@@ -744,7 +757,7 @@ fn main() {
                     std::thread::spawn(move || {
                         for _ in 0..20 {
                             std::thread::sleep(std::time::Duration::from_millis(750));
-                            if window.eval(include_str!("portable_check.js")).is_err() {
+                            if window.eval(&portable_script()).is_err() {
                                 break;
                             }
                         }
@@ -771,11 +784,11 @@ fn main() {
                     let _ = webview.eval(include_str!("background_check.js"));
                     return;
                 }
-                let _ = webview.eval(if portable {
-                    include_str!("portable_check.js")
+                if portable {
+                    let _ = webview.eval(&portable_script());
                 } else {
-                    include_str!("ui_check.js")
-                });
+                    let _ = webview.eval(include_str!("ui_check.js"));
+                }
             }
         })
         .manage(push_alerts::Alerts::default())

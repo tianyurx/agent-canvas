@@ -14,7 +14,7 @@ export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan 
   projects:ProjectNext[]; plan:(id:string)=>void
   agents: Agent[]; open: (task: Task) => void; chat: () => void
 }) {
-  const suggestion=projects.find(p=>p.assignable)??projects.find(p=>p.category!=='done')
+  const suggestion=projects.find(p=>p.awaitingShare)??projects.find(p=>p.assignable)??projects.find(p=>p.category!=='done')
   const [search, setSearch] = useState('')
   const [removed, showRemoved] = useState(false)
   const [filter, setFilter] = useState<'All' | 'Open' | 'Waiting' | 'Complete'>('All')

@@ -7,8 +7,11 @@ import assert from 'node:assert/strict'
 
 // Only explicit 0.8/0.9 installer baselines use the earlier four-source WebView probe.
 const [path, mode, ...extra] = process.argv.slice(2)
-assert.ok(!extra.length && (mode === undefined || mode === '--legacy-four'), 'Usage: portable-smoke.mjs [binary [--legacy-four]]')
+assert.ok(!extra.length && [undefined, '--legacy-four', '--report-picker'].includes(mode),
+  'Usage: portable-smoke.mjs [binary [--legacy-four | --report-picker]]')
 const legacy = mode === '--legacy-four'
+// Leave ten seconds beyond the native deadline for process cleanup.
+const portableTimeout = process.platform === 'darwin' ? 190000 : 130000
 const binary = resolve(path || ('src-tauri/target/debug/universal-agent-canvas' + (process.platform === 'win32' ? '.exe' : '')))
 // The Windows runner can provide an 8.3 alias for TEMP. Resolve the actual
 // disk path before embedding the shared image in either synthetic transcript.
@@ -26,8 +29,9 @@ const vscodeId = '55555555-5555-4555-8555-555555555555'
 const copilotId = '66666666-6666-4666-8666-666666666666'
 
 function run(flag) {
-  return execFileSync(binary, [flag], {
-    cwd: home, encoding: 'utf8', timeout: flag === '--portable-check' ? 130000 : 45000, stdio: ['ignore', 'pipe', 'inherit'],
+  const picker = flag === '--portable-check' && mode === '--report-picker'
+  return execFileSync(binary, picker ? [flag, '--report-picker-check'] : [flag], {
+    cwd: home, encoding: 'utf8', timeout: flag === '--portable-check' ? portableTimeout : 45000, stdio: ['ignore', 'pipe', 'inherit'],
     env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex') },
   }).trim().split('\n').at(-1)
 }

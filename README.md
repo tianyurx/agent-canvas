@@ -34,6 +34,12 @@ Codex replied in the right thread, but one test still fails. [Follow the review]
 
 [![The first report shows one failed test and one skipped test. All four pass after rework. The reviewer decides whether to accept.](docs/preview/review/images/review-flow.png)](docs/preview/review/README.md)
 
+## Development preview · What will the next agent see?
+
+Two agents prepare a signup form and a welcome email. [Review the outgoing message](docs/preview/sharing/README.md) before a third agent checks the launch plan. A failed local test report can hold sharing. This desktop source preview uses simulated replies and is not in the current downloads.
+
+[![Two parallel replies wait for review before the checklist step. Sharing and acceptance are separate decisions.](docs/preview/sharing/images/sharing-flow.png)](docs/preview/sharing/README.md)
+
 ## Download
 
 **Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)

@@ -4,7 +4,8 @@ import type { SetupChecks } from './useAutoSetup'
 import type { NextTask } from './nextTasks'
 import { parsePieces, splitProject, type Piece } from './projectSplit'
 import { type ProjectNext, projectReceipts } from './projectNext'
-import { finished, projectRuns, type Batch, type Step } from './projectRun'
+import { canShare, finished, projectRuns, reportBlocked, sharingInput, type Batch, type Step } from './projectRun'
+import { ReportPicker } from './ReportPicker'
 import { checkModels, dispatchProject, localPlan, preview, propose, type ProjectGate, type Request } from './projectDispatch'
 import { accountPool } from './accountPool'
 import { PlanningAccount } from './PlanningAccount'
@@ -28,7 +29,7 @@ type Props=ProjectProps & {
 const states={queued:'Waiting',running:'Running',held:'Held',replied:'Reply received',
   notSent:'Not sent',stopped:'Stopped',unconfirmed:'Check delivery'}
 const phases={checking:'Checking assignment',active:'In progress',pausing:'Pausing after this wave',paused:'Queue paused',
-  stopping:'Stopping',interrupted:'Review interrupted work',review:'Ready for review'}
+  stopping:'Stopping',interrupted:'Review interrupted work',review:'Ready for review',sharing:'Review before sharing'}
 const title=(step:Step)=>{
   const d=step.decision
   return d?[providerNames[d.record.selected],d.route.model,d.route.effort,d.account?.label].filter(Boolean).join(' · '):'Check available models'
@@ -46,18 +47,54 @@ function PieceRow({step,index,steps}:{step:Step;index:number;steps:Step[]}){
     <pre>{step.prompt}</pre>
   </details>
 }
+function SharingReview({run}:{run:Batch}){
+  const eligible=canShare(run)
+  return <section className="pp-transfer" aria-label="Review outgoing replies">
+    <strong>Where the replies will go</strong>
+    <p>Preview the task and reply excerpts. Test reports stay here. Sharing won’t rate the work.</p>
+    {run.transfers.map(({index,prompt})=>{
+      const step=run.steps[index]
+      const from=step.piece.after.map(id=>run.steps.findIndex(s=>s.piece.id===id)+1)
+      return <div key={index}>
+        <small>From {from.length===1?'step':'steps'} {from.join(' + ')} → Step {index+1}</small>
+        <strong>{step.piece.title}</strong>
+        <span>{title(step)} · {step.reuse?'Reuse '+step.reuse.title:'New agent'}</span>
+        <details><summary>Preview message to step {index+1}</summary><pre>{prompt}</pre></details>
+      </div>
+    })}
+    {!eligible&&<p role="alert">Check or clear the selected test reports before sharing.</p>}
+    <button className="pp-primary" disabled={!eligible} onClick={()=>projectRuns.control(run.source)?.share(run)}>
+      <Play size={13}/>Share replies and continue</button>
+  </section>
+}
+
+function StepReport({run,index}:{run:Batch;index:number}){
+  const step=run.steps[index],reply=step.result,report=run.reports.get(index)
+  if(!reply||step.started===undefined||step.rating==='accepted')return null
+  const status=reportBlocked(run,index)?' · Check needed':report?' · Confirmed':''
+  return <details className="work-checks">
+    <summary>Check tests{status}</summary>
+    <ReportPicker started={step.started} report={report} countsOnly
+      change={(expected,next)=>projectRuns.report(run.source,index,reply,expected,next)}/>
+    <small>Optional. This window keeps counts, report time and review status. Clear the report to review manually.</small>
+  </details>
+}
+
 function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
   const controls=projectRuns.control(run.source)
   const ready=run.steps.filter(s=>s.state==='replied')
   const reviewed=ready.filter(s=>s.rating==='accepted')
   const saved=useSyncExternalStore(insights.subscribe,insights.read)
-  const feedback=(i:number,value:'accepted'|'rework')=>projectRuns.rate(run.source,i,value,insights.rate)
+  const feedback=(i:number,value:'accepted'|'rework')=>{
+    const reply=run.steps[i].result
+    if(reply)projectRuns.rate(run.source,i,reply,value,insights.rate)
+  }
   return <section className="pp-run" aria-label="Project results">
     <div className="pp-line"><strong role="status">{phases[run.phase]}</strong>
       <span>{ready.length}/{run.steps.length} replies</span></div>
     <p>{run.objective}</p>
     {controls && <div className="pp-line">
-      {run.phase==='paused'?<button onClick={controls.resume}><Play size={13}/>Resume queue</button>:
+      {run.phase==='sharing'?<span>Waiting for your approval</span>:run.phase==='paused'?<button onClick={controls.resume}><Play size={13}/>Resume queue</button>:
         <button onClick={controls.pause} disabled={run.phase!=='checking'&&run.phase!=='active'}><CirclePause size={14}/>Pause queue</button>}
       <button onClick={controls.stop} disabled={run.phase==='stopping'}><Square size={12}/>Stop plan</button>
     </div>}
@@ -68,15 +105,17 @@ function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
       <small>{title(s)}</small>
       <p>{s.piece.acceptance}</p>
       {s.result?.text && <details open={run.steps.length===1}><summary>Read reply</summary><pre>{s.result.text}</pre></details>}
+      {s.state==='replied'&&run.role==='work'&&(finished(run)||sharingInput(run,i))&&<StepReport run={run} index={i}/>}
       {s.state==='replied'&&finished(run)&&run.role==='work'&&<div className="pp-feedback">
-        <button aria-pressed={s.rating==='accepted'} aria-label={'Accept step '+(i+1)} onClick={()=>feedback(i,'accepted')}>Accept</button>
+        <button disabled={reportBlocked(run,i)} aria-pressed={s.rating==='accepted'} aria-label={'Accept step '+(i+1)} onClick={()=>feedback(i,'accepted')}>Accept</button>
         <button aria-pressed={s.rating==='rework'} aria-label={'Rework step '+(i+1)} onClick={()=>feedback(i,'rework')}>Needs work</button>
         {s.rating&&<small>{s.result?.sample&&saved.rows.includes(s.result.sample)?'Rated locally':'This review only'}</small>}
       </div>}
     </article>)}
+    {run.phase==='sharing'&&<SharingReview run={run}/>}
     {finished(run)&&run.role==='work'&&!!ready.length&&<>
       <div className="pp-line"><strong>{reviewed.length}/{run.steps.length} accepted</strong>
-        {run.phase==='review'&&<button disabled={reviewed.length===run.steps.length||ready.some(s=>s.rating==='rework')}
+        {run.phase==='review'&&<button disabled={reviewed.length===run.steps.length||run.steps.some((s,i)=>s.rating==='rework'||reportBlocked(run,i))}
           onClick={()=>run.steps.forEach((s,i)=>{if(!s.rating)feedback(i,'accepted')})}><Check size={13}/>Accept all replies</button>}</div>
       <p>Review against the checks above. Ratings can inform future planning when local history is on. The project stays open.</p>
     </>}
@@ -85,11 +124,12 @@ function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
 
 const goalOf=(row:ProjectNext)=>row.task.goal?.trim()||row.task.name
 function Assignment({row,gate,checks,failed,scanned,proposed}:Pick<Props,'gate'|'checks'|'failed'|'scanned'>&{
-  row:ProjectNext;proposed?:{scope:string;parts:Piece[];objective:string;priority:PlanPriority|null}
+  row:ProjectNext;proposed?:{scope:string;parts:Piece[];objective:string;priority:PlanPriority|null;reviewSharing?:boolean}
 }){
   const [brief,setBrief]=useState(proposed?.objective??goalOf(row))
   const [priority,choose]=useState<PlanPriority|null>(proposed?.priority??null)
   const [reuse,toggle]=useState(true)
+  const [reviewSharing,setReviewSharing]=useState(!!proposed?.reviewSharing)
   const {rows:accounts}=useSyncExternalStore(accountPool.subscribe,accountPool.read)
   const [scope,setScope]=useState(proposed?.scope??'')
   const [scan,setScan]=useState<Availability>()
@@ -114,7 +154,8 @@ function Assignment({row,gate,checks,failed,scanned,proposed}:Pick<Props,'gate'|
   const parts=useMemo(()=>{
     try{return fromModel?proposed.parts:splitProject(objective)}catch{return []}
   },[objective,proposed,fromModel])
-  const request:Request={objective,parts,priority,reuse,scope,role:'work'}
+  const dependent=parts.some(p=>p.after.length>0)
+  const request:Request={objective,parts,priority,reuse,scope,role:'work',reviewSharing:reviewSharing&&dependent}
   const planRequest:Request={...request,role:'planner'}
   function derive(req:Request){
     try{return parts.length?propose(row,req,data,gate):undefined}catch{return undefined}
@@ -148,7 +189,9 @@ function Assignment({row,gate,checks,failed,scanned,proposed}:Pick<Props,'gate'|
     {plan?.steps.map((step,i)=><PieceRow key={step.piece.id} step={step} steps={plan.steps} index={i}/>)}
     <div className="pp-consent">
     <p>{preview?'Demo only.':'Model calls may cost money.'} Up to two agents at once. Each gets the brief and its step, without files or past chat.
-      {parts.some(p=>p.after.length>0)&&' Dependent steps share reply excerpts across the providers shown.'}</p>
+      {dependent&&(reviewSharing?' Canvas will wait for approval before sharing replies.':' Dependent steps share reply excerpts across the providers shown.')}</p>
+    {dependent&&<label className="pp-review-option"><input type="checkbox" checked={reviewSharing}
+      onChange={e=>setReviewSharing(e.target.checked)}/>Review before sharing replies</label>}
     {plan&&<div className="pp-line">
       <button className="pp-primary" disabled={!!blocked||plan.steps.some(s=>!s.decision)} onClick={()=>start()}>
         <Play size={14}/>Assign {parts.length} {parts.length===1?'task':'tasks'}</button>
@@ -172,7 +215,7 @@ function ProjectDetail({p,row,run}:{p:Props;row:ProjectNext;run?:Batch}){
   const detail=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{if(detail.current)detail.current.scrollTop=0},[run?.role])
   const [ack,setAck]=useState('')
-  const [proposal,setProposal]=useState<{scope:string;parts:Piece[];objective:string;priority:PlanPriority|null}>()
+  const [proposal,setProposal]=useState<{scope:string;parts:Piece[];objective:string;priority:PlanPriority|null;reviewSharing?:boolean}>()
   const prior=projectReceipts(runtime.journal.read().records,row.source)
   const cleared=p.cleared.find(r=>r.source===row.source)
   const historyKey=JSON.stringify([cleared?.version,prior.map(r=>[r.token,r.steps.at(-1)?.state])])
@@ -183,7 +226,7 @@ function ProjectDetail({p,row,run}:{p:Props;row:ProjectNext;run?:Batch}){
   const candidate=useMemo(()=>{try{return raw?parsePieces(raw):undefined}catch{return undefined}},[raw])
   function next(use=false){
     if(active)return
-    setProposal(use&&candidate&&run?{scope:run.scope??'',parts:candidate,objective:run.objective,priority:run.preference}:undefined)
+    setProposal(use&&candidate&&run?{scope:run.scope??'',parts:candidate,objective:run.objective,priority:run.preference,reviewSharing:run.reviewSharing}:undefined)
     setAck(historyKey)
     projectRuns.dismiss(row.source)
   }

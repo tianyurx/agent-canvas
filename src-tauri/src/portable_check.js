@@ -32,6 +32,11 @@
     picker.dispatchEvent(new Event('change', {bubbles:true}))
   }
   const approve = () => all('.relay-review button').find(button => button.textContent === 'Checks passed')
+  // The optional native driver supplies real keystrokes and files. Never
+  // synthesize input in this branch, even if the OS picker is unavailable.
+  const focusPicker = () => one('.work-checks section[aria-label="Test results"] button').focus()
+  const selected = name => one('.work-checks bdi')?.textContent === name
+  let cancelled = false
   let step = sessionStorage.getItem(reviewKey) === 'ready' ? 110 : 0, last = '', openedSample = false, checkedWhileHidden = false
   const timer = setInterval(() => {
     const ipc = window.__TAURI_INTERNALS__
@@ -497,8 +502,28 @@
       step++
     } else if (step === 112 && one('.work-checks summary') && approve() && !approve().disabled) {
       one('.work-checks summary').click()
-      attach(true)
-      step++
+      if (window.__canvasReportPicker) {
+        focusPicker()
+        step = 117
+      } else {
+        attach(true)
+        step++
+      }
+    } else if (step === 117 && selected('stale.xml') && approve()?.disabled
+        && one('.work-checks [role=alert]')?.textContent.includes('predates this turn')) {
+      focusPicker()
+      step = 118
+    } else if (step === 118 && selected('failed.xml') && approve()?.disabled
+        && one('.work-checks [role=status]')?.textContent.includes('1 failed')) {
+      one('.work-checks input[type=file]').addEventListener('cancel', () => { cancelled = true }, {once:true})
+      focusPicker()
+      step = 119
+    } else if (step === 119 && cancelled && selected('failed.xml') && approve()?.disabled
+        && one('.work-checks [role=status]')?.textContent.includes('1 failed')) {
+      focusPicker()
+      step = 120
+    } else if (step === 120 && selected('passed.xml') && approve()?.disabled) {
+      step = 114
     } else if (step === 113 && approve()?.disabled && one('.work-checks [role=status]')?.textContent.includes('1 failed')) {
       attach(false)
       step++
@@ -511,7 +536,7 @@
       step++
     } else if (step === 116 && one('.relay-review [role=status]')?.textContent.includes('Checks passed')) {
       const saved = localStorage.getItem(historyKey)
-      if (JSON.parse(saved)?.[0]?.review?.result !== 'accepted' || /fixture|boundary|testcase/.test(saved)) return
+      if (JSON.parse(saved)?.[0]?.review?.result !== 'accepted' || /fixture|boundary|testcase|\.xml/.test(saved)) return
       clearInterval(timer)
       sessionStorage.removeItem(reviewKey)
       localStorage.removeItem(historyKey)

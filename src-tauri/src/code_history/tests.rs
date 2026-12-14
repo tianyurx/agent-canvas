@@ -130,6 +130,66 @@ fn deleted_empty_html_is_recoverable_but_missing_is_never_a_restore_target() {
 }
 
 #[test]
+fn metadata_only_changes_preserve_read_comparisons_but_invalidate_write_consent() {
+    let f = Fixture::new();
+    let store = f.store();
+    let path = f.file("labels.ts", "before\n");
+    let baseline = f.snapshot(&path).history[0].id.clone();
+    fs::write(&path, "after\n").unwrap();
+    let current = f.snapshot(&path);
+    let mut preview = Preview::default();
+    preview
+        .compare(&store, &path, &current.revision, &baseline)
+        .unwrap();
+    let old = fs::metadata(&path).unwrap();
+    // Change the metadata timestamp without touching the bytes or mtime.
+    // Even if permissions return to their original state, demand a fresh
+    // restore preview. The read-only handoff view can keep the same diff.
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(review_diff(&store, &path, &current.revision, &baseline).is_err());
+    fs::set_permissions(&path, old.permissions()).unwrap();
+    assert!(snapshot(&store, &path, Some(&current.revision))
+        .unwrap()
+        .is_none());
+    assert!(review_diff(&store, &path, &current.revision, &baseline)
+        .unwrap()
+        .contains("+after"));
+    assert!(preview
+        .restore(&store, &path, &current.revision, &baseline)
+        .is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");
+}
+
+#[test]
+fn equal_mtime_cannot_hide_a_content_change_or_file_replacement() {
+    let f = Fixture::new();
+    let store = f.store();
+    let path = f.file("labels.ts", "one\n");
+    let initial = f.snapshot(&path);
+    let modified = fs::metadata(&path).unwrap().modified().unwrap();
+    let reset_time = |p: &str| {
+        File::options()
+            .write(true)
+            .open(p)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap()
+    };
+    fs::write(&path, "two\n").unwrap();
+    reset_time(&path);
+    let edited = snapshot(&store, &path, Some(&initial.revision))
+        .unwrap()
+        .unwrap();
+    let replacement = f.file("replacement.ts", "two\n");
+    reset_time(&replacement);
+    fs::rename(&replacement, &path).unwrap();
+    assert!(review_diff(&store, &path, &edited.revision, &initial.history[0].id).is_err());
+    assert!(snapshot(&store, &path, Some(&edited.revision))
+        .unwrap()
+        .is_some());
+}
+
+#[test]
 fn stale_and_cross_file_reviews_cannot_overwrite_or_recreate() {
     let f = Fixture::new();
     let store = f.store();

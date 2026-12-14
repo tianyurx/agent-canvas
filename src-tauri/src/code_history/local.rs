@@ -65,7 +65,7 @@ fn before_launch(store: &History, address: &str) -> Result<(), String> {
         return Err(CHANGED.into());
     }
     file.save(store)?;
-    file.recheck()
+    file.recheck().map(|_| ())
 }
 
 struct Source<'a> {
@@ -74,19 +74,31 @@ struct Source<'a> {
     id: String,
     doc: Document,
     revision: String,
+    changed: Option<(i64, i64)>,
 }
 
-type Generation = (u64, u64, u32, i64, i64);
+// macOS can add UF_TRACKED and advance ctime after an editor closes a
+// file. Keep the exact change time for writes, separate from read-only
+// history and comparison freshness.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Generation {
+    identity: (u64, u64),
+    access: (u32, u32, u32, u32),
+    modified: (i64, i64),
+    changed: (i64, i64),
+}
 
 fn fingerprint(path: &Path) -> Result<Option<Generation>, String> {
     match path.symlink_metadata() {
-        Ok(m) => Ok(Some((
-            m.dev(),
-            m.ino(),
-            m.mode(),
-            m.ctime(),
-            m.ctime_nsec(),
-        ))),
+        Ok(m) => {
+            let flags = std::os::macos::fs::MetadataExt::st_flags(&m) & !libc::UF_TRACKED;
+            Ok(Some(Generation {
+                identity: (m.dev(), m.ino()),
+                access: (m.mode(), m.uid(), m.gid(), flags),
+                modified: (m.mtime(), m.mtime_nsec()),
+                changed: (m.ctime(), m.ctime_nsec()),
+            }))
+        }
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
         Err(_) => Err(INVALID.into()),
     }
@@ -138,7 +150,8 @@ impl<'a> Source<'a> {
         }
         let mut hash = Sha256::new();
         hash.update(&id);
-        hash.update(format!("{generation:?}"));
+        let observed = generation.map(|g| (g.identity, g.access, g.modified));
+        hash.update(format!("{observed:?}"));
         hash.update(doc.text.as_bytes());
         let revision = hex(&hash.finalize());
         Ok(Self {
@@ -147,14 +160,16 @@ impl<'a> Source<'a> {
             id,
             doc,
             revision,
+            changed: generation.map(|g| g.changed),
         })
     }
 
-    fn recheck(&self) -> Result<(), String> {
-        if Self::open(self.address)?.revision != self.revision {
+    fn recheck(&self) -> Result<Self, String> {
+        let current = Self::open(self.address)?;
+        if current.revision != self.revision {
             return Err(CHANGED.into());
         }
-        Ok(())
+        Ok(current)
     }
 
     fn save(&self, store: &History) -> Result<Snapshot, String> {
@@ -230,8 +245,16 @@ pub(super) fn review_diff(
     Ok(diff)
 }
 
-fn review_key(revision: &str, commit: &str, next: &Document) -> String {
-    digest(format!("{revision}:{commit}:{}", digest(next.text.as_bytes())).as_bytes())
+fn review_key(source: &Source<'_>, commit: &str, next: &Document) -> String {
+    let revision = &source.revision;
+    let changed = source.changed;
+    digest(
+        format!(
+            "{revision}:{changed:?}:{commit}:{}",
+            digest(next.text.as_bytes())
+        )
+        .as_bytes(),
+    )
 }
 
 impl Preview {
@@ -249,9 +272,9 @@ impl Preview {
         if !source.doc.exists {
             diff.insert_str(0, "Create file\n");
         }
-        source.recheck()?;
+        let checked = source.recheck()?;
         if !diff.is_empty() {
-            self.0 = Some(review_key(revision, commit, &next));
+            self.0 = Some(review_key(&checked, commit, &next));
         }
         Ok(diff)
     }
@@ -266,14 +289,16 @@ impl Preview {
         let preview = self.0.take().ok_or(REVIEW)?;
         let source = Source::open(address)?;
         let next = source.target(store, revision, commit)?;
-        if preview != review_key(revision, commit, &next) || source.doc == next {
+        if preview != review_key(&source, commit, &next) || source.doc == next {
             return Err(REVIEW.into());
         }
         // Checkpoint the displacement first. Publish atomically with rollback
         // if the Git commit fails, and never recreate a missing parent.
         let prior = source.save(store)?;
         let expected = prior.history.first().ok_or(CHANGED)?;
-        source.recheck()?;
+        if source.recheck()?.changed != source.changed {
+            return Err(CHANGED.into());
+        }
         text_io::publish_code(
             Path::new(address),
             &source.parent,

@@ -44,6 +44,8 @@
 
 **Check** that design and copy can start together and the implementation step waits for both. Review all three replies. Choose **Needs work** if the sign-up form is missing. Inspect the actual page before marking the project complete.
 
+**Development preview** · Before the third agent starts, check exactly what it will receive. [Try a signup form and welcome email](preview/sharing/README.md) with one optional test report that holds sharing.
+
 ## Model choice
 
 **Demo or Mac** · For a sorting bug, open **Settings → New agent → Plan a task**. Enter “Fix a sorting bug in this example” with a small example and an expected result. Compare **Lower cost** and **Faster replies** under **Planning priority**. Use **Local only** before checking models if the example must stay on the device.

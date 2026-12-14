@@ -98,6 +98,10 @@ Open **Handoffs → Managed forwards**. Compare the source, target and latest st
 
 Receipt history starts in memory. On desktop you can opt to save future receipt metadata locally. Message text and retry drafts stay out of that record. An unresolved send never triggers an automatic resend.
 
+### Review before sharing · Development preview
+
+In **Next up → Projects**, choose **Review before sharing replies** before assigning a plan with dependencies. Review the recipient and excerpts, then share or stop. Optional test reports stay on this device. [Follow the four steps](preview/sharing/README.md).
+
 ## Models and results
 
 Open **Settings → New agent → Plan a task**. A new plan starts a separate conversation in an empty folder. Include a test case or a sample in the assignment if the agent needs one. Check the client’s permissions before sending.

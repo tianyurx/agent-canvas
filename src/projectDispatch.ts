@@ -22,7 +22,7 @@ export type ProjectGate={
   drafts:()=>Record<string,string>
 }
 export type Request={
-  objective:string; parts:Piece[]; role:'work'|'planner'; priority:PlanPriority|null; reuse:boolean; scope:string
+  objective:string; parts:Piece[]; role:'work'|'planner'; priority:PlanPriority|null; reuse:boolean; scope:string; reviewSharing?:boolean
 }
 
 export const preview=!isTauri()
@@ -62,6 +62,7 @@ export function propose(row:ProjectNext,req:Request,data:Availability,gate:Proje
     priority:localPlan(req)?'local':req.priority,
   })
   const assigned=new Set<string>()
+  plan.reviewSharing=!!req.reviewSharing
   const records=runtime.journal.read().records
   const owned=projectWorkers(row.task.id,records)
   for(const step of plan.steps){

@@ -5,7 +5,7 @@ import { refKey, type Task, type Workbench } from './workbenches.ts'
 
 export type ProjectNext = {
   task:Task; category:NextTask['category']; title:string; reason:string; assignable:boolean
-  version:string; source:string; related:string[]
+  version:string; source:string; related:string[]; awaitingShare?:boolean
 }
 type Input = {
   tasks:Task[]; boards:Map<string,Workbench>; rows:NextTask[]
