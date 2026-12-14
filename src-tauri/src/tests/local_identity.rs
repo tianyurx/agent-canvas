@@ -166,3 +166,69 @@ fn repeated_claude_child_name_does_not_choose_a_workflow() {
         1
     );
 }
+
+// Measure only a warm native re-read and serialization of the visible page.
+// Run with --release --nocapture and CANVAS_MEASURE_QUOTE=1 for timings.
+#[test]
+fn latest_page_recheck_keeps_the_newest_request_across_log_sizes() {
+    use std::io::{BufWriter, Write};
+    use std::time::Instant;
+
+    let measure = std::env::var("CANVAS_MEASURE_QUOTE").as_deref() == Ok("1");
+    for turns in [1, 40, 2048] {
+        let mut f = Fixture::new();
+        let files = [
+            ("claude", claude(&f, "-demo", CHILD)),
+            ("codex", codex(&f, "main", CHILD, None)),
+        ];
+        let padding = "x".repeat(1024);
+        for (provider, path) in &files {
+            let mut file = BufWriter::new(fs::OpenOptions::new().append(true).open(path).unwrap());
+            for turn in 0..turns {
+                for role in ["assistant", "user"] {
+                    let text = format!("{provider} {role} {turn} {padding}");
+                    let row = if *provider == "codex" {
+                        let kind = if role == "user" {
+                            "input_text"
+                        } else {
+                            "output_text"
+                        };
+                        json!({"type":"response_item","payload":{"type":"message","role":role,"content":[{"type":kind,"text":text}]}})
+                    } else {
+                        json!({"type":role,"sessionId":CHILD,"message":{"role":role,"content":text}})
+                    };
+                    writeln!(file, "{row}").unwrap();
+                }
+            }
+            file.flush().unwrap();
+        }
+        f.e.scan(false, true);
+        for (provider, path) in files {
+            let key = format!("l:{provider}:{CHILD}");
+            let expected = format!("{provider} user {} {padding}", turns - 1);
+            let mut samples = Vec::new();
+            for iteration in 0..(if measure { 106 } else { 1 }) {
+                let start = Instant::now();
+                let page = f.e.detail(&key, None).unwrap();
+                let bytes = serde_json::to_vec(&page).unwrap();
+                let elapsed = start.elapsed().as_nanos();
+                assert!(!bytes.is_empty());
+                assert_eq!(page.events.len(), (2 * turns + 1).min(60));
+                let last = page.events.last().unwrap();
+                assert_eq!(last.kind, "user");
+                assert_eq!(last.text, expected);
+                if iteration >= 5 {
+                    samples.push(elapsed);
+                }
+            }
+            if measure {
+                samples.sort_unstable();
+                println!(
+                    "QUOTE_CHECK {}",
+                    json!({"provider":provider,"turns":turns,"bytes":fs::metadata(path).unwrap().len(),
+                    "samples":samples.len(),"p50Ns":samples[50],"p95Ns":samples[95]})
+                );
+            }
+        }
+    }
+}

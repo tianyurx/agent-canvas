@@ -7,7 +7,7 @@ pkg="$(dpkg-deb -f "$out/candidate.deb" Package)"
 [[ "$pkg" == universal-agent-canvas && "$pkg" == "$(dpkg-deb -f "$out/baseline.deb" Package)" ]]
 [[ "$(dpkg-deb -f "$out/candidate.deb" Architecture)" == amd64 ]]
 [[ "$(dpkg-deb -f "$out/candidate.deb" Version)" == "$(node -p 'require("./package.json").version')" ]]
-[[ "$(dpkg-deb -f "$out/baseline.deb" Version)" == 0.41.0 ]]
+[[ "$(dpkg-deb -f "$out/baseline.deb" Version)" == 0.41.1 ]]
 if dpkg-query -W "$pkg" >/dev/null 2>&1 || command -v universal-agent-canvas >/dev/null 2>&1; then exit 2; fi
 fixture="$RUNNER_TEMP/Canvas 测试"
 node scripts/package-fixture.mjs seed "$fixture"

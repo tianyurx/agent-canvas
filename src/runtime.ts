@@ -18,6 +18,10 @@ export type Setup = { choices?:ClientModels; account?:AgentAccount; effort?:'low
 export type RunNote = Decision & { outcome:'running'|'replied'|'stopped'|'unconfirmed'|'notSent' }
 export type Runner = Setup & { note?:RunNote; route?: Route; id: string; paused: boolean; busy: boolean; stopping: boolean; queued: number; error: string; started: boolean }
 export type Action = 'send'|'pause'|'resume'|'stop'|'clear'
+export type ForwardControl =
+  | { kind:'stop'; stopping:boolean; retry:boolean; run:()=>boolean }
+  | { kind:'withdraw'; position:number; prompt:string; hasLater:boolean; run:()=>boolean }
+const stopUnconfirmed = 'Stop unconfirmed. Wait for the result or try Stop again.'
 type Pair = { input: string; output: string }
 export type Request = { modelConfigId?:string; account?:Omit<AgentAccount,'label'|'harness'>; node: string; token: string; harness: string; model: string; effort: string; prompt: string; history: Pair[] }
 export type Transport = { turn: (request: Request) => Promise<Reply | string>; stop: (node: string, token: string) => Promise<void> }
@@ -374,6 +378,53 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     enqueue(state,item)
     drain(state)
   }
+  function releaseUnusedRoute(state: State) {
+    if (!state.queue.length && !state.view.started && (state.view.auto || state.view.choices)) {
+      state.view = { ...state.view, route: undefined, model: '' }
+    }
+  }
+  // The journal replaces the frozen row on every transition. Bind the command to
+  // that exact row and re-read the live worker at click time. A queued button
+  // must never stop a turn that started while the inspector was open.
+  function forwardControl(record: ForwardRecord): ForwardControl | undefined {
+    const step = record.steps.at(-1)?.state
+    if (record.recovered || (step !== 'Queued' && step !== 'Submitted')) return
+    const id = record.target.slice('agent:'.length)
+    const state = states.get(id)
+    if (!state || state.view.harness !== record.harness) return
+    const current = () => states.get(id) === state && journal.read().records.includes(record)
+    if (!current()) return
+    if (step === 'Submitted') {
+      if (state.active !== record.token) return
+      return {
+        kind:'stop', stopping:state.view.stopping, retry:state.view.error === stopUnconfirmed,
+        run() {
+          if (!current() || state.active !== record.token || state.view.stopping) return false
+          act(id,'stop')
+          return true
+        },
+      }
+    }
+    const item = state.queue.find(row => row.token === record.token && row.source === record.source)
+    if (!item || item.settle || state.planned) return
+    const index = state.queue.indexOf(item)
+    return {
+      kind:'withdraw', position:index + 1, prompt:item.prompt, hasLater:index < state.queue.length - 1,
+      run() {
+        const position = state.queue.indexOf(item)
+        if (!current() || state.planned || position < 0) return false
+        state.queue.splice(position,1)
+        // A later task could rely on the withdrawn message. Hold the remaining
+        // queue for review without interrupting the running turn.
+        if (position < state.queue.length) state.view = { ...state.view, paused:true }
+        releaseUnusedRoute(state)
+        retries.set(item.token, { source:item.source, target:id, prompt:item.prompt, state:'Cleared' })
+        log(state,item,'Cleared')
+        publish(state,{})
+        return true
+      },
+    }
+  }
   function act(id: string, action: Action, text = '', source = '', override: ModelSelection = 'auto', fresh = false) {
     const state = states.get(id)
     if (!state || state.view.stopping || (state.planned && action!=='stop')) {
@@ -387,21 +438,21 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       if (!token) return
       publish(state, { paused: true, stopping: true })
       const unconfirmed = () => {
-        if (state.active === token) publish(state, { stopping: false, error: 'Stop unconfirmed. Wait for the result or try Stop again.' })
+        if (state.active === token) publish(state, { stopping: false, error: stopUnconfirmed })
       }
       try { void transport.stop(id, token).catch(unconfirmed) }
       catch { unconfirmed() }
     } else if (action === 'clear') {
       for (const queued of state.queue) log(state, queued, 'Cleared')
       state.queue = []
-      if (!state.view.started && (state.view.auto || state.view.choices)) state.view = { ...state.view, route: undefined, model: '' }
+      releaseUnusedRoute(state)
       publish(state, {})
     } else {
       publish(state, { paused: action === 'pause', error: action === 'resume' ? '' : state.view.error })
     }
     drain(state)
   }
-  return { create, runPlanned, act, assign, journal, assignmentIssue,
+  return { create, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
     retryDraft(token: string) { const draft = retries.get(token); return draft && { ...draft } },
     read: () => views, subscribe(listener: () => void) {
     listeners.add(listener)

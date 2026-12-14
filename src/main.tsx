@@ -26,7 +26,7 @@ import type { Activity, Agent, Detail, Snapshot, Space, Relation, Handoff } from
 import { HandoffComposer } from './HandoffComposer'
 import { HandoffPanel } from './HandoffPanel'
 import { useHandoffs } from './useHandoffs'
-import { canHandoff, recentExcerpt } from './handoffs'
+import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
 import { DetailsPane } from './DetailsPane'
 import { AgentFiles } from './AgentFiles'
 import { LibraryDialog } from './AgentLibraryView'
@@ -288,6 +288,10 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
   const { older, retained } = activity
   const latest = managed?.detail ?? activity.latest
   const [error, setError] = useState<string | null>(null)
+  const [earlierError, setEarlierError] = useState<string | null>(null)
+  // Cached messages can stay visible after a failed poll but cannot supply a new excerpt.
+  const current = latest && !error && !latest.warning ? latest : null
+  const exchange = useMemo(() => current ? latestExchange(current.events, current.source) : undefined, [current])
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [tab, setTab] = useState<'all' | 'tools'>('all')
   const [handoffPending, setHandoffPending] = useState(false)
@@ -298,6 +302,7 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
   const followLatest = useRef(true)
   const loadAnchor = useRef<{ height: number; top: number } | null>(null)
   const alive = useRef(true)
+  const readForQuote = useRef<() => Promise<Detail | undefined>>(async () => undefined)
 
   useEffect(() => {
     alive.current = true
@@ -308,12 +313,15 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
     if (!id || managed) return
     let live = true
     let pending = false
-    const refresh = async () => {
-      if (pending) return
+    let generation = 0
+    const refresh = async (forQuote = false) => {
+      // An explicit check supersedes an older poll, even if that poll completes last.
+      if (!live || (pending && !forQuote)) return
+      const read = ++generation
       pending = true
       try {
         const result = await readDetail(id, null)
-        if (live) {
+        if (live && generation === read) {
           setActivity((previous) => {
             const prior = previous.latest
             if (!prior || prior.source !== result.source) return { latest: result, older: [], retained: [] }
@@ -324,15 +332,17 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
             return { ...previous, latest: result, retained: [...previous.retained, ...displaced] }
           })
           setError(null)
+          return result
         }
       } catch (cause) {
-        if (live) setError(formatError(cause))
+        if (live && generation === read) setError(formatError(cause))
       } finally {
-        pending = false
+        if (generation === read) pending = false
       }
     }
+    readForQuote.current = () => refresh(true)
     void refresh()
-    const timer = window.setInterval(refresh, refreshMs)
+    const timer = window.setInterval(() => void refresh(), refreshMs)
     return () => { live = false; window.clearInterval(timer) }
   }, [id])
 
@@ -366,9 +376,9 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
           : [...(latest?.events ?? []), ...previous.retained]
         return { ...previous, retained, older: [page, ...previous.older] }
       })
-      setError(null)
+      setEarlierError(null)
     } catch (cause) {
-      if (alive.current) setError(formatError(cause))
+      if (alive.current) setEarlierError(formatError(cause))
     } finally {
       if (alive.current) setLoadingOlder(false)
     }
@@ -439,8 +449,11 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
         </p>}
         <div className="node-tools">
           {artifacts}
-          <ForwardMessage title={agent.title} excerpt={latest?.events.slice().reverse().find(e => e.kind === 'assistant' && !e.error)?.text ?? ''}
-            request={latest?.events.slice().reverse().find(e => e.kind === 'user')?.text}
+          <ForwardMessage title={agent.title} exchange={exchange}
+            readExchange={managed ? undefined : async () => {
+              const detail = await readForQuote.current()
+              return detail && !detail.warning ? latestExchange(detail.events, detail.source) : undefined
+            }}
             targets={recipients.filter(target => target.id !== agent.id)} onDraft={forward} preview={!native} />
         </div>
       </div>
@@ -456,6 +469,7 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
           setShowLatest(!followLatest.current)
         }}>
           {error && <p className="inline-notice is-error">{error}</p>}
+          {earlierError && !error && <p className="inline-notice is-error">{earlierError}</p>}
           {(latest?.warning ?? older[0]?.warning) && <p className="inline-notice">{latest?.warning ?? older[0]?.warning}</p>}
           {!latest && !error && <p className="inspector-hint">Loading conversation…</p>}
           {before != null && <button className="older-button" disabled={loadingOlder} onClick={() => void loadEarlier()}>
@@ -480,7 +494,7 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
         <div className="draft-caption">
           <label htmlFor="draft-text"><TextCursorInput size={13} /> Message · draft</label>
           <button type="button" className="relay-create" title="Choose where to continue this task"
-            onClick={() => compose(agent.id, recentExcerpt(latest?.events ?? []))}><Route size={13} /> Hand off</button>
+            onClick={() => compose(agent.id, recentExcerpt(current?.events ?? []))}><Route size={13} /> Hand off</button>
         </div>
         <textarea id="draft-text" aria-label="Instruction draft" maxLength={8000}
           onKeyDown={event => {
@@ -1226,7 +1240,7 @@ function App() {
       </main>
       <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel artifacts={library.items} records={handoffs.records} record={openRecord} nodes={nodes}
         forwards={<ForwardHistory projects={boards.tasks} journal={runtime.journal} nodes={nodes} visit={visit} preview={!native}
-          recoverable={token => !!runtime.retryDraft(token)} recover={setReview} />}
+          control={runtime.forwardControl} recoverable={token => !!runtime.retryDraft(token)} recover={setReview} />}
         open={showHandoffs} visit={visit} back={() => showHandoffs()} close={close} issue={handoffs.issue}
         preview={!native} simulate={handoffs.simulate} review={handoffs.review} forget={token => { handoffs.forget(token); showHandoffs() }} />
         : connections ? <Connections artifacts={library.items} nodes={nodes} links={links} items={scopeItems}
@@ -1272,7 +1286,7 @@ function App() {
       <button className="icon-button" aria-label="Dismiss update" onClick={() => updates.dismiss(notice.id)}><X size={14} /></button>
     </div>}
     {retry && <ForwardDialog title={nodes.get(retry.source)?.agent?.title ?? 'Previous source · ' + retry.source.slice(-8)}
-      retry={retry} targets={managed.filter(row => agentKey(row.id) !== retry.source)} excerpt="" preview={!native}
+      retry={retry} targets={managed.filter(row => agentKey(row.id) !== retry.source)} preview={!native}
       close={() => setReview(null)} onDraft={(target, text, fresh) => stageForward(retry.source, target, text, fresh)} />}
     {historyTask && <TaskHistory task={historyTask} restore={boards.update}
       close={()=>boards.history(undefined)}/>}

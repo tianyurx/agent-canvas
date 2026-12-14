@@ -44,7 +44,7 @@ function Test-CanvasData {
 
 function Test-CanvasInstall([string]$Tag) {
     $products = @(Get-CanvasProducts)
-    $version = if ($Tag -eq 'baseline') { '0.41.0' } else { $manifest.version }
+    $version = if ($Tag -eq 'baseline') { '0.41.1' } else { $manifest.version }
     if ($products.Count -ne 1) { throw "Expected one registered product. Found $($products.Count)." }
     if (([version]$products[0].DisplayVersion).ToString(3) -ne $version) { throw 'Wrong installed version.' }
     $root = Join-Path $env:ProgramFiles 'Universal Agent Canvas'

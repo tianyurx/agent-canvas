@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
-import { ArrowRight, ChevronRight, ExternalLink, History, Trash2 } from 'lucide-react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowRight, ChevronRight, ExternalLink, History, Square, Trash2, Undo2 } from 'lucide-react'
 import { projectStep, unscopedSource, type ForwardJournal, type ForwardRecord } from './forwardJournal'
+import type { ForwardControl } from './runtime'
 import type { AgentNode } from './nodes'
 import harnesses from './harnesses.json' with { type: 'json' }
 import './forwardHistory.css'
@@ -11,6 +12,7 @@ type Props = {
   nodes: Map<string, AgentNode>
   visit: (key: string) => void
   preview: boolean
+  control: (record: ForwardRecord) => ForwardControl | undefined
   recoverable: (token: string) => boolean
   recover: (token: string) => void
 }
@@ -62,12 +64,44 @@ function RouteEnd({ item }: { item: Endpoint }) {
   </span>
 }
 
-function Attempt({ record, nodes, now, visit, forget, review, projects }: {
+function LiveControl({ control, run }: { control: ForwardControl; run: () => void }) {
+  const description = useId()
+  const body = useId()
+  const [show, setShow] = useState(false)
+  if (control.kind === 'withdraw') return <div className="forward-live">
+    <div className="forward-history-actions">
+      <span>Queue · #{control.position}</span>
+      <button type="button" className="toolbar-button" aria-expanded={show} aria-controls={show ? body : undefined}
+        onClick={() => setShow(!show)}>{show ? 'Hide message' : 'Show message'}</button>
+    </div>
+    {show && <pre id={body} tabIndex={0}>{control.prompt}</pre>}
+    <button type="button" className="toolbar-button" aria-describedby={description} onClick={run}>
+      <Undo2 size={13} aria-hidden="true" />Withdraw from queue</button>
+    <p id={description}>{control.hasLater
+      ? 'Keeps this draft here and pauses the remaining queue for review.'
+      : 'Keeps this draft in this window. Other turns continue as before.'}</p>
+  </div>
+
+  return <div className="forward-live">
+    <button type="button" className="toolbar-button forward-history-danger" disabled={control.stopping}
+      aria-describedby={description} onClick={run}>
+      <Square size={12} aria-hidden="true" />{control.stopping ? 'Stopping…' : control.retry ? 'Try stop again' : 'Stop this turn'}
+    </button>
+    <p id={description} role="status">{control.stopping ? 'Waiting for the client. The queue is paused.'
+      : control.retry ? 'Stop unconfirmed. The queue is paused. Check the client before retrying.'
+        : 'Stops this local turn and pauses its queue. Remote work may continue.'}</p>
+  </div>
+}
+
+function Attempt({ record, nodes, now, visit, forget, review, projects, control, withdrawn }: {
   projects:Props['projects']
+  control: Props['control']; withdrawn: (record: ForwardRecord) => void
   record: ForwardRecord; nodes: Props['nodes']; now: number; visit: Props['visit']; forget: () => void; review?: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const summary = useRef<HTMLElement>(null)
+  const live = expanded ? control(record) : undefined
   const warningId = useId()
   const confirmationId = useId()
   const latest = last(record)
@@ -84,7 +118,7 @@ function Attempt({ record, nodes, now, visit, forget, review, projects }: {
     setExpanded(event.currentTarget.open)
     if (!event.currentTarget.open) setConfirm(false)
   }}>
-    <summary>
+    <summary ref={summary}>
       <span className="forward-history-attempt-head">
         <ChevronRight className="forward-history-chevron" size={13} aria-hidden="true" />
         <strong className="forward-history-state" data-state={latest?.state}>{latest?.state ?? 'Status unavailable'}</strong>
@@ -95,6 +129,10 @@ function Attempt({ record, nodes, now, visit, forget, review, projects }: {
       </span>
     </summary>
     {expanded && <div className="forward-history-attempt-body">
+      {live && <LiveControl key={live.kind} control={live} run={() => {
+        summary.current?.focus({preventScroll:true})
+        if (live.run() && live.kind === 'withdraw') withdrawn(record)
+      }} />}
       {(source.available || target.available) && <div className="forward-history-actions">
         {source.available && <button type="button" className="toolbar-button" onClick={() => visit(source.id)}><ExternalLink size={12} aria-hidden="true" />Open source</button>}
         {target.available && <button type="button" className="toolbar-button" onClick={() => visit(target.id)}><ExternalLink size={12} aria-hidden="true" />Open target</button>}
@@ -105,10 +143,12 @@ function Attempt({ record, nodes, now, visit, forget, review, projects }: {
           {record.recovered && i === record.steps.length - 1 ? <small>After restart</small> : <Time at={step.at} />}
         </li>)}
       </ol>}
-      {latest && <p className="forward-history-note">{meanings[latest.state]}</p>}
+      {latest && <p className="forward-history-note" aria-live="polite">{meanings[latest.state]}</p>}
       <p className="forward-history-id">Attempt {record.token.slice(0, 8)}{record.project&&' · Round '+record.project.round.slice(0,8)}</p>
       {review && <div className="forward-history-review">
-        <p id={warningId}>{mayRepeat
+        <p id={warningId}>{latest?.state === 'Cleared'
+          ? 'This draft is available until you close Canvas. Open the target to check its remaining queue.'
+          : mayRepeat
           ? 'This attempt may have started work. Check the target for prior work before sending again.'
           : 'Review the draft and choose a target before sending.'}</p>
         <button type="button" className="toolbar-button" aria-describedby={warningId} onClick={review}>Review draft</button>
@@ -119,7 +159,7 @@ function Attempt({ record, nodes, now, visit, forget, review, projects }: {
           <Trash2 size={12} aria-hidden="true" />Remove from history</button>
       </div>
       {confirm && <div id={confirmationId} className="forward-history-confirm" role="group" aria-label="Confirm record removal">
-        <p>Remove this record and any retry draft? The task will continue if active.</p>
+        <p>Remove this record and any retry draft? Queued and running turns will continue.</p>
         <div className="forward-history-actions">
           <button type="button" className="toolbar-button" onClick={() => setConfirm(false)}>Cancel</button>
           <button type="button" className="toolbar-button forward-history-danger" onClick={forget}>Remove record</button>
@@ -129,8 +169,10 @@ function Attempt({ record, nodes, now, visit, forget, review, projects }: {
   </details>
 }
 
-function HistoryBody({ journal, nodes, projects, visit, preview, recoverable, recover, records, enabled, issue, conflict }: Props & ReturnType<ForwardJournal['read']>) {
+function HistoryBody({ journal, nodes, projects, visit, preview, control, recoverable, recover, records, enabled, issue, conflict }: Props & ReturnType<ForwardJournal['read']>) {
   const [onlyUnresolved, setOnlyUnresolved] = useState(false)
+  const [hiddenDraft, setHiddenDraft] = useState('')
+  const filter = useRef<HTMLInputElement>(null)
   const [confirm, setConfirm] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const confirmationId = useId()
@@ -161,21 +203,33 @@ function HistoryBody({ journal, nodes, projects, visit, preview, recoverable, re
       : 'Edits here affect only this window. Copy any drafts you need before closing it.'}</p>}
     {records.length > 0 && <div className="forward-history-controls">
       <label className="forward-history-option">
-        <input type="checkbox" checked={onlyUnresolved} onChange={event => setOnlyUnresolved(event.target.checked)} />
+        <input ref={filter} type="checkbox" checked={onlyUnresolved} onChange={event => {
+          setOnlyUnresolved(event.target.checked)
+          setHiddenDraft('')
+        }} />
         Unresolved only
       </label>
       <button type="button" className="toolbar-button" aria-expanded={confirm}
         aria-controls={confirm ? confirmationId : undefined} onClick={() => setConfirm(!confirm)}>Clear history</button>
     </div>}
     {confirm && records.length > 0 && <div id={confirmationId} className="forward-history-confirm" role="group" aria-label="Confirm clear history">
-      <p>Clear all managed-forward records and retry drafts? Active tasks will continue.</p>
+      <p>Clear all managed-forward records and retry drafts? Queued and running turns will continue.</p>
       <div className="forward-history-actions">
         <button type="button" className="toolbar-button" onClick={() => setConfirm(false)}>Cancel</button>
         <button type="button" className="toolbar-button forward-history-danger" onClick={() => { setConfirm(false); journal.clear() }}>Clear all records</button>
       </div>
     </div>}
+    {onlyUnresolved && hiddenDraft && recoverable(hiddenDraft) && <p className="forward-history-note" role="status">
+      Withdrawn. Turn off Unresolved only to review the draft.
+    </p>}
     {visible.length ? <div className="forward-history-list">
       {visible.map(record => <Attempt projects={projects} key={record.token} record={record} nodes={nodes} now={now} visit={visit}
+        control={control} withdrawn={row => {
+          if (onlyUnresolved) {
+            setHiddenDraft(row.token)
+            filter.current?.focus()
+          }
+        }}
         forget={() => journal.forget(record.token)} review={recoverable(record.token) ? () => recover(record.token) : undefined} />)}
     </div> : <p className="forward-history-note" role="status">{records.length ? 'No unresolved forwards.' : 'No managed forwards yet.'}</p>}
   </div>

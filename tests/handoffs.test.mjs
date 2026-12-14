@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { newRecord, restoreHistory, markedDraft, recentExcerpt, maxRecords, applyObservations, canHandoff, pendingRoute, revision } from '../src/handoffs.ts'
+import { newRecord, restoreHistory, markedDraft, latestExchange, recentExcerpt, maxRecords, applyObservations, canHandoff, pendingRoute, revision } from '../src/handoffs.ts'
 
 const source = 's:12345678-0000-4000-8000-000000000001'
 const target = 's:12345678-0000-4000-8000-000000000002'
@@ -22,6 +22,36 @@ test('excerpt strips earlier tracking IDs, excludes tools and does not attach a 
   assert.equal(recentExcerpt(records),'Request: next')
   assert.equal(recentExcerpt([...records,{kind:'assistant',text:'result'}]), 'Request: next\n\nResponse: result')
   assert.equal(recentExcerpt([{kind:'assistant',text:'unpaired'}]),'')
+})
+test('one current exchange supplies the same sanitized text to Forward and Hand off', () => {
+  const marker = '[UAC:'+'e'.repeat(32)+']'
+  const prior = [{kind:'user',at:1,text:'previous'},{kind:'assistant',at:1,text:'private answer'}]
+  const request = {kind:'user',at:1,text:'  New task '+marker}
+  const pending = [...prior,request,{kind:'result',at:1,text:'tool output'}]
+  assert.equal(latestExchange(pending).reply,'')
+  const complete = [...pending,{kind:'assistant',at:1,text:'Working'},{kind:'tool',at:1,text:'hidden input'},
+    {kind:'assistant',at:1,text:'Ready '+marker},{kind:'result',at:1,text:'hidden result'}]
+  assert.deepEqual(latestExchange(complete,'fixture'),{
+    source:'fixture',request:'New task',requestAt:1,reply:'Ready',replyAt:1,
+  })
+  assert.equal(recentExcerpt(complete),'Request: New task\n\nResponse: Ready')
+  for (const kind of ['system','assistant']) {
+    const failed=[...complete,{kind,at:2,text:'private error',error:true}]
+    assert.equal(recentExcerpt(failed),'Request: New task')
+    assert.equal(latestExchange(failed).reply,'')
+  }
+  for(const last of [{...request,error:true},{...request,text:marker},{...request,text:'  '}]){
+    assert.equal(latestExchange([...prior,last,{kind:'assistant',at:3,text:'orphan'}]),undefined)
+    assert.equal(recentExcerpt([...prior,last]),'')
+  }
+  assert.equal(latestExchange([{kind:'assistant',at:3,text:'orphan'}]),undefined)
+})
+test('a forward retains its editable text while handoff summaries keep their Unicode limit', () => {
+  const text = '🌱'.repeat(801)
+  const events = [{kind:'user',text},{kind:'assistant',text}]
+  assert.equal(latestExchange(events).reply,text)
+  const summary = '🌱'.repeat(800)+'…'
+  assert.equal(recentExcerpt(events),'Request: '+summary+'\n\nResponse: '+summary)
 })
 test('storage hydration validates both primary IDs, caps history and drops unknown content', () => {
   const row = newRecord(source,target)

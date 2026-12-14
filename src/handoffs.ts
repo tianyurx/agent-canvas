@@ -71,18 +71,31 @@ export function markedDraft(text: string, token: string) {
   return draft
 }
 
-// Only include the latest goal and a subsequent assistant message. A previous reply can
-// belong to an unrelated request. Ignore tools, command output and old tracking lines.
-export function recentExcerpt(events: Activity[]) {
-  const lastUser = events.map(e => e.kind).lastIndexOf('user')
-  if (lastUser < 0) return ''
-  const reply = events.slice(lastUser + 1).reverse().find(e => e.kind === 'assistant' && !e.error)
-  return [events[lastUser], reply].flatMap(e => {
-    if (!e) return []
-    const content = e.text.replace(/\[UAC:[0-9a-f]{32}\]/ig, '').trim()
+const quote = (event: Activity) => event.error ? '' : event.text.replace(/\[UAC:[0-9a-f]{32}\]/ig, '').trim()
+
+// Walk the current page in transcript order. Never cross a user boundary,
+// even when timestamps are equal or the request itself is unusable.
+export function latestExchange(events: readonly Activity[], source = '') {
+  let response: Activity | undefined
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]
+    if (!response && (event.kind === 'assistant' || (event.kind === 'system' && event.error))) response = event
+    if (event.kind !== 'user') continue
+    const request = quote(event)
+    if (!request) return undefined
+    return { source, request, requestAt: event.at, reply: response ? quote(response) : '', replyAt: response?.at }
+  }
+}
+
+export type Exchange = NonNullable<ReturnType<typeof latestExchange>>
+
+export function recentExcerpt(events: readonly Activity[]) {
+  const exchange = latestExchange(events)
+  if (!exchange) return ''
+  return [exchange.request, exchange.reply].flatMap((content, index) => {
     if (!content) return []
     const chars = Array.from(content)
-    return [(e.kind === 'user' ? 'Request: ' : 'Response: ') + chars.slice(0, 800).join('') + (chars.length > 800 ? '…' : '')]
+    return [(index === 0 ? 'Request: ' : 'Response: ') + chars.slice(0, 800).join('') + (chars.length > 800 ? '…' : '')]
   }).join('\n\n')
 }
 

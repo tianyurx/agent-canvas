@@ -47,3 +47,8 @@
 .forward-history-review p, .forward-history-confirm p { margin: 0; }
 .forward-history .forward-history-danger { color: #ffc1c9; border-color: #81545e; }
 .forward-history-manage .toolbar-button { color: var(--muted); }
+.forward-live { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; padding: 8px; color: #d6e4f5; background: #262f3e; border: 1px solid #40536c; border-radius: 6px; font-size: 11px; }
+.forward-live p { margin: 0; line-height: 1.45; }
+.forward-live pre { width: 100%; max-height: 9em; overflow: auto; margin: 0; padding: 6px; color: var(--text); background: #171d26; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.45; border-radius: 4px; }
+.forward-live .toolbar-button { min-height: 28px; }
+.forward-live :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

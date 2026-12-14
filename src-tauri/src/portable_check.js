@@ -18,6 +18,48 @@
   const historyNames = ['Google Antigravity', 'Meta Muse Code', 'VS Code Chat', 'GitHub Copilot CLI']
   const settingsStep = 2 + 2 * sessions.length
   let checkedSettings = false
+  // Exercise the actual detail reader. Recheck one brief at the picker
+  // boundary. Close the picker without creating a target or running a turn.
+  // The Codex fixture has an older reply followed by an unanswered request.
+  function checkedQuote(detail, id, user, assistant) {
+    const unanswered = id.startsWith('l:codex:')
+    const picker = one('.runtime-connections[open] [aria-label="Close connections"]:enabled')
+    if (unanswered && picker) {
+      picker.click()
+      return true
+    }
+    const dialog = one('.forward-dialog[open]')
+    if (!dialog) {
+      one('.forward-trigger', detail)?.click()
+      return false
+    }
+    const button = label => all('button', dialog).find(b => b.textContent.trim() === label)
+    const request = button('Include latest request')
+    const reply = button('Include latest reply')
+    const editor = one('textarea', dialog)
+    const close = one('[aria-label="Close forward draft"]', dialog)
+    if (!request || !editor || !close) return false
+    if (unanswered ? reply : !reply) return false
+    if (!editor.value) {
+      request.click()
+      return false
+    }
+    if (reply && editor.value === user) {
+      reply.click()
+      return false
+    }
+    const expected = assistant ? user + '\n\n' + assistant : user
+    if (id.startsWith('l:claude:')) {
+      if (!editor.value.startsWith(user + '\n\n![Sample](') ||
+          !editor.value.endsWith('Preview https://canvas.invalid/preview')) return false
+    } else if (editor.value !== expected) return false
+    if (unanswered) {
+      one('button[type=submit]:enabled', dialog)?.click()
+      return false
+    }
+    close.click()
+    return true
+  }
   // The portable diagnostic has its own incognito profile. Reopen one
   // synthetic completed handoff after the question round trip.
   const historyKey = 'canvas.conductor.handoffs.v1'
@@ -94,7 +136,8 @@
       if (matches('.event-user .event-body', user)
           && !sessions.some(([, other]) => other !== user && matches('.event-user .event-body', other))
           && (!assistant || matches('.event-assistant .event-body', assistant))
-          && (!tool || matches('.event-tool .event-name', tool))) step += 1
+          && (!tool || matches('.event-tool .event-name', tool))
+          && checkedQuote(detail, id, user, assistant)) step += 1
     } else if (step === settingsStep && one('[aria-label="Settings"]')) {
       step += 1
       one('[aria-label="Settings"]').click()

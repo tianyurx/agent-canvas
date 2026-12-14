@@ -87,7 +87,7 @@ test('a lost recipient cannot reactivate a context grant on return', async ({ pa
     const root = dom.default.createRoot(document.body.appendChild(document.createElement('div')))
     const recipient = { id: 'managed:fixture', title: 'Same recipient', name: 'Test' }
     const update = (present: boolean) => root.render(react.default.createElement(forward.ForwardDialog, {
-      title: 'Source', targets: present ? [recipient] : [], preview: true, excerpt: '', close() {},
+      title: 'Source', targets: present ? [recipient] : [], preview: true, close() {},
       onDraft() { document.body.dataset.submitted = 'yes' },
     }))
     window.addEventListener('lose-target', () => update(false))
