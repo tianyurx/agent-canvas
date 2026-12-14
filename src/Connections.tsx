@@ -1,3 +1,5 @@
+import { NodeName } from './NodeName'
+import { displayName, nameHint, recentSessions } from './nodeNames'
 import type { CheckScope } from './WorkReview'
 import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Folder, Network, PanelRightClose, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -43,7 +45,7 @@ function ImportHistory({link, artifacts}: {link: Relation; artifacts: CheckScope
     {turn.status === 'replied' && <ImportDecision key={key} id={key} scope={{artifacts, targetKey:link.target, started:turn.started}}/>}
   </section>
 }
-const label = (node: AgentNode) => node.agent?.title || node.space.name
+const label = (node: AgentNode) => displayName(node.agent ?? node.space)
 type Nodes = Map<string, AgentNode>
 type Visit = (key: string) => void
 type Open = (relation: Relation) => void
@@ -69,10 +71,11 @@ export function WorkspacePanel({ space, agents, visit, inspect, count, close, ar
         <span><Folder size={14} />Workspace</span>
         <span className="agent-status"><span className={'status-dot status-' + stats.status} />{stats.status}</span>
       </div>
-      <div className="summary-title"><h2>{space.name}</h2>
+      <div className="summary-title"><h2 title={nameHint(space)}>{displayName(space)}</h2>
+        <NodeName key={space.id} item={space} context={recentSessions(stats.sessions)}/>
         <button className="icon-button" onClick={() => visit('space:' + space.id)} aria-label="Locate on canvas"><ArrowUpRight size={17} /></button>
       </div>
-      <div className="summary-meta"><span>{space.project}</span>{space.branch && <span title={space.branch}>{space.branch}</span>}</div>
+      <div className="summary-meta"><span>{space.project}</span>{space.directoryName && <span title={space.directoryName}>{space.directoryName}</span>}{space.branch && <span title={space.branch}>{space.branch}</span>}</div>
       <dl className="usage">
         <div><dt>Sessions</dt><dd>{stats.sessions.length}</dd></div>
         <div><dt>Subagents</dt><dd>{stats.children}</dd></div>
@@ -86,7 +89,7 @@ export function WorkspacePanel({ space, agents, visit, inspect, count, close, ar
       {!stats.sessions.length && <p className="inspector-hint">No sessions in this view.</p>}
       {stats.sessions.map(agent => <button className="node-jump" key={agent.id} onClick={() => visit(agentKey(agent.id))}>
         <span className={'status-dot status-' + agent.status} />
-        <span>{agent.title}<small>{agent.provider} · {agent.status}</small></span>
+        <span title={nameHint(agent)}>{displayName(agent)}<small>{agent.provider} · {agent.status}</small></span>
         <ChevronRight size={14} />
       </button>)}
     </div>
@@ -101,14 +104,14 @@ function RelationList({ items, nodes, open }: { items: Relation[]; nodes: Nodes;
     return <button className="link-item" key={linkKey(link)} data-kind={link.kind} onClick={() => open(link)}>
       <span className="link-type">{categories[link.kind] ?? link.kind}{link.importTurn && ' · ' + turnState[link.importTurn.status]}<b>× {link.count}</b></span>
       <span className="link-route"><span title={label(from)}>{label(from)}</span><ArrowRight size={13} /><span title={label(to)}>{label(to)}</span></span>
-      {link.kind !== 'traffic' && <small>{from.space.name}{from.space.id !== to.space.id && ' → ' + to.space.name}</small>}
+      {link.kind !== 'traffic' && <small>{displayName(from.space)}{from.space.id !== to.space.id && ' → ' + displayName(to.space)}</small>}
     </button>
   })
 }
 
 function Endpoint({ node, role, visit }: { node: AgentNode; role: string; visit: Visit }) {
   return <button className="node-jump" data-role={role} onClick={() => visit(node.key)}>
-    <span><small>{role} · {node.space.source === 'artifact' ? 'artifact' : node.kind}</small>{label(node)}<small>{node.space.project} / {node.space.name}</small></span>
+    <span><small>{role} · {node.space.source === 'artifact' ? 'artifact' : node.kind}</small>{label(node)}<small>{node.space.project} / {displayName(node.space)}</small></span>
     <ArrowUpRight size={16} />
   </button>
 }

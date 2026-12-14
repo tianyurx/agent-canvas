@@ -1,3 +1,6 @@
+import { NextResults, taskIndex, taskName } from './NextResults'
+import { displayName, nameHint } from './nodeNames'
+import type { useArtifacts } from './ArtifactViews'
 import { QuestionShortcut } from './QuestionShortcut'
 import { ProjectPlanner, type ProjectProps } from './ProjectPlanner'
 import type { ProjectNext } from './projectNext'
@@ -23,7 +26,7 @@ const preview=!isTauri()
 type Category=NextTask['category']
 type Target=ReturnType<typeof runtime.read>[number]
 type Props=ProjectProps & {
-  rows:NextTask[]; spaces:Space[]; boards:Map<string,Workbench>; checks:SetupChecks
+  library:ReturnType<typeof useArtifacts>; rows:NextTask[]; spaces:Space[]; boards:Map<string,Workbench>; checks:SetupChecks
   skipped:Map<string,string>; skip:(row:NextTask|null)=>void
   drafts:Record<string,string>; recipients:Target[]
   verify:(row:NextTask)=>Promise<boolean>; detail:(id:string)=>Promise<Detail>
@@ -44,9 +47,9 @@ export function NextShortcut({rows,open,projects,dock}:{dock?:boolean;projects:P
   const project=waiting??projects.find(t=>t.assignable)
   const count=rows.filter(t=>t.assignable).length+projects.filter(t=>t.assignable).length
   return <button type="button" className={dock?'dock-next':'nu-shortcut'} aria-label={dock?'Next up in Canvas chat':'Next up'} onClick={open}
-    title={waiting?'Review before sharing · '+waiting.task.name:first?first.title+' · '+first.agent.title:'Review detected tasks'}>
+    title={waiting?'Review before sharing · '+waiting.task.name:first?taskName(first)+' · '+first.title:'Review detected tasks'}>
     <ListChecks size={16}/><span>Next up</span>{(!!count||!dock) && <b aria-live={dock?undefined:'polite'}>{count||<ChevronRight size={14}/>}</b>}
-    {!dock && (project?<small>{project.task.name}</small>:first && <small>{first.agent.title}</small>)}
+    {!dock && (project?<small>{project.task.name}</small>:first && <small>{taskName(first)}</small>)}
   </button>
 }
 
@@ -172,11 +175,12 @@ export function NextUp(p:Props) {
   const [busy,lock]=useState(false)
   const [review,select]=useState<NextTask>()
   const [page,setPage]=useState(60)
+  const index=useMemo(()=>taskIndex(p.rows,p.library.items),[p.rows,p.library.items])
   const hidden=(t:NextTask)=>p.skipped.get(t.key)===t.version
   const hiddenCount=p.rows.filter(hidden).length
   const board=p.boards.get(scope.slice(2))
   const filtered=p.rows.filter(t=>!hidden(t)&&(!scope||(scope.startsWith('s:')?t.space.id===scope.slice(2):board?.members.has(t.space.id)))
-    &&[t.agent.title,t.agent.provider,t.space.name,t.space.branch,t.space.project,t.title].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    &&[nameHint(t.agent),t.agent.provider,nameHint(t.space),t.space.branch,t.space.project,t.title].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const rows=filtered.filter(t=>filter==='all'||t.category===filter)
   const item=review??rows[0]
   const updated=item&&p.rows.find(t=>t.key===item.key)
@@ -212,7 +216,7 @@ export function NextUp(p:Props) {
           <select disabled={busy} aria-label="Task scope" value={scope} onChange={e=>{setScope(e.target.value);reset()}}>
             <option value="">All workspaces</option>
             {!!mainTasks.length && <optgroup label="Main tasks">{mainTasks.map(b=><option key={b.id} value={'t:'+b.id}>{b.name} · {b.members.size} workspaces</option>)}</optgroup>}
-            <optgroup label="Workspaces">{p.spaces.map(s=><option key={s.id} value={'s:'+s.id}>{s.name} · {s.project}</option>)}</optgroup>
+            <optgroup label="Workspaces">{p.spaces.map(s=><option key={s.id} value={'s:'+s.id}>{displayName(s)} · {s.project}</option>)}</optgroup>
           </select>
         </div>
         <div className="nu-tabs">
@@ -222,11 +226,15 @@ export function NextUp(p:Props) {
           </button>)}
         </div>
         <div className="nu-list">
-          {rows.slice(0,page).map(t=><button type="button" disabled={busy} className="nu-row" data-category={t.category} key={t.key}
+          {rows.slice(0,page).map(t=>{
+            const done=index.groups.get(t.key)?.filter(child=>child.agent.status==='done').length??0
+            const action=done&&t.title==='Review child results'?'Review '+done+(done===1?' result':' results'):t.title
+            return <button type="button" disabled={busy} className="nu-row" data-category={t.category} key={t.key}
             aria-pressed={item?.key===t.key} onClick={()=>select(t)}>
-            <span><i/>{t.title}</span><strong>{t.agent.title||'Untitled session'}</strong>
-            <small>{t.space.name} · {t.agent.provider}{t.agent.kind==='child'?' · Subagent':''} · {when(t.agent.updated)}</small>
-          </button>)}
+            <strong title={nameHint(t.agent)}>{taskName(t)}</strong>
+            <small title={nameHint(t.space)}>{displayName(t.space)} · {t.agent.provider}{t.agent.kind==='child'?' · Subagent':''}</small>
+            <span className="nu-status"><i/>{action}<time>{when(t.agent.updated)}</time></span>
+          </button>})}
           {rows.length>page && <button onClick={()=>setPage(n=>n+60)}>Show more · {rows.length-page}</button>}
           {!rows.length && <p>{p.refreshing?'Looking for tasks…':p.rows.length?'No tasks in this view.':'No open sessions detected.'}</p>}
         </div>
@@ -236,11 +244,11 @@ export function NextUp(p:Props) {
           <small>Open sessions only · {p.scanned?when(p.scanned):'Checking…'}</small>
         </footer>
       </section>
-      <div ref={details} className="nu-detail">
-        {item?<><div className="nu-line"><span>{item.space.project} / {item.space.name}{item.space.branch?' · '+item.space.branch:''}</span>
+      <div ref={details} className="nu-detail nu-session">
+        {item?<><div className="nu-line"><span>{item.space.project && item.space.project+' / '}{displayName(item.space)}{item.space.branch?' · '+item.space.branch:''}</span>
           <button disabled={busy||!updated} onClick={()=>p.visit(item.key)}>Open source <ArrowUpRight size={14}/></button></div>
-          <h2>{item.agent.title||'Untitled session'}</h2>
-          <div className="nu-meta">{item.agent.provider} · {item.agent.status} · {when(item.agent.updated)}</div>
+          <h2 title={nameHint(item.agent)}>{taskName(item)}</h2>
+          <div className="nu-meta"><b>{item.agent.provider}</b>{item.agent.model&&<b>{item.agent.model}</b>}<span data-status={item.agent.status}>{item.agent.status}</span> · {when(item.agent.updated)}</div>
           {!live?<div role="alert" className="nu-alert">
             <p>{updated?'New activity changed this suggestion. Review the new status before assigning.':'This session is no longer in the current scan.'}</p>
             <button disabled={busy} onClick={()=>select(updated)}>Review latest status</button>
@@ -250,9 +258,13 @@ export function NextUp(p:Props) {
             <p>{item.reason}</p>
           </div>}
           {live && related && last && <button className="nu-reply" disabled={busy} onClick={()=>p.visit(related.key)}>
-            <Check size={14}/>{last.steps.at(-1)?.state} · {related.agent.title}<ArrowUpRight size={13}/></button>}
-          {live && (item.assignable||item.needsCheck)?<Assignment key={item.key+item.version} row={item} live={live} p={p} onBusy={lock}/>:
-            live?<div className="nu-info"><CircleAlert size={16}/><span>Inspect the original session for evidence. This state prevents a new assignment.</span></div>:null}
+            <Check size={14}/>{last.steps.at(-1)?.state} · {taskName(related)}<ArrowUpRight size={13}/></button>}
+          {live&&<NextResults key={item.key+item.version} row={item} index={index} library={p.library}
+            detail={async id=>p.recipients.find(t=>t.id===id)?.detail??p.detail(id)}
+            visit={p.visit} busy={busy} when={when}>
+            {(item.assignable||item.needsCheck)&&<Assignment row={item} live={live} p={p} onBusy={lock}/>}
+          </NextResults>}
+          {live&&!item.assignable&&!item.needsCheck&&<div className="nu-info"><CircleAlert size={16}/><span>Review only. This status prevents a new assignment.</span></div>}
         </>:<div className="nu-empty"><ListChecks size={28}/><h2>Find work to continue</h2>
           <p>Inspect available workspaces and sessions. Choose a task to see its next step.</p>
           {scope.startsWith('t:')&&!!board?.missing&&<p>{board.missing} linked branches are unavailable.</p>}</div>}

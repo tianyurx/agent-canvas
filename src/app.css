@@ -332,3 +332,14 @@ button svg, label svg { flex: none; }
   .toolbar-right .toolbar-divider { display:none }
   .titlebar .search-field { width: 187px }
 }
+
+.summary-title .node-name-button { margin-left: auto; }
+.name-editor details { border-block: 1px solid var(--line); padding: 11px 0; font-size: 12px; }
+.name-editor summary { display: flex; align-items: center; gap: 7px; color: #c8bdff; cursor: pointer; }
+.name-editor summary::after { margin-left: auto; content: '+'; }
+.name-editor details[open] summary::after { content: '−'; }
+.name-editor details p { margin-top: 9px; }
+.name-excerpts { max-height: 132px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; background: #101115; border-radius: 6px; margin-top: 8px; font-size: 11px; line-height: 1.55; color: var(--muted); }
+.name-excerpts b { color: var(--text); text-transform: capitalize; }
+.name-model { display: flex; align-items: center; gap: 7px; margin-top: 9px; }
+.name-editor .name-model select { flex: 1; min-width: 0; margin: 0; }

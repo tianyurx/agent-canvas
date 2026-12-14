@@ -1,3 +1,7 @@
+import { BranchSort } from './BranchSort'
+import { ranksFor, readOrder, recordOpen, storeOrder, type Order } from './branchOrder'
+import { useCardPositions } from './useCardPositions'
+import { displayName, nameHint, nameKey } from './nodeNames'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import {
   Background, BackgroundVariant, BaseEdge, getViewportForBounds, Handle, MarkerType, Panel, Position, ReactFlow, ReactFlowProvider, useReactFlow, useStore,
@@ -5,11 +9,11 @@ import {
 } from '@xyflow/react'
 import {
   Bot, CodeXml, ChevronDown, ChevronRight, Focus, GitBranch, Globe, Image, LayoutGrid, Link, ListPlus, Minus, Paperclip,
-  Plus, Scan, Sparkle, Sun, Target, Terminal, Workflow,
+  Pin, Plus, Scan, Sparkle, Sun, Target, Terminal, Workflow,
 } from 'lucide-react'
 import {
-  agentKey, ancestorSet, buildForest, CARD_HEIGHT, CARD_WIDTH, initialExpansion, layoutArtifacts, layoutForest,
-  branchLimit, layoutWorkbench, preservePositions, workbenchKey, type Branch, type Point,
+  agentKey, ancestorSet, buildForest, CARD_HEIGHT, CARD_WIDTH, COLUMN_STEP, initialExpansion, layoutArtifacts, layoutForest,
+  branchLimit, isGroup, layoutWorkbench, layoutWorkbenches, workspacePage, preservePositions, workbenchKey, type Branch, type Point,
 } from './layout'
 import type { GraphProps, Handoff, Relation } from './types'
 import { workspaceSummary } from './nodes'
@@ -46,7 +50,10 @@ function openingView(positions: ReadonlyMap<string, Point>, width: number, heigh
   const lane = Math.min(64, Math.max(0, (width - 640) / 3))
   const horizontal = (width - gutter * 2 - lane) / right
   const vertical = (height - 88) / bottom
-  const zoom = Math.max(0.54, Math.min(1, horizontal, Math.max(0.78, vertical)))
+  // Allow one extra column for the workbench on narrow screens. A very
+  // deep tree should still open at a readable scale instead of fitting every leaf.
+  const compact = right <= 3 * COLUMN_STEP + CARD_WIDTH && Array.from(positions.keys()).some(isGroup)
+  const zoom = Math.max(compact ? 0.36 : 0.54, Math.min(1, horizontal, Math.max(0.78, vertical)))
   const x = Math.max(12, Math.min(52, (width - right * zoom - lane) / 2))
   const y = Math.max(14, Math.min(72, (height - bottom * zoom - 58) / 3))
   // A wide inspector may still leave less than three columns. Keep the
@@ -72,18 +79,20 @@ const statusNames: Record<string, string> = {
 
 const shortcuts = {
   'controls.ariaLabel': 'Canvas controls',
-  'node.a11yDescription.default': 'Press Enter to select a node. Use the arrow keys to move it.',
+  'node.a11yDescription.default': 'Press Enter to select a node and show its children. Use the arrow keys to move it.',
 }
 
 type CardData = {
   branch: Branch | null
   workbench?: GraphProps['workbench']
+  workspaceCount?: number
   remaining: number
   open: boolean
   parent: string | null
   sessionCount: number | null
   aggregate: string | null
   artifacts?: { count: number; show: () => void }
+  pin?: { active:boolean; toggle:()=>void }
   toggle: () => void
   activate: () => void
 }
@@ -104,16 +113,24 @@ function providerInfo(provider: string) {
 const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNode>) {
   const { branch, workbench, remaining, parent, open, sessionCount } = data
   if (workbench) {
+    const count = data.workspaceCount
+    const action = (open ? 'Collapse ' : 'Expand ') + workbench.name + ' workspaces'
     const task = workbench.kind === 'task'
     const Icon = task ? Target : LayoutGrid
     return (
-      <div className="canvas-card canvas-card--workbench" data-kind="workbench" title={workbench.name}>
+      <div className="canvas-card canvas-card--workbench" data-kind="workbench" title={count ? 'Open workbench · ' + workbench.name : workbench.name}>
         <Handle type="source" position={Position.Right} isConnectable={false} />
         <span className="canvas-card__icon" aria-hidden="true"><Icon size={17} strokeWidth={1.7} /></span>
         <div className="canvas-card__body">
           <div className="canvas-card__title">{workbench.name}</div>
           <div className="canvas-card__meta">{task ? 'Main task' : 'Workbench'} <ChevronRight size={12} /></div>
         </div>
+        {count !== undefined && <button type="button" className="canvas-card__branch nodrag nopan"
+          aria-label={action} aria-expanded={open} title={action}
+          onClick={event => { event.stopPropagation(); data.toggle() }}>
+          <span>{count.toLocaleString()}</span>
+          {open ? <ChevronDown size={12}/> : <ChevronRight size={12}/>}
+        </button>}
       </div>
     )
   }
@@ -122,7 +139,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
       <button type="button" className="canvas-card canvas-card--more nodrag nopan" onClick={data.activate}>
         {parent && <Handle type="target" position={Position.Left} isConnectable={false} />}
         <ListPlus size={16} strokeWidth={1.7} />
-        <span>More {parent ? 'nodes' : 'workspaces'}</span>
+        <span>More {parent && !isGroup(parent) ? 'nodes' : 'workspaces'}</span>
         <span className="canvas-card__remaining">+{remaining.toLocaleString()}</span>
       </button>
     )
@@ -136,20 +153,20 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
   const provider = providerInfo(agent?.provider ?? '')
   const Icon = artifact ? (space.branch === 'Source code' ? CodeXml : space.branch === 'Image' ? Image : space.branch === 'Local file' ? Link : Globe)
     : member ? GitBranch : root ? Workflow : provider.icon
-  const scope = member ? [space.name, space.project].filter(Boolean).join(' · ') : artifact ? (parent===workbenchKey?'Deliverable':space.branch==='Source code'?'Source code':'Artifact') : overview
+  const scope = member ? [displayName(space), space.project].filter(Boolean).join(' · ') : artifact ? (parent===workbenchKey?'Deliverable':space.branch==='Source code'?'Source code':'Artifact') : overview
     ? `${sessionCount.toLocaleString()} ${sessionCount === 1 ? 'session' : 'sessions'}`
-    : root ? 'Workspace' : branch.kind === 'subagent' ? 'Subagent' : provider.name
+    : root ? ['Workspace', space.directoryName].filter(Boolean).join(' · ') : branch.kind === 'subagent' ? 'Subagent' : provider.name
   const detail = member ? space.branch : root ? [space.project, space.branch].filter(Boolean).join(' · ') : ''
   const activeWorkspaceStatus = branch.priority === 0 ? 'working' : branch.priority === 1 ? 'waiting' : null
   const scopeState = artifact ? null : agent?.status ?? data.aggregate ?? activeWorkspaceStatus
   const status = scopeState ? statusNames[scopeState] || 'Unknown' : null
-  const title = member ? space.branch || 'No branch' : root ? space.name : agent.title || 'Untitled session'
+  const title = member ? space.branch || 'No branch' : root ? displayName(space) : displayName(agent) || 'Untitled session'
   const showLabel = data.artifacts && `Show ${data.artifacts.count} linked artifact${data.artifacts.count === 1 ? '' : 's'} for ${title}`
 
   return (
     <div className={['canvas-card', root && 'canvas-card--root', member && 'canvas-card--member', artifact && 'canvas-card--artifact', selected && 'canvas-card--selected'].filter(Boolean).join(' ')}
-      title={member ? [title, scope, status].filter(Boolean).join(' · ') : title} data-kind={artifact ? 'artifact' : branch.kind}>
-      {(!root || parent===workbenchKey) && <Handle type="target" position={Position.Left} isConnectable={false} />}
+      title={member ? [title, nameHint(space), space.project, status].filter(Boolean).join(' · ') : nameHint(agent ?? space) || title} data-kind={artifact ? 'artifact' : branch.kind}>
+      {(!root || parent===workbenchKey || isGroup(parent)) && <Handle type="target" position={Position.Left} isConnectable={false} />}
       {!overview && !artifact && (children.length > 0 || root) && <Handle type="source" position={Position.Right} isConnectable={false} />}
       <Handle id="relation" className="canvas-relation-handle" type="source" position={Position.Right} isConnectable={false} />
       <Handle id="relation" className="canvas-relation-handle" type="target" position={Position.Right} isConnectable={false} />
@@ -172,6 +189,12 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
           </button>}
         </div>
       </div>
+      {data.pin && <button type="button" className="card-pin nodrag nopan"
+        aria-pressed={data.pin.active} aria-label={data.pin.active ? 'Unpin node' : 'Pin node'}
+        title={data.pin.active ? 'Unpin node' : 'Pin first in this branch'}
+        onClick={event=>{event.stopPropagation(); data.pin?.toggle()}}>
+        <Pin size={12} fill={data.pin.active ? 'currentColor' : 'none'}/>
+      </button>}
       {!overview && children.length > 0 && (
         <button type="button" className="canvas-card__branch nodrag nopan"
           aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${children.length} nodes`}
@@ -214,7 +237,7 @@ function relationPriority(relation: Relation, selected: string | null, highlight
 function Canvas({
   streamKey, pathKind, artifactRelations, clearPaths, browsePaths,
   spaces, agents, selected, onSelect, viewKey, focusTick, relations, onRelation, highlighted,
-  handoffs = noHandoffs, highlightedHandoff, onHandoff, overview = false, workbench, taskRoot, outputs, onWorkbench, lastFocus,
+  handoffs = noHandoffs, highlightedHandoff, onHandoff, overview = false, workbench, workbenches, taskRoot, outputs, onWorkbench, lastFocus,
 }: GraphProps & { lastFocus: RefObject<number> }) {
   const flow = useReactFlow<CanvasNode, Edge>()
   const canvas = useRef<HTMLElement>(null)
@@ -227,7 +250,13 @@ function Canvas({
   const previousSize = useRef('')
   const [settledViewport, setSettledViewport] = useState(initialViewport)
   const [requestedPath, setRequestedPath] = useState<string | null>(null)
-  const [moved, setMoved] = useState(new Map<string, Point>())
+  const [moved, setMoved] = useCardPositions(viewKey,overview)
+  const [order,setOrder] = useState(()=>readOrder())
+  const recent = useRef(order)
+  const [orderError,setOrderError] = useState(false)
+  // Prune expired local history even if no new card is opened today.
+  useEffect(()=>{ if (order.remember) storeOrder(recent.current) },[order.remember])
+  const revealChildren = useRef<string|null>(null)
   const pendingLocate = useRef<string | null>(null)
   const lastRelation = useRef<string | null>(null)
   const fitOnOpen = overview || Boolean(workbench)
@@ -239,7 +268,9 @@ function Canvas({
   const lastLayout = useRef<{ generation: number; positions: Map<string, Point> } | null>(null)
   const lastOrder = useRef(new Map<string, number>())
   const initial = useRef<Map<string, number> | null>(null)
-  const { forest, parents } = useMemo(() => buildForest(spaces, agents, lastOrder.current), [spaces, agents])
+  const ranks = useMemo(()=>ranksFor(order,spaces,agents,relations,handoffs),[order,spaces,agents,relations,handoffs])
+  const { forest, parents } = useMemo(() => buildForest(spaces, agents, lastOrder.current,
+    overview ? undefined : {mode:order.mode,ranks}), [spaces, agents, overview, order.mode, ranks])
   const workspaces = useMemo(() => forest.filter(branch => branch.space.source !== 'artifact'), [forest])
   const artifacts = useMemo(() => forest.filter(branch => branch.space.source === 'artifact'), [forest])
   const artifactSelection = artifacts.some(branch => branch.key === selected)
@@ -321,11 +352,13 @@ function Canvas({
   }, [agents, spaces, overview])
   const items = useMemo(() => {
     if (overview) return layoutTraffic(workspaces, relations, rootLimit, path)
-    const roots = layoutForest(workspaces, expanded, rootLimit, path)
+    const roots = workbenches
+      ? layoutWorkbenches(workspaces, expanded, rootLimit, path, workbenches)
+      : layoutForest(workspaces, expanded, rootLimit, path)
     const tree = workbench ? layoutWorkbench(roots,taskRoot) : roots
     // Path visibility must not remove the ownership anchors or move a shared artifact.
     return layoutArtifacts(tree, artifacts, artifactRelations, path, outputs)
-  }, [overview, workbench, taskRoot, outputs, workspaces, artifacts, relations, artifactRelations, expanded, rootLimit, path])
+  }, [overview, workbench, workbenches, taskRoot, outputs, workspaces, artifacts, relations, artifactRelations, expanded, rootLimit, path])
   const positions = useMemo(() => {
     const prior = lastLayout.current?.generation === generation ? lastLayout.current.positions : moved
     return preservePositions(items, new Map([...prior, ...moved]))
@@ -355,7 +388,7 @@ function Canvas({
     // Use their calculated bounds immediately, before XYFlow measures the nodes.
     const points = [key, ...peers].map(id => positions.get(id)!)
     // Opening the inspector can shrink the canvas before its resize event.
-    const view = getViewportForBounds(cardBounds(points), area.clientWidth, area.clientHeight, 0.18, 1.12, 0.23)
+    const view = getViewportForBounds(cardBounds(points), area.clientWidth, Math.max(1,area.clientHeight-60), 0.18, 1.12, 0.23)
     autoFrame.current = false
     void flow.setViewport(view, { duration: duration(220) })
     return true
@@ -363,7 +396,7 @@ function Canvas({
 
   const showMore = useCallback((parent: string | null) => {
     if (parent === null) setRootLimit(limit => limit + rootPage)
-    else setOverrides(current => new Map(current).set(parent, (expanded.get(parent) || 4) + 6))
+    else setOverrides(current => new Map(current).set(parent, (expanded.get(parent) || (isGroup(parent) ? workspacePage : 4)) + 6))
     setGeneration(value => value + 1)
   }, [expanded])
 
@@ -382,12 +415,56 @@ function Canvas({
     if (overflow > 0) void flow.setViewport({ ...view, y: view.y - overflow })
   }, [rootLimit, workbench, overview, viewportHeight, workspaces, positions, flow])
 
-  const selectBranch = useCallback((key: string) => {
+  // Keep polling inert. Only a deliberate sort or pin resets the sibling order.
+  const applyOrder = useCallback((changes:Partial<Order>, pinKey?:string)=>{
+    const next={...recent.current,...changes}
+    recent.current=next
+    setOrderError(!storeOrder(next))
+    if (pinKey) {
+      const parent=parents.get(pinKey)
+      for (const key of lastOrder.current.keys()) {
+        if (parents.get(key)===parent) lastOrder.current.delete(key)
+      }
+    } else lastOrder.current=new Map()
+    setOrder(next)
+    setGeneration(value=>value+1)
+  },[parents])
+  const pin = useCallback((branch:Branch)=>{
+    const id=nameKey(branch.agent ?? branch.space)
+    const pins=recent.current.pins
+    applyOrder({pins:pins.includes(id) ? pins.filter(k=>k!==id) : [id,...pins].slice(0,1024)},branch.key)
+  },[applyOrder])
+  const selectBranch = useCallback((branch: Branch) => {
+    const {key,children}=branch
+    if (!overview && branch.space.source!=='artifact') {
+      const next=recordOpen(recent.current,branch.agent ?? branch.space)
+      if(next!==recent.current) {
+        recent.current=next
+        setOrderError(!storeOrder(next))
+      }
+      if (children.length && !expanded.get(key)) {
+        // Re-evaluate the newly opened siblings only. Reading a card never collapses it.
+        for(const child of children) lastOrder.current.delete(child.key)
+        setOrder({...next})
+        if (!path.has(key)) {
+          revealChildren.current=key
+          autoFrame.current=false
+          setGeneration(value=>value+1)
+        }
+        setOverrides(current=>{
+          const next=new Map(current).set(key,4)
+          if(!path.has(key)) for(const child of children) {
+            if(expanded.get(child.key)) next.set(child.key,0)
+          }
+          return next
+        })
+      }
+    }
     // A distant owner may only be mounted because its artifact is selected.
     // Keep this particular path open when navigating back to that owner.
     if (artifactSelection || highlighted?.kind === 'artifact') setRequestedPath(key)
     onSelect(key)
-  }, [artifactSelection, highlighted?.kind, onSelect])
+  }, [artifactSelection, highlighted?.kind, onSelect, overview, expanded, path])
 
   const toggle = useCallback((branch: Branch) => {
     const isOpen = branchLimit(branch.key, expanded, path) > 0
@@ -395,6 +472,12 @@ function Canvas({
     setRequestedPath(null)
     setGeneration(value => value + 1)
   }, [expanded, path])
+
+  const toggleGroup = useCallback((key: string, open: boolean) => {
+    setOverrides(current => new Map(current).set(key, open ? 0 : workspacePage))
+    setRequestedPath(null)
+    setGeneration(value => value + 1)
+  }, [])
 
   // Coordinate changes must not replace every card's icons and handlers.
   const actions = useRef({ frameArtifacts, selectBranch, onWorkbench, onRelation, onHandoff })
@@ -404,12 +487,12 @@ function Canvas({
   const templates = useMemo<CanvasNode[]>(() => items.map(item => {
     const branch = item.branch
     const agent = branch?.agent
-    const board = item.key === workbenchKey ? workbench : undefined
+    const board = item.key === workbenchKey ? workbench : item.group?.board
     const interactive = Boolean(branch || board)
     const label = item.parent === workbenchKey && branch
-      ? [branch.space.branch, branch.space.name, branch.space.project].filter(Boolean).join(' · ')
-      : board?.name || agent?.title || branch?.space.name || 'Show more'
-    const open = branch ? branchLimit(branch.key, expanded, path) > 0 : false
+      ? [branch.space.branch, displayName(branch.space), branch.space.project].filter(Boolean).join(' · ')
+      : board?.name || agent?.canvasName || agent?.title || branch?.space.canvasName || branch?.space.name || 'Show more'
+    const open = branch ? branchLimit(branch.key, expanded, path) > 0 : item.group?.open ?? false
     const count = !item.owners && artifactPeers.get(item.key)?.length
     return {
       id: item.key, type: 'card', position: item.position,
@@ -422,19 +505,24 @@ function Canvas({
         : highlighted ? [highlighted.source, highlighted.target].includes(item.key) : selected === item.key,
       draggable: interactive, selectable: interactive, focusable: interactive,
       data: {
-        branch, workbench: board, parent: item.parent, remaining: item.remaining, open,
+        branch, workbench: board, workspaceCount: item.group?.count, parent: item.parent, remaining: item.remaining, open,
         sessionCount: branch ? summaries.get(branch.space.id)?.sessions.length ?? null : null,
         aggregate: branch ? summaries.get(branch.space.id)?.status ?? null : null,
         artifacts: count ? { count, show: () => actions.current.frameArtifacts(item.key) } : undefined,
-        toggle: () => { if (branch) toggle(branch) },
+        pin: branch && !overview && branch.space.source!=='artifact'
+          ? { active: Boolean(ranks.get(branch.key)?.pin), toggle:()=>pin(branch) } : undefined,
+        toggle: () => {
+          if (branch) toggle(branch)
+          else if (item.group) toggleGroup(item.key, open)
+        },
         activate: () => {
-          if (board) actions.current.onWorkbench?.()
-          else if (branch) actions.current.selectBranch(branch.key)
+          if (board) actions.current.onWorkbench?.(item.group?.board.id)
+          else if (branch) actions.current.selectBranch(branch)
           else showMore(item.parent)
         },
       },
     }
-  }), [items, expanded, path, selected, showMore, toggle, highlighted, summaries, activeHandoff, handoffSource, handoffTarget, workbench, artifactPeers])
+  }), [items, expanded, path, selected, showMore, toggle, toggleGroup, pin, ranks, overview, highlighted, summaries, activeHandoff, handoffSource, handoffTarget, workbench, artifactPeers])
   const nodes = useMemo(() => templates.map(node => {
     const point = positions.get(node.id)!
     return node.position.x === point.x && node.position.y === point.y ? node : { ...node, position: point }
@@ -445,6 +533,7 @@ function Canvas({
     if (!item.parent) return []
     const deliverable = item.parent===workbenchKey && item.branch?.space.source==='artifact'
     if (pathKind && pathKind !== 'structure' && !(deliverable && pathKind==='artifact')) return []
+    const membership = item.branch && (item.parent === workbenchKey || isGroup(item.parent))
     const picked = selectionPath.has(item.key)
     // Keep XYFlow's layout until a manual move changes the available lanes.
     // A moved obstacle can also cover a line between two stationary cards.
@@ -453,7 +542,7 @@ function Canvas({
       id: item.key, source: item.parent, target: item.key, type: route ? 'tree' : 'smoothstep',
       data: route ? { path: roundedPath(route) } : undefined,
       animated: false,
-      className: `canvas-connection${deliverable ? ' task-delivery' : item.parent === workbenchKey ? ' canvas-membership' : ''}${picked ? ' canvas-connection--selected' : ''}`,
+      className: `canvas-connection${deliverable ? ' task-delivery' : membership ? ' canvas-membership' : ''}${picked ? ' canvas-connection--selected' : ''}`,
       style: item.branch ? undefined : { strokeDasharray: 'calc(4 * var(--canvas-px)) calc(5 * var(--canvas-px))' },
       selectable: false, focusable: false, interactionWidth: 0,
     }]
@@ -655,6 +744,28 @@ function Canvas({
     void flow.setViewport(openingView(positions, viewportWidth, viewportHeight, selected))
   }, [flow, flow.viewportInitialized, viewportWidth, viewportHeight, positions, selected, fitOnOpen, pathKind, streamKey, activeHandoff, highlighted])
 
+  // The details pane may have taken space in this same render. Frame the new
+  // row once, moving the camera only as far as needed to see the first page.
+  useLayoutEffect(()=>{
+    const key=revealChildren.current
+    const area=canvas.current
+    if(!key || !area || !flow.viewportInitialized) return
+    revealChildren.current=null
+    if (forward || activeHandoff || highlighted || !positions.has(key)) return
+    const points=[positions.get(key)!]
+    for (const item of items) if(item.parent===key && !item.owners) points.push(positions.get(item.key)!)
+    const bounds=cardBounds(points)
+    const width=area.clientWidth-32, height=area.clientHeight-96
+    if(width<=0 || height<=0) return
+    const current=flow.getViewport()
+    const zoom=Math.max(0.18,Math.min(current.zoom,width/bounds.width,height/bounds.height))
+    const within=(offset:number,start:number,size:number,available:number)=>
+      Math.max(16-start*zoom,Math.min(offset,16+available-(start+size)*zoom))
+    const x=within(current.x,bounds.x,bounds.width,width)
+    const y=within(current.y,bounds.y,bounds.height,height)
+    if(x!==current.x || y!==current.y || zoom!==current.zoom) void flow.setViewport({x,y,zoom},{duration:duration(150)})
+  },[positions,items,flow,flow.viewportInitialized,forward,activeHandoff,highlighted])
+
   const reflow = () => {
     setMoved(new Map())
     setGeneration(value => value + 1)
@@ -787,6 +898,7 @@ function Canvas({
           <button type="button" aria-label="Auto layout" title="Auto layout" onClick={reflow}>
             <LayoutGrid size={14} /><span>Layout</span>
           </button>
+          {!overview && <BranchSort order={order} apply={applyOrder} failed={orderError}/>}
           {canLocate && (
             <button type="button" aria-label="Locate selected node" title="Locate selected node" onClick={locateSelected}>
               <Focus size={15} />

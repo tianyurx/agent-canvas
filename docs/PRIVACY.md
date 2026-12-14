@@ -38,3 +38,19 @@ The selected node can show longer replies and links from local records. Chat can
 ## Agent 汇报 · 0.42.1
 
 选中节点后可以查看更多本地回复正文和关联链接。遇到整页工具记录时，Chat 最多会向前再查 3 页。Markdown 图片以链接显示，不会自动加载。复制会把回复原文放入系统剪贴板，粘贴前请检查敏感内容和文件路径。转交仍沿用原来的摘录限制。
+
+## Workbenches and message review · 0.42.7
+
+- **Sort nodes** remembers explicit opens on this device by default. It stores scoped identifiers and timestamps for up to 4,096 opens over seven days. Identifiers can include repository and session IDs. Expired entries can remain on disk while Canvas is closed. Turn off **Remember opens for 7 days** to clear that history. Pins, manual positions, sort order and local aliases are separate preferences.
+- **Edit canvas name** can display titles from Conductor, the Codex name index and Claude session metadata. A title could contain sensitive text. Review it before sharing your screen. **Use original** removes a local alias. **Suggest with local AI** looks up Ollama models on loopback. Selecting **Suggest name** submits the shown excerpts to the selected model. Review the excerpts and model configuration first.
+- **Next up** can read the newest local page for the selected session and any subagent you expand. Reading a reply or listing shared artifacts does not attach them to the assignment. Opening a site can contact that site. Check the title, status, excerpt and destination before assigning work.
+- **Direct send** is experimental on Mac. Only grant macOS Accessibility to an app you trust. Granting permission alone sends nothing. On eligible idle local Conductor main chats, an authorized app defaults to clicking **Send**. An existing Enter preference can still apply. Choose **Use drafts only** to disable direct sending and revoke system access under **Privacy & Security → Accessibility** if no longer needed.
+- When you send, Canvas brings the signed Conductor app forward, checks the target and editor, enters plain text and asks Conductor to send. It checks the local event log for a matching new user message. Your provider may receive and retain the message and charge for usage. An interrupted action can leave a draft or an unconfirmed delivery. Check the target before retrying. Manual copy replaces your clipboard.
+
+## 工作台与消息核对 · 0.42.7
+
+- **Sort nodes** 默认将主动打开节点的时间和标识保存在本机，统计最近七天内最多 4,096 次打开。标识可能含仓库和会话编号。应用关闭期间，过期记录可能仍在磁盘上。关闭 **Remember opens for 7 days** 可清除打开记录。固定位置、手动布局、排序和本地别名分别保存。
+- **Edit canvas name** 可显示 Conductor、Codex 名称索引和 Claude 会话元数据中的标题。共享屏幕前请检查敏感信息。选 **Use original** 可移除别名。展开 **Suggest with local AI** 会查询本机 Ollama 模型列表。点击 **Suggest name** 会将显示的摘录交给所选模型，请先核对内容和模型配置。
+- **Next up** 可读取选中会话和展开的子 Agent 最新一页本地记录。阅读回复和列出共享成果不会自动把内容附到任务中。打开网站可能会访问该站。分配任务前请核对标题、状态、摘录和接收方。
+- **Direct send** 是 Mac 实验功能。仅向可信应用授予系统辅助功能权限。授权本身不会发消息。符合条件的空闲本地 Conductor 主会话在授权后默认点击 **Send** 发送，已保存的回车发送偏好仍可能生效。选择 **Use drafts only** 可停用直发，不再需要时可在系统的「隐私与安全性 → 辅助功能」撤销权限。
+- 发送时，Canvas 切到已核验签名的 Conductor，检查目标和编辑框，填入纯文本并请求发送，再从本地事件记录核对新用户消息。服务商可能接收、保存内容并计费。操作中断可能留下草稿，也可能已经送达。重试前请先回原会话核实。手动复制会替换剪贴板内容。

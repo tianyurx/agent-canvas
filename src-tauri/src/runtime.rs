@@ -54,6 +54,8 @@ pub(crate) struct Request {
     #[serde(default)]
     effort: String,
     prompt: String,
+    #[serde(default, rename = "suggestName")]
+    suggest_name: bool,
     history: Vec<Pair>,
     account: Option<Account>,
 }
@@ -346,6 +348,14 @@ fn hex(s: &str) -> bool {
     s.len() == 32 && s.bytes().all(|ch| ch.is_ascii_hexdigit())
 }
 fn validate(r: &Request) -> Result<Adapter, String> {
+    if r.suggest_name
+        && (r.harness != "ollama"
+            || r.account.is_some()
+            || !r.history.is_empty()
+            || r.prompt.chars().count() > 3200)
+    {
+        return Err("Name suggestions require a short local Ollama request.".into());
+    }
     let adapter = catalog()
         .into_iter()
         .find(|h| h.id == r.harness && h.supported)
@@ -403,7 +413,12 @@ fn message(r: &Request) -> String {
             messages.push(json!({"role":"assistant","content":pair.output}));
         }
         messages.push(json!({"role":"user","content":r.prompt}));
-        return json!({"model":r.model,"stream":false,"truncate":false,"shift":false,"messages":messages}).to_string();
+        let mut body = json!({"model":r.model,"stream":false,"truncate":false,"shift":false,"messages":messages});
+        if r.suggest_name {
+            body["options"] = json!({"num_predict":64,"temperature":0.1});
+            body["think"] = json!(false);
+        }
+        return body.to_string();
     }
     if r.history.is_empty() {
         return r.prompt.clone();

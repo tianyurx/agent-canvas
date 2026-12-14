@@ -44,8 +44,9 @@ async function checkPaint(page: Page, path: Locator) {
   expect(painted).toBeGreaterThan(12)
 }
 
-test('a long drag to the screen edge keeps the opposite endpoint and painted links in view', async ({page}) => {
-  await page.setViewportSize({width:1550, height:930})
+for (const width of [1550, 1850]) test('a long drag to the screen edge keeps the opposite endpoint and painted links in view at ' + width, async ({page}) => {
+  // Allow for the new workbench column and preserve the 640px drag threshold.
+  await page.setViewportSize({width, height:930})
   await page.goto('/')
   await page.getByRole('button',{name:'Hide details',exact:true}).first().click()
   const node = card(page,'agent:atlas-main')
@@ -53,7 +54,7 @@ test('a long drag to the screen edge keeps the opposite endpoint and painted lin
   const parent = card(page,'space:atlas')
   const message = page.locator('.canvas-relation .react-flow__edge-path[id*="atlas-main"][id*="orbit-main"]')
   const branch = page.getByTestId('rf__edge-agent:atlas-main').locator('.react-flow__edge-path')
-  await expect(lines(page)).toHaveCount(11)
+  await expect(lines(page)).toHaveCount(14)
   const bounds = await box(canvas(page))
   const start = await box(node)
   await page.mouse.move(start.x+45,start.y+31)
@@ -64,7 +65,7 @@ test('a long drag to the screen edge keeps the opposite endpoint and painted lin
   for (const [x,y] of [[730,320],[1040,540],[1300,630],[bounds.x+bounds.width-2,725]]) {
     await page.mouse.move(x,y,{steps:10})
     expect(await viewport(page)).toEqual(original)
-    await expect(lines(page)).toHaveCount(11)
+    await expect(lines(page)).toHaveCount(14)
   }
   // Hold the pointer against the border for several animation frames.
   await page.evaluate(() => new Promise<void>(resolve => {
@@ -81,9 +82,10 @@ test('a long drag to the screen edge keeps the opposite endpoint and painted lin
   await page.mouse.up()
   expect(await viewport(page)).toEqual(original)
   const end = await box(node)
-  expect(end.x-start.x).toBeGreaterThan(640)
+  expect(end.x-start.x).toBeGreaterThan(width === 1850 ? 640 : 400)
+  expect(bounds.x + bounds.width - (end.x + end.width)).toBeCloseTo(8,0)
   await page.getByRole('button',{name:'Refresh',exact:true}).click()
-  await expect(lines(page)).toHaveCount(11)
+  await expect(lines(page)).toHaveCount(14)
   await expect.poll(async () => (await box(node)).x).toBeCloseTo(end.x,0)
   await checkPaint(page,branch)
   await checkPaint(page,message)
@@ -104,8 +106,8 @@ test('fixed node anchors work even when WebView defers card measurement', async 
     }
   })
   await page.goto('/')
-  await expect(page.locator('.canvas-card')).toHaveCount(10)
-  await expect(lines(page)).toHaveCount(11,{timeout:2000})
+  await expect(page.locator('.canvas-card')).toHaveCount(12)
+  await expect(lines(page)).toHaveCount(14,{timeout:2000})
   await page.getByRole('button',{name:'Open workbench studio/relay'}).click()
   await expect(page.locator('.canvas-membership')).toHaveCount(2)
   await expect(page.getByTestId('graph-relation')).toHaveCount(2)
@@ -114,7 +116,7 @@ test('distant cards keep painted links at minimum zoom in a compact window', asy
   await page.setViewportSize({width: 970, height: 640})
   await page.goto('/')
   await page.getByRole('button',{name:'Hide details',exact:true}).first().click()
-  await expect(lines(page)).toHaveCount(11)
+  await expect(lines(page)).toHaveCount(14)
   const zoom = page.locator('.canvas-controls__zoom')
   for (let i = 0; i < 10 && await zoom.innerText() !== '18%'; i++) {
     await page.getByRole('button',{name:'Zoom out'}).click()
@@ -141,7 +143,7 @@ test('distant cards keep painted links at minimum zoom in a compact window', asy
   await checkPaint(page, branch)
   await checkPaint(page, message)
   await page.getByRole('button',{name:'Refresh',exact:true}).click()
-  await expect(lines(page)).toHaveCount(11)
+  await expect(lines(page)).toHaveCount(14)
   await checkPaint(page, message)
 })
 test('a branch held through an automatic refresh keeps its workbench and interaction paths painted', async ({page}) => {

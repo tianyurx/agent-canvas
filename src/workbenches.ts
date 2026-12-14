@@ -57,6 +57,12 @@ export function parseTasks(raw: string | null): Task[] {
   })
 }
 
+// A display name or a matching branch alone is never a membership claim.
+export function repositoryBoard(space: Space, boards: ReadonlyMap<string, Workbench>) {
+  const board = space.repository && boards.get(space.repository)
+  return board && board.kind === 'repository' && board.members.has(space.id) ? board : undefined
+}
+
 export function workbenches(spaces: Space[], tasks: Task[]) {
   const repositories = new Map<string, Workbench>()
   const branches = new Map<string, BranchEntry>()

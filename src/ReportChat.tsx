@@ -91,7 +91,7 @@ const isTool = (e:Activity) => e.kind === 'tool' || e.kind === 'result'
 const technical = (e:Activity) => isTool(e) || (e.kind === 'user' && /^\s*<task-notification>/.test(e.text))
 const identity = (event:Activity,index:number) => [event.at, event.kind, index].join('-')
 
-function WorkGroup({ rows }: {rows:Activity[]}) {
+export function WorkGroup({ rows }: {rows:Activity[]}) {
   const [open, set] = useState(false)
   const tools = rows.filter(e=>e.kind==='tool').length
   const results = rows.filter(e=>e.kind==='result').length
@@ -143,11 +143,11 @@ export function ChatTranscript({ events }: { events:Activity[] }) {
   return blocks
 }
 
-export function Deliverables({ owner, more }: {owner:string; more?:()=>void}) {
+export function Deliverables({ owner, more, label="Artifacts" }: {owner:string; more?:()=>void; label?:string}) {
   const {files,visit} = useContext(ReportResources)!
   if (!files.length) return more ? null : <p className="inspector-hint">No artifacts linked to this agent yet. Use Link artifact to add a file or site.</p>
   return <section className="report-files" aria-label="Agent artifacts">
-    <div><strong>Artifacts</strong><span>{files.length}</span>
+    <div><strong>{label}</strong><span>{files.length}</span>
       {more && files.length > 3 && <button onClick={more}>View all</button>}</div>
     {(more ? files.slice(0,3) : files).map(item=>{
       const kind = item.links.find(link=>link.key===agentKey(owner))?.kind

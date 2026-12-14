@@ -39,7 +39,7 @@ function normalized(value: string) {
 }
 
 function endpointFields(node: AgentNode) {
-  return [node.agent?.title, node.space.name, node.space.project]
+  return [node.agent?.title, node.agent?.previousTitle, node.agent?.canvasName, node.agent?.sid, node.space.name, node.space.canvasName, node.space.directoryName, node.space.project]
 }
 
 export function filterLinks(items: Relation[], nodes: Map<string, AgentNode>, filters: LinkFilters): Relation[] {

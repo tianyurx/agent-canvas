@@ -17,6 +17,7 @@ test('Next up still works without a sidebar and keeps the agent and Canvas draft
   await dock(p).getByRole('button',{name:/Next up/}).click()
   const list=p.getByRole('dialog',{name:'Next up'})
   await expect(list.locator('.nu-detail h2')).toHaveText('Design release exports')
+  await p.getByRole('button',{name:'Prepare assignment'}).click()
   await expect(list.getByLabel('Assignment message')).not.toHaveValue(/Canvas only|Agent only/)
   await p.keyboard.press('Escape')
   await expect(input(p)).toHaveValue('Canvas only')
@@ -113,7 +114,7 @@ test('multiline chat stays below the graph and its controls at compact and deskt
         bottom('.canvas-controls')<frame.top && bottom('.graph-shell')<=frame.top+1
     })).toBe(true)
     await expect(dock(p).getByText('Next up')).toBeVisible()
-    await expect(p.locator('.react-flow__edge-path')).toHaveCount(11)
+    await expect(p.locator('.react-flow__edge-path')).toHaveCount(14)
   }
 })
 

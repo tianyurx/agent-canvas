@@ -67,7 +67,7 @@ test('a parent and child open on their own formatted replies and deliverables',a
   await chat(page).getByRole('button',{name:'View all'}).click()
   await expect(page.locator('.report-artifacts')).toContainText('logo.png')
   await expect(page.locator('.report-artifacts')).toContainText('Mentioned')
-  await page.locator('[data-id="agent:release"] .canvas-card__branch').click()
+  await expect(page.locator('[data-id="agent:release"] .canvas-card__branch')).toHaveAttribute('aria-expanded','true')
   await page.getByRole('button', {name:'Fit visible nodes'}).click()
   await jump(page)
   await expect(chat(page).locator('table')).toContainText('Mobile')

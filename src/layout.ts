@@ -1,3 +1,5 @@
+import { compareRanks, type Mode, type Ranks } from './branchOrder.ts'
+import { repositoryBoard, type Workbench } from './workbenches.ts'
 import type { Agent, Relation, Space } from './types.ts'
 import { toNode, type AgentNode } from './nodes.ts'
 import { CardIndex, CARD_HEIGHT, CARD_WIDTH, type Point } from './cardGeometry.ts'
@@ -24,10 +26,11 @@ export type PlacedItem = {
   position: Point
   remaining: number
   owners?: string[]
+  group?: { board: Workbench; count: number; open: boolean }
 }
 
 
-export function buildForest(spaces: Space[], agents: Agent[], previousOrder?: ReadonlyMap<string, number>) {
+export function buildForest(spaces: Space[], agents: Agent[], previousOrder?: ReadonlyMap<string, number>, order?: { mode: Mode; ranks: Ranks }) {
   const roots = new Map<string, Branch>()
   for (const space of spaces) {
     roots.set(space.id, {
@@ -86,6 +89,13 @@ export function buildForest(spaces: Space[], agents: Agent[], previousOrder?: Re
     if (left !== undefined && right !== undefined) return left - right
     if (left !== undefined) return -1
     if (right !== undefined) return 1
+    if (order) {
+      const first = order.ranks.get(a.key), second = order.ranks.get(b.key)
+      if (first && second) {
+        const rank = compareRanks(order.mode,first,second,!a.agent)
+        if (rank) return rank
+      }
+    }
     return a.priority - b.priority || b.updated - a.updated || a.key.localeCompare(b.key)
   }
   const forest = Array.from(roots.values()).sort(compare)
@@ -191,6 +201,56 @@ export function layoutForest(
 // The workbench belongs only to the layout. It cannot become a workspace,
 // session, action target or receipt endpoint in the native snapshot.
 export const workbenchKey = 'workbench'
+export const workspacePage = 5
+export const isGroup = (key: string | null) => !!key?.startsWith('workbench:')
+
+// Project only verified sidebar memberships onto the All workspaces tree.
+// Rank each group by its first ranked workspace. Page groups and their members
+// separately so a large repository cannot consume the entire first page.
+export function layoutWorkbenches(
+  forest: Branch[], expanded: ReadonlyMap<string, number>, rootLimit: number,
+  path: ReadonlySet<string>, boards: ReadonlyMap<string, Workbench>,
+): PlacedItem[] {
+  const groups = new Map<string, { board?: Workbench; members: Branch[] }>()
+  for (const branch of forest) {
+    const { space } = branch
+    const board = repositoryBoard(space, boards)
+    const key = board ? 'workbench:' + board.id : branch.key
+    const group = groups.get(key)
+    if (group) group.members.push(branch)
+    else groups.set(key, { board, members: [branch] })
+  }
+
+  const result: PlacedItem[] = []
+  let y = 0, index = 0, hidden = 0
+  for (const [key, { board, members }] of groups) {
+    const forced = members.some(item => path.has(item.key))
+    if (index++ >= rootLimit && !forced) {
+      hidden += members.length
+      continue
+    }
+    const limit = board ? expanded.get(key) ?? workspacePage : 1
+    const rows = layoutForest(members, expanded, limit, path)
+    if (board) {
+      const open = limit > 0 || forced
+      // Keep the workbench near the start of a tall, expanded family.
+      const roots = rows.filter(item => item.branch && !item.parent)
+      const center = Math.min(ROW_STEP * 2, (roots.at(-1)?.position.y ?? 0) / 2)
+      result.push({ key, branch: null, parent: null, position: {x:0, y:y + center}, remaining:0,
+        group: { board, count:members.length, open } })
+      if (!open) { y += ROW_STEP + SPACE_GAP; continue }
+    }
+    for (const row of rows) {
+      const page = !row.parent && !row.branch
+      result.push({ ...row, key: page ? 'more:' + key : row.key,
+        parent: row.parent ?? (board ? key : null),
+        position: { x: row.position.x + (board ? COLUMN_STEP : 0), y: y + row.position.y } })
+    }
+    y += (rows.at(-1)?.position.y ?? 0) + ROW_STEP + SPACE_GAP
+  }
+  if (hidden) result.push({ key:'more:roots', branch:null, parent:null, position:{x:0,y}, remaining:hidden })
+  return result
+}
 
 export function layoutWorkbench(items: PlacedItem[], standalone = false): PlacedItem[] {
   const isMember = (item: PlacedItem) => item.branch?.kind === 'workspace' && item.branch.space.source !== 'artifact'

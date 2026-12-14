@@ -6,7 +6,7 @@ const view = (page: Page) => page.locator('.react-flow__viewport').evaluate(node
 test('pristine trees respond to panel size and manual zoom survives resizing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.locator('.react-flow__node')).toHaveCount(10)
+  await expect(page.locator('.react-flow__node')).toHaveCount(12)
   await page.setViewportSize({ width: 970, height: 640 })
   const visible = () => page.locator('.agent-canvas').evaluate(canvas => {
     const frame = canvas.getBoundingClientRect()
@@ -35,23 +35,23 @@ test('pristine trees respond to panel size and manual zoom survives resizing', a
   await expect(draft).toHaveValue('Keep this draft here')
   await button(page, 'Auto layout').click()
   await expect.poll(visible).toBe(true)
-  await expect(page.locator('.react-flow__edge-path')).toHaveCount(11)
+  await expect(page.locator('.react-flow__edge-path')).toHaveCount(14)
 })
 
 test('composition, Escape and rapid input do not remount intermediate search graphs', async ({ page }) => {
   await page.goto('/')
   const search = page.getByLabel('Search workspaces or sessions')
   const cards = page.locator('.react-flow__node')
-  await expect(cards).toHaveCount(10)
+  await expect(cards).toHaveCount(12)
   await search.focus()
   await search.dispatchEvent('compositionstart')
   await search.fill('设计')
   await page.waitForTimeout(200)
-  await expect(cards).toHaveCount(10)
+  await expect(cards).toHaveCount(12)
   await search.dispatchEvent('compositionend')
   await expect(page.locator('.canvas-empty')).toBeVisible()
   await search.press('Escape')
-  await expect(cards).toHaveCount(10)
+  await expect(cards).toHaveCount(12)
   await page.evaluate(() => {
     document.body.dataset.views = '0'
     new MutationObserver(records => {
@@ -61,7 +61,7 @@ test('composition, Escape and rapid input do not remount intermediate search gra
     }).observe(document.querySelector('.graph-shell')!, { childList:true, subtree:true })
   })
   await search.pressSequentially('design release exports')
-  await expect(cards).toHaveCount(2)
+  await expect(cards).toHaveCount(3)
   await expect(page.locator('body')).toHaveAttribute('data-views', '1')
   await page.keyboard.press('Control+k')
   await page.keyboard.type('atlas')
@@ -71,7 +71,7 @@ test('composition, Escape and rapid input do not remount intermediate search gra
   await search.fill('not present')
   await search.press('Escape')
   await page.waitForTimeout(200)
-  await expect(cards).toHaveCount(10)
+  await expect(cards).toHaveCount(12)
 })
 
 test('fold the summary, catch up on messages and keep drafts separate across sessions', async ({ page }) => {

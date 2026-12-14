@@ -1,7 +1,7 @@
-export type Space = { id: string; name: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
+export type Space = { id: string; created?: number; name: string; directoryName?: string; canvasName?: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
 export type Agent = {
-  id: string; space: string; parent: string | null; provider: string; title: string
-  status: string; model: string; updated: number; sid: string; kind: 'session' | 'local' | 'child'
+  id: string; space: string; parent: string | null; provider: string; title: string; previousTitle?: string; canvasName?: string
+  status: string; model: string; created?: number; updated: number; sid: string; kind: 'session' | 'local' | 'child'
   total: number | null; context: number | null; linked: boolean; history: boolean; routeRevision?: string
 }
 export type Relation = {
@@ -36,7 +36,8 @@ export type GraphProps = {
   handoffs?: Handoff[]; highlightedHandoff?: Handoff | null; onHandoff?: (record: Handoff) => void
   taskRoot?: boolean; outputs?: ReadonlySet<string>
   workbench?: { id: string; kind: 'repository' | 'task'; name: string }
-  onWorkbench?: () => void
+  workbenches?: ReadonlyMap<string, import('./workbenches.ts').Workbench>
+  onWorkbench?: (id?: string) => void
   overview?: boolean; viewKey: string; focusTick: number
 }
 // All timestamps are epoch milliseconds. Keys are opaque and scoped to each snapshot.

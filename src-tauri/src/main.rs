@@ -11,6 +11,7 @@ mod code_editor;
 mod code_history;
 mod codex_import;
 mod codex_rpc;
+mod conductor_send;
 mod copilot;
 mod desktop_instance;
 mod detail;
@@ -382,6 +383,26 @@ async fn open_artifact(address: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || artifact::open(&address))
         .await
         .map_err(|_| "Could not open the artifact.".to_string())?
+}
+
+#[tauri::command]
+fn conductor_access(prompt: bool) -> bool {
+    conductor_send::access(prompt)
+}
+
+#[tauri::command]
+async fn conductor_send(
+    state: State<'_, Shared>,
+    id: String,
+    revision: String,
+    text: String,
+) -> Result<conductor_send::Outcome, String> {
+    let shared = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        conductor_send::send(&shared, &id, &revision, &text)
+    })
+    .await
+    .map_err(|_| "Delivery uncertain. Check Conductor before trying again.".to_string())
 }
 
 #[tauri::command]
@@ -890,6 +911,8 @@ fn main() {
             code_editor::code_editors,
             code_editor::edit_source,
             handoff,
+            conductor_access,
+            conductor_send,
             prepare_handoff,
             handoff_status,
             codex_import_preview,

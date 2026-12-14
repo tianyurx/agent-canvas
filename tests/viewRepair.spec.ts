@@ -21,7 +21,7 @@ async function drag(page: Page, dx: number, dy: number) {
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Hide details', exact: true }).first().click()
-  await expect(page.locator('.react-flow__edge-path')).toHaveCount(11)
+  await expect(page.locator('.react-flow__edge-path')).toHaveCount(14)
   await expect.poll(() => inspect(page)).toMatchObject({ available: true })
 })
 
@@ -32,14 +32,14 @@ test('fit and layout undo restore moved cards and camera, preserving all connect
   const dropped = await position(page)
   expect(dropped).not.toBe(original)
   const state = await inspect(page)
-  expect(state).toEqual({ available: true, nodes: 10, edges: 11, drawn: 11, overlap: false, moved: 1, offscreen: expect.any(Number), canUndo: false })
+  expect(state).toEqual({ available: true, nodes: 12, edges: 14, drawn: 14, overlap: false, moved: 1, offscreen: expect.any(Number), canUndo: false })
   expect(await repair(page, 'other')).toBe(false)
   for (const action of ['fit', 'layout']) {
     expect(await repair(page, action)).toBe(true)
     await expect.poll(() => viewport(page)).not.toEqual(camera)
     await expect.poll(() => position(page)).toBe(action === 'fit' ? dropped : original)
     await expect.poll(() => inspect(page)).toMatchObject({ canUndo: true, offscreen: 0, moved: action === 'fit' ? 1 : 0 })
-    await expect(page.locator('.react-flow__edge-path')).toHaveCount(11)
+    await expect(page.locator('.react-flow__edge-path')).toHaveCount(14)
     await page.getByRole('button', { name: 'Refresh', exact: true }).click()
     expect(await repair(page, 'undo')).toBe(true)
     await expect.poll(() => position(page)).toBe(dropped)

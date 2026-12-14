@@ -33,7 +33,7 @@ type Settle = (result:PlannedOutcome)=>void
 export type ProjectInvocation = { stamp: ProjectStamp; checked: readonly ForwardRecord[] }
 type Queued = { token: string; prompt: string; source: string; fresh: boolean; settle?:Settle; project?:ProjectStamp }
 type RetryDraft = { prompt: string; source: string; target: string; state: ForwardState }
-type Thread = Runner & { name: string; at: number; detail: Detail; receipts: Receipt[] }
+type Thread = Runner & { name: string; created: number; at: number; detail: Detail; receipts: Receipt[] }
 type State = { view: Thread; planned?:string; active: string; queue: Queued[]; history: Pair[]; last?: { prompt:string; at:number } }
 const empty: Detail = { events: [], before: null, source: 'Canvas', output: null, warning: null }
 
@@ -215,7 +215,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     const title = setup.title.trim().slice(0, 90) || harness.name + ' · ' + (states.size + 1)
     let token=''
     const state: State = previous ?? { active: '', history: [], queue: [], view: { ...setup, title, id, name: harness.name,
-      started: false, paused: false, busy: false, stopping: false, queued: 0, error: '', at: Date.now(), detail: empty, receipts: [] } }
+      started: false, paused: false, busy: false, stopping: false, queued: 0, error: '', created: Date.now(), at: Date.now(), detail: empty, receipts: [] } }
     if (plan) {
       const route = {...plan.route}
       const note:RunNote={account:plan.account,accountSummary:plan.accountSummary,record:{...plan.record},route,basis:plan.basis,outcome:'running'}
@@ -463,7 +463,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
 export const managedSpace: Space = { id: 'managed', name: 'My agents', source: 'canvas', project: 'Canvas', branch: '' }
 export const asAgent = (row: Thread): Agent => ({
   id: row.id, space: managedSpace.id, title: row.title, sid: row.id, kind: 'local', provider: row.name, model: row.model,
-  history: false, updated: row.at, total: null, context: null, parent: null, linked: false,
+  history: false, created: row.created, updated: row.at, total: null, context: null, parent: null, linked: false,
   status: row.busy ? 'working' : row.error ? 'error' : row.paused ? 'waiting' : 'idle',
 })
 

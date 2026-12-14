@@ -161,6 +161,7 @@ test('Next up reads the same local purpose and respects an explicit task choice'
   await setStyle(p)
   await btn(p,'Next up').click()
   const panel=p.getByRole('dialog',{name:'Next up'})
+  await p.getByRole('button',{name:'Prepare assignment'}).click()
   await panel.getByLabel('Assignment message').fill('Continue')
   await expect(panel.locator('.tp-memory')).toContainText('Code review')
   await expect(panel.getByLabel('Planning priority')).toHaveValue('cost')

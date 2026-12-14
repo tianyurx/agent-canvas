@@ -1,15 +1,17 @@
+import { NodeName, useNodeNames, withName } from './NodeName'
+import { displayName, nameHint, recentMessages } from './nodeNames'
 import { QuestionContext } from './QuestionShortcut'
 import { ReplyChoices } from './ReplyChoices.tsx'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { FormEvent, ReactNode, Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { ForgePanel } from './ForgePanel'
 import { version } from '../package.json'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import {
-  Activity as ActivityIcon, CalendarClock, Archive, ArrowDown, ArrowDownToLine, ArrowUpRight, MessageCircle, Bot, ChevronDown, ChevronRight,
+  Activity as ActivityIcon, CalendarClock, Archive, ArrowDown, ArrowUpRight, MessageCircle, Bot, ChevronDown, ChevronRight,
   CircleAlert, Folder, Files, GitBranch, Hourglass, Layers3, Monitor, Network, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RefreshCw, Search,
-  Settings, Play, Square, SlidersHorizontal, TextCursorInput, X, Route,
+  Settings, SlidersHorizontal, TextCursorInput, X, Route,
 } from 'lucide-react'
 import { PathPicker } from './PathPicker'
 import { defaultFilters, filterLinks, overlayOnly } from './connectionFilters'
@@ -34,7 +36,7 @@ import { NextShortcut, NextUp } from './NextUp'
 import { finished, projectRuns } from './projectRun'
 import { guardProjectSessions, projectNext, projectReceipts, projectWorkers, type ProjectNext } from './projectNext'
 import type { ForwardRecord } from './forwardJournal'
-import { parseTasks, taskKey, workbenches } from './workbenches'
+import { parseTasks, repositoryBoard, taskKey, workbenches } from './workbenches'
 import { nextTasks, type NextTask } from './nextTasks'
 import { profiles } from './profileData'
 import { SyncOffer } from './CanvasProfile'
@@ -71,6 +73,7 @@ import './app.css'
 import './handoffPanel.css'
 import { ActivityEvent, ChatTranscript, Deliverables, ReportResources } from './ReportChat'
 import './reportChat.css'
+import { ConductorComposer } from './ConductorComposer'
 
 const native = isTauri()
 const taskPreview = !native && location.hash==='#tasks'
@@ -143,6 +146,7 @@ function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, cha
     }
     return [...index]
   }, [spaces])
+  const projectCount = groups.filter(([id]) => model.boards.get(id)?.kind === 'repository').length
   const all = active === null && !model.active && !model.home
   return <aside id="workspace-sidebar" className="sidebar" aria-label="Workspaces">
     <button type="button" className="canvas-chat-link" aria-label="Canvas chat" title={crowded ? "Canvas chat · Review a grouping suggestion for your agents" : "Canvas chat · Troubleshoot the view and organize work"} onClick={chat}><MessageCircle size={16}/>Canvas chat{crowded && <i className="stream-dot" aria-hidden="true"/>}</button>
@@ -151,7 +155,7 @@ function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, cha
       <TaskList model={model} open={open} home={home} />
       <div className="sidebar-heading">Workspaces <span>{spaces.length}</span></div>
       <button className={`space-button all-spaces ${all ? 'is-current' : ''}`} aria-pressed={all} onClick={() => choose(null)}>
-        <Layers3 size={16} strokeWidth={1.75} /><span>All workspaces</span><span className="space-count">{agents.length + spaces.length}</span>
+        <Layers3 size={16} strokeWidth={1.75} /><span>All workspaces</span><span className="space-count">{agents.length + spaces.length + projectCount}</span>
       </button>
       {groups.map(([group, projectSpaces]) => {
         const board = model.boards.get(group)
@@ -177,8 +181,8 @@ function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, cha
           {!closed && projectSpaces.map((space) => {
             const stats = counts.get(space.id)
             return <button key={space.id} className={`space-button ${active === space.id ? 'is-current' : ''}`}
-              aria-pressed={active === space.id} title={space.branch ? `${space.name} · ${space.branch}` : space.name} onClick={() => choose(space.id)}>
-              <Folder size={16} strokeWidth={1.65} /><span>{space.name}</span>
+              aria-pressed={active === space.id} title={[nameHint(space), space.branch].filter(Boolean).join(' · ')} onClick={() => choose(space.id)}>
+              <Folder size={16} strokeWidth={1.65} /><span>{displayName(space)}</span>
               {stats?.working && <StatusDot status="working" />}<span className="space-count">{1 + (stats?.count ?? 0)}</span>
             </button>
           })}
@@ -285,8 +289,6 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
   const files = useMemo(() => id ? library.items.filter(file => file.links.some(link => link.key === agentKey(id))) : [], [id, library.items])
   const viewedTab = useRef('')
   const openedReply = useRef<string | null>(null)
-  const [handoffPending, setHandoffPending] = useState(false)
-  const [handoffMessage, setHandoffMessage] = useState<{ text: string; error: boolean } | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const [compact, setCompact] = useState(false)
   const [showLatest, setShowLatest] = useState(false)
@@ -408,23 +410,6 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
     void loadEarlier(true)
   }, [tab, latest, older, retained, before, loadingOlder, earlierError, error, managed])
 
-  async function handoff(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!agent || !canHandoff(agent) || handoffPending) return
-    setHandoffPending(true)
-    setHandoffMessage(null)
-    try {
-      const result = native
-        ? await invoke<string>('handoff', { id: agent.id, text: draft.trim() ? draft : '' })
-        : draft.trim() ? 'Demo only. The desktop app would copy the draft and open this chat.' : 'Demo only. The desktop app would open this chat.'
-      if (alive.current) setHandoffMessage({ text: result, error: false })
-    } catch (cause) {
-      if (alive.current) setHandoffMessage({ text: formatError(cause), error: true })
-    } finally {
-      if (alive.current) setHandoffPending(false)
-    }
-  }
-
   const events = useMemo(() => {
     const seen = new Set<string>()
     return [...older.flatMap((page) => page.events), ...retained, ...(latest?.events ?? [])].filter((event) => {
@@ -452,11 +437,12 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
           <span className="agent-status"><StatusDot status={agent.status} />{statusText[agent.status] ?? agent.status}</span>
         </div>
         <div className="summary-title">
-          <h2 title={agent.title}>{agent.title}</h2>
+          <h2 title={nameHint(agent)}>{displayName(agent)}</h2>
+          <NodeName item={agent} context={recentMessages(current)}/>
           <button className="icon-button" title="Locate on canvas" aria-label="Locate on canvas" onClick={locate}><ArrowUpRight size={17} /></button>
         </div>
         <div className="summary-meta">
-          {space && <button className="workspace-jump" title={space.name} onClick={() => visit(spaceKey(space.id))}><Folder size={12} />{space.name}</button>}
+          {space && <button className="workspace-jump" title={nameHint(space)} onClick={() => visit(spaceKey(space.id))}><Folder size={12} />{displayName(space)}</button>}
           {agent.model && <span title={agent.model}>{agent.model}</span>}
           <span>{managed ? 'Canvas' : agent.kind === 'child' ? 'Subagent' : agent.kind === 'local' ? 'Standalone' : 'Conductor'}</span>
         </div>
@@ -524,25 +510,14 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
       {managed && <RuntimeComposer key={managed.id} proceed={proceed} runner={managed} draft={draft} setDraft={setDraft}
         context={origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
         act={(action, text, override) => runtime.act(managed.id, action, text, origin?.source, override, origin?.fresh)} preview={!native} />}
-      {!managed && canHandoff(agent) && <form className="draft" onSubmit={handoff}>
-        <div className="draft-caption">
-          <label htmlFor="draft-text"><TextCursorInput size={13} /> Message · draft</label>
-          <button type="button" className="relay-create" title="Choose where to continue this task"
-            onClick={() => compose(agent.id, recentExcerpt(current?.events ?? []))}><Route size={13} /> Hand off</button>
-        </div>
-        <textarea id="draft-text" aria-label="Instruction draft" maxLength={8000}
-          onKeyDown={event => {
-            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              if (!event.repeat && !handoffPending && draft.trim()) event.currentTarget.form?.requestSubmit()
-            }
-          }} placeholder="Write a draft to send in Conductor…" value={draft} onChange={(event) => setDraft(event.target.value)} />
-        <button className="handoff-button" disabled={handoffPending} type="submit">
-          {draft.trim() ? <ArrowDownToLine size={14} /> : agent.status === 'working' ? <Square size={12} /> : <Play size={13} />}
-          {handoffPending ? 'Opening…' : draft.trim() ? 'Copy draft and open Conductor' : agent.status === 'working' ? 'Open Conductor to stop' : 'Open Conductor to start'}
-        </button>
-        {handoffMessage && <p role="status" className={`handoff-message ${handoffMessage.error ? 'is-error' : ''}`}>{handoffMessage.text}</p>}
-      </form>}
+      {!managed && canHandoff(agent) && <ConductorComposer agent={agent} detail={current} draft={draft} setDraft={setDraft}
+        allowDirect={native && !otherDesktop && !respond && space?.source==='conductor'}
+        currentDraft={()=>drafts.read()[agentKey(agent.id)]??''}
+        refresh={()=>{ if (alive.current) void readForQuote.current() }}
+        compose={()=>compose(agent.id, recentExcerpt(current?.events ?? []))}/>}
+      {!managed && agent.kind==='child' && !agent.history && agent.parent?.startsWith('s:') &&
+        <div className="parent-message"><span>This subagent has no separate chat.</span>
+          <button className="toolbar-button" onClick={()=>visit(agentKey(agent.parent!))}>Message parent</button></div>}
     </>}
   </aside>
 }
@@ -671,15 +646,16 @@ function App() {
   const viewing = inspectorOpen && !connections && !composer && !handoffView && !settings &&
     !schedules && !nextOpen && !fileOwner && !retry ? selected : null
   const hasManaged = managed.length > 0
+  const names = useNodeNames()
   const spaces = useMemo(() => {
     const rows = snapshot.spaces.filter(space => local || space.source.toLowerCase() === 'conductor')
-    return hasManaged ? [managedSpace, ...rows] : rows
-  }, [snapshot.spaces, local, hasManaged])
+    return (hasManaged ? [managedSpace, ...rows] : rows).map(item => withName(item, names))
+  }, [snapshot.spaces, local, hasManaged, names])
   const availableAgents = useMemo(() => {
     const visibleSpaces = new Set(spaces.map((space) => space.id))
     const rows = snapshot.agents.filter(agent => visibleSpaces.has(agent.space) && (history || !agent.history))
-    return [...managed.map(asAgent), ...rows]
-  }, [snapshot.agents, history, spaces, managed])
+    return [...managed.map(asAgent), ...rows].map(item => withName(item, names))
+  }, [snapshot.agents, history, spaces, managed, names])
   const questions = useQuestions(native, availableAgents)
   const updates = useAgentUpdates(managed,viewing,native,questions.rows)
   const {notice,queue:notices} = updates
@@ -835,7 +811,7 @@ function App() {
     let waiting = 0
     for (const agent of scoped) {
       const agentSpace = bySpace.get(agent.space)
-      const fields = [agent.title, agent.provider, agent.model, statusText[agent.status], agent.sid, agent.id, agentSpace?.name, agentSpace?.project, agentSpace?.branch, agentSpace?.repoLabel]
+      const fields = [agent.title, agent.canvasName, agent.previousTitle, agentSpace?.directoryName, agentSpace?.canvasName, agent.provider, agent.model, statusText[agent.status], agent.sid, agent.id, agentSpace?.name, agentSpace?.project, agentSpace?.branch, agentSpace?.repoLabel]
       if (statusFilter && agent.status !== statusFilter) continue
       if (normalized && !fields.some((field) => field?.toLowerCase().includes(normalized))) continue
       if (agent.status === 'working') working++
@@ -850,7 +826,7 @@ function App() {
     const populated = new Set(nodes.map((agent) => agent.space))
     const matchedSpaces = filtering ? scopedSpaces.filter((item) => populated.has(item.id) || (
       normalized && !statusFilter &&
-      [item.name, item.project, item.branch, item.repoLabel].some((field) => field?.toLowerCase().includes(normalized))
+      [item.name, item.canvasName, item.directoryName, item.project, item.branch, item.repoLabel].some((field) => field?.toLowerCase().includes(normalized))
     )) : scopedSpaces
     return { nodes, spaces: matchedSpaces, working, waiting }
   }, [agents, board, workers, filtering, missingLocal, normalized, space, spaces, statusFilter])
@@ -892,7 +868,10 @@ function App() {
   }, [matchingRoutes, missingLocal, visible, overview, artifacts, selectedArtifact, filtering, space, board, outputKeys])
   const atHome = boards.home && !board && !workspace && !selected && !connections && !handoffView && !streams.focused
   const taskRoot = !!task && !filtering && !overview && (!task.refs.length || graphSpaces.length>0)
-  const nodeCount = overview ? graphSpaces.length : visible.nodes.length + graphSpaces.length + (taskRoot || (board && visible.spaces.length) ? 1 : 0)
+  const allBoards = !board && !space && !overview && !streams.focused ? boards.boards : undefined
+  const boardCount = allBoards ? new Set(visible.spaces.map(item => repositoryBoard(item, allBoards)).filter(Boolean)).size
+    : taskRoot || (board && visible.spaces.length) ? 1 : 0
+  const nodeCount = overview ? graphSpaces.length : visible.nodes.length + graphSpaces.length + boardCount
   const artifactLinks = selectedNode && !selectedArtifact
     ? <>
       <ArtifactLinks buttonOnly={!!selectedAgent} library={library} owner={selectedNode.key} visit={visit} />
@@ -1209,11 +1188,11 @@ function App() {
         <div className="canvas-heading">
           <div className="canvas-caption">
             {space ? <Folder size={17} /> : <Layers3 size={17} />}
-            <h1 title={board?.name}>{board?.name || (overview ? 'Workspace map' : space?.name || missingLocal || 'All workspaces')}</h1>
+            <h1 title={board?.name}>{board?.name || (overview ? 'Workspace map' : space?.canvasName || space?.name || missingLocal || 'All workspaces')}</h1>
             {space?.branch && <span className="branch"><GitBranch size={12} /> {space.branch}</span>}
           </div>
           <div className="canvas-counts">
-            <span title="Workspaces, sessions, subagents and artifacts, including collapsed branches">{nodeCount.toLocaleString('en-US')} {nodeCount === 1 ? 'node' : 'nodes'}</span>
+            <span title="Workbenches, workspaces, sessions, subagents and artifacts, including collapsed branches">{nodeCount.toLocaleString('en-US')} {nodeCount === 1 ? 'node' : 'nodes'}</span>
             {overview
               ? <span>{graphLinks.reduce((sum, link) => sum + link.count, 0)} messages</span>
               : statusFilter === 'waiting' ? <span><StatusDot status="waiting" />{visible.waiting} waiting</span>
@@ -1250,7 +1229,14 @@ function App() {
             const send=getAccount(!native).captureBug()
             return recovered=>{if(automatic.enabled)void send({v:1,build:version,issue:'render',action:'remount',outcome:recovered?'verified':'failed'})}
           }}>
-          <Graph taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board} onWorkbench={() => boards.configure(board)} spaces={graphSpaces} agents={visible.nodes} selected={selected} onSelect={key => overview || nodes.get(key)?.space.source === 'artifact' ? visit(key) : selectNode(key)}
+          <Graph taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
+            workbenches={allBoards}
+            onWorkbench={id => {
+              if (!id) return boards.configure(board)
+              const target = boards.boards.get(id)
+              if (target?.kind === 'repository') openWorkbench(target)
+            }}
+            spaces={graphSpaces} agents={visible.nodes} selected={selected} onSelect={key => overview || nodes.get(key)?.space.source === 'artifact' ? visit(key) : selectNode(key)}
             handoffs={connections ? undefined : handoffs.records} highlightedHandoff={openRecord} onHandoff={showHandoffs}
             pathKind={pathKind} artifactRelations={artifacts.links} clearPaths={()=>choosePaths('')}
             browsePaths={pathKind === 'handoff' ? () => showHandoffs() :
@@ -1325,7 +1311,7 @@ function App() {
     {historyTask && <TaskHistory task={historyTask} restore={boards.update}
       close={()=>boards.history(undefined)}/>}
     {boards.editing && <TaskDialog bookmarks={library.bookmarks} model={boards} open={openWorkbench} editing={boards.editing} />}
-    {nextOpen && <NextUp projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
+    {nextOpen && <NextUp library={library} projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
       gate={{verify:verifyProject,drafts:drafts.read}}
       openProject={row=>{openNext(false);openWorkbench(row.task)}} spaces={spaces} rows={guardedSuggestions} boards={boards.boards} checks={checks}
       skipped={skipped} skip={item=>{

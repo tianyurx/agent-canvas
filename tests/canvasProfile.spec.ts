@@ -208,6 +208,7 @@ for(const [language,question,axis] of [
     const input=page.getByLabel('Message Canvas')
     await input.fill(question)
     await input.press('Enter')
+    await page.getByRole('button',{name:'Prepare assignment'}).click()
     await expect(page.getByRole('dialog',{name:'Next up'}).getByLabel('Planning priority')).toHaveValue('cost')
   })
 }

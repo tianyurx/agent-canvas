@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Next up' })
 const open = (page: Page) => page.getByRole('button', { name: 'Next up', exact: true }).click()
+const prepare = (page: Page) => panel(page).getByRole('button', { name: 'Prepare assignment' }).click()
 const message = (page: Page) => panel(page).getByLabel('Assignment message')
 const assign = (page: Page) => panel(page).getByRole('button', { name: 'Assign to new agent' })
 const source = (page: Page, name: string) => panel(page).locator('.nu-list').getByText(name, { exact: true })
@@ -16,6 +17,7 @@ test('Next up finds waiting parents and finished children outside the canvas sea
   const view = panel(page)
   await expect(view.locator('.nu-detail h2')).toHaveText(orbit)
   await expect(view.locator('.nu-reason')).toContainText('2 subagents are marked done')
+  await prepare(page)
   await expect(message(page)).toHaveValue(/Design release exports/)
   await expect(source(page, signal)).toBeVisible()
   await view.getByLabel('Task scope').selectOption('s:orbit')
@@ -36,11 +38,13 @@ test('active tasks stay read-only and a recent standalone session needs an expli
   const include = view.getByRole('button', { name: 'Include standalone sessions' })
   if (await include.isVisible()) await include.click()
   await source(page, 'Evaluate build caching').click()
+  await prepare(page)
   const check = view.getByRole('checkbox', { name: /original session is inactive/ })
   await expect(assign(page)).toBeDisabled()
   await check.check()
   await expect(assign(page)).toBeEnabled()
   await source(page, 'Fix keyboard navigation').click()
+  await prepare(page)
   await expect(check).not.toBeChecked()
   await expect(assign(page)).toBeDisabled()
 })
@@ -60,6 +64,7 @@ test('hide survives a rescan with the same evidence and can be undone', async ({
 
 test('one approved assignment links the managed reply to its source for review', async ({ page }) => {
   await page.goto('/#next')
+  await prepare(page)
   await message(page).fill(code)
   await assign(page).click()
   await expect(panel(page)).toHaveCount(0)
@@ -78,11 +83,13 @@ test('one approved assignment links the managed reply to its source for review',
 
 test('an existing recipient can take a second task without creating another agent', async ({ page }) => {
   await page.goto('/#next')
+  await prepare(page)
   await message(page).fill(code)
   await assign(page).click()
   await expect(page.getByText('Demo reply · ' + code, { exact: true })).toBeVisible()
   await open(page)
   await source(page, signal).click()
+  await prepare(page)
   const destination = panel(page).getByLabel('Assignment destination')
   await destination.selectOption({ index: 1 })
   await message(page).fill('List release blockers')
@@ -128,6 +135,7 @@ async function nativeAssignment(page: Page) {
   })
   await page.goto('/')
   await open(page)
+  await prepare(page)
   await message(page).fill(code)
   await panel(page).getByRole('button', { name: 'Check available models' }).click()
   await expect(assign(page)).toBeEnabled()
@@ -147,7 +155,7 @@ for (const mode of ['identity','working'] as const) {
     await expect(assign(page)).toHaveCount(0)
     await view.getByRole('button', { name: 'Review latest status' }).click()
     if (mode === 'working') await expect(view.locator('.nu-info')).toBeVisible()
-    else await expect(message(page)).not.toHaveValue(code)
+    else { await prepare(page); await expect(message(page)).not.toHaveValue(code) }
     expect((await trace(page)).turns).toHaveLength(0)
   })
 }

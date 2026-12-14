@@ -1,3 +1,4 @@
+mod names;
 use chrono::{DateTime, Utc};
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
@@ -13,7 +14,11 @@ use std::{
 #[derive(Clone, Default, Serialize)]
 pub struct Space {
     pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created: Option<i64>,
     pub name: String,
+    #[serde(rename = "directoryName", skip_serializing_if = "Option::is_none")]
+    pub directory_name: Option<String>,
     pub project: String,
     pub branch: String,
     pub source: String,
@@ -26,10 +31,14 @@ pub struct Space {
 #[derive(Clone, Default, Serialize)]
 pub struct Agent {
     pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created: Option<i64>,
     pub space: String,
     pub parent: Option<String>,
     pub provider: String,
     pub title: String,
+    #[serde(rename = "previousTitle", skip_serializing_if = "Option::is_none")]
+    pub previous_title: Option<String>,
     pub status: String,
     pub model: String,
     pub updated: i64,
@@ -63,6 +72,7 @@ pub struct Engine {
     pub codex_home: Option<PathBuf>,
     pub files: HashMap<String, PathBuf>,
     pub sessions: HashMap<String, String>,
+    names: names::Names,
     tool_index: crate::tool_links::ToolIndex,
     meta: HashMap<PathBuf, (i64, Value)>,
     headers: HashMap<PathBuf, (Stamp, Header)>,
@@ -94,6 +104,19 @@ fn entries(path: &Path) -> impl Iterator<Item = PathBuf> {
         .flatten()
         .filter(|d| d.file_type().is_ok_and(|t| !t.is_symlink()))
         .map(|d| d.path())
+}
+fn file_created(meta: &fs::Metadata) -> Option<i64> {
+    Some(
+        meta.created()
+            .ok()?
+            .duration_since(UNIX_EPOCH)
+            .ok()?
+            .as_millis() as i64,
+    )
+}
+fn created_at(value: &str) -> Option<i64> {
+    let at = millis(value);
+    (at > 0).then_some(at)
 }
 fn mtime(path: &Path) -> i64 {
     path.metadata()
@@ -140,6 +163,7 @@ fn line_header(file: &fs::File) -> Option<Value> {
 #[derive(Clone, Default)]
 struct Header {
     id: String,
+    created: Option<i64>,
     parent: String,
     root: String,
     title: String,
@@ -163,6 +187,8 @@ fn header(file: &fs::File) -> Option<Header> {
         .unwrap_or("")
         .into();
     Some(Header {
+        created: created_at(&string(m, "timestamp"))
+            .or_else(|| created_at(&string(&v, "timestamp"))),
         id,
         parent,
         root: string(m, "session_id"),
@@ -214,6 +240,28 @@ impl Engine {
         // Older schemas have no detached marker or repository mapping. A
         // multi-repository project cannot identify one branch owner reliably.
         let (detached, route) = crate::handoff::route_sql(&con);
+        let optional = |probe, column| {
+            if con.prepare(probe).is_ok() {
+                column
+            } else {
+                "NULL"
+            }
+        };
+        let label = optional(
+            "SELECT workspace_name FROM workspaces LIMIT 0",
+            "w.workspace_name",
+        );
+        let session_created = optional("SELECT created_at FROM sessions LIMIT 0", "s.created_at");
+        let space_created = optional("SELECT created_at FROM workspaces LIMIT 0", "w.created_at");
+        let alias = optional("SELECT alias_name FROM projects LIMIT 0", "p.alias_name");
+        // Repository-backed projects may have neither a project display name nor a storage name.
+        let mut repo_name = con
+            .prepare(
+                "SELECT min(coalesce(nullif(trim(r.display_name), ''), r.name))
+             FROM project_repositories pr LEFT JOIN repos r ON r.id=pr.repository_id
+             WHERE pr.project_id=?1 HAVING count(*)=1",
+            )
+            .ok();
         let mut origin = con
             .prepare(
                 "SELECT min(r.remote_url) FROM project_repositories pr
@@ -222,9 +270,9 @@ impl Engine {
             )
             .ok();
         let mut repositories = HashMap::new();
-        let mut query=con.prepare(&format!("SELECT w.id,w.directory_name,coalesce(p.display_name,p.storage_name,''),coalesce(CASE WHEN {detached} THEN '' ELSE w.branch END,''), w.state,
+        let mut query=con.prepare(&format!("SELECT w.id,w.directory_name,coalesce(nullif(trim({alias}),''),nullif(trim(p.display_name),''),p.storage_name,''),coalesce(CASE WHEN {detached} THEN '' ELSE w.branch END,''), w.state,
          s.id,s.claude_session_id,s.agent_type,s.status,s.title,s.model,s.updated_at,s.created_by_session_id,
-         s.total_tokens,s.context_used_percent,s.closed_at IS NOT NULL OR coalesce(s.is_hidden,0)=1,w.project_id,{route}
+         s.total_tokens,s.context_used_percent,s.closed_at IS NOT NULL OR coalesce(s.is_hidden,0)=1,w.project_id,{route},{label},{session_created},{space_created}
          FROM workspaces w LEFT JOIN projects p ON p.id=w.project_id LEFT JOIN sessions s ON w.id=s.workspace_id
          WHERE w.hosting_server_url IS NULL AND w.workspace_path IS NOT NULL ORDER BY s.updated_at DESC, w.id"))?;
         let mut listed = HashSet::new();
@@ -266,10 +314,23 @@ impl Engine {
                             (Some(format!("project:{hash}")), None)
                         }
                     });
+                let directory = get(1);
+                let name = names::clean(&get(18)).unwrap_or_else(|| directory.clone());
+                let project = names::clean(&get(2))
+                    .or_else(|| {
+                        let label: String = repo_name
+                            .as_mut()?
+                            .query_row([get(16)], |r| r.get(0))
+                            .ok()?;
+                        names::clean(&label)
+                    })
+                    .unwrap_or_default();
                 out.spaces.push(Space {
                     id: space.clone(),
-                    name: get(1),
-                    project: get(2),
+                    created: created_at(&get(20)),
+                    directory_name: (name != directory).then_some(directory),
+                    name,
+                    project,
                     branch: get(3),
                     source: "conductor".into(),
                     repository: repository.clone(),
@@ -289,12 +350,10 @@ impl Engine {
                 status: if hidden { "archived".into() } else { get(8) },
                 history: hidden,
                 route_revision: Some(crate::handoff::route_revision(r, 17)?),
-                title: if title.trim().is_empty() {
-                    format!("Chat {}", cid.chars().take(8).collect::<String>())
-                } else {
-                    title.chars().take(180).collect()
-                },
+                previous_title: None,
+                title: names::clean(&title).unwrap_or_default(),
                 model: get(10),
+                created: created_at(&get(19)),
                 updated: millis(&get(11)),
                 sid,
                 parent: r.get::<_, Option<String>>(12)?.map(|p| format!("s:{p}")),
@@ -353,7 +412,15 @@ impl Engine {
                 *entry = (stamp, value);
             }
             let m = &entry.1;
-            let updated = mtime(&file);
+            let Ok(metadata) = file.symlink_metadata() else {
+                continue;
+            };
+            let updated = metadata
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|t| t.as_millis() as i64)
+                .unwrap_or_default();
             let title = m["description"]
                 .as_str()
                 .filter(|s| !s.is_empty())
@@ -372,6 +439,7 @@ impl Engine {
                 kind: "child".into(),
                 title: title.chars().take(160).collect(),
                 model: string(m, "model"),
+                created: file_created(&metadata),
                 updated,
                 history: root.history,
                 linked: true,
@@ -447,7 +515,9 @@ impl Engine {
                             .rsplit('-')
                             .find(|s| !s.is_empty())
                             .unwrap_or("Claude Code");
-                        standalone.push(standalone_agent("claude", &sid, name, date, now));
+                        let mut agent = standalone_agent("claude", &sid, name, date, now);
+                        agent.created = f.symlink_metadata().ok().as_ref().and_then(file_created);
+                        standalone.push(agent);
                     }
                 }
                 unique(&mut index, key, f);
@@ -491,7 +561,8 @@ impl Engine {
                     let Ok(file) = crate::detail::open_log(&f) else {
                         continue;
                     };
-                    let Some(h) = header(&file) else { continue };
+                    let Some(mut h) = header(&file) else { continue };
+                    h.created = h.created.or_else(|| file_created(&meta));
                     h
                 }
             };
@@ -507,7 +578,9 @@ impl Engine {
                     codex_children.push((h, date));
                 }
             } else if local && !seen.contains(&key) && date >= since {
-                standalone.push(standalone_agent("codex", &h.id, &h.project, date, now));
+                let mut agent = standalone_agent("codex", &h.id, &h.project, date, now);
+                agent.created = h.created;
+                standalone.push(agent);
             }
         }
         let mut conflicts = index.values().filter(|value| value.is_none()).count();
@@ -632,6 +705,7 @@ impl Engine {
                     provider: "codex".into(),
                     kind: "child".into(),
                     sid: h.id.clone(),
+                    created: h.created,
                     parent: Some(parent),
                     title: if h.title.is_empty() {
                         "Codex · Subagent".into()
@@ -662,6 +736,11 @@ impl Engine {
         }
         children.sort_by(|a, b| b.updated.cmp(&a.updated).then(a.id.cmp(&b.id)));
         out.agents.extend(children);
+        self.names.apply(
+            codex.parent().unwrap_or(&codex),
+            &self.files,
+            &mut out.agents,
+        );
         if let Ok(db) = self.db() {
             out.relations = crate::relations::database_relations(&db, &out.spaces, &out.agents);
         }

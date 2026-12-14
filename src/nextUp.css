@@ -89,3 +89,57 @@
   .nu-assignment>textarea { height:87px; }
   .nu-reason { margin:9px 0; padding:7px 12px; }
 }
+
+/* Session review reuses the inspector's Markdown and artifact controls. */
+.nu-body:has(.nu-session) { grid-template-columns:36% minmax(0,1fr); }
+.nu-index .nu-status { display:flex; align-items:center; gap:5px; font-weight:500; }
+.nu-index .nu-status i { flex:none; margin:0 1px 0 0; }
+.nu-index .nu-status time { color:var(--muted); margin-left:auto; white-space:nowrap; font-weight:400; font-size:10.5px; }
+.nu-row:has(.nu-status) { grid-template-columns:minmax(0,1fr); padding:12px; gap:6px; }
+.nu-row:has(.nu-status) strong { font-size:13px; color:#edecf5; }
+.nu-session>.nu-meta { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:8px 0 15px; }
+.nu-session>.nu-meta b { background:#24242f; border:1px solid #343443; padding:3px 7px; border-radius:6px; font-weight:500; color:#cdcbea; }
+.nu-session [data-status] { text-transform:capitalize; }
+.nu-session [data-status=done],.nu-session [data-status=working] { color:var(--mint); }
+.nu-session [data-status=waiting] { color:#ffbb8c; }
+.nu-session [data-status=error] { color:#ffaba8; }
+.nu-session>.nu-reason { padding:10px 13px; margin-bottom:14px; }
+.nu-nav { position:sticky; top:-1px; z-index:2; background:var(--surface); display:flex; align-items:center; flex-wrap:wrap; gap:5px 12px; border-bottom:1px solid var(--line); padding:6px 0 8px; margin-bottom:12px; }
+.nu-nav button,.nu-child-name { border:0; background:none; font-size:12px; color:#b2b2c8; display:flex; align-items:center; gap:6px; }
+.nu-nav button { position:relative; padding:6px 1px; font-weight:550; }
+.nu-nav b { color:var(--muted); font-weight:500; font-size:11px; }
+.nu-nav button[aria-pressed=true]:not(.nu-prepare) { color:#d5cbff; }
+.nu-nav button[aria-pressed=true]:not(.nu-prepare)::after { content:""; height:2px; background:#b9aaff; position:absolute; inset:auto 0 -9px; }
+.nu-nav button:not(.nu-prepare):enabled:hover { color:white; }
+.nu-nav .nu-prepare { padding:8px 12px; background:#b4a4ff; color:#1b1436; border-radius:7px; margin-left:auto; font-weight:600; }
+.nu-nav .nu-prepare:enabled:hover { background:#c5bbff; }
+.nu-nav .nu-prepare[aria-pressed=true] { background:#302b45; color:#dbd4ff; }
+.nu-nav .nu-prepare[aria-pressed=true] svg { display:none; }
+.nu-latest { padding:0; overflow-wrap:anywhere; }
+.nu-latest .event { padding:2px 0; }
+.nu-latest .event-heading { display:flex; align-items:center; }
+.nu-latest .event-heading time { margin-left:auto; }
+.nu-latest .report-markdown { user-select:text; }
+.nu-no-reply { font-size:12px; color:#acacbf; margin:12px 0 16px; line-height:1.55; }
+.nu-family { padding:4px 0 8px; }
+.nu-family>.nu-line { margin-bottom:7px; }
+.nu-family>.nu-line strong,.nu-child-name small { display:inline-flex; align-items:center; gap:5px; }
+.nu-family>.nu-line strong { color:#cecedd; font-size:12px; }
+.nu-child { border-top:1px solid #30313e; }
+.nu-child-name { width:100%; text-align:left; padding:11px 6px; border-radius:6px; }
+.nu-child-name:hover,.nu-child-name[aria-expanded=true] { background:#262633; }
+.nu-child-name[aria-expanded=true]>svg { transform:rotate(90deg); }
+.nu-child-name>svg,.nu-child-name small { flex:none; }
+.nu-child-name>span { min-width:0; flex:1; color:#e3e3ef; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.nu-child-report { margin:9px 4px 13px 12px; padding-left:14px; border-left:2px solid #51476e; }
+.nu-child-search { display:flex; align-items:center; background:#121318; border:1px solid #393947; border-radius:7px; gap:7px; padding:8px; margin-bottom:13px; color:var(--muted); }
+.nu-child-search input { flex:1; min-width:0; background:transparent; color:var(--text); border:0; font:inherit; }
+.nu-files>button span { display:grid; min-width:0; text-align:left; gap:5px; overflow-wrap:anywhere; white-space:normal; }
+.nu-files>button span small { margin-left:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+@media (max-width:1040px) {
+  .nu-body:has(.nu-session) { grid-template-columns:37% minmax(0,1fr); }
+  .nu-session { padding:12px 15px 22px; }
+  .nu-nav { gap:5px 9px; }
+  .nu-nav .nu-prepare { padding:7px 8px; }
+  .nu-index .nu-status { flex-wrap:wrap; }
+}

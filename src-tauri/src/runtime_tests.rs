@@ -9,6 +9,7 @@ fn fixture() -> Request {
         model_config_id: None,
         effort: String::new(),
         prompt: "Do a task".into(),
+        suggest_name: false,
         history: vec![],
         account: None,
     }
@@ -1066,4 +1067,28 @@ fn qwen_model_fixture() {
     );
     let _ = fs::remove_dir_all(&dir);
     assert!(reply.unwrap().text.contains("fixture verified"));
+}
+
+#[test]
+fn name_suggestions_only_use_bounded_local_inference() {
+    let mut r = fixture();
+    r.suggest_name = true;
+    assert!(validate(&r).is_err());
+    r.harness = "ollama".into();
+    r.model = "local:latest".into();
+    assert!(validate(&r).is_ok());
+    let body: Value = serde_json::from_str(&message(&r)).unwrap();
+    assert_eq!(body["options"]["num_predict"], 64);
+    assert_eq!(body["think"], false);
+    r.prompt = "a".repeat(3201);
+    assert!(validate(&r).is_err());
+    r.prompt = "task".into();
+    r.history.push(Pair {
+        input: "input".into(),
+        output: "output".into(),
+    });
+    assert!(validate(&r).is_err());
+    r.suggest_name = false;
+    let body: Value = serde_json::from_str(&message(&r)).unwrap();
+    assert!(body.get("options").is_none());
 }

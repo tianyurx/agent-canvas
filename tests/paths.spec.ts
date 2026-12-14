@@ -43,7 +43,8 @@ test('waiting isolates its directed evidence, keeps drafts and restores the orig
   await choose(page,'structure')
   await expect(page.getByTestId('graph-relation')).toHaveCount(0)
   const strokes = page.locator('.canvas-connection .react-flow__edge-path')
-  await expect(strokes).toHaveCount(7)
+  await expect(page.locator('.canvas-membership')).toHaveCount(3)
+  await expect(strokes).toHaveCount(10)
   // A horizontal SVG path has a zero-height bounding box even with a visible stroke.
   expect(await strokes.evaluateAll(paths=>paths.every(path=>{
     const style = getComputedStyle(path)
