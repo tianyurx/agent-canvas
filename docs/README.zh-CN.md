@@ -2,7 +2,7 @@
 
 **换个 Agent，接着上次的工作。**
 
-[English](../README.md) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [三步导览](https://canvas.playrill.app/zh.html#handoff) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
+[English](../README.md) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
 
 **[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
@@ -10,7 +10,7 @@ Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面�
 
 **[35 个 Harness 启动配置](HARNESSES.zh-CN.md)** 中有 **31 个使用 Agent Client Protocol（ACP）**，涵盖 Gemini CLI、GitHub Copilot CLI、OpenCode、Qwen Code、Kimi Code 等工具。还能查看包括 VS Code Chat 在内的 **6 类本地会话**。同一个 Agent 可以有多种接入方式。 [查看五个 Agent 在 Mac 上的初始化实测](https://github.com/tianyurx/agent-canvas/discussions/8)，也欢迎分享你的测试结果。
 
-**发布评审卡在了 CSV 导出这一步。** 最新文件在哪个分支？两个子 Agent 都做完了吗？接手的 Agent 能访问问题跟踪系统吗？[用三道题试试怎么交接](https://canvas.playrill.app/zh.html#challenge)，使用示例数据，无需安装。
+**Claude Code 额度用完了，最后一行 CSV 还没核对。** [在浏览器里试试交给 Codex](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)。先看接手方缺少哪些工具，再选任务简报或完整对话，预览将要共享的内容。演示只用模拟数据，无需登录，不调用模型。也可以[试试三道交接题](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#challenge)。
 
 ![演示任务跨越三个分支，评审会话正在等待导出工作。](branch-task.png)
 
@@ -91,7 +91,7 @@ Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩
 
 ## 本地演示
 
-可以直接看[官网导览](https://canvas.playrill.app/zh.html#handoff)。如果想动手试，用 Node.js 24 在仓库根目录运行以下命令。
+你可以直接[模拟一次交接](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)，也可以[查看桌面端截图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#handoff)。要在本地体验完整的演示工作区，请用 Node.js 24 在仓库根目录运行以下命令。
 
 ```sh
 npm ci

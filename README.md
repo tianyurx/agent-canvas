@@ -2,7 +2,7 @@
 
 **Switch agents. Keep your place.**
 
-[简体中文](docs/README.zh-CN.md) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Interactive tour](https://canvas.playrill.app/#handoff) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
+[简体中文](docs/README.zh-CN.md) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
 **[8 hands-on tutorials](docs/tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
@@ -10,7 +10,7 @@ Agent Canvas brings coding agents, editor chats and local models onto one deskto
 
 **[35 harness profiles](docs/HARNESSES.md)** include **31 Agent Client Protocol (ACP) profiles** for tools such as Gemini CLI, GitHub Copilot CLI, OpenCode, Qwen Code and Kimi Code. You can also browse **6 local session sources**, including VS Code Chat. Some agents offer multiple connection methods. [See how five agents initialized on Mac](https://github.com/tianyurx/agent-canvas/discussions/8) or share your results.
 
-**A release is waiting on a CSV export.** Who has the latest file? Did both subagents finish? Can the next agent reach the issue tracker? [Try the three-question handoff challenge](https://canvas.playrill.app/#challenge) with sample data, no installation required.
+**Claude Code hits a limit with one CSV row left to check.** [Try handing the task to Codex in your browser](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo). See which tools are missing, choose a brief or the full transcript, then preview what you would share. The simulation uses sample data without a login or model calls. You can also [try three handoff questions](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#challenge).
 
 ![A demo release spans three branches. Review release checklist is waiting on Design release exports.](docs/branch-task.png)
 
@@ -91,7 +91,7 @@ In **Canvas chat**, ask “Group my schedules by topic”, then “Show group 1�
 
 ## Run the demo
 
-For a guided tour without a development environment, [open the website](https://canvas.playrill.app/#handoff). For an interactive browser demo, use Node.js 24 in a checkout of this repository.
+[Try the handoff simulation](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) or [view the desktop screenshots](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#handoff). To explore the full demo workspace locally, use Node.js 24 in a checkout of this repository.
 
 ```sh
 npm ci
