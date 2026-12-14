@@ -18,7 +18,21 @@
   const historyNames = ['Google Antigravity', 'Meta Muse Code', 'VS Code Chat', 'GitHub Copilot CLI']
   const settingsStep = 2 + 2 * sessions.length
   let checkedSettings = false
-  let step = 0, last = '', openedSample = false, checkedWhileHidden = false
+  // The portable diagnostic has its own incognito profile. Reopen one
+  // synthetic completed handoff after the question round trip.
+  const historyKey = 'canvas.conductor.handoffs.v1'
+  const reviewKey = 'canvas.portable.report'
+  const attach = failed => {
+    const transfer = new DataTransfer()
+    const outcome = failed ? '<failure>Canvas hidden fixture: log</failure>' : ''
+    transfer.items.add(new File(['<testsuite tests="1"><testcase name="boundary">' + outcome +
+      '</testcase></testsuite>'], 'fixture.xml', {type:'application/xml'}))
+    const picker = one('.work-checks input[type=file]')
+    picker.files = transfer.files
+    picker.dispatchEvent(new Event('change', {bubbles:true}))
+  }
+  const approve = () => all('.relay-review button').find(button => button.textContent === 'Checks passed')
+  let step = sessionStorage.getItem(reviewKey) === 'ready' ? 110 : 0, last = '', openedSample = false, checkedWhileHidden = false
   const timer = setInterval(() => {
     const ipc = window.__TAURI_INTERNALS__
     if (!ipc) return
@@ -466,7 +480,41 @@
       one('.questions-actions .artifact-primary').click()
       step = 85
     } else if (step === 85 && one('.questions-notice')?.textContent.includes('Reply forwarded to Codex')) {
+      if (localStorage.getItem(historyKey) !== null) return
+      const at = Date.now() - 3000
+      localStorage.setItem(historyKey, JSON.stringify([{
+        source:'s:11111111-1111-4111-8111-111111111111', target:'s:22222222-2222-4222-8222-222222222222',
+        token:'f'.repeat(32), at, posted:at+1000, replied:at+2000
+      }]))
+      sessionStorage.setItem(reviewKey,'ready')
       clearInterval(timer)
+      location.reload()
+    } else if (step === 110 && one('.relay-trigger b')?.textContent === '1') {
+      one('.relay-trigger').click()
+      step++
+    } else if (step === 111 && all('.relay-row').length === 1) {
+      one('.relay-row').click()
+      step++
+    } else if (step === 112 && one('.work-checks summary') && approve() && !approve().disabled) {
+      one('.work-checks summary').click()
+      attach(true)
+      step++
+    } else if (step === 113 && approve()?.disabled && one('.work-checks [role=status]')?.textContent.includes('1 failed')) {
+      attach(false)
+      step++
+    } else if (step === 114 && approve()?.disabled && one('.work-checks [role=status]')?.textContent.includes('1/1 passed')
+        && one('.work-checks input[type=checkbox]:enabled')) {
+      one('.work-checks input[type=checkbox]').click()
+      step++
+    } else if (step === 115 && approve() && !approve().disabled) {
+      approve().click()
+      step++
+    } else if (step === 116 && one('.relay-review [role=status]')?.textContent.includes('Checks passed')) {
+      const saved = localStorage.getItem(historyKey)
+      if (JSON.parse(saved)?.[0]?.review?.result !== 'accepted' || /fixture|boundary|testcase/.test(saved)) return
+      clearInterval(timer)
+      sessionStorage.removeItem(reviewKey)
+      localStorage.removeItem(historyKey)
       ipc.invoke('portable_checked')
     }
   }, 160)

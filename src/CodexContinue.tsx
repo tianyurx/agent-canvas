@@ -26,6 +26,7 @@ export type TurnReceipt = {
   answer: string | null
   turn: string | null
   recoverable?: boolean
+  historyMatched?: boolean
   afterTurn?: string
   reviewedModel?: string
 }
@@ -38,7 +39,7 @@ type Props = {
 }
 
 const outcomes = {
-  replied: ['Reply received', 'Check the answer against the task before continuing.'],
+  replied: ['Reply received', 'Canvas could not match this exchange in local history. Check the Codex thread before relying on the answer or resending.'],
   completed: ['Turn ended without a reply', 'Check the session in Codex before continuing.'],
   interrupted: ['Codex confirmed the interruption', 'Check for partial results and any provider charges.'],
   failed: ['Turn failed', 'Check the session for partial work and any provider charges.'],
@@ -60,7 +61,10 @@ function release(ticket: string) {
 }
 
 function Result({receipt, preview}: {receipt: TurnReceipt; preview: boolean}) {
-  const [title, note] = outcomes[receipt.status]
+  const [title, fallback] = outcomes[receipt.status]
+  const note = receipt.status === 'replied' && receipt.historyMatched === true
+    ? 'Local history matches the message, model and reply. Check the result against your task.'
+    : fallback
   return <div className="continuation-result" data-result={receipt.status}>
     <strong role="status">{preview && 'Demo · '}{title}</strong>
     {receipt.afterTurn && <code>Previous interruption {receipt.afterTurn}</code>}
@@ -242,6 +246,7 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
           && (!began.current || began.current === response.turn)
           && (response.status !== 'replied' || (response.turn && response.answer?.trim()))) {
           result = {status:response.status, turn:response.turn, answer:response.status === 'replied' ? response.answer : null,
+            historyMatched:response.status === 'replied' && response.historyMatched === true,
             recoverable:response.status === 'interrupted' && response.recoverable === true}
         }
       }

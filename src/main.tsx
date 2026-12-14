@@ -1210,12 +1210,12 @@ function App() {
           <NextShortcut dock projects={projects} rows={activeSuggestions} open={()=>showNext()}/>
         }/>
       </main>
-      <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel records={handoffs.records} record={openRecord} nodes={nodes}
+      <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel artifacts={library.items} records={handoffs.records} record={openRecord} nodes={nodes}
         forwards={<ForwardHistory projects={boards.tasks} journal={runtime.journal} nodes={nodes} visit={visit} preview={!native}
           recoverable={token => !!runtime.retryDraft(token)} recover={setReview} />}
         open={showHandoffs} visit={visit} back={() => showHandoffs()} close={close} issue={handoffs.issue}
         preview={!native} simulate={handoffs.simulate} review={handoffs.review} forget={token => { handoffs.forget(token); showHandoffs() }} />
-        : connections ? <Connections nodes={nodes} links={links} items={scopeItems}
+        : connections ? <Connections artifacts={library.items} nodes={nodes} links={links} items={scopeItems}
         filters={linkFilters} filtered={filteredLinks} setFilters={setLinkFilters}
         selected={connections === 'node' ? selectedNode : undefined} highlighted={highlighted} traffic={traffic}
         setTraffic={switchView} open={openLink} visit={visit} close={close}

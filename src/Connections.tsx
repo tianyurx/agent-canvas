@@ -1,3 +1,4 @@
+import type { CheckScope } from './WorkReview'
 import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Folder, Network, PanelRightClose, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { ReviewControls } from './HandoffPanel'
@@ -14,9 +15,9 @@ const turnState = {started: 'Turn started', replied: 'Reply recorded', failed: '
 // Native receipts stay immutable. A personal verdict describes exactly one
 // observed turn and goes away when the window closes.
 const decisions = new Map<string, NonNullable<Handoff['review']>>()
-function ImportDecision({id}: {id: string}) {
+function ImportDecision({id,scope}: {id: string; scope: CheckScope}) {
   const [value, setValue] = useState(() => decisions.get(id))
-  return <ReviewControls temporary value={value} onChange={result => {
+  return <ReviewControls scope={scope} temporary value={value} onChange={result => {
     decisions.delete(id)
     if (result) decisions.set(id, {result, at:Date.now()})
     if (decisions.size > 100) decisions.delete(decisions.keys().next().value!)
@@ -24,10 +25,10 @@ function ImportDecision({id}: {id: string}) {
   }} />
 }
 
-function ImportHistory({link}: {link: Relation}) {
+function ImportHistory({link, artifacts}: {link: Relation; artifacts: CheckScope['artifacts']}) {
   const turn = link.importTurn
   if (!turn) return null
-  const key = JSON.stringify([link.source, link.target, link.at, turn.id, turn.at])
+  const key = JSON.stringify([link.source, link.target, link.at, turn.id, turn.at, turn.started])
   return <section className="import-history" aria-label="Latest Codex turn" data-state={turn.status}>
     <h3>Latest Codex turn</h3>
     <ol>
@@ -39,7 +40,7 @@ function ImportHistory({link}: {link: Relation}) {
     </ol>
     <details><summary>Turn ID</summary><code>{turn.id}</code></details>
     {turn.previousInterruption && <details><summary>Interrupted turn ID</summary><code>{turn.previousInterruption.id}</code></details>}
-    {turn.status === 'replied' && <ImportDecision key={key} id={key} />}
+    {turn.status === 'replied' && <ImportDecision key={key} id={key} scope={{artifacts, targetKey:link.target, started:turn.started}}/>}
   </section>
 }
 const label = (node: AgentNode) => node.agent?.title || node.space.name
@@ -145,8 +146,8 @@ function InteractionFilters({ filters, setFilters, items, count }: {
   </div>
 }
 
-export function Connections({ links, nodes, items, selected, highlighted, traffic, setTraffic, filtered, filters, setFilters, visit, open, back, close }: {
-  links: ReturnType<typeof indexLinks>; nodes: Nodes; items: Relation[]; selected?: AgentNode; highlighted: Relation | null
+export function Connections({ links, artifacts, nodes, items, selected, highlighted, traffic, setTraffic, filtered, filters, setFilters, visit, open, back, close }: {
+  artifacts: CheckScope['artifacts']; links: ReturnType<typeof indexLinks>; nodes: Nodes; items: Relation[]; selected?: AgentNode; highlighted: Relation | null
   filtered: Relation[]; filters: LinkFilters; setFilters: (filters: LinkFilters) => void
   traffic: boolean; setTraffic: (enabled: boolean) => void; visit: Visit; open: Open; back: () => void; close: () => void
 }) {
@@ -168,7 +169,7 @@ export function Connections({ links, nodes, items, selected, highlighted, traffi
           {['request', 'read', 'wait', 'cancel'].includes(link.kind) && <p>Tool invocation only. The outcome is unverified.</p>}
           {link.at > 0 && !link.importTurn && <small>Last recorded {date.format(link.at)}</small>}
         </section>
-        {link.kind === 'import' && <ImportHistory link={link} />}
+        {link.kind === 'import' && <ImportHistory link={link} artifacts={artifacts}/>}
         {link.timeline && <section className="link-evidence" aria-label="Forward history">
           <h3>Latest status per turn</h3>
           {link.timeline.slice().reverse().map((record, i) =>

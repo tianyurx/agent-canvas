@@ -107,12 +107,69 @@ fn import_copy_and_resuming_without_a_user_turn_are_not_replies() {
 }
 
 #[test]
+fn reply_needs_the_same_request_model_final_answer_and_last_turn() {
+    let f = Fixture::new();
+    let path = f.source(TARGET);
+    let mut rows = history(&f.0);
+    rows.extend(follow_up(TURN));
+    let check = |id, message, model, answer| {
+        inspect_request(
+            &path,
+            TARGET,
+            Some(ExpectedTurn {
+                id,
+                message,
+                end: ExpectedEnd::Reply { model, answer },
+            }),
+        )
+    };
+    let valid = || check(TURN, "sensitive request", "reviewed", "sensitive reply");
+    write(&path, &rows);
+    assert!(valid().is_none());
+    rows.insert(
+        9,
+        json!({"timestamp":WHEN,"type":"turn_context",
+        "payload":{"turn_id":TURN, "model":"reviewed","cwd":f.0}}),
+    );
+    write(&path, &rows);
+    assert_eq!(valid().unwrap().native_turns, 1);
+    assert!(check(SECOND, "sensitive request", "reviewed", "sensitive reply").is_none());
+    assert!(check(TURN, "original request", "reviewed", "sensitive reply").is_none());
+    assert!(check(TURN, "sensitive request", "other", "sensitive reply").is_none());
+    assert!(check(TURN, "sensitive request", "reviewed", "sensitive reply ").is_none());
+    let mut conflict = rows.clone();
+    conflict.insert(10, rows[9].clone());
+    conflict[10]["payload"]["model"] = json!("other");
+    write(&path, &conflict);
+    assert!(valid().is_none());
+    let mut duplicate = rows.clone();
+    duplicate.insert(12, rows[11].clone());
+    write(&path, &duplicate);
+    assert!(valid().is_none());
+    write(&path, &rows[..rows.len() - 1]);
+    assert!(valid().is_none());
+    rows.extend(follow_up(SECOND));
+    write(&path, &rows);
+    assert!(valid().is_none());
+}
+
+#[test]
 fn recovery_matches_only_a_single_request_in_the_last_confirmed_interruption() {
     let f = Fixture::new();
     let path = f.source(TARGET);
     let mut rows = history(&f.0);
     rows.extend(follow_up(TURN));
-    let check = |turn, msg| inspect_request(&path, TARGET, Some((turn, msg)));
+    let check = |turn, msg| {
+        inspect_request(
+            &path,
+            TARGET,
+            Some(ExpectedTurn {
+                id: turn,
+                message: msg,
+                end: ExpectedEnd::Interrupted,
+            }),
+        )
+    };
     let valid = || check(TURN, "sensitive request");
     write(&path, &rows);
     assert!(valid().is_none());

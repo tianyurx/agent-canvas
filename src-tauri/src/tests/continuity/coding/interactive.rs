@@ -7,6 +7,8 @@ use crate::{
 };
 use std::sync::{Arc, Mutex};
 
+mod prospective;
+
 #[derive(Clone, Copy)]
 enum Recovery {
     History,
@@ -127,6 +129,7 @@ fn local(
     });
     let turn_ms = send_start.elapsed().as_millis();
     assert_eq!(outcome.recoverable, interrupt);
+    assert_eq!(outcome.history_matched, !interrupt);
     let record = inspect(&path, &session).unwrap();
     assert_eq!(record.turn_id, outcome.turn);
     assert_eq!(
@@ -250,6 +253,7 @@ fn local(
         ),
     };
     let mut reported = None;
+    let mut history_matched = None;
     let next = if matches!(
         strategy,
         Recovery::Restart | Recovery::RestartWithRequirement | Recovery::RestartWithCheck
@@ -316,6 +320,8 @@ fn local(
         assert_eq!(result["session"], session);
         assert_eq!(result["previous"], turn.id);
         assert_eq!(result["checkout"], checkout);
+        assert_eq!(result["history_matched"], true);
+        history_matched = result["history_matched"].as_bool();
         reported = Some(result["turn"].as_str().unwrap().to_owned());
         Turn {
             id: Some(session.clone()),
@@ -413,6 +419,8 @@ fn local(
         let reply = controller.send(&engine, &verified.ticket, &follow);
         assert_eq!(reply.status, "replied");
         assert!(!reply.recoverable);
+        assert!(reply.history_matched);
+        history_matched = Some(reply.history_matched);
         assert!(reply.turn.is_some() && reply.turn != outcome.turn);
         reported = reply.turn;
         assert_eq!(
@@ -502,7 +510,7 @@ fn local(
         "resumed-git {}",
         json!({
             "case":case.name,"stopped_model":expected,"resumed_model":model,
-            "canvas_reviewed":reported.is_some(),
+            "canvas_reviewed":reported.is_some(),"history_matched":history_matched,
             "fresh_process":matches!(strategy,Recovery::Restart|Recovery::RestartWithRequirement|Recovery::RestartWithCheck),
             "public_failure":matches!(strategy,Recovery::RestartWithCheck),
             "requirement_repeated":matches!(strategy,Recovery::RepeatRequirement|Recovery::RestartWithRequirement),
@@ -873,6 +881,7 @@ fn restart_receiver() {
     );
     let reply = controller.send(&engine, &verified.ticket, &follow);
     assert_eq!(reply.status, "replied");
+    assert!(reply.history_matched);
     assert!(reply.turn.is_some() && reply.turn.as_deref() != Some(turn));
     assert_eq!(
         controller.send(&engine, &verified.ticket, &follow).status,
@@ -885,7 +894,7 @@ fn restart_receiver() {
     println!(
         "\nreceiver {}",
         json!({"session":session,"previous":turn,
-        "turn":reply.turn,"answer":reply.answer,"checkout":details["checkout"]})
+        "history_matched":reply.history_matched,"turn":reply.turn,"answer":reply.answer,"checkout":details["checkout"]})
     );
 }
 

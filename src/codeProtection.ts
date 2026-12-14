@@ -68,10 +68,10 @@ async function capture(address: string, entry: Watch) {
   }
 }
 
-function target(address: string, file: Snapshot, commit: string) {
+function target(address: string, file: Snapshot, commit: string, allowCurrent = false) {
   const current = watches.get(address)
   const row = file.history.find(r => r.id === commit)
-  if (current?.file !== file || current.loading || !row || row.kind === 'missing' || row === file.history[0]) {
+  if (current?.file !== file || current.loading || !row || row.kind === 'missing' || (!allowCurrent && row === file.history[0])) {
     throw Error('The file changed. Refresh history and compare again.')
   }
   return { address, revision: file.revision, commit }
@@ -130,4 +130,16 @@ function exampleRestore(file: Snapshot, commit: string): Snapshot {
   const row = file.history.find(r => r.id === commit)!
   const revision = newIdentifier()
   return { revision, exists: true, history: [{ ...row, id: revision, at: Date.now(), kind: 'restore' }, ...file.history] }
+}
+
+// Reading a forward diff never creates a restore approval. The local Git
+// archive must already contain a saved copy for this exact linked file.
+export async function reviewCode(address: string, file: Snapshot, commit: string) {
+  const args = target(address, file, commit, true)
+  if (native) return invoke<string>('code_review_diff', args)
+  const rows = file.history as ExampleRevision[]
+  const before = rows.find(row => row.id === commit)!.line
+  const after = rows[0].line
+  if (before === after) return ''
+  return '--- saved\n+++ current\n-' + before + '\n' + (file.exists ? '+' + after + '\n' : '')
 }

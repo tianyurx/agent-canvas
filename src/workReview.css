@@ -1,0 +1,11 @@
+.relay-review .work-checks { flex: 1 0 100%; min-width: 0; max-width: 100%; color: var(--muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.relay-review .work-checks summary { cursor: pointer; color: #abcfff; font-size: 12px; padding-block: 4px; }
+.work-checks section { display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 9px; padding-top: 9px; border-top: 1px solid var(--line); }
+.work-checks :is(small, code, label, b) { display: block; width: 100%; font-size: inherit; user-select: text; }
+.work-checks b { color: var(--text); }
+.work-checks [role=alert] { color: #ffca91; }
+.work-checks select { width: 100%; padding: 6px; border: 1px solid var(--line); background: #171822; color: var(--text); border-radius: 5px; font: inherit; }
+.work-checks .agent-file-diff { flex: 1 0 100%; min-width: 0; max-height: 230px; font-size: 11px; user-select: text; }
+.work-checks .agent-file-diff span { color: inherit; margin: 0; }
+.work-checks button { max-width: 100%; white-space: normal; }
+.work-checks label input { vertical-align: middle; accent-color: var(--accent); margin: 0 6px 2px 0; }

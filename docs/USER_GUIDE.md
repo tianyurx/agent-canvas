@@ -80,6 +80,12 @@ This route requires macOS, local Conductor, an eligible idle Claude Code session
 
 For example, ask the recipient to compare the CSV header with the export schema and list any missing columns. A reply is evidence of delivery. Compare it with an exported sample before accepting the work.
 
+### Review a returned task · Development preview
+
+This review workflow is available in the source preview only. The current Windows, Ubuntu and Mac downloads do not include it.
+
+On Mac with Conductor, check the note below **Reply received**. If the local record does not match, check the original Codex thread before retrying. In **Handoffs** or **Latest Codex turn**, expand **Your review → Review files & tests**. Compare a linked file with its saved baseline or open a JUnit XML report from your own test run. [See a failed check and the fix](preview/review/README.md).
+
 ## Interrupted handoffs
 
 Open **Handoffs → Managed forwards**. Compare the source, target and latest status, then inspect the target’s actual chat and files.

@@ -341,3 +341,33 @@ fn editor_writing_to_displaced_inode_during_restore_keeps_its_bytes() {
         .unwrap();
     assert_eq!(fs::read_to_string(backup.path()).unwrap(), "other editor");
 }
+
+#[test]
+fn handoff_diff_uses_the_saved_file_first_and_cannot_authorize_restore() {
+    let f = Fixture::new();
+    let path = f.file("src/main.rs", "before\n");
+    let other = f.file("other.rs", "private\n");
+    let store = f.store();
+    let old = f.snapshot(&path).history[0].id.clone();
+    let unrelated = f.snapshot(&other).history[0].id.clone();
+    let index = f.file(".git/index", "prior staged work");
+    fs::write(&path, "after\n").unwrap();
+    let edited = f.snapshot(&path);
+    let diff = review_diff(&store, &path, &edited.revision, &old).unwrap();
+    assert!(diff.contains("\n-before\n+after\n"));
+    assert!(!diff.contains(&path));
+    assert!(review_diff(&store, &path, &edited.revision, &unrelated).is_err());
+    assert!(Preview::default()
+        .restore(&store, &path, &edited.revision, &old)
+        .is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");
+    assert_eq!(f.snapshot(&path).history.len(), 2);
+    fs::remove_file(&path).unwrap();
+    assert!(review_diff(&store, &path, &edited.revision, &old).is_err());
+    let removed = f.snapshot(&path);
+    assert!(review_diff(&store, &path, &removed.revision, &old)
+        .unwrap()
+        .contains("\n-before\n"));
+    assert!(!Path::new(&path).exists());
+    assert_eq!(fs::read_to_string(index).unwrap(), "prior staged work");
+}

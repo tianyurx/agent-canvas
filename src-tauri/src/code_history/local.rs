@@ -215,6 +215,21 @@ pub(super) fn snapshot(
     source.save(store).map(Some)
 }
 
+// Viewing a change is not consent to overwrite it. Leave the restore
+// preview alone and compare in chronological order, even after a deletion.
+pub(super) fn review_diff(
+    store: &History,
+    address: &str,
+    revision: &str,
+    commit: &str,
+) -> Result<String, String> {
+    let source = Source::open(address)?;
+    let baseline = source.target(store, revision, commit)?;
+    let diff = store.diff(&baseline.text, &source.doc.text)?;
+    source.recheck()?;
+    Ok(diff)
+}
+
 fn review_key(revision: &str, commit: &str, next: &Document) -> String {
     digest(format!("{revision}:{commit}:{}", digest(next.text.as_bytes())).as_bytes())
 }

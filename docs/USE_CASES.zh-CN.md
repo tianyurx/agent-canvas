@@ -65,6 +65,8 @@
 
 **如何确认**　可以先发“请检查已有的 CSV 导出功能，指出第一项缺失的检查并说明验证方法”。核对接收方的回复和导出文件。导入会创建线程，实际发送还需单独批准。
 
+**开发预览**　再加一个要求，去掉 CSV 标签两端多余的空格，同时保留引号内的空格。[看看为什么回复匹配后还要做测试](preview/review/README.zh-CN.md)。
+
 ## 共享产物
 
 **演示** `/#artifacts` · 在 **Artifacts** 里选 **canvas.png**，查看关联的 Agent，再用 **Paths → Artifacts** 筛选路径。常看的站点可以点 **Keep in library**。在 Mac 上可用 Open in Canvas 打开，修改后刷新。

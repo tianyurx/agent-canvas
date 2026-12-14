@@ -54,6 +54,25 @@ pub(crate) async fn code_compare(
 }
 
 #[tauri::command]
+pub(crate) async fn code_review_diff(
+    app: tauri::AppHandle,
+    address: String,
+    revision: String,
+    commit: String,
+) -> Result<String, String> {
+    #[cfg(target_os = "macos")]
+    return local::access(app, move |store, _| {
+        local::review_diff(store, &address, &revision, &commit)
+    })
+    .await;
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, address, revision, commit);
+        Err(UNSUPPORTED.into())
+    }
+}
+
+#[tauri::command]
 pub(crate) async fn code_restore(
     app: tauri::AppHandle,
     address: String,

@@ -26,6 +26,14 @@ Windows x64 和 Ubuntu 24.04 amd64 已发布 0.40.0 EA1。Apple 芯片 Mac 仍�
 
 [六组图解](preview/README.zh-CN.md) · [12 个使用案例](USE_CASES.zh-CN.md) · [新版操作指南](USER_GUIDE.zh-CN.md)
 
+## 开发预览 · CSV 修复可以验收了吗？
+
+这套验收流程目前仅在源码预览中提供，现有 Windows、Ubuntu 和 Mac 安装包均未包含。
+
+Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS 本地 Conductor [验收图解](preview/review/README.zh-CN.md)展示如何核对回复、找出改动并查看下一次测试结果。
+
+[![第一次测试有一项失败、一项跳过。返工后四项全部通过，由用户决定是否验收。](preview/review/images/review-flow-zh.png)](preview/review/README.zh-CN.md)
+
 ## 下载
 
 **抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)

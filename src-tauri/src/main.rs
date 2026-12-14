@@ -811,6 +811,7 @@ fn main() {
             memory_history::memory_erase,
             code_history::code_snapshot,
             code_history::code_compare,
+            code_history::code_review_diff,
             code_history::code_restore,
             task_history::task_archive,
             task_history::archived_tasks,

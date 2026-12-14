@@ -3,7 +3,7 @@ use crate::{
     discovery::{uuid, Agent},
     relations::Relation,
 };
-pub(crate) use progress::{inspect, inspect_request, Progress, State};
+pub(crate) use progress::{inspect, inspect_request, ExpectedEnd, ExpectedTurn, Progress, State};
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},

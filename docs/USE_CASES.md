@@ -65,6 +65,8 @@
 
 **Check** the matching reply and the export itself. A useful first instruction is “Inspect the existing CSV export. Identify the first missing check and explain how to verify it.” An import creates a thread. Sending a turn takes separate approval.
 
+**Development preview** · Try a stricter requirement. Trim the CSV labels but preserve spaces inside quotes. [See why a matched Codex reply still needs a test](preview/review/README.md).
+
 ## Shared artifacts
 
 **Demo** `/#artifacts` · Choose **canvas.png** under **Artifacts**. Inspect its owners, then filter **Paths → Artifacts**. Use **Keep in library** for a site you revisit. On Mac, Open in Canvas and reload after an edit.

@@ -1,3 +1,4 @@
+import { WorkReview, type CheckScope } from './WorkReview'
 import { useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ClipboardCheck, Route, PanelRightClose, Trash2, MessageSquare, Check, CircleDashed } from 'lucide-react'
 import type { AgentNode } from './nodes'
@@ -6,6 +7,7 @@ import type { Handoff, ReviewResult } from './types'
 import { canHandoff, maxRecords } from './handoffs'
 
 type Props = {
+  artifacts: CheckScope['artifacts']
   forwards?: ReactNode
   review: (token: string, result: ReviewResult | null) => void
   records: Handoff[]; record: Handoff | null; nodes: Map<string, AgentNode>
@@ -25,7 +27,8 @@ function Endpoint({ id, nodes, visit, label }: Pick<Props,'nodes'|'visit'> & { i
   </button>
 }
 
-export function ReviewControls({value, onChange, temporary}: {
+export function ReviewControls({value, onChange, temporary, scope}: {
+  scope: CheckScope
   value: Handoff['review']; onChange: (result: ReviewResult | null) => void; temporary?: boolean
 }) {
   return <section className="relay-review" aria-label="Your review">
@@ -35,13 +38,12 @@ export function ReviewControls({value, onChange, temporary}: {
         <button className="toolbar-button" onClick={() => onChange(null)}>Undo review</button>
       </> : <>
         <span>Check the work in the target workspace, then record your decision here.</span>
-        <button className="toolbar-button" onClick={() => onChange('accepted')}>Checks passed</button>
-        <button className="toolbar-button" onClick={() => onChange('rework')}>Needs rework</button>
+        <WorkReview {...scope} decide={onChange}/>
       </>}
     </section>
 }
 
-function Evidence({ record, nodes, visit, forget, simulate, preview, review }: Omit<Props,'record'|'open'|'close'|'records'|'issue'|'back'> & { record: Handoff }) {
+function Evidence({ record, artifacts, nodes, visit, forget, simulate, preview, review }: Omit<Props,'record'|'open'|'close'|'records'|'issue'|'back'> & { record: Handoff }) {
   const [confirming, setConfirming] = useState(false)
   const target = nodes.get(agentKey(record.target))?.agent
   const steps = [
@@ -66,7 +68,7 @@ function Evidence({ record, nodes, visit, forget, simulate, preview, review }: O
       {step.at ? <Check size={14} /> : <CircleDashed size={14} />}
       <div><strong>{step.text}</strong>{step.at && <time>{moment.format(step.at)}</time>}</div>
     </li>)}</ol>
-    {record.replied && <ReviewControls value={record.review} onChange={result => review(record.token, result)} />}
+    {record.replied && <ReviewControls scope={{artifacts, targetKey:agentKey(record.target), started:record.posted ?? record.at}} value={record.review} onChange={result => review(record.token, result)} />}
     {preview && !record.replied && <button className="toolbar-button relay-sim" onClick={() => simulate(record)}>{record.posted ? 'Simulate reply' : 'Simulate post'} <ArrowRight size={13} /></button>}
     {!canHandoff(target ?? undefined) && !record.replied && <p className="relay-notice">Tracking paused. This target is not an available Conductor chat.</p>}
     <p className="relay-fine">Tracking ID · {record.token.slice(0, 8)}<br/>A reply does not prove completion. Recorded observations stay in this history even if a message is later removed.</p>
@@ -88,7 +90,7 @@ export function HandoffPanel(props: Props) {
       <button className="icon-button" aria-label="Hide handoffs" onClick={close}><PanelRightClose size={16} /></button>
     </header>
     {issue && <p className="inline-notice is-error">{issue}</p>}
-    {record ? <Evidence key={record.token} {...props} record={record} /> :
+    {record ? <Evidence key={JSON.stringify([record.token,record.target,record.posted,record.replied])} {...props} record={record} /> :
     <div className="relay-body">
       {props.forwards}
       {!records.length && <div className="relay-start">

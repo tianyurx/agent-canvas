@@ -46,6 +46,8 @@ pub(crate) struct Outcome {
     pub(crate) turn: Option<String>,
     // Only the controller can attest both a live interruption and its local record.
     pub(crate) recoverable: bool,
+    #[serde(rename = "historyMatched")]
+    pub(crate) history_matched: bool,
 }
 
 // Both directions use bounded queues. Neither a stalled read nor a full stdin
@@ -350,6 +352,7 @@ fn observe_live(
         answer: None,
         turn: None,
         recoverable: false,
+        history_matched: false,
     };
     let mut callback = Some(on_started);
     let mut deadline = Instant::now() + TIMEOUT;

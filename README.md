@@ -26,6 +26,14 @@ Follow a shared file back to the agents that edited it. In **Next up**, let desi
 
 [Six illustrated examples](docs/preview/README.md) · [12 workflows](docs/USE_CASES.md) · [Updated user guide](docs/USER_GUIDE.md)
 
+## Development preview · Is the CSV fix ready?
+
+This review workflow is available in the source preview only. The current Windows, Ubuntu and Mac downloads do not include it.
+
+Codex replied in the right thread, but one test still fails. [Follow the review](docs/preview/review/README.md) from the local reply record to the file changes and the next test run. This example uses the macOS Conductor workflow.
+
+[![The first report shows one failed test and one skipped test. All four pass after rework. The reviewer decides whether to accept.](docs/preview/review/images/review-flow.png)](docs/preview/review/README.md)
+
 ## Download
 
 **Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)

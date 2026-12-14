@@ -136,7 +136,7 @@ impl Grant {
 
     // A review can append settings, but no intervening user turn. Advancing
     // the checkpoint requires exactly one new turn with our text and receipt.
-    fn history(&self, advance: Option<(&str, &str)>) -> Option<Stamp> {
+    fn history(&self, advance: Option<import_links::ExpectedTurn<'_>>) -> Option<Stamp> {
         let before = stamp(&self.rollout, false)?;
         #[cfg(unix)]
         if before.id != self.original.id {
@@ -154,11 +154,11 @@ impl Grant {
             return None;
         }
         let record = import_links::inspect_request(&self.rollout, &self.session, advance)?;
-        let expected = advance.map(|(id, _)| id).or(self.after_turn.as_deref());
-        let state = if expected.is_some() {
-            import_links::State::Interrupted
-        } else {
-            import_links::State::Pristine
+        let expected = advance.map(|req| req.id).or(self.after_turn.as_deref());
+        let state = match advance.map(|req| req.end) {
+            Some(import_links::ExpectedEnd::Reply { .. }) => import_links::State::Replied,
+            _ if expected.is_some() => import_links::State::Interrupted,
+            _ => import_links::State::Pristine,
         };
         (record.cwd == self.plan.workspace
             && record.state == state
@@ -169,7 +169,11 @@ impl Grant {
     }
 
     fn interrupted(mut self, engine: &Shared, turn: &str, message: &str) -> Option<Self> {
-        let boundary = self.history(Some((turn, message)))?;
+        let boundary = self.history(Some(import_links::ExpectedTurn {
+            id: turn,
+            message,
+            end: import_links::ExpectedEnd::Interrupted,
+        }))?;
         let prefix = digest(&self.rollout, boundary.bytes)?;
         if stamp(&self.rollout, false)? != boundary {
             return None;
@@ -246,6 +250,7 @@ fn not_sent() -> resume::Outcome {
     resume::Outcome {
         status: "notSent",
         recoverable: false,
+        history_matched: false,
         answer: None,
         turn: None,
     }
@@ -408,6 +413,7 @@ impl Controller {
             (*ready, grant)
         };
         let mut started = None;
+        let model = ready.process.model.clone();
         let result = ready.process.send(
             message,
             &cancel,
@@ -427,6 +433,25 @@ impl Controller {
             },
         );
         let mut outcome = result.unwrap_or_else(|_| not_sent());
+        // A missing or delayed local write never invalidates an RPC reply,
+        // restores a consumed ticket or triggers another send.
+        if let ("replied", Some(id), Some(answer)) = (
+            outcome.status,
+            outcome.turn.as_deref(),
+            outcome.answer.as_deref(),
+        ) {
+            outcome.history_matched = started.as_deref() == Some(id)
+                && grant
+                    .history(Some(import_links::ExpectedTurn {
+                        id,
+                        message,
+                        end: import_links::ExpectedEnd::Reply {
+                            model: &model,
+                            answer,
+                        },
+                    }))
+                    .is_some();
+        }
         let checkpoint = if outcome.status == "interrupted" && started == outcome.turn {
             started.and_then(|id| {
                 Arc::try_unwrap(grant)

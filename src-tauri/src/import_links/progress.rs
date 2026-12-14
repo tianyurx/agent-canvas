@@ -35,12 +35,25 @@ pub(crate) fn inspect(path: &Path, sid: &str) -> Option<Progress> {
     inspect_request(path, sid, None)
 }
 
-// Recovery requires one matching native user instruction in the observed
-// interrupted turn. Historical requests and the imported transcript don't count.
+// Only compare the new native turn. The imported transcript can contain the
+// same message and response. Borrow live text without adding it to Progress.
+#[derive(Clone, Copy)]
+pub(crate) struct ExpectedTurn<'a> {
+    pub(crate) id: &'a str,
+    pub(crate) message: &'a str,
+    pub(crate) end: ExpectedEnd<'a>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum ExpectedEnd<'a> {
+    Interrupted,
+    Reply { model: &'a str, answer: &'a str },
+}
+
 pub(crate) fn inspect_request(
     path: &Path,
     sid: &str,
-    request: Option<(&str, &str)>,
+    request: Option<ExpectedTurn<'_>>,
 ) -> Option<Progress> {
     if !uuid(sid) {
         return None;
@@ -58,7 +71,7 @@ fn frame(line: &[u8]) -> Option<(i64, Value)> {
     (at > 0 && row["payload"].is_object()).then_some((at, row))
 }
 
-fn parse(bytes: &[u8], sid: &str, request: Option<(&str, &str)>) -> Option<Progress> {
+fn parse(bytes: &[u8], sid: &str, request: Option<ExpectedTurn<'_>>) -> Option<Progress> {
     // Never infer an untouched thread by skipping a torn last line or a bad row.
     let mut lines = bytes.strip_suffix(b"\n")?.split(|b| *b == b'\n');
     let (first, meta) = frame(lines.next()?)?;
@@ -89,6 +102,7 @@ fn parse(bytes: &[u8], sid: &str, request: Option<(&str, &str)>) -> Option<Progr
     let mut started = false;
     let mut user = false;
     let mut reply = None;
+    let mut model_seen = false;
     let mut turns = HashSet::new();
     let mut previous = first;
 
@@ -184,11 +198,19 @@ fn parse(bytes: &[u8], sid: &str, request: Option<(&str, &str)>) -> Option<Progr
         {
             return None;
         }
+        let expected = request.filter(|req| req.id == id);
+        if kind == "turn_context" {
+            if let Some(ExpectedEnd::Reply { model, .. }) = expected.map(|req| req.end) {
+                if p["model"] != model {
+                    return None;
+                }
+                model_seen = true;
+            }
+        }
         match event {
             "user_message" => {
                 let text = p["message"].as_str()?;
-                if request.is_some_and(|(turn, expected)| id == turn && (user || text != expected))
-                {
+                if expected.is_some_and(|req| user || text != req.message) {
                     return None;
                 }
                 user = !text.trim().is_empty();
@@ -226,10 +248,16 @@ fn parse(bytes: &[u8], sid: &str, request: Option<(&str, &str)>) -> Option<Progr
             _ => {}
         }
     }
-    if request.is_some_and(|(turn, _)| {
-        result.state != State::Interrupted || result.turn_id.as_deref() != Some(turn)
-    }) {
-        return None;
+    if let Some(req) = request {
+        if result.turn_id.as_deref() != Some(req.id) {
+            return None;
+        }
+        match (req.end, result.state) {
+            (ExpectedEnd::Interrupted, State::Interrupted) => {}
+            (ExpectedEnd::Reply { answer, .. }, State::Replied)
+                if model_seen && reply.as_deref() == Some(answer) => {}
+            _ => return None,
+        }
     }
     (marked && !inside_import && (!started || user)).then_some(result)
 }

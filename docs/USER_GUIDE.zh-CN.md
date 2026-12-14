@@ -80,6 +80,12 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 例如，可以让接收方对照导出规范，列出 CSV 表头缺少的字段。收到回复说明有了投递结果，验收前还要拿一份实际导出样本核对。
 
+### 验收接续结果 · 开发预览
+
+这套验收流程目前仅在源码预览中提供，现有 Windows、Ubuntu 和 Mac 安装包均未包含。
+
+在 Mac 上用本地 Conductor 接续后，查看 **Reply received** 下方的提示。若本地记录未匹配，重试前先核对 Codex 原线程。在 **Handoffs** 或 **Latest Codex turn** 中展开 **Your review → Review files & tests**，对比关联文件的基线，或打开自己运行测试生成的 JUnit XML 报告。[查看失败用例与修复结果](preview/review/README.zh-CN.md)。
+
 ## 交接中断后
 
 打开 **Handoffs → Managed forwards**，核对来源、目标和最新状态，再查看接收端的实际对话与文件。

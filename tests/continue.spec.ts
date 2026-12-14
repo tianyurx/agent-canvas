@@ -15,6 +15,7 @@ type Fixture = {
   wrongPrevious?: boolean
   staleReceipt?: boolean
   recovery?: boolean
+  historyMatched?: boolean
   ttl: number
 }
 declare global { interface Window { continuationFixture: Fixture } }
@@ -76,7 +77,7 @@ async function nativeImport(page: Page) {
         fixture.result = status => {
           if (status === 'disconnect') reject(new Error('sensitive error'))
           else if (status === 'different') resolve({status:'replied',turn:'other-turn',answer:'unrelated reply'})
-          else resolve({status,turn:current,recoverable:fixture.recovery && status==='interrupted',answer:status === 'replied' ? answer : null})
+          else resolve({status,turn:current,historyMatched:fixture.historyMatched,recoverable:fixture.recovery && status==='interrupted',answer:status === 'replied' ? answer : null})
         }
       })
       throw new Error('Unknown command')
@@ -128,6 +129,7 @@ test('a separate review and explicit send bind one message to the imported sessi
   await expect(send).toBeDisabled()
   await expect(draft).toHaveValue('')
   await expect(draft).toHaveAttribute('maxlength','4000')
+  await page.evaluate(() => { window.continuationFixture.historyMatched = true })
   await draft.fill('Next step')
   await draft.press('Enter')
   await draft.pressSequentially('review only')
@@ -145,6 +147,8 @@ test('a separate review and explicit send bind one message to the imported sessi
   await expect(panel).toContainText('Reply received')
   await expect(panel).toContainText(turn)
   await expect(panel.getByLabel('Codex reply')).toHaveText(answer)
+  await expect(panel).toContainText('Local history matches the message, model and reply')
+  await expect(panel).toContainText('Check the result against your task')
   await expect(panel.locator('script')).toHaveCount(0)
   await expect(done).toBeEnabled()
   await modal.getByRole('button',{name:'Another chat'}).click()
@@ -282,6 +286,9 @@ test('a reply that wins a stop race remains a reply', async ({page}) => {
   await stop.click()
   await finish(page,'replied')
   await expect(panel).toContainText('Reply received')
+  await expect(panel).toContainText('Check the Codex thread')
+  await expect(panel).not.toContainText('Local history matches')
+  expect((await calls(page)).filter(x => x.command.endsWith('_send'))).toHaveLength(1)
   await expect(panel).not.toContainText('confirmed the interruption')
   await expect(panel.getByLabel('Codex reply')).toHaveText(answer)
 })
@@ -345,6 +352,13 @@ test('demo lets users try a continuation without calling any provider', async ({
   await expect(timeline).toContainText('Reply recorded')
   await timeline.getByText('Turn ID').click()
   await expect(timeline.locator('code')).toHaveText('demo-turn')
+  await timeline.getByText('Review files & tests').click()
+  await timeline.getByLabel('JUnit XML report').setInputFiles({
+    name:'example.xml',mimeType:'application/xml',
+    buffer:Buffer.from('<testsuite><testcase name="boundary"><failure/></testcase></testsuite>'),
+  })
+  await expect(timeline.getByText('Failed · boundary')).toBeVisible()
+  await expect(timeline.getByRole('button',{name:'Checks passed'})).toBeDisabled()
   await timeline.getByRole('button',{name:'Needs rework'}).click()
   await expect(timeline.getByRole('status')).toContainText('Needs rework')
   await expect(timeline).toContainText('Reply recorded')
