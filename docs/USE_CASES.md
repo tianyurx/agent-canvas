@@ -2,15 +2,15 @@
 
 [简体中文](USE_CASES.zh-CN.md) · [Run the demo](../README.md#run-the-demo) · [Screens](preview/README.md) · [User guide](USER_GUIDE.md)
 
-**0.42.10 · Candidate preview · [Which order came last, 850 or 900?](preview/last-order/README.md)**
+**0.42.10 · Early Access 1 · [Which order came last, 850 or 900?](preview/last-order/README.md)**
 
-Two rows still count as two when reversed. Try the sample brief to catch a wrong final order. Downloads remain at 0.42.7 EA1.
+Two rows still count as two when reversed. Try the sample brief to catch a wrong final order. Available in 0.42.10 EA1.
 
 **[All workspaces, grouped by project](preview/workbenches/README.md)** · Which workspace is waiting? Follow the travel branch in Daily, then check the independent Codex entry. [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
 
 **Try one without an account.** Start the source demo, open **Canvas chat** and paste the first example. The browser uses sample jobs and simulated replies. Reload to reset it. For a specific example, append the indicated path to the local server address and open it in a fresh tab.
 
-0.42.7 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Local Conductor features require macOS. Real assignments can incur charges.
+0.42.10 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Local Conductor features require macOS. Real assignments can incur charges.
 
 Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](preview/organize/README.md).
 
@@ -50,7 +50,7 @@ Claude Code is writing a welcome email while Codex checks the signup form. Ask C
 
 **Check** that searching **Tasks** for `landing` returns the project. The file should appear as a deliverable. A manual link alone records no agent activity.
 
-**[0.42.7 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Available in 0.42.7 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+**[0.42.10 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Available in 0.42.10 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 ## Parallel work
 

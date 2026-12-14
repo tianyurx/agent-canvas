@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Interactive comparison](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports) · [User guide](../../USER_GUIDE.md) · [Build from source](../../BUILD.md)
 
-**0.42.7 EA1** · Available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. These screenshots show simulated Conductor sessions in the macOS preview. The page on the website switches between two screenshots. It never reads your local sessions.
+**0.42.10 EA1** · Available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. These screenshots show simulated Conductor sessions in the macOS preview. The page on the website switches between two screenshots. It never reads your local sessions.
 
 ## 1. Find the work the parent did
 

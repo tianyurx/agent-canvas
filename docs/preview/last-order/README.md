@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [User guide](../../USER_GUIDE.md) · [All examples](../../USE_CASES.md)
 
-**0.42.10 · Candidate preview** · Sample data throughout. Public downloads are still 0.42.7 EA1.
+**0.42.10 · Early Access 1** · Sample data throughout. Available in 0.42.10 EA1. Conductor integration requires a Mac.
 
 Claude Code exported two orders. Codex sees two rows. Even if the rows are reversed, the count still matches. Which ID should be in the final row?
 

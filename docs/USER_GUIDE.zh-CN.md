@@ -2,21 +2,21 @@
 
 [中文首页](README.zh-CN.md) · [English](USER_GUIDE.md) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [安装](INSTALL.zh-CN.md) · [隐私](PRIVACY.md) · [构建](BUILD.md)
 
-**0.42.10 · 候选版预览 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
+**0.42.10 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
 
-核对技能文件，选择验收规则，检查简报后再发送。 公开下载仍为 0.42.7 EA1。
+核对技能文件，选择验收规则，检查简报后再发送。 0.42.10 EA1 已提供这些功能。Conductor 集成限 Mac。
 
 **[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
 **抢先体验版** · 可以在浏览器里[跟进一次模拟发布](#跟进一次发布)，也可以在桌面端[查找自己的会话](#查找会话)。浏览器演示使用模拟数据，发送操作也会模拟。桌面端的真实客户端可能把上下文发给服务商并产生费用。
 
-**[0.42.7 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 在 **Chat** 阅读最新回复，遇到失败可展开工具组，或用 **Activity → Tools only** 筛选。**Copy** 保留 Markdown 原文。记录超过 2 MiB 或有内容缺失时，请回原应用核对。 0.42.7 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+**[0.42.10 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 在 **Chat** 阅读最新回复，遇到失败可展开工具组，或用 **Activity → Tools only** 筛选。**Copy** 保留 Markdown 原文。记录超过 2 MiB 或有内容缺失时，请回原应用核对。 0.42.10 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 **只转交本轮问答** · 可选取最新问题和对应答复。来源变动时先复核草稿。通过实时回执可以单独撤回排队消息，或请求在本机停止已提交的这一轮。远端可能仍在执行。 [对照两种回执](preview/forwarding/README.zh-CN.md)
 
-Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.7 EA1 中提供此功能。
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.10 EA1 中提供此功能。
 
-**设置反馈 · 0.42.7**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
+**设置反馈 · 0.42.10**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
 
 ## 所有工作区，按项目归组
 
@@ -77,7 +77,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 | 查阅编辑器对话 | 搜索 VS Code Chat 或 GitHub Copilot CLI，选择可用的 **View recent sessions**。原编辑器仍然控制原对话。 |
 | 启动新会话 | 选择已安装的客户端，或先规划任务。对于支持 Agent Client Protocol（ACP）的客户端，**Check protocol** 会启动命令并测试初始化。登录状态和实际任务需另行确认。 |
 
-独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49392647846)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
+独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49406888320)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
 
 ## 跟进一次发布
 
@@ -118,7 +118,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 ### 验收接续结果 · 0.41.0
 
-本例需要在 Mac 上安装 Conductor。请使用 0.42.7 Apple 芯片版。
+本例需要在 Mac 上安装 Conductor。请使用 0.42.10 Apple 芯片版。
 
 在 Mac 上用本地 Conductor 接续后，查看 **Reply received** 下方的提示。若本地记录未匹配，重试前先核对 Codex 原线程。在 **Handoffs** 或 **Latest Codex turn** 中展开 **Your review → Review files & tests**，对比关联文件的基线，或打开自己运行测试生成的 JUnit XML 报告。[查看失败用例与修复结果](preview/review/README.zh-CN.md)。
 

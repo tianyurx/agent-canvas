@@ -2,7 +2,7 @@
 
 [English](README.md) · [使用指南](../../USER_GUIDE.zh-CN.md) · [下载](https://canvas.playrill.app/zh.html#downloads)
 
-0.42.7 EA1 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+0.42.10 EA1 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 桌面版 0.41.0 · 抢先体验 · 模拟会话与客户端。Conductor 案例仅限安装了本机 Conductor 的 Mac。
 

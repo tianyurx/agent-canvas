@@ -1,6 +1,6 @@
-# 核验 Agent Canvas 0.42.7 EA1
+# 核验 Agent Canvas 0.42.10 EA1
 
-[English](README.md) · [安装](../INSTALL.zh-CN.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.7-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1/SHA256SUMS.txt.asc)
+[English](README.md) · [安装](../INSTALL.zh-CN.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.10-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.10-ea.1/SHA256SUMS.txt.asc)
 
 ~~~text
 05CA213F4ED04A847DB939CB4C65B801BFF9268A
@@ -9,7 +9,7 @@ SHA-256  c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 
 先通过可信渠道核对上方项目公钥指纹。第二行是公钥文件本身的 SHA-256。签名只证明文件由对应密钥签出，首次信任仍需核对密钥。这个密钥将于 2028 年 12 月 13 日到期。
 
-发布页提供两份 ZIP、解压后的 MSI 和 DEB、Mac DMG 及校验清单的独立签名，文件名末尾加 .asc。原始文件及校验值保持不变。Mac 仍需核对 Apple 签名和公证。Windows 没有 Authenticode 签名，系统仍可能提示发布者未知。不要关闭系统安全保护。任何一步出错或出现意外警告都请停止。
+发布页提供两份 ZIP、解压后的 MSI 和 DEB、Mac DMG 及校验清单的独立签名，文件名末尾加 .asc。请使用与下载文件同一版本的签名和校验值。Mac 仍需核对 Apple 签名和公证。Windows 没有 Authenticode 签名，系统仍可能提示发布者未知。不要关闭系统安全保护。任何一步出错或出现意外警告都请停止。
 
 ## Windows x64
 
@@ -17,8 +17,8 @@ SHA-256  c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
-$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1'
-$name = 'Agent-Canvas-0.42.7-Windows-x64'
+$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.10-ea.1'
+$name = 'Agent-Canvas-0.42.10-Windows-x64'
 $work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 Push-Location $work.FullName
 try {
@@ -33,9 +33,9 @@ try {
         gpg.exe --no-options --batch --homedir ./gnupg --no-default-keyring --keyring ./agent-canvas-release.gpg --verify $sig $file
         if ($LASTEXITCODE -ne 0) { throw 'Bad signature' }
     }
-    Confirm-CanvasFile "$name.zip.asc" "$name.zip" 'd94714a9e1c92b76f26cdf9c5d89667883c80c6625219f7e1c30b913aab73a87'
+    Confirm-CanvasFile "$name.zip.asc" "$name.zip" 'bb9a19b0e9437414492c0f502eeee6652f13c2021c81337a91ead14fd08ce5b8'
     Expand-Archive "$name.zip" -DestinationPath .
-    Confirm-CanvasFile "$name.msi.asc" "$name/$name.msi" '40e6568a4c5ea335cf702a4eafdd7400e3da5f5dc1d4fe6d8a70bb15b537fd14'
+    Confirm-CanvasFile "$name.msi.asc" "$name/$name.msi" '31ef44e734494ac1a4950170d4294fa8efe4753c74ac7f4f4ef1eab6c62bed89'
     Write-Host "Verified files in $work\$name"
 } finally {
     Pop-Location
@@ -46,7 +46,7 @@ try {
 
 ### APT
 
-项目维护的可选软件源，使用专用密钥验证签名索引。APT 依次核对索引和包的 SHA-256。0.42.7-1 是额外的软件包修订版，程序与 ZIP 相同，增加了许可文件和软件包信息。只选一种安装方式。以下命令会添加专用密钥、来源和软件包限制。
+项目维护的可选软件源，使用专用密钥验证签名索引。APT 依次核对索引和包的 SHA-256。0.42.10-1 是额外的软件包修订版，程序与 ZIP 相同，增加了许可文件和软件包信息。只选一种安装方式。以下命令会添加专用密钥、来源和软件包限制。
 
 ~~~bash
 (
@@ -69,10 +69,10 @@ apt-cache policy universal-agent-canvas
 )
 ~~~
 
-确认列表包含来自 canvas.playrill.app 的 0.42.7-1，再选择是否安装。
+确认列表包含来自 canvas.playrill.app 的 0.42.10-1，再选择是否安装。
 
 ~~~bash
-sudo apt-get install universal-agent-canvas=0.42.7-1
+sudo apt-get install universal-agent-canvas=0.42.10-1
 ~~~
 
 移除这个源并保留已安装的应用
@@ -91,16 +91,16 @@ sudo apt-get update
 set -eu
 folder=$(mktemp -d)
 cd "$folder"
-base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.7-ea.1
-name=Agent-Canvas-0.42.7-Ubuntu-24.04-amd64
+base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.10-ea.1
+name=Agent-Canvas-0.42.10-Ubuntu-24.04-amd64
 for f in agent-canvas-release.gpg "$name.zip" "$name.zip.asc" "$name.deb.asc"; do
   curl -qfsSL --proto '=https' --proto-redir '=https' "$base/$f" -o "$f"
 done
 echo "c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475  agent-canvas-release.gpg" | sha256sum -c -
-echo "4ec31abeee8bde26882b5865aaeca38cb167b362d4d7963aa6d031ca98e7e624  $name.zip" | sha256sum -c -
+echo "7000bb055ad50ba6f2fee9d8483ce615d3e68b6d300d999c195272279013d5e6  $name.zip" | sha256sum -c -
 gpgv --keyring "$PWD/agent-canvas-release.gpg" "$name.zip.asc" "$name.zip"
 unzip -q "$name.zip"
-echo "017de5ff18d834a274f11fbae7b44ce69e73fa34a98e55348d073145721eed14  $name/$name.deb" | sha256sum -c -
+echo "ca657404f1bf1aec4b7c565785d0fbb2288d6eaa3e2852109ef4e6213d42f42f  $name/$name.deb" | sha256sum -c -
 gpgv --keyring "$PWD/agent-canvas-release.gpg" "$name.deb.asc" "$name/$name.deb"
 printf 'Verified files in %s/%s\n' "$folder" "$name"
 )
