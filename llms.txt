@@ -1,7 +1,7 @@
-# Agent Canvas · Early Access 0.41.0 · Windows and Ubuntu / 0.17.0 · macOS
+# Agent Canvas · Early Access 0.41.1 · Windows and Ubuntu / 0.17.0 · macOS
 
 - Catalog https://canvas.playrill.app/downloads.json
-- Release https://github.com/tianyurx/agent-canvas/releases/tag/v0.41.0-ea.1
+- Release https://github.com/tianyurx/agent-canvas/releases/tag/v0.41.1-ea.1
 - Mac release https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2
 - Checksums https://canvas.playrill.app/SHA256SUMS.txt
 - Terminal guide https://github.com/tianyurx/agent-canvas/blob/main/INSTALL.md
@@ -13,15 +13,15 @@ Use the version, public_source_commit and URL in the selected platform entry. Th
 Stop if the platform is unknown or unsupported. Never substitute another release.
 Download over HTTPS into a fresh temporary directory. Check bytes and SHA-256 first.
 - macOS Apple Silicon (macos-arm64) · 0.17.0 EA2 · Developer ID signed and notarized DMG with a stapled ticket. Check Gatekeeper on the image, mount read-only and verify the app signature and Gatekeeper assessment. installer.path points to the main executable relative to the mounted volume. Eject after verification.
-- Windows x64 (windows-x64) · 0.41.0 EA1 · ZIP with unsigned MSI.
-- Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.41.0 EA1 · ZIP with unsigned DEB.
+- Windows x64 (windows-x64) · 0.41.1 EA1 · ZIP with unsigned MSI.
+- Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.41.1 EA1 · ZIP with unsigned DEB.
 Reject unsafe or duplicate ZIP paths before extracting. Keep all notices.
 Verify installer.path, installer.bytes and installer.sha256 inside the verified archive or mounted volume.
 Stop on errors or unexpected warnings. Report paths and hashes. Stop before installation.
 Only install after separate user confirmation. Never bypass system warnings or run a remote shell script.
 Automatic local setup checks are enabled on first launch. Installed clients may contact their providers.
 
-按各平台条目的版本、公开提交和 URL 选择安装包。Windows 和 Ubuntu 为 0.41.0，Mac 为 0.17.0 EA2。指定版本不符时停止。
+按各平台条目的版本、公开提交和 URL 选择安装包。Windows 和 Ubuntu 为 0.41.1，Mac 为 0.17.0 EA2。指定版本不符时停止。
 匹配实际系统和架构。可匿名下载到新的临时目录，先核对大小及 SHA-256。
 Apple 芯片 Mac 的 DMG 已签名、公证并装订票据。通过系统检查后只读挂载，验证应用签名、Gatekeeper 和主程序文件，完成后推出镜像。
 Windows x64 和 Ubuntu 24.04 amd64 的 ZIP 内分别为未签名 MSI 与 DEB。保留声明并校验内部文件。
@@ -29,3 +29,6 @@ Windows x64 和 Ubuntu 24.04 amd64 的 ZIP 内分别为未签名 MSI 与 DEB。�
 
 Quit older versions completely before upgrading. Recheck Allow in Auto for named account profiles after the upgrade. Never retry an unconfirmed request automatically.
 升级前请彻底退出旧版。升级后重新核对具名账号的 Allow in Auto。结果待核实时不要自动重发。
+
+For standalone sessions, use the provider and session ID together. On versions before 0.41.1, compare any excerpt against the original conversation and confirm the recipient before forwarding.
+独立会话请同时核对平台和会话编号。使用 0.41.1 之前的版本时，转交前请与原会话逐字核对摘录并确认接收方。

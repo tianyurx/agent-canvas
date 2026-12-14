@@ -16,9 +16,13 @@ Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面�
 
 *这张图展示了 Mac 本地 Conductor 中的两个示例项目。沿着等待箭头，从 **Review release checklist** 找到 **Design release exports**。下文截图均使用模拟会话。*
 
-## 0.41.0 更新内容
+## 0.41.1 · 哪个 Agent 在等你回答？
 
-Windows x64 和 Ubuntu 24.04 amd64 已发布 0.41.0 EA1。Mac 上的 0.41.0 功能仅供源码预览，Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2。
+Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。
+
+Claude Code 和 Codex 可能使用相同的会话编号。旧版打开一个节点时，可能显示另一个会话的文字。0.41.1 会在显示问题和准备转交摘录时核对来源。使用旧版时，发送前请回原会话逐条核对摘录和接收方。内容不符就取消草稿。 [查看两张卡片、转交草稿和回执](preview/session-identity/README.zh-CN.md)
+
+## 整理协作与队列
 
 Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat 输入「整理协作」。活动变化后，**Review changes** 只刷新提案，核对后再点 **Apply grouping**。[查看两张界面对照图](preview/organize/README.zh-CN.md)。
 
@@ -36,7 +40,7 @@ Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat �
 
 ## 0.41.0 · CSV 修复可以验收了吗？
 
-本例需要 Mac 上的本机 Conductor 和 0.41.0。当前 Mac 下载不含这项功能，需要从源码构建。
+本例需要在 Mac 上安装 Conductor。当前 Mac 下载不含这项功能，请从 0.41.1 源码构建。
 
 Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS 本地 Conductor [验收图解](preview/review/README.zh-CN.md)展示如何核对回复、找出改动并查看下一次测试结果。
 
@@ -50,13 +54,13 @@ Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS �
 
 ## 下载
 
-**抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.41.0-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)
+**抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.41.1-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)
 
 | 平台 | 直接下载 | 验证状态 |
 | --- | --- | --- |
 | macOS · Apple 芯片 · 0.17.0 EA2 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID 签名，已通过 Apple 公证 |
-| Windows x64 · 0.41.0 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.41.0-ea.1/Agent-Canvas-0.41.0-Windows-x64.zip) | **未签名** |
-| Ubuntu 24.04 amd64 · 0.41.0 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.41.0-ea.1/Agent-Canvas-0.41.0-Ubuntu-24.04-amd64.zip) | **未签名** |
+| Windows x64 · 0.41.1 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.41.1-ea.1/Agent-Canvas-0.41.1-Windows-x64.zip) | **未签名** |
+| Ubuntu 24.04 amd64 · 0.41.1 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.41.1-ea.1/Agent-Canvas-0.41.1-Ubuntu-24.04-amd64.zip) | **未签名** |
 
 直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 

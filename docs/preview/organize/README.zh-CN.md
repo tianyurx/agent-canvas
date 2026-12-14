@@ -2,7 +2,7 @@
 
 [English](README.md) · [使用指南](../../USER_GUIDE.zh-CN.md) · [下载](https://canvas.playrill.app/zh.html#downloads)
 
-Windows x64 和 Ubuntu 24.04 amd64 已发布 0.41.0 EA1。Mac 上的 0.41.0 功能仅供源码预览，Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2。
+0.41.1 EA1 · Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。
 
 桌面版 0.41.0 · 抢先体验 · 模拟会话与客户端。Conductor 案例仅限安装了本机 Conductor 的 Mac。
 

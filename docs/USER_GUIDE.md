@@ -6,9 +6,13 @@
 
 **Early Access** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
 
-## What’s new in 0.41.0
+## 0.41.1 · Which agent asked the question?
 
-Windows x64 and Ubuntu 24.04 amd64 are on 0.41.0 EA1. Mac features in 0.41.0 are a source preview. The signed and notarized Apple Silicon download remains at 0.17.0 EA2.
+Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2.
+
+Claude Code and Codex can use the same session ID. In earlier builds, opening one card could show text from the other. Version 0.41.1 checks the source before displaying a question or preparing an excerpt. On earlier builds, open the original conversation to verify each excerpt and recipient before sending. If it looks wrong, cancel the draft. [See both cards, the draft and the reply](preview/session-identity/README.md)
+
+## Grouping and queues
 
 Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](preview/organize/README.md).
 
@@ -92,7 +96,7 @@ For example, ask the recipient to compare the CSV header with the export schema 
 
 ### Review a returned task · 0.41.0
 
-This walkthrough uses local Conductor on Mac. Build 0.41.0 from source to try the Mac workflow.
+This walkthrough uses local Conductor on Mac. Build 0.41.1 from source to try the Mac workflow.
 
 On Mac with Conductor, check the note below **Reply received**. If the local record does not match, check the original Codex thread before retrying. In **Handoffs** or **Latest Codex turn**, expand **Your review → Review files & tests**. Compare a linked file with its saved baseline or open a JUnit XML report from your own test run. [See a failed check and the fix](preview/review/README.md).
 

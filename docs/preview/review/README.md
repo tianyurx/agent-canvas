@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Try the handoff demo](https://canvas.playrill.app/#demo) · [Check current downloads](https://canvas.playrill.app/#downloads)
 
-**0.41.0** · This walkthrough uses local Conductor on Mac. Build 0.41.0 from source to try the Mac workflow.
+**0.41.0** · This walkthrough uses local Conductor on Mac. Build 0.41.1 from source to try the Mac workflow.
 
 This walkthrough uses sample data. The live Conductor handoff and linked file comparison require macOS. The browser demo covers the earlier step of preparing a handoff.
 

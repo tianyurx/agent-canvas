@@ -6,7 +6,7 @@
 
 ## Choose the right connection
 
-Windows x64 and Ubuntu 24.04 amd64 are on 0.41.0 EA1. Mac features in 0.41.0 are a source preview. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. In 0.41.0, review eligible one-time permission requests from ACP clients in Canvas. Check the tool and scope before granting access.
+0.41.1 EA1 · Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2. In 0.41.0, review eligible one-time permission requests from ACP clients in Canvas. Check the tool and scope before granting access.
 
 | What you want to do | Where to start |
 | --- | --- |

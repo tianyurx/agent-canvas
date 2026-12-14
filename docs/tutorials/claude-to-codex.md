@@ -2,13 +2,15 @@
 
 [Agent Canvas tutorials](README.md) · [简体中文](claude-to-codex.zh-CN.md) · [Discuss](https://github.com/tianyurx/agent-canvas/discussions)
 
-Windows x64 and Ubuntu 24.04 amd64 are on 0.41.0 EA1. Mac features in 0.41.0 are a source preview. The signed and notarized Apple Silicon download remains at 0.17.0 EA2.
+0.41.1 EA1 · Available on Windows x64 and Ubuntu 24.04 amd64. Mac source preview only. The signed Mac download is still 0.17.0 EA2.
 
 *0.17.0 sample screens · [0.40.0 walkthrough](../preview/README.md) · [Downloads by platform](../../README.md#download)*
 
 Claude Code stopped midway through a release checklist. Codex needs to review what remains. First choose the smallest amount of context that lets it do the job.
 
 **Try it first** · [Walk through three screens](https://canvas.playrill.app/#handoff) using sample data. The live workflow needs a Mac, local Conductor, an eligible idle Claude Code chat and an installed Codex CLI.
+
+**0.41.1 · Which agent asked the question?** Claude Code and Codex can use the same session ID. In earlier builds, opening one card could show text from the other. Version 0.41.1 checks the source before displaying a question or preparing an excerpt. On earlier builds, open the original conversation to verify each excerpt and recipient before sending. If it looks wrong, cancel the draft. [See both cards, the draft and the reply](../preview/session-identity/README.md)
 
 ## Decide what travels
 

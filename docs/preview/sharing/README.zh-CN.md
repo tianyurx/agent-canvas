@@ -1,6 +1,6 @@
 # 下一位 Agent 会看到什么？
 
-[English](README.md) · **0.41.0** · Windows x64 和 Ubuntu 24.04 amd64 已发布 0.41.0 EA1。Mac 上的 0.41.0 功能仅供源码预览，Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2。
+[English](README.md) · **0.41.1 EA1** · Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。
 
 两位 Agent 分头准备注册表单和欢迎邮件，第三位负责核对上线清单。在第三位开始前，你可以先读一遍准备发给它的任务和回复摘录，再决定是否转交。
 

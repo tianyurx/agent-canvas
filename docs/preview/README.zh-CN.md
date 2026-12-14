@@ -2,7 +2,7 @@
 
 [English](README.md) · [体验任务交接](https://canvas.playrill.app/zh.html#demo) · [下载当前公开版](https://canvas.playrill.app/zh.html#downloads)
 
-**0.40.0**　Windows x64 和 Ubuntu 24.04 amd64 已发布 0.41.0 EA1。Mac 上的 0.41.0 功能仅供源码预览，Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2。画布和任务总览截自 0.40.0 的生产构建，其他画面来自同一开发快照。均使用模拟数据。
+**0.40.0**　0.41.1 EA1 · Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。画布和任务总览截自 0.40.0 的生产构建，其他画面来自同一开发快照。均使用模拟数据。
 
 [按步骤体验 12 个案例](../USE_CASES.zh-CN.md) · [使用指南](../USER_GUIDE.zh-CN.md)
 

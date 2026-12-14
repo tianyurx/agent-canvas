@@ -2,13 +2,15 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](claude-to-codex.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions)
 
-Windows x64 和 Ubuntu 24.04 amd64 已发布 0.41.0 EA1。Mac 上的 0.41.0 功能仅供源码预览，Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2。
+0.41.1 EA1 · Windows x64 和 Ubuntu 24.04 amd64 已更新。Mac 仅提供源码预览，签名公证下载仍为 0.17.0 EA2。
 
 *0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
 Claude Code 在发布检查中途停下。Codex 要核对剩余事项，先决定它需要知道多少上下文。
 
 **先体验** · 打开[三屏导览](https://canvas.playrill.app/zh.html#handoff)查看模拟数据。实际操作需要 Mac、本机 Conductor、符合条件且已空闲的 Claude Code 会话和已安装的 Codex CLI。
+
+**0.41.1 · 哪个 Agent 在等你回答？** Claude Code 和 Codex 可能使用相同的会话编号。旧版打开一个节点时，可能显示另一个会话的文字。0.41.1 会在显示问题和准备转交摘录时核对来源。使用旧版时，发送前请回原会话逐条核对摘录和接收方。内容不符就取消草稿。 [查看两张卡片、转交草稿和回执](../preview/session-identity/README.zh-CN.md)
 
 ## 决定传递哪些信息
 
