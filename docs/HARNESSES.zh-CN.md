@@ -2,7 +2,9 @@
 
 [中文首页](README.zh-CN.md) · [English](HARNESSES.md) · [使用指南](USER_GUIDE.zh-CN.md) · [配置原文](../src/harnesses.json)
 
-**抢先体验版 0.17.0** 收录 **35 个启动配置**。Harness 是运行 Agent 的客户端或适配器。同一个 Agent 可以有多种接入方式，例如 Codex 既能通过命令行直连，也有单独的 ACP 适配器。使用前请自行安装所需客户端，并按客户端要求登录。
+**抢先体验版** 收录 **35 个启动配置**。Harness 是运行 Agent 的客户端或适配器。同一个 Agent 可以有多种接入方式，例如 Codex 既能通过命令行直连，也有单独的 ACP 适配器。使用前请自行安装所需客户端，并按客户端要求登录。
+
+Windows x64 和 Ubuntu 24.04 amd64 已发布 0.40.0 EA1。Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2，以下新功能在 Mac 上仅供预览。0.40.0 可在 Canvas 中审核兼容 ACP 客户端发来的一次性权限请求。批准前请检查工具和操作范围。
 
 ## 按任务选择接入方式
 
@@ -20,7 +22,7 @@ Conductor 在 macOS 上提供工作区和会话上下文。VS Code Chat 提供�
 | Harness | 连接方式 | 托管回合如何运行 |
 | --- | --- | --- |
 | Codex | 命令行 | 在只读沙盒中临时运行。 |
-| Claude Code | 命令行 | 使用打印模式，关闭内置工具和 MCP。客户端配置的钩子仍可能运行。 |
+| Claude Code | 命令行 | 0.40.0 仅请求 `AskUserQuestion`，可以在 Canvas 中回答问题。MCP 已关闭。0.17.0 关闭内置工具。客户端钩子仍可能运行。 |
 | Pi | 命令行 | 使用打印模式，关闭工具和扩展。 |
 | Ollama | 本地 API | 调用本机 Ollama 服务中已安装的对话模型。 |
 
@@ -64,8 +66,8 @@ Agent Client Protocol（ACP）让 Canvas 可以通过统一协议启动不同客
 | TRAE Code | `traecli` | 已收录 |
 | Tencent CodeBuddy Code | `codebuddy-acp-server` | 2.191.0 拒绝初始化 |
 
-**10 个配置通过了初始化检查。** OpenClaw 需要可连接的 Gateway。使用腾讯 CodeBuddy 2.191.0 时，请选 **Tencent CodeBuddy CLI**。该版本的另一个入口 `codebuddy-acp-server` 拒绝了初始化。
+**此前有 10 个配置在 Mac 上通过初始化检查。** OpenClaw 需要可连接的 Gateway。使用腾讯 CodeBuddy 2.191.0 时，请选 **Tencent CodeBuddy CLI**。该版本的另一个入口 `codebuddy-acp-server` 拒绝了初始化。
 
-托管回合会从独立目录开始。分享代码前请核对客户端的账号、权限和网络设置，使用社区适配器前请先检查来源。[桌面端测试](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254)在三个平台上验证了六组模拟会话的读取和交互，未逐一用所有 Harness 执行真实模型任务。
+托管回合会从独立目录开始。分享代码前请核对客户端的账号、权限和网络设置，使用社区适配器前请先检查来源。[桌面端测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)在三个平台上验证了六组模拟会话的读取和交互，未逐一用所有 Harness 执行真实模型任务。
 
 [启动实现](../src-tauri/src/runtime.rs) · [ACP 实现](../src-tauri/src/managed_acp.rs) · [接入界面测试](../tests/profiles.spec.ts) · [隐私说明](PRIVACY.md)

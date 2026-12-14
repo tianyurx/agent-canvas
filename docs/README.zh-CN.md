@@ -16,7 +16,9 @@ Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面�
 
 *这张图展示了 Mac 本地 Conductor 中的两个示例项目。沿着等待箭头，从 **Review release checklist** 找到 **Design release exports**。下文截图均使用模拟会话。*
 
-## 0.40.0 开发预览
+## 0.40.0 更新内容
+
+Windows x64 和 Ubuntu 24.04 amd64 已发布 0.40.0 EA1。Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2，以下新功能在 Mac 上仅供预览。
 
 从一份共享文件回到改过它的 Agent。在 **Next up** 分开安排设计和文案，让实现步骤等待两份回复。小枝也能提示排期冲突，建议先审哪个合并请求。派发和合并前均需核对。
 
@@ -26,13 +28,13 @@ Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面�
 
 ## 下载
 
-**抢先体验版 0.17.0** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254)
+**抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)
 
 | 平台 | 直接下载 | 验证状态 |
 | --- | --- | --- |
-| macOS · Apple 芯片 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID 签名，已通过 Apple 公证 |
-| Windows x64 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip) | **未签名** |
-| Ubuntu 24.04 amd64 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) | **未签名** |
+| macOS · Apple 芯片 · 0.17.0 EA2 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID 签名，已通过 Apple 公证 |
+| Windows x64 · 0.40.0 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Windows-x64.zip) | **未签名** |
+| Ubuntu 24.04 amd64 · 0.40.0 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Ubuntu-24.04-amd64.zip) | **未签名** |
 
 直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 
@@ -113,7 +115,11 @@ npm run dev
 | `/#welcome` | 用模拟数据查看首次启动提示。 |
 | `/#next` | 审阅两个已完成的导出子任务。 |
 | `/#planner` | 比较模拟用量受限前后的模型建议。 |
-| `/#chat` 或 `/#chat-zh` | 用英文或中文整理定时任务。 |
+| `/#artifacts` | 选择 **canvas.png**，对照文件改动和文字提及。 |
+| `/#tasks` | 点 **Next up**，查看为什么第三步要等前两份结果。 |
+| `/#settings` | 选择 **Ollama → Suggest a model**，核对推荐选项。 |
+| `/#chat` 或 `/#chat-zh` | 用英文或中文检查排期冲突。 |
+| `/#merge` 或 `/#merge-zh` | 比较可以先审、有冲突和缺少审批的合并请求。 |
 
 ## 从源码运行
 
@@ -152,7 +158,7 @@ npm run test:ui
 
 ## 后续方向
 
-我们正在研究怎样让父 Agent 拆分独立工作，在中断后从已核实的步骤恢复，并复用表现良好的角色和技能。我们会用每项验收通过的任务所需的时间、费用和返工次数衡量效果。0.17.0 的交接需要你确认，账号由你选择。
+我们正在研究怎样让父 Agent 拆分独立工作，在中断后从已核实的步骤恢复，并复用表现良好的角色和技能。我们会用每项验收通过的任务所需的时间、费用和返工次数衡量效果。交接前由你核对目标账号并确认。
 
 [反馈邮箱](mailto:jamestianyuzhou@gmail.com) · [Discord](https://discord.gg/HWZ74q8RAe) · [私下报告安全问题](../SECURITY.md)
 

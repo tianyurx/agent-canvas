@@ -2,8 +2,7 @@
 
 [简体中文](docs/INSTALL.zh-CN.md) · [Checksums](SHA256SUMS.txt) · [Privacy](docs/PRIVACY.md)
 
-**Windows x64 and Ubuntu 24.04 amd64 · 0.40.0 EA1** ·
-**Apple Silicon Mac · 0.17.0 EA2**
+Windows x64 and Ubuntu 24.04 amd64 use **0.40.0 EA1**. Apple Silicon Macs use **0.17.0 EA2**.
 
 The Mac DMG is **signed and notarized**. The Windows and Ubuntu packages are **unsigned**. Choose the matching platform. Run the first block to download and verify, then inspect the download. To install, run the second block in the same terminal and confirm. Stop on any error or unexpected warning. Keep the notices with the package. Hashes verify file integrity. They do not establish publisher identity.
 

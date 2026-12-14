@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Try a handoff](https://canvas.playrill.app/#demo) · [Current downloads](https://canvas.playrill.app/#downloads)
 
-**0.40.0 development preview.** The canvas and project list come from the 0.40.0 production build. The other screens use the same development snapshot. All data is simulated. Downloads still point to 0.17.0 EA2.
+**0.40.0** · 0.40.0 EA1 is available for Windows x64 and Ubuntu 24.04 amd64. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. The new features below are a preview on Mac. The canvas and task list come from the 0.40.0 production build. The other screens use the same development snapshot. All data is simulated.
 
 [Try 12 workflows](../USE_CASES.md) · [User guide](../USER_GUIDE.md)
 

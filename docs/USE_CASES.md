@@ -4,7 +4,7 @@
 
 **Try one without an account.** Start the source demo, open **Canvas chat** and paste the first example. The browser uses sample jobs and simulated replies. Reload to reset it. For a specific example, append the indicated path to the local server address and open it in a fresh tab.
 
-**0.40.0 development preview.** Use the routes below on the local demo server. Browser examples use simulated data. Local Conductor features require macOS. Real assignments can incur charges.
+**0.40.0 EA1** is available for Windows x64 and Ubuntu 24.04 amd64. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. The new features below are a preview on Mac. Local Conductor features require macOS. Real assignments can incur charges.
 
 ## Morning market brief
 

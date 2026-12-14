@@ -2,7 +2,7 @@
 
 [Agent Canvas tutorials](README.md) · [简体中文](retry.zh-CN.md) · [Discuss](https://github.com/tianyurx/agent-canvas/discussions) · [Short demo on X](https://x.com/opswitness/status/2132249300151435286)
 
-*Early Access 0.17.0 · Sample data*
+*0.17.0 sample screens · [0.40.0 walkthrough](../preview/README.md) · [Downloads by platform](../../README.md#download)*
 
 You stopped a task that asked another agent to update a changelog. Sending it twice could create two entries. Check the first attempt before retrying.
 

@@ -4,9 +4,11 @@
 
 **[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
-**抢先体验版 0.17.0** · 可以在浏览器里[跟进一次模拟发布](#跟进一次发布)，也可以在桌面端[查找自己的会话](#查找会话)。浏览器演示使用模拟数据，发送操作也会模拟。桌面端的真实客户端可能把上下文发给服务商并产生费用。
+**抢先体验版** · 可以在浏览器里[跟进一次模拟发布](#跟进一次发布)，也可以在桌面端[查找自己的会话](#查找会话)。浏览器演示使用模拟数据，发送操作也会模拟。桌面端的真实客户端可能把上下文发给服务商并产生费用。
 
-## 0.40.0 开发预览
+## 0.40.0 更新内容
+
+Windows x64 和 Ubuntu 24.04 amd64 已发布 0.40.0 EA1。Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2，以下新功能在 Mac 上仅供预览。
 
 [看示例画面](preview/README.zh-CN.md) · [跟做 12 个案例](USE_CASES.zh-CN.md)
 
@@ -39,7 +41,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 | 查阅编辑器对话 | 搜索 VS Code Chat 或 GitHub Copilot CLI，选择可用的 **View recent sessions**。原编辑器仍然控制原对话。 |
 | 启动新会话 | 选择已安装的客户端，或先规划任务。对于支持 Agent Client Protocol（ACP）的客户端，**Check protocol** 会启动命令并测试初始化。登录状态和实际任务需另行确认。 |
 
-独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
+独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[三端安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
 
 ## 跟进一次发布
 

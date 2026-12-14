@@ -2,7 +2,7 @@
 
 [English](README.md) · [使用指南](../USER_GUIDE.zh-CN.md) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-**抢先体验版 0.17.0** · 按问题选择教程。截图均使用模拟会话。
+**抢先体验版** · 以下八组教程使用 0.17.0 的模拟会话。新版请看 [0.40.0 图解](../preview/README.zh-CN.md)和 [12 个使用案例](../USE_CASES.zh-CN.md)。
 
 首次使用可以先看[三屏导览](https://canvas.playrill.app/zh.html#handoff)，或[运行本地浏览器演示](../README.zh-CN.md#本地演示)。本地演示模拟发送。桌面端真实客户端可能向服务商传递数据并产生费用，打开敏感工作区前请阅读[隐私说明](../PRIVACY.md)。
 

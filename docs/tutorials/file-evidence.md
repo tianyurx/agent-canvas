@@ -2,7 +2,7 @@
 
 [Agent Canvas tutorials](README.md) · [简体中文](file-evidence.zh-CN.md) · [Discuss](https://github.com/tianyurx/agent-canvas/discussions)
 
-*Early Access 0.17.0 · Sample data*
+*0.17.0 sample screens · [0.40.0 walkthrough](../preview/README.md) · [Downloads by platform](../../README.md#download)*
 
 A designer and a reviewer both link to the same image. You want to ask about a layout change. Which chat should you open?
 

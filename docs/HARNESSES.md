@@ -2,9 +2,11 @@
 
 [Overview](../README.md) · [简体中文](HARNESSES.zh-CN.md) · [User guide](USER_GUIDE.md) · [Profile definitions](../src/harnesses.json)
 
-**Early Access 0.17.0** includes **35 launch profiles**. A harness is the client or adapter that runs an agent. Some agents have several ways to connect. Codex, for example, has a direct CLI profile and a separate ACP adapter. Install and sign in to the clients you want to use.
+**Early Access** includes **35 launch profiles**. A harness is the client or adapter that runs an agent. Some agents have several ways to connect. Codex, for example, has a direct CLI profile and a separate ACP adapter. Install and sign in to the clients you want to use.
 
 ## Choose the right connection
+
+0.40.0 EA1 is available for Windows x64 and Ubuntu 24.04 amd64. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. In 0.40.0, review eligible one-time permission requests from ACP clients in Canvas. Check the tool and scope before granting access.
 
 | What you want to do | Where to start |
 | --- | --- |
@@ -20,7 +22,7 @@ Conductor supplies workspace and session context on macOS. VS Code Chat provides
 | Harness | Connection | What a managed turn uses |
 | --- | --- | --- |
 | Codex | CLI | An ephemeral run with a read-only sandbox. |
-| Claude Code | CLI | A print-mode turn with built-in tools and MCP disabled. Configured hooks may run. |
+| Claude Code | CLI | 0.40.0 requests only `AskUserQuestion` for replies in Canvas. MCP is disabled. In 0.17.0 built-in tools are disabled. Client hooks may run. |
 | Pi | CLI | Print mode with tools and extensions disabled. |
 | Ollama | Local API | An installed chat model served by your local Ollama instance. |
 
@@ -64,8 +66,8 @@ The table records prior macOS checks with specific client builds. The 20 entries
 | TRAE Code | `traecli` | Listed |
 | Tencent CodeBuddy Code | `codebuddy-acp-server` | Rejected on 2.191.0 |
 
-**10 profiles passed initialization.** OpenClaw required a reachable Gateway. With Tencent CodeBuddy 2.191.0, choose **Tencent CodeBuddy CLI**. The separate `codebuddy-acp-server` entry rejected initialization on that version.
+**10 profiles passed initialization in earlier Mac checks.** OpenClaw required a reachable Gateway. With Tencent CodeBuddy 2.191.0, choose **Tencent CodeBuddy CLI**. The separate `codebuddy-acp-server` entry rejected initialization on that version.
 
-A managed turn starts in a separate working directory. Check the client’s account, permissions and network settings before sharing code. Review third-party adapters before installing them. The [desktop checks](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254) exercised six synthetic history sources on three platforms. They did not run model tasks with every harness.
+A managed turn starts in a separate working directory. Check the client’s account, permissions and network settings before sharing code. Review third-party adapters before installing them. The [desktop checks](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341) exercised six synthetic history sources on three platforms. They did not run model tasks with every harness.
 
 [Launch implementation](../src-tauri/src/runtime.rs) · [ACP implementation](../src-tauri/src/managed_acp.rs) · [Inventory UI tests](../tests/profiles.spec.ts) · [Privacy](PRIVACY.md)

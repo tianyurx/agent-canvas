@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [User guide](../USER_GUIDE.md) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-**Early Access 0.17.0** · Pick a problem to solve. The screenshots use sample sessions.
+**Early Access** · Pick a problem to solve. These eight tutorials use sample sessions from 0.17.0. For the new interface, see the [0.40.0 walkthrough](../preview/README.md) and [12 workflows](../USE_CASES.md).
 
 Start with the [three-screen tour](https://canvas.playrill.app/#handoff), or [run the browser demo](../../README.md#run-the-demo). The local demo simulates sends. Real desktop clients can share data with providers and incur charges. Read the [privacy guide](../PRIVACY.md) before opening a sensitive workspace.
 

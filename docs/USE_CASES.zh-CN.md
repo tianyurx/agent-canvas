@@ -1,10 +1,10 @@
 # Agent Canvas 的 12 个使用案例
 
-[English](USE_CASES.md) · [启动演示](README.zh-CN.md) · [图解](preview/README.zh-CN.md) · [使用指南](USER_GUIDE.zh-CN.md)
+[English](USE_CASES.md) · [启动演示](README.zh-CN.md#本地演示) · [图解](preview/README.zh-CN.md) · [使用指南](USER_GUIDE.zh-CN.md)
 
 **不登录就能试。** 启动当前源码演示，打开 **Canvas chat**，粘贴第一个例子。浏览器使用虚构的任务和模拟回复，刷新后重置。想直接进入某个场景，可以在本地服务地址后加上示例路径，用新标签页打开。
 
-**0.40.0 开发预览**　按下文路径在本地源码演示中试用，每次使用新标签页。浏览器仅使用样例。本地 Conductor 需要 macOS。实际派发可能产生费用。
+**0.40.0 使用示例**　Windows x64 和 Ubuntu 24.04 amd64 已发布 0.40.0 EA1。Apple 芯片 Mac 仍提供已签名并公证的 0.17.0 EA2，以下新功能在 Mac 上仅供预览。本地 Conductor 需要 macOS。实际派发可能产生费用。
 
 ## 美股早报
 

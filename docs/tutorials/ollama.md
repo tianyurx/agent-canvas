@@ -2,7 +2,7 @@
 
 [Agent Canvas tutorials](README.md) · [简体中文](ollama.zh-CN.md) · [Discuss](https://github.com/tianyurx/agent-canvas/discussions)
 
-*Early Access 0.17.0 · Sample data*
+*0.17.0 sample screens · [0.40.0 walkthrough](../preview/README.md) · [Downloads by platform](../../README.md#download)*
 
 Your draft says “All tests passed.” The only evidence you have is two passing unit tests. Use this small example to check what a model does when evidence runs out.
 

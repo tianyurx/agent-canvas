@@ -2,7 +2,7 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](ollama.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions)
 
-*抢先体验版 0.17.0 · 模拟数据*
+*0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
 草稿写着“所有测试均已通过”。你手头的证据只有两项单元测试通过。用这个小例子观察模型能否识别证据的边界。
 

@@ -16,7 +16,9 @@ Agent Canvas brings coding agents, editor chats and local models onto one deskto
 
 *Sample data from two projects in the macOS Conductor view. Follow the wait from **Review release checklist** to **Design release exports**. All screenshots below use simulated sessions.*
 
-## 0.40.0 development preview
+## What’s new in 0.40.0
+
+0.40.0 EA1 is available for Windows x64 and Ubuntu 24.04 amd64. The signed and notarized Apple Silicon download remains at 0.17.0 EA2. The new features below are a preview on Mac.
 
 Follow a shared file back to the agents that edited it. In **Next up**, let design and copy start together while implementation waits for both. Ask Sprig about schedule conflicts or which pull request to review first. Review each assignment and merge before proceeding.
 
@@ -26,13 +28,13 @@ Follow a shared file back to the agents that edited it. In **Next up**, let desi
 
 ## Download
 
-**Early Access 0.17.0** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49169268254)
+**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.40.0-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49260157341)
 
 | Platform | Direct download | Verification |
 | --- | --- | --- |
-| macOS · Apple Silicon | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID signed and notarized |
-| Windows x64 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Windows-x64.zip) | **Unsigned** |
-| Ubuntu 24.04 amd64 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-Ubuntu-24.04-amd64.zip) | **Unsigned** |
+| macOS · Apple Silicon · 0.17.0 EA2 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.17.0-ea.2/Agent-Canvas-0.17.0-macOS-arm64.dmg) | Developer ID signed and notarized |
+| Windows x64 · 0.40.0 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Windows-x64.zip) | **Unsigned** |
+| Ubuntu 24.04 amd64 · 0.40.0 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.40.0-ea.1/Agent-Canvas-0.40.0-Ubuntu-24.04-amd64.zip) | **Unsigned** |
 
 Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 
@@ -113,7 +115,11 @@ Open `http://127.0.0.1:1420/`. Choose **studio/relay → Create task**, add **ma
 | `/#welcome` | Inspect the first-run message with simulated checks. |
 | `/#next` | Review the two completed export subtasks. |
 | `/#planner` | Compare model suggestions with and without a simulated usage limit. |
-| `/#chat` or `/#chat-zh` | Group schedules in English or Chinese. |
+| `/#artifacts` | Select **canvas.png** to compare edits with mentions. |
+| `/#tasks` | Open **Next up** and see why one task needs two other results. |
+| `/#settings` | Select **Ollama → Suggest a model** and review the options. |
+| `/#chat` or `/#chat-zh` | Check for scheduling conflicts in English or Chinese. |
+| `/#merge` or `/#merge-zh` | Compare a ready pull request with a conflict and a missing approval. |
 
 ## Development
 
@@ -152,7 +158,7 @@ For a local macOS build, run `npm run package` and look in `src-tauri/target/rel
 
 ## Where we are heading
 
-We want to help a parent agent split independent work, resume from a verified step after interruptions and reuse effective roles or skills. We’ll measure time, cost and rework per accepted result. These are research goals. In 0.17.0 you approve handoffs and choose accounts yourself.
+We want to help a parent agent split independent work, resume from a verified step after interruptions and reuse effective roles or skills. We’ll measure time, cost and rework per accepted result. These are research goals. You review the destination and approve each handoff.
 
 [Feedback](mailto:jamestianyuzhou@gmail.com) · [Discord](https://discord.gg/HWZ74q8RAe) · [Report a security issue privately](SECURITY.md)
 

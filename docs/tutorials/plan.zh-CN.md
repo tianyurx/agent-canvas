@@ -2,7 +2,7 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](plan.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions) · [X 英文图解](https://x.com/opswitness/status/2132249124691116403)
 
-*抢先体验版 0.17.0 · 模拟数据*
+*0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
 一个 CSV 导入器在末行没有换行符时会丢掉最后一条记录。你已经有最小复现，接下来需要回归测试。先比较可选客户端。
 

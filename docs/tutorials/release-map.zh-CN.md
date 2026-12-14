@@ -2,7 +2,7 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](release-map.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions) · [X 英文图解](https://x.com/opswitness/status/2132248517976744011)
 
-*抢先体验版 0.17.0 · 模拟数据*
+*0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
 评审在等一份 CSV。负责校验样本和检查字段的两个子代理都显示 **Done**，但评审仍然没有进展。先从依赖关系找起。
 

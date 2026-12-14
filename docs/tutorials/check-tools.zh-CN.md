@@ -2,7 +2,7 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](check-tools.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions)
 
-*抢先体验版 0.17.0 · 模拟数据*
+*0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
 Claude Code 能读工单。换到另一个工作区后，Codex 要起草发布说明。接收方实际能用哪些工具？
 

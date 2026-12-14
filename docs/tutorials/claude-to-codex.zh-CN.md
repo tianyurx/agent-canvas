@@ -2,7 +2,7 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](claude-to-codex.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions)
 
-*抢先体验版 0.17.0 · 模拟数据*
+*0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
 Claude Code 在发布检查中途停下。Codex 要核对剩余事项，先决定它需要知道多少上下文。
 

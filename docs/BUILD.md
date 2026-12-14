@@ -20,9 +20,9 @@ Use `x86_64-pc-windows-msvc` and `msi` on Windows. Preserve the CSV output, both
 
 For a local Apple Silicon build, use `aarch64-apple-darwin` and `app` in the packaging commands. Save the inventory command’s standard output as `dependency-inventory.csv`. This builds an application bundle. The published DMG also went through Developer ID signing, Apple notarization and ticket stapling.
 
-The [Early Access 2](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) Mac app includes its inventory and notices in `Universal Agent Canvas.app/Contents/Resources/`. The two notice files here match that bundle. The reference at the release tag used an earlier link map for 80 entries. The shipped inventory reports those crates as runtime candidates. Their versions and license texts are unchanged.
+The [0.17.0 EA2 Mac app](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) contains its inventory and notices in `Universal Agent Canvas.app/Contents/Resources/`. For each release, use the notices shipped with that package. This branch tracks 0.40.0.
 
-The Windows and Ubuntu 0.17.0 installers were built before this public source export. The public project removes an unused optional sign-in image, service deployment tests and internal packaging tools. The desktop source, dependency lock versions and default web bundle can be checked independently. Build timestamps, toolchains and packaging can affect binary hashes.
+Windows and Ubuntu 0.40.0 packages were built from the [public source tag](https://github.com/tianyurx/agent-canvas/tree/v0.40.0-ea.1). The [native build and upgrade checks](https://github.com/tianyurx/agent-canvas/actions/runs/49258027359) use 0.17.0 EA2 as the upgrade and rollback target. Toolchains, timestamps and packaging affect binary hashes. [Check the distributed files](../SHA256SUMS.txt) separately.
 
 ## 简体中文
 
@@ -30,6 +30,6 @@ The Windows and Ubuntu 0.17.0 installers were built before this public source ex
 
 在 Apple 芯片 Mac 上本地构建时，目标选 `aarch64-apple-darwin`，格式选 `app`。将依赖清单命令的标准输出保存为 `dependency-inventory.csv`。本地构建会生成应用包。公开 DMG 还经过 Developer ID 签名、Apple 公证和票据装订。
 
-[抢先体验第二版](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2)的 Mac 清单和声明位于 `Universal Agent Canvas.app/Contents/Resources/`。当前文档目录中的两份声明与应用内文件一致。发布标签下的参考清单有 80 条使用较早的链接映射结果，实际安装包将这些依赖列为运行时候选项。版本和许可证正文一致。
+[Mac 0.17.0 EA2](https://github.com/tianyurx/agent-canvas/releases/tag/v0.17.0-ea.2) 的清单和声明位于 `Universal Agent Canvas.app/Contents/Resources/`。请按实际下载的版本查看随包声明。当前分支为 0.40.0。
 
-Windows 和 Ubuntu 的 0.17.0 安装文件构建于公开源码导出之前。公开版移除了标准构建不使用的登录图片、服务部署测试和内部打包工具。构建时间、工具链和打包过程可能影响哈希。源码不含 Apple SDK 和生成的框架绑定源码。分发 Mac 版本前请复核上方的 objc2 声明及 Apple 条款。
+Windows 和 Ubuntu 的 0.40.0 安装包从[公开标签](https://github.com/tianyurx/agent-canvas/tree/v0.40.0-ea.1)构建。[原生构建和升级测试](https://github.com/tianyurx/agent-canvas/actions/runs/49258027359)使用 0.17.0 EA2 校验升级和回退。构建时间、工具链和打包过程可能影响哈希。请按[校验表](../SHA256SUMS.txt)核对发布文件。源码不含 Apple SDK 和生成的框架绑定源码。分发 Mac 版本前请复核上方的 objc2 声明及 Apple 条款。

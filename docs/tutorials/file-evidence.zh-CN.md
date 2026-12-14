@@ -2,7 +2,7 @@
 
 [Agent Canvas 实战教程](README.zh-CN.md) · [English](file-evidence.md) · [讨论](https://github.com/tianyurx/agent-canvas/discussions)
 
-*抢先体验版 0.17.0 · 模拟数据*
+*0.17.0 示例画面 · [0.40.0 图解](../preview/README.zh-CN.md) · [分平台下载](../README.zh-CN.md#下载)*
 
 设计和评审两个会话都链接了同一张图。你想问清一次布局改动，应该先打开哪个会话？
 
