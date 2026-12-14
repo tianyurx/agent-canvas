@@ -8,9 +8,9 @@
 
 Agent Canvas 把编程 Agent、编辑器对话和本地模型放在一张桌面画布上。你可以在 Mac 上跨 Conductor 工作区跟进任务，让 Codex 接手 Claude Code 的工作，也可以把一份简报交给本地 Ollama 模型复核。
 
-**[35 个 Harness 启动配置](HARNESSES.zh-CN.md)** 中有 **31 个使用 Agent Client Protocol（ACP）**，涵盖 Gemini CLI、GitHub Copilot CLI、OpenCode、Qwen Code、Kimi Code 等工具。还能查看包括 VS Code Chat 在内的 **6 类本地会话**。同一个 Agent 可以有多种接入方式。
+**[35 个 Harness 启动配置](HARNESSES.zh-CN.md)** 中有 **31 个使用 Agent Client Protocol（ACP）**，涵盖 Gemini CLI、GitHub Copilot CLI、OpenCode、Qwen Code、Kimi Code 等工具。还能查看包括 VS Code Chat 在内的 **6 类本地会话**。同一个 Agent 可以有多种接入方式。 [查看五个 Agent 在 Mac 上的初始化实测](https://github.com/tianyurx/agent-canvas/discussions/8)，也欢迎分享你的测试结果。
 
-**发布评审卡在了 CSV 导出这一步。** 最新文件在哪个分支？两个子 Agent 都做完了吗？接手的 Agent 能访问问题跟踪系统吗？打开任务就能顺着等待关系查找来源、核对接收端的工具，再回来看结果。
+**发布评审卡在了 CSV 导出这一步。** 最新文件在哪个分支？两个子 Agent 都做完了吗？接手的 Agent 能访问问题跟踪系统吗？[用三道题试试怎么交接](https://canvas.playrill.app/zh.html#challenge)，使用示例数据，无需安装。
 
 ![演示任务跨越三个分支，评审会话正在等待导出工作。](branch-task.png)
 

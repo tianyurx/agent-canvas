@@ -8,9 +8,9 @@
 
 Agent Canvas brings coding agents, editor chats and local models onto one desktop canvas. Follow a task across Conductor workspaces, hand a Claude Code session to Codex on macOS, or ask a local Ollama model to review a brief.
 
-**[35 harness profiles](docs/HARNESSES.md)** include **31 Agent Client Protocol (ACP) profiles** for tools such as Gemini CLI, GitHub Copilot CLI, OpenCode, Qwen Code and Kimi Code. You can also browse **6 local session sources**, including VS Code Chat. Some agents offer multiple connection methods.
+**[35 harness profiles](docs/HARNESSES.md)** include **31 Agent Client Protocol (ACP) profiles** for tools such as Gemini CLI, GitHub Copilot CLI, OpenCode, Qwen Code and Kimi Code. You can also browse **6 local session sources**, including VS Code Chat. Some agents offer multiple connection methods. [See how five agents initialized on Mac](https://github.com/tianyurx/agent-canvas/discussions/8) or share your results.
 
-**A release is waiting on a CSV export.** Who has the latest file? Did both subagents finish? Can the next agent reach the issue tracker? Open a task to follow the wait, check the receiving tools and see what came back.
+**A release is waiting on a CSV export.** Who has the latest file? Did both subagents finish? Can the next agent reach the issue tracker? [Try the three-question handoff challenge](https://canvas.playrill.app/#challenge) with sample data, no installation required.
 
 ![A demo release spans three branches. Review release checklist is waiting on Design release exports.](docs/branch-task.png)
 
