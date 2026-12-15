@@ -1,6 +1,6 @@
-# 核验 Agent Canvas 0.42.17 EA1
+# 核验 Agent Canvas 0.42.18 EA1
 
-[English](README.md) · [安装](../INSTALL.zh-CN.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.17-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.17-ea.1/SHA256SUMS.txt.asc)
+[English](README.md) · [安装](../INSTALL.zh-CN.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/SHA256SUMS.txt.asc)
 
 ~~~text
 05CA213F4ED04A847DB939CB4C65B801BFF9268A
@@ -17,8 +17,8 @@ SHA-256  c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
-$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.17-ea.1'
-$name = 'Agent-Canvas-0.42.17-Windows-x64'
+$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1'
+$name = 'Agent-Canvas-0.42.18-Windows-x64'
 $work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 Push-Location $work.FullName
 try {
@@ -33,9 +33,9 @@ try {
         gpg.exe --no-options --batch --homedir ./gnupg --no-default-keyring --keyring ./agent-canvas-release.gpg --verify $sig $file
         if ($LASTEXITCODE -ne 0) { throw 'Bad signature' }
     }
-    Confirm-CanvasFile "$name.zip.asc" "$name.zip" '29357a1ea855f10e10fa879139d1d684c6ade4b62d166dac33d0f2a2da179cda'
+    Confirm-CanvasFile "$name.zip.asc" "$name.zip" 'd807ef7067894701c03826968986c2852abe3b823bbe2b1f21229c9bfa7a578c'
     Expand-Archive "$name.zip" -DestinationPath .
-    Confirm-CanvasFile "$name.msi.asc" "$name/$name.msi" 'c800c4586475243b16e52fe23af90af528ca38cf37c5e506f8433aac4bacd9ed'
+    Confirm-CanvasFile "$name.msi.asc" "$name/$name.msi" '07811d148168adfe44126b859da8af5aa1f3053523586ad4c4299b5b85b3e132'
     Write-Host "Verified files in $work\$name"
 } finally {
     Pop-Location
@@ -46,7 +46,7 @@ try {
 
 ### APT
 
-项目维护的可选软件源，使用专用密钥验证签名索引。APT 依次核对索引和包的 SHA-256。0.42.17-1 是额外的软件包修订版，程序与 ZIP 相同，增加了许可文件和软件包信息。只选一种安装方式。以下命令会添加专用密钥、来源和软件包限制。
+项目维护的可选软件源，使用专用密钥验证签名索引。APT 依次核对索引和包的 SHA-256。0.42.18-1 是额外的软件包修订版，程序与 ZIP 相同，增加了许可文件和软件包信息。只选一种安装方式。以下命令会添加专用密钥、来源和软件包限制。
 
 ~~~bash
 (
@@ -69,10 +69,10 @@ apt-cache policy universal-agent-canvas
 )
 ~~~
 
-确认列表包含来自 canvas.playrill.app 的 0.42.17-1，再选择是否安装。
+确认列表包含来自 canvas.playrill.app 的 0.42.18-1，再选择是否安装。
 
 ~~~bash
-sudo apt-get install universal-agent-canvas=0.42.17-1
+sudo apt-get install universal-agent-canvas=0.42.18-1
 ~~~
 
 移除这个源并保留已安装的应用
@@ -91,16 +91,16 @@ sudo apt-get update
 set -eu
 folder=$(mktemp -d)
 cd "$folder"
-base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.17-ea.1
-name=Agent-Canvas-0.42.17-Ubuntu-24.04-amd64
+base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1
+name=Agent-Canvas-0.42.18-Ubuntu-24.04-amd64
 for f in agent-canvas-release.gpg "$name.zip" "$name.zip.asc" "$name.deb.asc"; do
   curl -qfsSL --proto '=https' --proto-redir '=https' "$base/$f" -o "$f"
 done
 echo "c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475  agent-canvas-release.gpg" | sha256sum -c -
-echo "4ae29f51439ea676a1b5693e6cd7ba5c4fb7b3844b7e59710b3429fd4ad12fb9  $name.zip" | sha256sum -c -
+echo "d22649de8c3e29556270053b35a6067cfecea708a2239e2b493f6936672400a8  $name.zip" | sha256sum -c -
 gpgv --keyring "$PWD/agent-canvas-release.gpg" "$name.zip.asc" "$name.zip"
 unzip -q "$name.zip"
-echo "961397e27dd0cf343fdcf30ddf009ba4346545335fa6ea5364124fb3be5ddcb8  $name/$name.deb" | sha256sum -c -
+echo "13cff4ab58833d506f072c7165abeea64ea6003ca4a77b63fed6013c28ffca85  $name/$name.deb" | sha256sum -c -
 gpgv --keyring "$PWD/agent-canvas-release.gpg" "$name.deb.asc" "$name/$name.deb"
 printf 'Verified files in %s/%s\n' "$folder" "$name"
 )

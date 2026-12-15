@@ -6,9 +6,17 @@ Agent Canvas is an open-source desktop app that puts coding tasks on one map. Cl
 
 [简体中文](docs/README.zh-CN.md) · **[Try the seven-step guide](https://canvas.playrill.app/quick-start.html)** · [Full-size screenshots](docs/quick-start/README.md) · [Download](#download) · [User guide](docs/USER_GUIDE.md)
 
+## Two agents, one handoff
+
+**0.42.18 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](docs/multi-select/README.md)
+
+[![Two labeled sources feed a single Review handoff dialog for Design team.](docs/multi-select/multi-brief.png)](docs/multi-select/README.md)
+
+*Sample data. If direct sending is unavailable, the message stays a draft.*
+
 ## What needs attention? How did it get here?
 
-**0.42.17 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](docs/collaboration/README.md)
+**0.42.18 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](docs/collaboration/README.md)
 
 [![The timeline distinguishes a past wait request from a message with a confirmed receipt.](docs/collaboration/task-trail.png)](docs/collaboration/README.md)
 
@@ -16,7 +24,7 @@ Agent Canvas is an open-source desktop app that puts coding tasks on one map. Cl
 
 ## Start a branch or hand off to an existing agent?
 
-**0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
+**0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
 
 Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
 
@@ -43,21 +51,21 @@ Use Conductor on your Mac as usual and follow branches, messages and file change
 ## Release notes and development previews
 
 <!-- workspace-preview -->
-**0.42.17 EA1 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+**0.42.18 EA1 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 
-Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. 0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. 0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
 
-**0.42.17 EA1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
+**0.42.18 EA1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
 A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
 
-**0.42.17 · Early Access 1 · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
+**0.42.18 · Early Access 1 · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
 
-Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Available in 0.42.17 EA1. [See the example on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
+Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Available in 0.42.18 EA1. [See the example on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
 
 [![Two sample skill files disagree on which order comes last.](docs/preview/last-order/lo-review.png)](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
 
-**0.42.17 EA1 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
+**0.42.18 EA1 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
 
 Find a project on a green card. Click its number to expand workspaces in place, or select the card to open every branch. Standalone sessions keep their own entry.
 
@@ -83,7 +91,7 @@ Find a project on a green card. Click its number to expand workspaces in place, 
 
 **[Agent reports](docs/preview/reports/README.md)** · Which agent checked the export? [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
 
-**0.42.17 EA1** · Available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Both examples use simulated Conductor sessions on macOS.
+**0.42.18 EA1** · Available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Both examples use simulated Conductor sessions on macOS.
 
 The parent prepared a website. Its subagent checked the mobile and desktop layouts. Select either one to read its latest reply in **Chat** and inspect its own **Artifacts**.
 
@@ -93,13 +101,13 @@ Copy keeps the original Markdown. Tool calls start collapsed with a failure coun
 
 ## Forwarding · Can I take back a forwarded message?
 
-Available in 0.42.17 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+Available in 0.42.18 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Send a mobile tester only the question about an expired link. Choose the excerpt in **Forward** and check its receipt under **Handoffs → Managed forwards**. Withdraw one queued message or request a local stop after submission. Remote work may continue. [Follow the walkthrough](docs/preview/forwarding/README.md).
 
 [![Simulated receipts show how to withdraw a queued message or request a local stop.](docs/preview/forwarding/choices.png)](docs/preview/forwarding/README.md)
 
-**Settings feedback · 0.42.17** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
+**Settings feedback · 0.42.18** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
 
 ## 0.41.1 · Which agent asked the question?
 
@@ -125,7 +133,7 @@ Follow a shared file back to the agents that edited it. In **Next up**, let desi
 
 ## 0.41.0 · Is the CSV fix ready?
 
-This walkthrough uses local Conductor on Mac. Use the 0.42.17 Apple Silicon build.
+This walkthrough uses local Conductor on Mac. Use the 0.42.18 Apple Silicon build.
 
 Codex replied in the right thread, but one test still fails. [Follow the review](docs/preview/review/README.md) from the local reply record to the file changes and the next test run. This example uses the macOS Conductor workflow.
 
@@ -139,13 +147,13 @@ Two agents prepare a signup form and a welcome email. [Review the outgoing messa
 
 ## Download
 
-**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.17-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49604249452)
+**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49623078014)
 
 | Platform | Direct download | Verification |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.42.17 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.17-ea.1/Agent-Canvas-0.42.17-macOS-arm64.dmg) | Developer ID signed and notarized |
-| Windows x64 · 0.42.17 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.17-ea.1/Agent-Canvas-0.42.17-Windows-x64.zip) | Detached OpenPGP signature, no Authenticode |
-| Ubuntu 24.04 amd64 · 0.42.17 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.17-ea.1/Agent-Canvas-0.42.17-Ubuntu-24.04-amd64.zip) | Detached OpenPGP signature, signed APT available |
+| macOS · Apple Silicon · 0.42.18 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-macOS-arm64.dmg) | Developer ID signed and notarized |
+| Windows x64 · 0.42.18 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Windows-x64.zip) | Detached OpenPGP signature, no Authenticode |
+| Ubuntu 24.04 amd64 · 0.42.18 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Ubuntu-24.04-amd64.zip) | Detached OpenPGP signature, signed APT available |
 
 [Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
 

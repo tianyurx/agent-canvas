@@ -1,8 +1,8 @@
 # Branch or hand off?
 
-[简体中文](README.zh-CN.md) · [Website](https://canvas.playrill.app/#branches) · [Downloads](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.17-ea.1)
+[简体中文](README.zh-CN.md) · [Website](https://canvas.playrill.app/#branches) · [Downloads](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1)
 
-**0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.** · Keep the release checklist open while you try a different test plan. Choose Branch for a new chat, or Hand off to continue in an existing one.
+**0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.** · Keep the release checklist open while you try a different test plan. Choose Branch for a new chat, or Hand off to continue in an existing one.
 
 These screenshots use simulated sessions. The two Release checklist cards belong to different workspaces.
 
@@ -40,4 +40,4 @@ If another agent already has the test setup, choose **Hand off**, click that age
 - On macOS, review the proposed version and source before approving a missing Codex or Claude Code CLI. Canvas checks the downloaded file and publisher signature. The CLI is downloaded separately. Sign-in and provider charges still depend on the client.
 - Check [workspace notes and project controls](../USER_GUIDE.md#keep-workspace-notes-private) before sharing a plan. Select only the sections you want the recipient to see.
 
-On Apple Silicon, [download the signed and notarized 0.42.17 EA1 DMG](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.17-ea.1/Agent-Canvas-0.42.17-macOS-arm64.dmg). Verify it before quitting and replacing the previous app.
+On Apple Silicon, [download the signed and notarized 0.42.18 EA1 DMG](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-macOS-arm64.dmg). Verify it before quitting and replacing the previous app.

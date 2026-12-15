@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-> 0.42.17 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用模拟数据。
+> 0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用模拟数据。
 
 [官网](https://canvas.playrill.app/zh.html#workspace-preview) · [使用指南](../../USER_GUIDE.zh-CN.md)
 

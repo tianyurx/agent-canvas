@@ -1,10 +1,12 @@
 # Agent Canvas 的 12 个使用案例
 
-**核对结账页发布进度** · **0.42.17 EA1** · 打开「当前概况」查看哪个会话需要你，再从「协作时间线」查到等待或交接的依据。 [**查看结账页上线示例 →**](collaboration/README.zh-CN.md)
+网页组和测试组各有一张「发布清单」。选中两张卡片，把两边的发现一起交给设计组。 **0.42.18 EA1** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接」合并摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)
+
+**核对结账页发布进度** · **0.42.18 EA1** · 打开「当前概况」查看哪个会话需要你，再从「协作时间线」查到等待或交接的依据。 [**查看结账页上线示例 →**](collaboration/README.zh-CN.md)
 
 ## 另开分支，还是交给已有的 Agent？
 
-**0.42.17 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
+**0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
 
 右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
 
@@ -12,21 +14,21 @@
 
 [查看三步图解](branches/README.zh-CN.md) · [在官网放大查看](https://canvas.playrill.app/zh.html#branches)
 
-**0.42.17 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
+**0.42.18 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
 目录多写了一层、同一行省略了截图目录，或只写了编号范围的末尾？选择 **Rescan outputs** 重新扫描。Canvas 先核对原路径，无法确认就跳过，已有收藏保持不变。
 
 [English](USE_CASES.md) · [启动演示](README.zh-CN.md#本地演示) · [图解](preview/README.zh-CN.md) · [使用指南](USER_GUIDE.zh-CN.md)
 
-**0.42.17 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
+**0.42.18 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
 
-两行数据颠倒后仍然是两行。试试用示例简报找出末笔订单错误。 0.42.17 EA1 已提供这些功能。Conductor 集成限 Mac。
+两行数据颠倒后仍然是两行。试试用示例简报找出末笔订单错误。 0.42.18 EA1 已提供这些功能。Conductor 集成限 Mac。
 
 **[所有工作区，按项目归组](preview/workbenches/README.zh-CN.md)** · 哪个工作区还在等回复？沿「日常」找到旅行安排分支，再看看独立的 Codex 入口。 [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
 
 **不登录就能试。** 启动当前源码演示，打开 **Canvas chat**，粘贴第一个例子。浏览器使用虚构的任务和模拟回复，刷新后重置。想直接进入某个场景，可以在本地服务地址后加上示例路径，用新标签页打开。
 
-**0.40.0 使用示例**　0.42.17 EA1 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。本地 Conductor 需要 macOS。实际派发可能产生费用。
+**0.40.0 使用示例**　0.42.18 EA1 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。本地 Conductor 需要 macOS。实际派发可能产生费用。
 
 Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat 输入「整理协作」。活动变化后，**Review changes** 只刷新提案，核对后再点 **Apply grouping**。[查看两张界面对照图](preview/organize/README.zh-CN.md)。
 
@@ -66,7 +68,7 @@ Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat �
 
 **如何确认**　在 **Tasks** 搜索 `landing`，应能找到发布网站任务，文件显示为交付物。手动关联不会计入 Agent 的实际活动。
 
-**[0.42.17 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 0.42.17 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+**[0.42.18 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 ## 并行分工
 

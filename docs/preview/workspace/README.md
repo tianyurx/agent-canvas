@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-> 0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
+> 0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
 
 [Website](https://canvas.playrill.app/#workspace-preview) · [Desktop guide](../../USER_GUIDE.md)
 

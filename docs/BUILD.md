@@ -20,9 +20,9 @@ Use `x86_64-pc-windows-msvc` and `msi` on Windows. Preserve the CSV output, both
 
 For a local Apple Silicon build, use `aarch64-apple-darwin` and `app` in the packaging commands. Save the inventory command’s standard output as `dependency-inventory.csv`. This builds an application bundle. The published DMG also went through Developer ID signing, Apple notarization and ticket stapling.
 
-The [0.42.17 EA1 Mac app](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.17-ea.1) contains its inventory and notices in `Universal Agent Canvas.app/Contents/Resources/`. For each release, use the notices shipped with that package. This branch tracks 0.42.17.
+The [0.42.18 EA1 Mac app](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) contains its inventory and notices in `Universal Agent Canvas.app/Contents/Resources/`. For each release, use the notices shipped with that package. This branch tracks 0.42.18.
 
-Windows and Ubuntu 0.42.17 packages were built from the [public source tag](https://github.com/tianyurx/agent-canvas/tree/v0.42.17-ea.1). The [native build and upgrade checks](https://github.com/tianyurx/agent-canvas/actions/runs/49604249452) use 0.42.16 EA2 as the upgrade and rollback target. Toolchains, timestamps and packaging affect binary hashes. [Check the distributed files](../SHA256SUMS.txt) separately.
+Windows and Ubuntu 0.42.18 packages were built from the [public source tag](https://github.com/tianyurx/agent-canvas/tree/v0.42.18-ea.1). The [native build and upgrade checks](https://github.com/tianyurx/agent-canvas/actions/runs/49623078014) use 0.42.17 EA1 as the upgrade and rollback target. Toolchains, timestamps and packaging affect binary hashes. [Check the distributed files](../SHA256SUMS.txt) separately.
 
 ## 简体中文
 
@@ -30,10 +30,10 @@ Windows and Ubuntu 0.42.17 packages were built from the [public source tag](http
 
 在 Apple 芯片 Mac 上本地构建时，目标选 `aarch64-apple-darwin`，格式选 `app`。将依赖清单命令的标准输出保存为 `dependency-inventory.csv`。本地构建会生成应用包。公开 DMG 还经过 Developer ID 签名、Apple 公证和票据装订。
 
-[Mac 0.42.17 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.17-ea.1) 的清单和声明位于 `Universal Agent Canvas.app/Contents/Resources/`。请按实际下载的版本查看随包声明。当前分支为 0.42.17。
+[Mac 0.42.18 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) 的清单和声明位于 `Universal Agent Canvas.app/Contents/Resources/`。请按实际下载的版本查看随包声明。当前分支为 0.42.18。
 
-Windows 和 Ubuntu 的 0.42.17 安装包从[公开标签](https://github.com/tianyurx/agent-canvas/tree/v0.42.17-ea.1)构建。[原生构建和升级测试](https://github.com/tianyurx/agent-canvas/actions/runs/49604249452)使用 0.42.16 EA2 校验升级和回退。构建时间、工具链和打包过程可能影响哈希。请按[校验表](../SHA256SUMS.txt)核对发布文件。源码不含 Apple SDK 和生成的框架绑定源码。分发 Mac 版本前请复核上方的 objc2 声明及 Apple 条款。
+Windows 和 Ubuntu 的 0.42.18 安装包从[公开标签](https://github.com/tianyurx/agent-canvas/tree/v0.42.18-ea.1)构建。[原生构建和升级测试](https://github.com/tianyurx/agent-canvas/actions/runs/49623078014)使用 0.42.17 EA1 校验升级和回退。构建时间、工具链和打包过程可能影响哈希。请按[校验表](../SHA256SUMS.txt)核对发布文件。源码不含 Apple SDK 和生成的框架绑定源码。分发 Mac 版本前请复核上方的 objc2 声明及 Apple 条款。
 
-All three desktop packages were rebuilt from the same 0.42.17 source commit. The [download manifest](../downloads.json) lists the commit and hashes for each platform.
+All three desktop packages were rebuilt from the same 0.42.18 source commit. The [download manifest](../downloads.json) lists the commit and hashes for each platform.
 
-三个桌面安装包均从同一份 0.42.17 源码重新构建。各平台使用的提交和文件校验值见[下载清单](../downloads.json)。
+三个桌面安装包均从同一份 0.42.18 源码重新构建。各平台使用的提交和文件校验值见[下载清单](../downloads.json)。
