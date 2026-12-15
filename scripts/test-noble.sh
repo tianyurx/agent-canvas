@@ -6,7 +6,7 @@ test "$RUNNER_ENVIRONMENT" = github-hosted
 test "$ID:$VERSION_ID:$(dpkg --print-architecture)" = ubuntu:24.04:amd64
 pkg=universal-agent-canvas
 if command -v "$pkg"; then exit 1; fi
-base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1
+base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.2
 name=Agent-Canvas-0.42.16-Ubuntu-24.04-amd64
 key="$PWD/docs/signing/agent-canvas-release.gpg"
 echo "c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475  $key" | sha256sum -c -

@@ -1,6 +1,6 @@
-# Verify Agent Canvas 0.42.16 EA1
+# Verify Agent Canvas 0.42.16 EA2
 
-[简体中文](README.zh-CN.md) · [Install](../../INSTALL.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.16-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1/SHA256SUMS.txt.asc)
+[简体中文](README.zh-CN.md) · [Install](../../INSTALL.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.16-ea.2) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.2/SHA256SUMS.txt.asc)
 
 ~~~text
 05CA213F4ED04A847DB939CB4C65B801BFF9268A
@@ -17,7 +17,7 @@ Use PowerShell with GnuPG on PATH. This checks both ZIP and MSI in a temporary k
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
-$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1'
+$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.2'
 $name = 'Agent-Canvas-0.42.16-Windows-x64'
 $work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 Push-Location $work.FullName
@@ -91,7 +91,7 @@ To skip repository setup, use curl, unzip and gpgv to verify the original ZIP an
 set -eu
 folder=$(mktemp -d)
 cd "$folder"
-base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1
+base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.2
 name=Agent-Canvas-0.42.16-Ubuntu-24.04-amd64
 for f in agent-canvas-release.gpg "$name.zip" "$name.zip.asc" "$name.deb.asc"; do
   curl -qfsSL --proto '=https' --proto-redir '=https' "$base/$f" -o "$f"

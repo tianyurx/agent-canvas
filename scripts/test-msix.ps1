@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Isolated GitHub runner required' }
 $work = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString()))
-$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1'
+$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.2'
 $name = 'Agent-Canvas-0.42.16-Windows-x64'
 $key = (Resolve-Path 'docs/signing/agent-canvas-release.gpg').Path
 function Confirm-Digest([string]$file, [string]$sha) {

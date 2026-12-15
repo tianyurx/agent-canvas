@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-> Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching. All examples use simulated data.
+> 0.42.16 EA2 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
 
 [Website](https://canvas.playrill.app/#workspace-preview) · [Desktop guide](../../USER_GUIDE.md)
 
