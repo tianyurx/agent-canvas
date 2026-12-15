@@ -486,7 +486,10 @@
       one('.chat-composer button').click()
       step += 1
     } else if (step === settingsStep + 51 && one('.task-dialog textarea')?.value === 'Deliver an image') {
-      one('.task-dialog [type=submit]').click()
+      // This fixture exercises the local archive without configuring an agent.
+      const save = one('.task-dialog [aria-label="Save task"]:enabled')
+      if (!save) return
+      save.click()
       step += 1
     } else if (step === settingsStep + 52 && one('[data-id=workbench]')?.textContent.includes('Pilot site')) {
       all('.board-bar .toolbar-button').find(item => item.textContent === 'Edit task').click()
