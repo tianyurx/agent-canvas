@@ -486,6 +486,16 @@ test('batch handoff reviews two same-name sources and sends a single edited mess
   await expect.poll(()=>calls(p)).toEqual([{command:'conductor_send',args:{id:c,revision:'a'.repeat(64),text:message}}])
 })
 
+test('a double click cannot open the client underneath the confirmation at minimum size',async({page:p})=>{
+  await p.setViewportSize({width:970,height:640})
+  await desktop(p)
+  await combine(p)
+  await button(p,'Preview full message').click()
+  await button(p,'Confirm handoff').dblclick({delay:60})
+  await expect(p.locator('.nh-review')).toHaveCount(0)
+  await expect.poll(async()=>(await calls(p)).map((call:{command:string})=>call.command)).toEqual(['conductor_send'])
+})
+
 test('batch review checks every source again and refuses a changed chat',async({page:p})=>{
   await desktop(p)
   await combine(p)

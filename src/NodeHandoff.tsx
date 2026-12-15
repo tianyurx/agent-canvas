@@ -185,9 +185,10 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
     :to.chat.provider==='claude'?l('Original Claude Code chat · tools disabled.','原 Claude Code 对话 · 工具已禁用。')
     :l('The local client must load this exact chat. Configured tools may run.','本机客户端须匹配这条会话，可能运行已配置的工具。')
 
-  async function confirm(){
+  async function confirm(pointer:boolean){
     if(!ready||lock.current)return
     lock.current=true
+    const started=performance.now()
     checking(true)
     try{
       const refreshed=await prepare(live.current.app,pair,zh)
@@ -213,8 +214,13 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
           else if(result==='blocked'&&!current.occupied(to.draftKey))current.draft(to.draftKey,message)
         })
       }
+      // Dispatch once, then keep the disabled modal over the destination for
+      // the rest of a double click. Otherwise the second press can open a client.
+      const remaining=500-(performance.now()-started)
+      if(pointer&&remaining>0)await new Promise(resolve=>window.setTimeout(resolve,remaining))
+      if(!dialog.current?.open)return
       close()
-      current.visit(to.key)
+      live.current.app.visit(to.key)
     }catch(e){
       warn(errorText(e))
       checking(false)
@@ -292,7 +298,7 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
         <button type="button" className="toolbar-button" disabled={busy} onClick={back}>{l('Choose another','重选目标')}</button>
         <div className="forward-actions">
           <button type="button" className="toolbar-button" disabled={busy} onClick={close}>{l('Cancel','取消')}</button>
-          <button type="button" className="handoff-button" disabled={!ready} onClick={()=>void confirm()}>
+          <button type="button" className="handoff-button" disabled={!ready} onClick={e=>void confirm(e.detail>0)}>
             <Check size={14}/>{busy?l('Checking…','核对中…'):mode==='draft'?l('Open draft in B','在 B 打开草稿'):l('Confirm handoff','确认交接')}</button>
         </div>
       </footer>
