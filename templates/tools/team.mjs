@@ -35,6 +35,10 @@ export function parseTeam(raw){
     seen.add(norm)
     prev.add(id)
   })
+  // JSON.parse keeps only the last occurrence of a repeated key. The accepted
+  // shape is flat apart from parts, so verify the raw key count outside strings.
+  const keys=raw.replace(/"(?:[^"\\]|\\.)*"/g,'').split(':').length-1
+  requireField(keys===Object.keys(v).length+v.parts.length*6,'duplicate key')
   return v
 }
 

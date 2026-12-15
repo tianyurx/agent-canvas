@@ -138,7 +138,9 @@ for(const name of Object.keys(labels)){
   $('filters').append(b)
 }
 $('search').oninput=draw
-for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close()
+$('editor').querySelector('.close').onclick=()=>$('editor').close()
+$('view').querySelector('.close').onclick=dismissView
+$('view').oncancel=e=>{e.preventDefault();dismissView()}
 
 function save(v,notice){
   try{
@@ -152,7 +154,7 @@ function save(v,notice){
     notice.textContent=t('Storage unavailable. Download the JSON instead.','本机存储不可用，请下载 JSON。')
     return
   }
-  $('view').close()
+  dismissView()
   reset('local')
   notify(t('Saved in this browser only.','已保存到此浏览器。'))
 }
@@ -160,7 +162,7 @@ function removeLocal(v){
   try{
     const k=localKey+pathOf(v)
     if(localStorage.getItem(k)===pretty(v)&&confirm(t('Remove this copy from this browser?','从此浏览器移除这份副本？')))localStorage.removeItem(k)
-    $('view').close()
+    dismissView()
     draw()
   }catch{notify(t('Cannot access storage.','无法访问本机存储。'))}
 }
@@ -195,6 +197,7 @@ async function copy(d,notice,msg){
   }
 }
 function detail(v,source){
+  if(source!=='library'&&location.hash.includes('/'))setHash('')
   const dialog=$('view'),body=$('detail'),actions=$('reviewActions')
   const title=el('h2','',v.title)
   title.id='detailTitle'
@@ -251,8 +254,11 @@ function setHash(hash){
   if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash)
   $('switch').hash=hash
 }
-$('view').onclose=()=>{
-  if(location.hash.startsWith('#')&&location.hash.includes('/'))setHash('')
+// Clear the fragment synchronously. An asynchronous close event can otherwise
+// clear the link to a different card that was opened immediately afterwards.
+function dismissView(){
+  if(location.hash.includes('/'))setHash('')
+  $('view').close()
 }
 $('import').onclick=()=>$('file').click()
 $('file').onchange=async()=>{
@@ -309,7 +315,7 @@ function limits(){
   $('less').disabled=$('roles').children.length<=1
 }
 function edit(v={},source){
-  if($('view').open)$('view').close()
+  if($('view').open)dismissView()
   $('issue').textContent=''
   const f=$('fields'),top=el('div','split'),roles=el('div')
   roles.id='roles'

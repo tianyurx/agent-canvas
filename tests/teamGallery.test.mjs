@@ -40,3 +40,10 @@ test('a lossy brief is withheld while the full JSON stays portable',()=>{
     assert.equal(makeBrief(parseTeam(amend(change))),null)
   }
 })
+
+test('refuse repeated keys, including escaped spellings, without confusing colons in strings',()=>{
+  const raw=amend(v=>v.description='Example "time: 10:00" with a slash \\ and colon:')
+  assert.equal(parseTeam(raw).version,1)
+  assert.throws(()=>parseTeam(raw.replace('{"format"', '{"permissions":["run"],"format"')),/duplicate key/)
+  assert.throws(()=>parseTeam(raw.replace('"id":"p1"', '"\\u0069d":"p2","id":"p1"')),/duplicate key/)
+})
