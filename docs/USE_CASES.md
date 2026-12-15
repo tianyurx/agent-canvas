@@ -1,5 +1,15 @@
 # 12 ways to use Agent Canvas
 
+## Start a branch or hand off to an existing agent?
+
+**Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching.**
+
+Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
+
+Simulated data. Branches last for this window. Long chats may be excerpted. Use **View source** to go back.
+
+[See the three steps](branches/README.md) · [Open the gallery](https://canvas.playrill.app/#branches)
+
 **0.42.11 EA1 · [Find a screenshot from an agent reply](preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
 A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.

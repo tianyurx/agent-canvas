@@ -6,6 +6,18 @@ Agent Canvas is an open-source desktop app that puts coding tasks on one map. Cl
 
 [简体中文](docs/README.zh-CN.md) · **[Try the seven-step guide](https://canvas.playrill.app/quick-start.html)** · [Full-size screenshots](docs/quick-start/README.md) · [Download](#download) · [User guide](docs/USER_GUIDE.md)
 
+## Start a branch or hand off to an existing agent?
+
+**Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching.**
+
+Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
+
+[![Branch and Hand off on the Codex card in Web](docs/branches/node-menu.png)](docs/branches/README.md)
+
+Simulated data. Branches last for this window. Long chats may be excerpted. Use **View source** to go back.
+
+[See the three steps](docs/branches/README.md) · [Open the gallery](https://canvas.playrill.app/#branches)
+
 ## Quick start
 
 Have Codex check 12 CSV files and Claude Code review the results. Use **Message** to ask Codex a question. Use **Canvas chat** to plan work for both agents.
@@ -14,7 +26,7 @@ Have Codex check 12 CSV files and Claude Code review the results. Use **Message*
 
 [Choose a step on the website](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#quick-start) · [Jump to the handoff](https://canvas.playrill.app/quick-start.html#step-6) · [Step-by-step instructions](docs/USER_GUIDE.md#quick-start)
 
-Try it on a phone or computer without signing in. The walkthrough uses sample data, sends no messages and uses no model quota. The in-app tour is a development preview and is not included in the 0.42.11 EA1 downloads.
+Try it on a phone or computer without signing in. The walkthrough uses sample data, sends no messages and uses no model quota. The in-app tour is a development preview and is not included in current downloads.
 
 Use Conductor on your Mac as usual and follow branches, messages and file changes across workspaces. You can also use standalone sessions, bring in editor chats or ask a local Ollama model to review a brief. See the [35 harness profiles](docs/HARNESSES.md) for what each tool supports.
 
@@ -23,9 +35,9 @@ Use Conductor on your Mac as usual and follow branches, messages and file change
 ## Release notes and development previews
 
 <!-- workspace-preview -->
-**Development preview · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+**0.42.16 EA1 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 
-Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching. All examples use simulated data.
 
 **0.42.11 EA1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
@@ -119,13 +131,13 @@ Two agents prepare a signup form and a welcome email. [Review the outgoing messa
 
 ## Download
 
-**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.11-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49438864342)
+**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.16-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49514518169)
 
 | Platform | Direct download | Verification |
 | --- | --- | --- |
 | macOS · Apple Silicon · 0.42.11 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.11-ea.1/Agent-Canvas-0.42.11-macOS-arm64.dmg) | Developer ID signed and notarized |
-| Windows x64 · 0.42.11 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.11-ea.1/Agent-Canvas-0.42.11-Windows-x64.zip) | Detached OpenPGP signature, no Authenticode |
-| Ubuntu 24.04 amd64 · 0.42.11 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.11-ea.1/Agent-Canvas-0.42.11-Ubuntu-24.04-amd64.zip) | Detached OpenPGP signature, signed APT available |
+| Windows x64 · 0.42.16 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1/Agent-Canvas-0.42.16-Windows-x64.zip) | Detached OpenPGP signature, no Authenticode |
+| Ubuntu 24.04 amd64 · 0.42.16 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1/Agent-Canvas-0.42.16-Ubuntu-24.04-amd64.zip) | Detached OpenPGP signature, signed APT available |
 
 [Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
 

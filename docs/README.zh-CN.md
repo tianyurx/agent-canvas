@@ -6,6 +6,18 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 
 [English](../README.md) · **[体验七步指引](https://canvas.playrill.app/quick-start-zh.html)** · [逐张看大图](quick-start/README.zh-CN.md) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md)
 
+## 另开分支，还是交给已有的 Agent？
+
+**Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。**
+
+右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
+
+[![Web 工作区里 Codex 节点的分支和交接菜单](branches/node-menu.png)](branches/README.zh-CN.md)
+
+模拟数据。分支保留在当前窗口，长对话可能只带入摘录。选择 **View source** 返回原对话。
+
+[查看三步图解](branches/README.zh-CN.md) · [在官网放大查看](https://canvas.playrill.app/zh.html#branches)
+
 ## 用七步检查一次文件导出
 
 让 Codex 核对 12 份 CSV 文件，再请 Claude Code 复核。只想追问 Codex，就用 **Message**。需要两个助手一起做，就用 **Canvas chat** 预览分工。
@@ -14,7 +26,7 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 
 [打开图解，点任一步练习](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#quick-start) · [直接试试交接](https://canvas.playrill.app/quick-start-zh.html#step-6) · [在使用指南里按步骤查找](USER_GUIDE.zh-CN.md#新手指引)
 
-手机和电脑都能试。无需登录。示例使用模拟数据，不发送消息，不消耗模型额度。应用内指引仍在开发预览中，0.42.11 EA1 安装包尚未包含。
+手机和电脑都能试。无需登录。示例使用模拟数据，不发送消息，不消耗模型额度。应用内指引仍在开发预览中，当前安装包尚未包含。
 
 在 Mac 上可以照常用 Conductor，跨工作区查看分支、消息和改过的文件。不用 Conductor 也能查看独立会话和编辑器对话，或让本地 Ollama 模型审阅简报。查看 [35 个 Harness 启动配置](HARNESSES.zh-CN.md)，了解每种工具的支持范围。
 
@@ -23,9 +35,9 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 ## 版本更新和开发预览
 
 <!-- workspace-preview -->
-**开发预览 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
+**0.42.16 EA1 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
 
-区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。这些功能已进入公开源码，0.42.11 EA1 安装包和网页演示尚未包含。示例使用模拟数据。
+区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。示例使用模拟数据。
 
 **0.42.11 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
@@ -119,13 +131,13 @@ Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS �
 
 ## 下载
 
-**抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.11-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49438864342)
+**抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.16-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49514518169)
 
 | 平台 | 直接下载 | 验证状态 |
 | --- | --- | --- |
 | macOS · Apple 芯片 · 0.42.11 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.11-ea.1/Agent-Canvas-0.42.11-macOS-arm64.dmg) | Developer ID 签名，已通过 Apple 公证 |
-| Windows x64 · 0.42.11 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.11-ea.1/Agent-Canvas-0.42.11-Windows-x64.zip) | 独立 OpenPGP 签名，MSI 无 Authenticode |
-| Ubuntu 24.04 amd64 · 0.42.11 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.11-ea.1/Agent-Canvas-0.42.11-Ubuntu-24.04-amd64.zip) | 独立 OpenPGP 签名，另有签名 APT 源 |
+| Windows x64 · 0.42.16 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1/Agent-Canvas-0.42.16-Windows-x64.zip) | 独立 OpenPGP 签名，MSI 无 Authenticode |
+| Ubuntu 24.04 amd64 · 0.42.16 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.1/Agent-Canvas-0.42.16-Ubuntu-24.04-amd64.zip) | 独立 OpenPGP 签名，另有签名 APT 源 |
 
 [OpenPGP 验签与 Ubuntu 签名 APT 源](signing/README.zh-CN.md)
 

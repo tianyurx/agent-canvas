@@ -4,7 +4,7 @@
 
 **Follow Codex and Claude Code through one release check.** These seven screenshots show the web guide with sample data. Choose any image to try that step on your phone or computer. No account or installation is needed. The examples send no messages, change no schedules and use no model quota.
 
-The in-app guide is a development preview and is not included in the 0.42.11 EA1 downloads.
+The in-app guide is a development preview and is not included in current downloads.
 
 ## 1. Open a session
 

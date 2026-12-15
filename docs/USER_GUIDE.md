@@ -22,12 +22,24 @@ This works on a phone or computer without an account or installation. All sessio
 
 *Step 1 in the desktop development preview, with simulated data. Select the screenshot to try the web guide.*
 
-**Desktop availability** · The 0.42.11 EA1 downloads do not include the in-app tour. In the development build, new profiles see it on first launch and can replay it in **Settings → General → Quick start guide**. If you use the public build, [start here](#first-launch).
+**Desktop availability** · Current downloads do not include the in-app tour. In the development build, new profiles see it on first launch and can replay it in **Settings → General → Quick start guide**. If you use the public build, [start here](#first-launch).
+
+## Start a branch or hand off to an existing agent?
+
+**Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching.**
+
+Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
+
+[![Branch and Hand off on the Codex card in Web](branches/node-menu.png)](branches/README.md)
+
+Simulated data. Branches last for this window. Long chats may be excerpted. Use **View source** to go back.
+
+[See the three steps](branches/README.md) · [Open the gallery](https://canvas.playrill.app/#branches)
 
 <!-- workspace-preview -->
-**Development preview · [Which workspace needs you first?](preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+**0.42.16 EA1 · [Which workspace needs you first?](preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 
-Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching. All examples use simulated data.
 
 **0.42.11 EA1 · [Find a screenshot from an agent reply](preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
@@ -134,7 +146,7 @@ These local controls apply to model requests and handoffs initiated through this
 
 ## Find the main Codex chat
 
-> Development preview · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
+> 0.42.16 EA1 · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
 
 Two Codex nodes can have the same title. **Side chat** marks a separate conversation. Select it and choose **View main chat** above the Chat tab to open its exact parent in Canvas. The button shows the parent's own status. Canvas keeps messages and drafts separate. If the parent is missing or ambiguous, check **Standalone sessions** and open the original client. Canvas never guesses from a title.
 
@@ -144,7 +156,7 @@ Codex may split a long thread into several files. When those files form a single
 
 ## Check usage by platform
 
-> Development preview in source. For 0.42.11 EA1 see the [release guide](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.md).
+> Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching.
 
 Choose **Usage** in the top bar (the gauge on narrow screens). Open **Session details → Token usage** for a single chat. **View platform usage** returns to the same overview. The context percentage measures how much of that chat’s context window is occupied. A cost marked **Est.** comes from the session record.
 
@@ -154,7 +166,7 @@ Choose **Usage** in the top bar (the gauge on narrow screens). Open **Session de
 
 ## Organize the sidebar
 
-> Development preview in source. For 0.42.11 EA1 see the [release guide](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.md).
+> Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching.
 
 Hover over a workspace icon for a list of states and counts. A pulse means working, an hourglass means waiting for input, a red alert means error and an empty circle means idle. Collapsed headings show attention counts. A moon means quiet. Only you mark a main task complete.
 
@@ -165,7 +177,7 @@ Hover over a workspace icon for a list of states and counts. A pulse means worki
 
 ## Hand off to another agent on the canvas
 
-> Development preview in source. For 0.42.11 EA1 see the [release guide](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.md).
+> Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching.
 
 Select agent A. In the expanded **Session details** or **Subagent details** choose **Hand off** (**Hand off on canvas** for a Conductor source). The banner identifies A. Click agent B on the canvas or focus B and press Enter. You can switch workspaces or expand branches while choosing. Esc cancels.
 
@@ -229,9 +241,9 @@ Use **⌘K** on Mac or **Ctrl K** on Windows and Linux. Expand a workspace, then
 | Inspect an editor session | Search for VS Code Chat or GitHub Copilot CLI and use **View recent sessions** where available. Your original editor retains control of its chat. |
 | Start a new conversation | Choose an installed client or plan a task. For an Agent Client Protocol (ACP) client, **Check protocol** starts the command and tests initialization. It leaves sign-in and a real task untested. |
 
-Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49438864342) uses six synthetic sessions. External client versions and local formats vary.
+Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49514518169) uses six synthetic sessions. External client versions and local formats vary.
 
-> Development preview · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
+> 0.42.16 EA1 · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
 
 **Working** counts agents in the current view, including collapsed branches. Conductor supplies its own status. For standalone Codex chats and native Codex subagents, Canvas looks for a turn start or execution in the last 90 seconds. During a pause, local Codex history can extend this to five minutes from the last work record if the same turn is still open and history matches the log end. Completion, a final answer or interruption clears the signal.
 

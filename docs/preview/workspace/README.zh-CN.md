@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-> **开发预览** · 这些功能已进入公开源码，0.42.11 EA1 安装包和网页演示尚未包含。示例使用模拟数据。
+> Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。示例使用模拟数据。
 
 [官网](https://canvas.playrill.app/zh.html#workspace-preview) · [使用指南](../../USER_GUIDE.zh-CN.md)
 
@@ -45,7 +45,7 @@ Refresh local 仅读本地索引。Refresh limits 可能通过 CLI 联系服务�
 
 选中 Codex 侧对话，点击 **View main chat** 回到对应的主对话。两边草稿独立保存。找不到主对话时，不会凭标题猜测。
 
-模拟数据。画面顶部沿用 0.42.11 基础版本号，这项功能仅在开发源码中提供。
+模拟数据。画面截自早期的 0.42.11 开发版。
 
 **01 · 侧对话**
 

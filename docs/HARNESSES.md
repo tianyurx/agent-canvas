@@ -68,6 +68,6 @@ The table records prior macOS checks with specific client builds. The 20 entries
 
 **10 profiles passed initialization in earlier Mac checks.** OpenClaw required a reachable Gateway. With Tencent CodeBuddy 2.191.0, choose **Tencent CodeBuddy CLI**. The separate `codebuddy-acp-server` entry rejected initialization on that version.
 
-A managed turn starts in a separate working directory. Check the client’s account, permissions and network settings before sharing code. Review third-party adapters before installing them. The [desktop checks](https://github.com/tianyurx/agent-canvas/actions/runs/49438864342) exercised six synthetic history sources on Windows and Ubuntu. They did not run model tasks with every harness.
+A managed turn starts in a separate working directory. Check the client’s account, permissions and network settings before sharing code. Review third-party adapters before installing them. The [desktop checks](https://github.com/tianyurx/agent-canvas/actions/runs/49514518169) exercised six synthetic history sources on Windows and Ubuntu. They did not run model tasks with every harness.
 
 [Launch implementation](../src-tauri/src/runtime.rs) · [ACP implementation](../src-tauri/src/managed_acp.rs) · [Inventory UI tests](../tests/profiles.spec.ts) · [Privacy](PRIVACY.md)

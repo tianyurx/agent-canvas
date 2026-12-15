@@ -1,5 +1,15 @@
 # Agent Canvas 的 12 个使用案例
 
+## 另开分支，还是交给已有的 Agent？
+
+**Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。**
+
+右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
+
+模拟数据。分支保留在当前窗口，长对话可能只带入摘录。选择 **View source** 返回原对话。
+
+[查看三步图解](branches/README.zh-CN.md) · [在官网放大查看](https://canvas.playrill.app/zh.html#branches)
+
 **0.42.11 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
 目录多写了一层、同一行省略了截图目录，或只写了编号范围的末尾？选择 **Rescan outputs** 重新扫描。Canvas 先核对原路径，无法确认就跳过，已有收藏保持不变。

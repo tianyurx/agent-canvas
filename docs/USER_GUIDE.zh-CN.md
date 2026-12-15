@@ -22,12 +22,24 @@
 
 *第 6 步，桌面开发版截图，使用模拟数据。点图直接体验交接预览。*
 
-**桌面版适用范围** · 0.42.11 EA1 安装包尚未包含应用内指引。在开发版中，新用户首次打开主窗口时会看到指引，也可以从 **Settings → General → 新手指引** 重看。使用当前下载版请看[首次启动](#首次启动)。
+**桌面版适用范围** · 当前安装包尚未包含应用内指引。在开发版中，新用户首次打开主窗口时会看到指引，也可以从 **Settings → General → 新手指引** 重看。使用当前下载版请看[首次启动](#首次启动)。
+
+## 另开分支，还是交给已有的 Agent？
+
+**Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。**
+
+右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
+
+[![Web 工作区里 Codex 节点的分支和交接菜单](branches/node-menu.png)](branches/README.zh-CN.md)
+
+模拟数据。分支保留在当前窗口，长对话可能只带入摘录。选择 **View source** 返回原对话。
+
+[查看三步图解](branches/README.zh-CN.md) · [在官网放大查看](https://canvas.playrill.app/zh.html#branches)
 
 <!-- workspace-preview -->
-**开发预览 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
+**0.42.16 EA1 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
 
-区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。这些功能已进入公开源码，0.42.11 EA1 安装包和网页演示尚未包含。示例使用模拟数据。
+区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。示例使用模拟数据。
 
 **0.42.11 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
@@ -134,7 +146,7 @@ Canvas 会按所有相关项目的许可检查实际选出的模型，转交、�
 
 ## 找到 Codex 主对话
 
-> 开发预览 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
+> 0.42.16 EA1 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
 
 两个 Codex 节点可能同名。标有 **Side chat** 的节点是单独的侧对话。选中后，点击 Chat 页签上方的 **View main chat**，就能在画布中定位对应的主对话。按钮同时显示主对话状态。两边的消息和草稿各自保留。如果缺少主对话或无法唯一确定，检查 **Standalone sessions** 筛选或回到原客户端查看。Canvas 不会按同名猜测。
 
@@ -144,7 +156,7 @@ Codex 可能把长会话分成多个文件。如果这些文件属于同一条�
 
 ## 查看不同平台的用量
 
-> 源码开发预览。当前安装包请看 [0.42.11 EA1 指南](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.zh-CN.md)。
+> Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。
 
 点击顶部 **Usage**，窄窗口下是仪表盘图标。选中单个会话，展开右侧 **Session details → Token usage**，点 **View platform usage** 也能打开用量总览。**Context** 表示该会话的上下文占用率，**Est.** 表示会话记录提供的估算费用。
 
@@ -154,7 +166,7 @@ Codex 可能把长会话分成多个文件。如果这些文件属于同一条�
 
 ## 整理侧边栏
 
-> 源码开发预览。当前安装包请看 [0.42.11 EA1 指南](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.zh-CN.md)。
+> Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。
 
 工作区旁的脉冲、沙漏、红色叹号和空心圆分别表示运行、等待输入、出错和空闲。悬停可查看各状态数量。折叠后仍能看到需关注的数量。月亮表示近期安静，主任务仍由你手动标记完成。
 
@@ -165,7 +177,7 @@ Codex 可能把长会话分成多个文件。如果这些文件属于同一条�
 
 ## 在画布上把任务交给另一个 Agent
 
-> 源码开发预览。当前安装包请看 [0.42.11 EA1 指南](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.zh-CN.md)。
+> Windows 和 Ubuntu 为 0.42.16 EA1。Mac 仍为 0.42.11 EA1，尚无对话分支。
 
 选中 A，展开右侧 **Session details** 或 **Subagent details**，点 **交接**（英文为 **Hand off**，Conductor 来源为 **Hand off on canvas**）。顶部会显示 A 的名字。可以切换工作区或展开分支，直接点接收方 B，或用键盘选中 B 后按回车。按 Esc 可取消。
 
@@ -229,9 +241,9 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 | 查阅编辑器对话 | 搜索 VS Code Chat 或 GitHub Copilot CLI，选择可用的 **View recent sessions**。原编辑器仍然控制原对话。 |
 | 启动新会话 | 选择已安装的客户端，或先规划任务。对于支持 Agent Client Protocol（ACP）的客户端，**Check protocol** 会启动命令并测试初始化。登录状态和实际任务需另行确认。 |
 
-独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49438864342)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
+独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49514518169)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
 
-> 开发预览 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
+> 0.42.16 EA1 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
 
 顶部 **Working** 统计当前视图中的执行中 Agent，包含折叠分支。Conductor 提供自己的状态。独立 Codex 会话和原生子 Agent 依据近 90 秒的回合开始或执行记录判断。如果本机历史与日志末尾一致，并且同一回合仍在进行，静默时最多保留到最后一次执行记录后 5 分钟。完成、最终回复或中断会清除运行标记。
 

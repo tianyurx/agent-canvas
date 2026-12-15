@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-> **Development preview** · These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
+> Windows and Ubuntu have 0.42.16 EA1. Mac remains on 0.42.11 EA1 without conversation branching. All examples use simulated data.
 
 [Website](https://canvas.playrill.app/#workspace-preview) · [Desktop guide](../../USER_GUIDE.md)
 
@@ -45,7 +45,7 @@ Direct sends to eligible local Conductor chats require macOS, Accessibility perm
 
 Select the Codex side chat, then choose **View main chat**. Canvas follows the parent link and keeps each draft separate. If the parent is missing, it won’t guess from the title.
 
-Simulated data. The app header shows the 0.42.11 base version. This feature requires the development source.
+Simulated data. Images captured on an earlier 0.42.11 development build.
 
 **01 · Side chat**
 
