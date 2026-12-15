@@ -12,12 +12,18 @@ bool canvas_conductor_access(bool prompt) {
     });
 }
 
-static id attr(id node, NSString *key) {
+static id readAttr(id node, NSString *key, AXError *error) {
     if (!node) return nil;
     CFTypeRef out = NULL;
-    if (AXUIElementCopyAttributeValue((__bridge AXUIElementRef)node,
-            (__bridge CFStringRef)key, &out) != kAXErrorSuccess) return nil;
+    AXError status = AXUIElementCopyAttributeValue((__bridge AXUIElementRef)node,
+            (__bridge CFStringRef)key, &out);
+    if (error) *error = status;
+    if (status != kAXErrorSuccess) return nil;
     return CFBridgingRelease(out);
+}
+
+static id attr(id node, NSString *key) {
+    return readAttr(node, key, NULL);
 }
 
 static NSString *label(id node) {
@@ -113,22 +119,119 @@ static id findGroup(id root, BOOL web, NSTimeInterval deadline) {
     return nil;
 }
 
+// A change means the user may have chosen another app or taken over the chat.
+// Compare counts only during one send. Never observe key values or click targets.
+static uint64_t interactionCount(void) {
+    const CGEventType types[] = { kCGEventKeyDown, kCGEventLeftMouseDown,
+        kCGEventRightMouseDown, kCGEventOtherMouseDown, kCGEventScrollWheel };
+    uint64_t count = 0;
+    for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); i++)
+        count += CGEventSourceCounterForEventType(kCGEventSourceStateCombinedSessionState, types[i]);
+    return count;
+}
+
 @interface UACSendContext : NSObject
 @property(strong) NSRunningApplication *app;
 @property(strong) id application, window, page, composer, field, button;
 @property(copy) NSString *path, *session, *message;
+@property(weak) NSWindow *origin;
+@property uint64_t inputs;
+@property BOOL requestedUI;
 @property BOOL attempted;
 @end
 
 @implementation UACSendContext
+- (pid_t)frontPID {
+    return NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
+}
+
+- (BOOL)canvasInFront {
+    return self.frontPID == NSProcessInfo.processInfo.processIdentifier;
+}
+
+- (BOOL)hostTookFocus {
+    return self.requestedUI && self.app && !self.app.terminated && self.frontPID == self.app.processIdentifier
+        && self.inputs == interactionCount();
+}
+
+// AXFocusedWindow belongs to the signed app, even while Canvas is active.
+// Some apps expose only AXMainWindow while inactive. Require a unique
+// non-minimized window in that case. Never search arbitrary background tabs.
+- (id)targetWindow {
+    if (!self.app || self.app.terminated) return nil;
+    AXError status = kAXErrorFailure;
+    id window = readAttr(self.application, @"AXFocusedWindow", &status);
+    if (!window && status == kAXErrorNoValue && [self canvasInFront]) {
+        NSArray *windows = attr(self.application, @"AXWindows");
+        if (![windows isKindOfClass:NSArray.class] || windows.count != 1) return nil;
+        window = attr(self.application, @"AXMainWindow");
+        if (![window isEqual:windows.firstObject] ||
+            ![attr(window, @"AXMinimized") isEqual:@NO]) return nil;
+    }
+    id sheets = attr(window, @"AXSheets");
+    if ([attr(window, @"AXMinimized") isEqual:@YES] ||
+        (sheets && (![sheets isKindOfClass:NSArray.class] || [sheets count]))) return nil;
+    return window;
+}
+
 - (BOOL)onTarget {
-    if (self.app.terminated ||
-        NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != self.app.processIdentifier ||
-        ![self.window isEqual:attr(self.application, @"AXFocusedWindow")] ||
-        !self.page) return NO;
+    if (!self.page || ![self.window isEqual:[self targetWindow]]) return NO;
     id url = attr(self.page, @"AXURL");
     if ([url isKindOfClass:NSString.class]) url = [NSURL URLWithString:url];
-    return matches(url, self.path, self.session);
+    return matches(url, self.path, self.session) && ([self canvasInFront] || [self hostTookFocus]);
+}
+
+- (BOOL)locateChatBefore:(NSTimeInterval)end {
+    self.window = [self targetWindow];
+    self.page = self.window ? findGroup(self.window, YES, end) : nil;
+    return [self onTarget];
+}
+
+- (void)openChat:(NSURL *)link {
+    NSWorkspaceOpenConfiguration *options = [NSWorkspaceOpenConfiguration configuration];
+    options.activates = NO;
+    [NSWorkspace.sharedWorkspace openURLs:@[link] withApplicationAtURL:self.app.bundleURL
+        configuration:options completionHandler:nil];
+}
+
+- (BOOL)selectChat:(NSURL *)link before:(NSTimeInterval)end {
+    if (![self canvasInFront]) return NO;
+    self.inputs = interactionCount();
+    // Reusing the right tab avoids even a non-activating deep link, which
+    // Conductor itself may handle by making its window key.
+    if (![self locateChatBefore:end]) {
+        if (![self canvasInFront] || !self.app.bundleURL ||
+            NSProcessInfo.processInfo.systemUptime >= end) return NO;
+        self.requestedUI = YES;
+        [self openChat:link];
+        do {
+            [NSThread sleepForTimeInterval:0.1];
+            if (NSProcessInfo.processInfo.systemUptime >= end ||
+                (![self canvasInFront] && ![self hostTookFocus])) return NO;
+        } while (![self locateChatBefore:end]);
+    }
+    // Once matched, pin this window and page even while the editor loads.
+    [NSThread sleepForTimeInterval:0.2];
+    while (NSProcessInfo.processInfo.systemUptime < end && [self onTarget]) {
+        self.composer = findGroup(self.page, NO, end);
+        if (self.composer) return [self onTarget];
+        [NSThread sleepForTimeInterval:0.1];
+    }
+    return NO;
+}
+
+- (void)restoreCanvasIfNeeded {
+    if (![self hostTookFocus] || ![self onTarget]) return;
+    // Check again on the main thread. Never activate over another app, a
+    // subsequent user action, or a window the user has closed or minimized.
+    NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + 0.5;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSWindow *origin = self.origin;
+        if (NSProcessInfo.processInfo.systemUptime > deadline || !origin.visible ||
+            origin.miniaturized || NSApp.hidden || ![self hostTookFocus]) return;
+        if (@available(macOS 14.0, *)) [NSApp activate];
+        else [NSApp activateIgnoringOtherApps:YES];
+    });
 }
 
 // Identify one editor and its sibling control inside this particular composer.
@@ -170,6 +273,26 @@ static id findGroup(id root, BOOL web, NSTimeInterval deadline) {
     return [self onTarget] && [self bindControls] && [attr(self.button, @"AXEnabled") isEqual:@YES]
         && exact(attr(self.field, @"AXValue"), self.message) && [self onTarget];
 }
+
+- (BOOL)prepareChat:(NSURL *)link reason:(int *)reason {
+    *reason = 2;
+    if (![self selectChat:link before:NSProcessInfo.processInfo.systemUptime + 5]) return NO;
+    *reason = 3;
+    if (![self bindControls] || ![attr(self.button, @"AXEnabled") isEqual:@NO] ||
+        !blank(self.field) || ![self onTarget]) return NO;
+    *reason = 4;
+    // Set exactly one bound native value. If the target changes, leave the draft
+    // untouched for manual review rather than trying to clean up another tab.
+    self.requestedUI = YES;
+    if (AXUIElementSetAttributeValue((__bridge AXUIElementRef)self.field, kAXValueAttribute,
+            (__bridge CFStringRef)self.message) != kAXErrorSuccess) return NO;
+    for (int i=0; i<10; i++) {
+        [NSThread sleepForTimeInterval:0.08];
+        if (![self onTarget]) return NO;
+        if ([self ready]) return YES;
+    }
+    return NO;
+}
 @end
 
 static NSRunningApplication *conductor(void) {
@@ -183,6 +306,10 @@ void *canvas_prepare_message(const char *project, const char *workspace, const c
         *reason = 1;
         if (!AXIsProcessTrusted()) return NULL;
         UACSendContext *ctx = [UACSendContext new];
+        // This command normally runs on a Tauri blocking worker.
+        void (^captureOrigin)(void) = ^{ ctx.origin = NSApp.keyWindow; };
+        if (NSThread.isMainThread) captureOrigin();
+        else dispatch_sync(dispatch_get_main_queue(), captureOrigin);
         ctx.app = conductor();
         if (!ctx.app) return NULL;
         ctx.session = @(session);
@@ -194,39 +321,11 @@ void *canvas_prepare_message(const char *project, const char *workspace, const c
         AXUIElementSetMessagingTimeout(application, 0.65);
         AXUIElementSetAttributeValue(application, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
         NSString *link = [NSString stringWithFormat:@"conductor://workspace?id=%s&session=%s",workspace,session];
-        NSWorkspaceOpenConfiguration *options = [NSWorkspaceOpenConfiguration configuration];
-        options.activates = YES;
-        if (!ctx.app.bundleURL) return NULL;
-        [NSWorkspace.sharedWorkspace openURLs:@[[NSURL URLWithString:link]]
-            withApplicationAtURL:ctx.app.bundleURL configuration:options completionHandler:nil];
-        *reason = 2;
-        NSTimeInterval end = NSProcessInfo.processInfo.systemUptime + 5;
-        while (NSProcessInfo.processInfo.systemUptime < end) {
-            [NSThread sleepForTimeInterval:0.1];
-            ctx.window = attr(ctx.application, @"AXFocusedWindow");
-            if (!ctx.window) continue;
-            ctx.page = findGroup(ctx.window, YES, end);
-            if (![ctx onTarget]) continue;
-            [NSThread sleepForTimeInterval:0.2];
-            if (![ctx onTarget]) return NULL;
-            ctx.composer = findGroup(ctx.page, NO, end);
-            if (ctx.composer) break;
+        if (![ctx prepareChat:[NSURL URLWithString:link] reason:reason]) {
+            [ctx restoreCanvasIfNeeded];
+            return NULL;
         }
-        if (!ctx.composer || ![ctx onTarget]) return NULL;
-        *reason = 3;
-        if (![ctx bindControls] || ![attr(ctx.button, @"AXEnabled") isEqual:@NO] ||
-            !blank(ctx.field) || ![ctx onTarget]) return NULL;
-        *reason = 4;
-        // Set exactly one bound native value. If we lose focus, leave the draft
-        // untouched for manual review rather than trying to clean up another tab.
-        if (AXUIElementSetAttributeValue((__bridge AXUIElementRef)ctx.field, kAXValueAttribute,
-                (__bridge CFStringRef)ctx.message) != kAXErrorSuccess) return NULL;
-        for (int i=0; i<10; i++) {
-            [NSThread sleepForTimeInterval:0.08];
-            if (![ctx onTarget]) return NULL;
-            if ([ctx ready]) return (__bridge_retained void *)ctx;
-        }
-        return NULL;
+        return (__bridge_retained void *)ctx;
     }
 }
 
@@ -236,11 +335,18 @@ bool canvas_press_message(void *handle) {
         if (!ctx || ctx.attempted || ![ctx ready]) return false;
         ctx.attempted = YES;
         AXUIElementPerformAction((__bridge AXUIElementRef)ctx.button, kAXPressAction);
+        // Some hosts process focus changes on the next UI tick.
+        if ([ctx canvasInFront]) [NSThread sleepForTimeInterval:0.08];
+        [ctx restoreCanvasIfNeeded];
         // A failed IPC response can still mean a delivered AXPress.
         return true;
     }
 }
 
 void canvas_release_message(void *handle) {
-    @autoreleasepool { (void)CFBridgingRelease(handle); }
+    @autoreleasepool {
+        UACSendContext *ctx = CFBridgingRelease(handle);
+        // The final database check may have stopped the send before AXPress.
+        if (!ctx.attempted) [ctx restoreCanvasIfNeeded];
+    }
 }

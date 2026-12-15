@@ -868,6 +868,8 @@ fn main() {
             push_alerts::alert_send,
             questions::pending_questions,
             questions::answer_question,
+            runtime::standalone::session_message,
+            artifact::original::open_original,
             runtime::runtime_turn,
             runtime::runtime_stop,
             runtime::runtime_detect,

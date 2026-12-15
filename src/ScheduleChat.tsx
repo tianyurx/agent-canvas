@@ -3,7 +3,9 @@ import type { BookView } from './PlaybookPanel'
 import { remoteDraft, type RemoteDraft } from './dispatch'
 import { WorkstreamReview } from './Workstreams'
 import type { Workstreams } from './useWorkstreams'
-import { nextMessage, taskDraft, type TaskDraft } from './taskChat'
+import { nextMessage, taskDraft, type ChatTaskDraft, type TaskDraft } from './taskChat'
+import { useChatIntent } from './useChatIntent'
+import type { ChatIntent } from './chatIntent'
 import { asksToOrganize } from './workstreamReview'
 import { asksForMergeReview } from './mergeChat'
 import { type ReactNode, useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react'
@@ -25,11 +27,11 @@ const native=isTauri()
 export type SetupChatProps = {submitOnOpen?:boolean;onMergeReview:(zh:boolean)=>void;remote?:(draft?:RemoteDraft)=>void;projectAction?:()=>void;projectPanel?:(zh:boolean)=>ReactNode;streams:Workstreams;organize?:boolean;repairs:Repairs; setup:SetupChecks; welcome:boolean; reviewSetup?:()=>void}
 type Props=SetupChatProps & {
   repeat:(view:BookView)=>void
-  createTask:(draft:TaskDraft)=>void
+  createTask:(draft:ChatTaskDraft)=>void
   next:(project?:string)=>void; open:boolean; sourceInventory:Inventory; inventory:Inventory; busy:boolean; error:string
   lock:(value:boolean)=>void; replace:(data:Inventory)=>Inventory; refresh:()=>void; failed:()=>void
 }
-type Turn={user:string; reply:string; fix?:FixResult; grouped?:boolean; mergeReview?:boolean}
+type Turn={user:string; reply:string; fix?:FixResult; grouped?:boolean; mergeReview?:boolean; clarify?:boolean}
 type Review={data:Inventory;group:Group;at:number;ids:Set<string>}
 type Undo={token:string;before:Inventory;after:Inventory;targets:Schedule[];at:number}
 const axes:Record<Axis,[string,string]>={topic:['Topic','用途'],source:['Platform','平台'],frequency:['Frequency','频率'],state:['Status','状态']}
@@ -135,7 +137,9 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
   const session=useSyncExternalStore(account.subscribe,account.read)
   const [organizing,showReview]=useState(!!organize)
   const [dismissed,dismissChecks]=useState<FixResult>()
-  const [checking,setChecking]=useState(false)
+  const [working,setChecking]=useState(false)
+  const reader=useChatIntent(open,setup.result?.tags,(text,result)=>request(text,undefined,result))
+  const checking=working||reader.reading
   const [options,showOptions]=useState(false)
   const [axis,setAxis]=useState<Axis>(()=>profiles.read().data.axis)
   const [turns,setTurns]=useState<Turn[]>([])
@@ -180,9 +184,13 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
   function say(user:string,reply:string,grouped=false){
     setTurns(old=>[...old.slice(-29),{user,reply,grouped}])
   }
-  function request(text:string,direct?:{action:Action;axis:Axis;group?:Group}){
+  function newTask(message:string,draft:TaskDraft,model?:string){
+    createTask({...draft,message,zh:zh||/[\u3400-\u9fff]/.test(message),model})
+  }
+  function request(text:string,direct?:{action:Action;axis:Axis;group?:Group},result?:{intent:ChatIntent;model:string}){
     const raw=text.trim()
-    if(!raw || busy || checking || guard.current)return
+    if(!raw || busy || working || guard.current)return
+    const intent=result?.intent
     if(!direct){
       if(raw===input.trim())setDraft(undefined)
       if(projectAction && /^(?:add a deliverable|添加交付物)$/i.test(raw)){projectAction();return}
@@ -198,8 +206,11 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
       }
       const deviceDraft=remoteDraft(raw)
       if(remote&&deviceDraft){remote(deviceDraft);return}
-      const draft=taskDraft(raw)
-      if(draft){createTask(draft);return}
+      if(intent?.intent==='create'){newTask(raw,intent.draft,result?.model);return}
+      if(intent?.intent==='next'){openNext();return}
+      if(intent?.intent==='plan'){openNext('');return}
+      const draft=!intent && taskDraft(raw)
+      if(draft){newTask(raw,draft);return}
       if(asksForMergeReview(raw)){
         const chinese=/[\u3400-\u9fff]/.test(raw)
         setZh(chinese)
@@ -268,6 +279,13 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
     if(action==='undo'){
       if(canUndo)answer('Use Undo pause to restore the last batch.','请点击「撤销暂停」恢复上一批任务。')
       else answer('No recent pause is available to undo here.','当前没有可撤销的暂停操作。')
+      return
+    }
+    if(!direct&&!selected && (action==='help'||(action==='list'&&intent?.intent==='other')) &&
+      !/排期|定时|分类|分组|日程|第.{1,4}类|\b(?:schedule\w*|groups?|categor\w*|cron)\b/i.test(raw)){
+      const reply=tr('Would you like a new main task with an agent, or your existing tasks?',
+        '想创建一个可以继续对话的主任务，还是查看已有任务？')
+      setTurns(old=>[...old.slice(-29),{user:raw,reply,clarify:true}])
       return
     }
     if(action==='list'){
@@ -353,7 +371,7 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
     if(!open || launch.current!==input){launch.current='';return}
     if(busy || checking)return
     launch.current=''
-    request(input)
+    reader.submit(input)
   },[open,busy,checking,input])
   const regroup=(a:Axis)=>request(l('Group by '+axes[a][0].toLowerCase(),'按'+axes[a][1]+'分类'),{action:'list',axis:a})
   const hiddenCount=inventory.tasks.length-n
@@ -377,6 +395,8 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
         <button type="button" aria-label="Switch chat language" onClick={()=>{profiles.update({language:zh?'en':'zh'});setZh(!zh)}}><Languages size={14}/>{zh?'English':'中文'}</button>
       </div>
       {options && <div className="chat-options">
+        {native&&<label><input type="checkbox" checked={reader.enabled} disabled={busy||checking}
+          onChange={e=>reader.enable(e.target.checked)}/>{l('Local intent agent for this chat','本次对话使用本地意图 Agent')}</label>}
         <label><input type="checkbox" checked={repairs.enabled} disabled={busy||checking} onChange={e=>repairs.toggle(e.target.checked)}/>
           {l('Automatic repairs','自动修复')}</label>
         <p>{l('Fix view issues you describe and retry a crashed graph once. No model calls or file edits.',
@@ -390,8 +410,10 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
         <div className="chat-welcome">
           <span><Bot size={22}/></span>
           <h2>{welcome?l('Welcome to Canvas','欢迎使用 Canvas'):l('How can I help?','有什么可以帮忙？')}</h2>
-          <p>{l('Try “Create a task called Launch site”. I can also check setup, fix the view or organize schedules without model tokens.',
-            '试试「创建任务 发布网站，目标是交付首页」。我也可以检查设置、排查画布问题、整理排期。这些操作不消耗模型额度。')}</p>
+          <p>{l('Tell me what you want to work on. Review the task, then chat with its main agent.',
+            '告诉我想做什么。确认主任务后，就可以和主 Agent 继续聊。')}</p>
+          {reader.enabled&&<p>{l('A local Ollama agent reads just this message when available. Otherwise Canvas uses local commands.',
+            '有可用的 Ollama 模型时，本地 Agent 只解析本条消息。不可用时使用本地指令。')}</p>}
         </div>
         {!turns.length && welcome && setup.enabled && <div className="chat-answer chat-setup">
           {setupReply(zh,setup)}
@@ -409,7 +431,11 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
           <button disabled={busy||checking} onClick={()=>request(l('Organize agents','整理协作'))}>{l('Review groups','预览协作分组')}<ChevronRight size={13}/></button>
         </div>}
         {turns.map((t,i)=><div className="chat-turn" key={i}>
-          <div className="chat-user">{t.user}</div><div className={t.mergeReview?'chat-answer stream-invite':'chat-answer'}>{t.reply}
+          <div className="chat-user">{t.user}</div><div className={t.mergeReview||t.clarify?'chat-answer stream-invite':'chat-answer'}>{t.reply}
+            {t.clarify&&i===turns.length-1&&<>
+              <button disabled={busy||checking} onClick={()=>newTask(t.user,{name:'',goal:t.user.length<=500?t.user:''})}>{l('New main task','创建主任务')}</button>
+              <button disabled={busy||checking} onClick={()=>openNext()}>{l('Next up','已有任务')}</button>
+            </>}
             {t.mergeReview && i===turns.length-1 && <button type="button" disabled={busy||checking} onClick={()=>onMergeReview(zh)}>
               {l('Review merge order','查看合并顺序')}<ChevronRight size={13}/>
             </button>}
@@ -422,11 +448,15 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
           <p>{l('Check recorded waits before assigning more work. Use Show all to find reviewers who may be missing from the records.',
             '派发新任务前，先核对历史等待是否已解除。用「显示全部」查找记录中可能遗漏的审核人。')}</p>
         </div>}
-        {checking && <div className="chat-answer" role="status">{l('Checking Canvas…','正在检查画布…')}</div>}
+        {reader.reading&&<div className="chat-answer stream-invite" role="status">
+          {l('Local agent is reading your request…','本地 Agent 正在理解你的请求…')}
+          <button type="button" onClick={reader.cancel}>{l('Cancel','取消')}</button>
+        </div>}
+        {working && <div className="chat-answer" role="status">{l('Checking Canvas…','正在检查画布…')}</div>}
         {busy && <div className="chat-answer" role="status">{l('Checking local files…','正在核验本机文件…')}</div>}
         {!!error && <div className="chat-alert" role="alert">{error}</div>}
       </div>
-      <div className="chat-prompts">
+      <div className="chat-prompts" inert={reader.reading}>
         {!selected && !organizing && (!!projects || !streams.suggest || turns.length>0) && <button disabled={busy||checking}
           onClick={()=>request(l('Organize agents','整理协作'))}>{l('Organize agents','整理协作')}</button>}
         {!selected && <button disabled={busy||checking} onClick={()=>repeat({zh,book:''})}>{l('Playbooks','重复任务')}</button>}
@@ -440,7 +470,7 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
       </div>
       <CanvasComposer box={box} zh={zh} disabled={busy||checking} hint={suggestion}
         placeholder={selected?l('What about this group?','想怎么处理这一类？'):l('Ask Canvas…','问问 Canvas…')}
-        onEdit={()=>review(undefined)} send={request}/>
+        onEdit={()=>review(undefined)} send={reader.submit}/>
     </div>
     {organizing && open?<WorkstreamReview model={streams} zh={zh} busy={busy||checking}
       back={()=>showReview(false)} done={()=>{

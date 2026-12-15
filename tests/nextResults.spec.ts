@@ -31,7 +31,7 @@ async function example(page:Page) {
       const events=id==='main'?[event('user','Please check the mobile layout.'),event('tool','synthetic private input'),
         event('assistant','short reply','已完成 **首页布局调整**，修复了导航栏在小屏幕上遮挡搜索框的问题。\n\n- 已验证三种屏幕尺寸。\n- 深色模式下的按钮对比度仍需确认。'),
         event('result','synthetic private output')]:id==='other'?[event('assistant','obsolete'),event('user','new question')]:
-        [event('assistant',id==='late'?'late response':'页面检查完成 · '+id)]
+        [event('assistant',id==='late'?'late response':'页面检查完成 · '+id+'\n\n:codex-file-citation{path="/demo/页面检查.docx" purpose="source"}')]
       return {events,before:null,source:'conductor',output:null,warning:null}
     }}})
   })
@@ -61,6 +61,8 @@ test('a large family reads the selected report only, filters children and de-dup
   await d.getByLabel('Find a subagent').fill('页面检查 82')
   await d.locator('.nu-child-name').click()
   await expect(d.locator('.nu-child-report')).toContainText('页面检查完成 · child-81')
+  await expect(d.locator('.nu-child-report .reply-file')).toHaveText('页面检查.docx')
+  await expect(d.locator('.nu-child-report')).not.toContainText('/demo/')
   await d.getByRole('button',{name:'Artifacts 3',exact:true}).click()
   await expect(d.locator('.nu-files button')).toHaveCount(3)
   await expect(d.locator('.nu-files button').first()).toContainText('优化移动端首页 · 检查导航栏')

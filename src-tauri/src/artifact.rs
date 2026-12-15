@@ -8,6 +8,8 @@ use std::{
 };
 use tauri::Url;
 
+pub(crate) mod original;
+
 #[cfg(target_os = "macos")]
 mod viewer;
 #[cfg(target_os = "macos")]

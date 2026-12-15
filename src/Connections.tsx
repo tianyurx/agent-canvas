@@ -60,7 +60,40 @@ function Panel({ title, close, children }: { title: string; close: () => void; c
   </aside>
 }
 
-export function WorkspacePanel({ space, agents, visit, inspect, count, close, artifacts }: {
+export function WorkbenchPanel({name,spaces,agents,visit,close,message}:{
+  name:string; spaces:Space[]; agents:Agent[]; visit:Visit; close:()=>void; message:ReactNode
+}) {
+  const counts=new Map(spaces.map(s=>[s.id,0]))
+  let sessions=0,working=0
+  for(const agent of agents){
+    const count=counts.get(agent.space)
+    if(count===undefined)continue
+    if(agent.status==='working')working++
+    if(agent.kind!=='child'){counts.set(agent.space,count+1);sessions++}
+  }
+  return <Panel title="Workbench details" close={close}>
+    <div className="inspector-summary">
+      <div className="summary-eyebrow"><span><Network size={14}/>Workbench</span></div>
+      <div className="summary-title"><h2>{name}</h2></div>
+      <dl className="usage">
+        <div><dt>Workspaces</dt><dd>{spaces.length}</dd></div>
+        <div><dt>Sessions</dt><dd>{sessions}</dd></div>
+        <div><dt>Working</dt><dd>{working}</dd></div>
+      </dl>
+    </div>
+    <div className="link-scroll">
+      <h3>Workspaces</h3>
+      {spaces.map(s=><button key={s.id} className="node-jump workbench-space" onClick={()=>visit('space:'+s.id)}>
+        <Folder size={14}/><span title={nameHint(s)}>{displayName(s)}<small>{s.branch}</small></span>
+        <small>{counts.get(s.id)} {counts.get(s.id)===1?'session':'sessions'}</small><ChevronRight size={14}/>
+      </button>)}
+    </div>
+    {message}
+  </Panel>
+}
+
+export function WorkspacePanel({ space, agents, visit, inspect, count, close, artifacts, message }: {
+  message:ReactNode
   artifacts: ReactNode
   space: Space; agents: Agent[]; visit: Visit; inspect: () => void; count: number; close: () => void
 }) {
@@ -93,6 +126,7 @@ export function WorkspacePanel({ space, agents, visit, inspect, count, close, ar
         <ChevronRight size={14} />
       </button>)}
     </div>
+    {message}
   </Panel>
 }
 

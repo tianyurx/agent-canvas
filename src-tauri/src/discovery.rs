@@ -1,3 +1,4 @@
+mod codex_activity;
 mod names;
 use chrono::{DateTime, Utc};
 use rusqlite::{Connection, OpenFlags};
@@ -79,10 +80,30 @@ pub struct Engine {
 }
 
 #[derive(PartialEq)]
-struct Stamp {
+pub(crate) struct Stamp {
     identity: Option<(u64, u64)>,
     modified: std::time::SystemTime,
     length: u64,
+}
+
+impl Stamp {
+    pub(crate) fn read(path: &Path) -> Option<Self> {
+        let m = path.symlink_metadata().ok()?;
+        m.is_file().then_some(())?;
+        Some(Self {
+            identity: crate::tool_links::identity(&m),
+            modified: m.modified().ok()?,
+            length: m.len(),
+        })
+    }
+    pub(crate) fn millis(&self) -> Option<i64> {
+        self.modified
+            .duration_since(UNIX_EPOCH)
+            .ok()?
+            .as_millis()
+            .try_into()
+            .ok()
+    }
 }
 
 pub(crate) fn standalone_id(provider: &str, sid: &str) -> String {
@@ -144,15 +165,16 @@ fn basename(s: &str) -> String {
 pub fn uuid(s: &str) -> bool {
     s.len() == 36 && uuid::Uuid::parse_str(s).is_ok()
 }
+const RECENT_MS: i64 = 90_000;
 fn fallback_status(now: i64, updated: i64) -> String {
-    if now - updated < 90000 {
+    if now - updated < RECENT_MS {
         "recent"
     } else {
         "quiet"
     }
     .into()
 }
-fn line_header(file: &fs::File) -> Option<Value> {
+pub(crate) fn line_header(file: &fs::File) -> Option<Value> {
     let mut data = Vec::new();
     BufReader::new(file)
         .take(2048 * 1024)
@@ -162,6 +184,8 @@ fn line_header(file: &fs::File) -> Option<Value> {
 }
 #[derive(Clone, Default)]
 struct Header {
+    // Bound to the same file identity, size and modification time as this header.
+    activity: std::sync::OnceLock<Option<i64>>,
     id: String,
     created: Option<i64>,
     parent: String,
@@ -187,6 +211,7 @@ fn header(file: &fs::File) -> Option<Header> {
         .unwrap_or("")
         .into();
     Some(Header {
+        activity: Default::default(),
         created: created_at(&string(m, "timestamp"))
             .or_else(|| created_at(&string(&v, "timestamp"))),
         id,
@@ -736,6 +761,29 @@ impl Engine {
         }
         children.sort_by(|a, b| b.updated.cmp(&a.updated).then(a.id.cmp(&b.id)));
         out.agents.extend(children);
+        // Only inspect linked, unambiguous logs after parent resolution. Conductor
+        // owns the status of its own sessions, even when a local log also exists.
+        for agent in &mut out.agents {
+            if agent.provider != "codex"
+                || agent.history
+                || agent.status != "recent"
+                || !matches!(agent.kind.as_str(), "local" | "child")
+            {
+                continue;
+            }
+            let Some(file) = self.files.get(&agent.id) else {
+                continue;
+            };
+            let Some((stamp, header)) = self.headers.get(file) else {
+                continue;
+            };
+            let at = header
+                .activity
+                .get_or_init(|| codex_activity::latest(file, stamp, &header.id));
+            if at.is_some_and(|at| (0..RECENT_MS).contains(&(now - at))) {
+                agent.status = "working".into();
+            }
+        }
         self.names.apply(
             codex.parent().unwrap_or(&codex),
             &self.files,

@@ -81,3 +81,17 @@
 @supports (width: 1cqi) {
   .task-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(290px,33cqi,394px)),1fr)); }
 }
+.project-strip > div:first-child { overflow-x:auto; }
+.project-strip .main-agent-open { color:#dbd2ff; background:#322b49; }
+.task-chat-intro { border-left:2px solid var(--accent); padding-left:10px; font-size:13px; overflow-wrap:anywhere; }
+.task-branches, .task-chat-intro details { font-size:12px; color:var(--muted); }
+.task-chat-intro details { margin-top:5px; white-space:pre-wrap; }
+.task-dialog summary { cursor:pointer; }
+.task-dialog .task-agent { display:grid; gap:10px; min-width:0; padding:11px; background:#20212b; border:1px solid #36374a; border-radius:10px; font-size:12px; }
+.task-agent-choice { display:flex; align-items:center; gap:7px; }
+.task-agent-choice svg { flex:none; color:var(--accent); }
+.task-agent-choice strong { white-space:nowrap; }
+.task-agent-choice small, .task-agent-choice button { margin-left:auto; }
+.task-dialog .task-agent-choice select { min-width:0; width:60%; margin:0 0 0 auto; padding:6px; }
+.task-agent .agent-profile { min-width:0; }
+.task-dialog footer { flex-wrap:wrap; }

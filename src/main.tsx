@@ -11,11 +11,16 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import {
   Activity as ActivityIcon, CalendarClock, Archive, ArrowDown, ArrowUpRight, MessageCircle, Bot, ChevronDown, ChevronRight,
   CircleAlert, Folder, Files, GitBranch, Hourglass, Layers3, Monitor, Network, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RefreshCw, Search,
-  Settings, SlidersHorizontal, TextCursorInput, X, Route,
+  Settings, SlidersHorizontal, TextCursorInput, X, Route, LocateFixed,
 } from 'lucide-react'
 import { PathPicker } from './PathPicker'
 import { defaultFilters, filterLinks, overlayOnly } from './connectionFilters'
-import { Connections, WorkspacePanel } from './Connections'
+import { Connections, WorkbenchPanel, WorkspacePanel } from './Connections'
+import { ScopeChat } from './ScopeChat'
+import { ChildChat } from './ChildChat'
+import { OriginalChat } from './OriginalChat'
+import type { AgentDefaults } from './MainAgent'
+import { childRoute, placeAgents, spaceIdentity, type Placement, type Scope } from './scopePlan'
 import { agentKey, spaceKey } from './nodes'
 import { indexLinks, indexNodes, linkKey, touches } from './relations'
 import Graph from './Graph'
@@ -26,6 +31,7 @@ import type { Task, Workbench } from './workbenches'
 import { demoDetail, demoSnapshot } from './demo'
 import type { Activity, Agent, Detail, Snapshot, Space, Relation, Handoff } from './types'
 import { HandoffComposer } from './HandoffComposer'
+import { useNodeHandoff } from './NodeHandoff'
 import { HandoffPanel } from './HandoffPanel'
 import { useHandoffs } from './useHandoffs'
 import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
@@ -46,7 +52,7 @@ import { StreamBar } from './Workstreams'
 import { RemoteTasks } from './RemoteTasks'
 import type { RemoteDraft } from './dispatch'
 import { usePlaybooks } from './usePlaybooks'
-import { CanvasDock, CanvasDraftProvider } from './CanvasComposer'
+import { CanvasDock, CanvasDraftProvider, chatLanguage } from './CanvasComposer'
 import { SchedulePanel } from './SchedulePanel'
 import { RunNote } from './TaskPlanPanel'
 import { SetupShortcut, SetupWelcome } from './AutoSetup'
@@ -62,18 +68,19 @@ import { runCheck, readAutoRepair, setAutoRepair, type Repairs } from './chatRep
 import type { Repair } from './assistantPlan'
 import { useDeviceSettings } from './useDeviceSettings'
 import { RuntimeSettings, RuntimeComposer } from './RuntimeUI'
-import runtime, { createManaged, detect } from './runtimeBridge'
+import runtime, { createManaged, detect, startManagedChat } from './runtimeBridge'
 import { QuestionsButton, QuestionsDialog, useQuestions } from './Questions.tsx'
 import { MessageCircleQuestion } from 'lucide-react'
 import { UpdatesButton, UpdatesDialog, useAgentUpdates } from './AgentUpdates'
 import { ForwardHistory } from './ForwardHistory'
 import { ForwardDialog, ForwardMessage } from './ForwardMessage'
-import { asAgent, forwardLinks, managedSpace } from './runtime'
+import { asAgent, forwardLinks, managedSpace, type Setup } from './runtime'
 import './app.css'
 import './handoffPanel.css'
 import { ActivityEvent, ChatTranscript, Deliverables, ReportResources } from './ReportChat'
 import './reportChat.css'
 import { ConductorComposer } from './ConductorComposer'
+import { SessionComposer } from './SessionComposer'
 
 const native = isTauri()
 const taskPreview = !native && location.hash==='#tasks'
@@ -257,12 +264,17 @@ function sessionDrafts() {
 }
 
 type Origin = { source: string; fresh: boolean }
-function Inspector({ respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
+type Thread = ReturnType<typeof runtime.read>[number]
+function Inspector({ handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
+  handoff: Pick<ReturnType<typeof useNodeHandoff>,'begin'|'label'>
+  agents: Agent[]
+  child?: {defaults:AgentDefaults; thread?:Thread; start:(setup:Setup)=>void; parent?:()=>void}
+  draftKey:string|null
   respond?: () => void
   recipients: ReturnType<typeof runtime.read>
   forward: (target: string | null, text: string, fresh: boolean) => void
   origin?: Origin
-  managed?: ReturnType<typeof runtime.read>[number]
+  managed?: Thread
   proceed:()=>void
   artifacts: ReactNode
   library: ReturnType<typeof useArtifacts>
@@ -272,7 +284,10 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
   close: () => void; locate: () => void
 }) {
   const id = agent?.id
-  const draft = useSyncExternalStore(drafts.subscribe, () => id ? drafts.read()[agentKey(id)] ?? '' : '')
+  const conductor: boolean = canHandoff(agent)
+  const draft = useSyncExternalStore(drafts.subscribe, () => draftKey ? drafts.read()[draftKey] ?? '' : '')
+  const linked=child?.thread
+  const runner=managed??linked
   const [activity, setActivity] = useState<{ latest: Detail | null; older: Detail[]; retained: Activity[] }>({
     latest: null, older: [], retained: [],
   })
@@ -343,15 +358,16 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
     const region = scroll.current
     const anchor = loadAnchor.current
     if (!region) return
-    const changed = viewedTab.current !== tab
-    viewedTab.current = tab
+    const view=tab==='chat'&&linked?linked.id:tab
+    const changed = viewedTab.current !== view
+    viewedTab.current = view
     if (tab === 'artifacts') {
       if (changed) region.scrollTop = 0
       loadAnchor.current = null
       setShowLatest(false)
       return
     }
-    const reply = region.querySelector<HTMLElement>('[data-latest-reply]')
+    const reply = region.querySelector<HTMLElement>(linked?'.child-followup [data-latest-reply]':'[data-latest-reply]')
     const replyTime = reply?.querySelector('time')?.dateTime ?? ''
     if (changed || (reply && openedReply.current !== replyTime && !anchor && followLatest.current)) {
       // Start long reports at their heading. For short replies keep the work
@@ -370,7 +386,7 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
     }
     followLatest.current = region.scrollHeight - region.scrollTop - region.clientHeight < 16
     setShowLatest(!followLatest.current)
-  }, [latest, older, tab, compact, files, toolsOnly])
+  }, [latest, older, tab, compact, files, toolsOnly, linked])
 
   const before = older.length ? older[0].before : latest?.before
 
@@ -428,18 +444,27 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
         {compact ? <ChevronRight size={15}/> : <ChevronDown size={15}/>}
         {agent.kind === 'child' ? 'Subagent' : 'Session'} details
       </button> : <span>Session details</span>}
+      {agent && (managed ? <button type="button" className="original-focus" onClick={()=>{
+        setTab('chat')
+        scroll.current?.closest('.inspector')?.querySelector<HTMLTextAreaElement>('.runtime-composer textarea')?.focus()
+      }}>Focus chat</button> : native && <OriginalChat agent={agent} agents={agents} mac={!otherDesktop}/>)}
       <button className="icon-button" title="Hide details" aria-label="Hide details" onClick={close}><PanelRightClose size={16} /></button>
     </header>
     {!agent ? <div className="inspector-empty"><TextCursorInput size={22} /><p>Select an agent to see its details.</p></div> : <>
       <div className={compact ? 'inspector-summary compact' : 'inspector-summary'}>
         <div className="summary-eyebrow">
           <span><Bot size={14} /> {agent.provider ? agent.provider.charAt(0).toUpperCase() + agent.provider.slice(1) : 'Agent'}</span>
-          <span className="agent-status"><StatusDot status={agent.status} />{statusText[agent.status] ?? agent.status}</span>
+          <span className="agent-status" title={agent.status==='recent'
+            ? 'The log changed recently. There is no clear sign of a running turn.'
+            : agent.status==='working' && agent.provider==='codex' && (agent.kind==='local'||agent.kind==='child')
+              ? 'Codex recorded work on an open turn within the last 90 seconds.' : undefined}>
+            <StatusDot status={agent.status} />{statusText[agent.status] ?? agent.status}
+          </span>
         </div>
         <div className="summary-title">
           <h2 title={nameHint(agent)}>{displayName(agent)}</h2>
           <NodeName item={agent} context={recentMessages(current)}/>
-          <button className="icon-button" title="Locate on canvas" aria-label="Locate on canvas" onClick={locate}><ArrowUpRight size={17} /></button>
+          <button className="icon-button" title="Locate on canvas" aria-label="Locate on canvas" onClick={locate}><LocateFixed size={16} /></button>
         </div>
         <div className="summary-meta">
           {space && <button className="workspace-jump" title={nameHint(space)} onClick={() => visit(spaceKey(space.id))}><Folder size={12} />{displayName(space)}</button>}
@@ -458,6 +483,10 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
           No live request connected. Check the original session for questions or approvals.
         </p>}
         <div className="node-tools">
+          <button type="button" className="nh-trigger" onClick={()=>handoff.begin(agentKey(agent.id))}
+            title="Choose another agent on the canvas and review the handoff">
+            <Route size={13}/>{conductor&&handoff.label==='Hand off'?'Hand off on canvas':handoff.label}
+          </button>
           {artifacts}
           <ForwardMessage title={agent.title} exchange={exchange}
             readExchange={managed ? undefined : async () => {
@@ -490,11 +519,21 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
           {before != null && <button className="older-button" disabled={loadingOlder} onClick={() => void loadEarlier()}>
             <Archive size={13} />{loadingOlder ? 'Loading…' : 'Load earlier'}
           </button>}
-          {latest && events.length === 0 && <p className="inspector-hint">{tab === 'activity' && toolsOnly ? 'No tool activity' : 'No messages yet'}</p>}
+          {latest && events.length === 0 && <p className="inspector-hint">{tab === 'activity' && toolsOnly ? 'No tool activity' :
+            tab==='chat'&&managed&&!managed.started&&draft ? (/[\u3400-\u9fff]/.test(draft)?
+              '草稿还未发送。可以继续补充要求，点击 Start 开始对话。':'Your draft is ready. Edit it below and choose Start to send.') : 'No messages yet'}</p>}
           {managed?.note && tab==='chat' && <RunNote note={managed.note} />}
           {tab === 'chat' ? <>
-            <ChatTranscript events={events}/>
+            <ChatTranscript events={events} conductor={space?.source==='conductor' || latest?.source==='conductor'}/>
             <Deliverables owner={agent.id} more={()=>setTab('artifacts')}/>
+            {linked&&<section className="child-followup" aria-label="Canvas chat">
+              <button type="button" className="child-thread" onClick={()=>visit(agentKey(linked.id))}>
+                Canvas chat · {linked.name} · {linked.model||'Default'} <ArrowUpRight size={14}/>
+              </button>
+              <ReportResources.Provider value={{library,visit,files:library.items.filter(f=>f.links.some(l=>l.key===agentKey(linked.id)))}}>
+                <ChatTranscript events={linked.detail.events} conductor={false}/>
+              </ReportResources.Provider>
+            </section>}
           </> : events.map((event, index) => <ActivityEvent key={`${event.at}-${event.kind}-${index}`} event={event} />)}
           </>}
         </div>
@@ -506,18 +545,25 @@ function Inspector({ respond, proceed,managed, recipients, forward, origin, agen
         }}><ArrowDown size={13}/>Latest</button>}
       </div>
       </ReportResources.Provider>
-      {managed && !respond && !origin && tab === 'chat' && <ReplyChoices thread={managed} draft={draft} fill={setDraft}/>}
-      {managed && <RuntimeComposer key={managed.id} proceed={proceed} runner={managed} draft={draft} setDraft={setDraft}
+      {runner && !respond && !origin && tab === 'chat' && <ReplyChoices thread={runner} draft={draft} fill={setDraft}/>}
+      {runner && <RuntimeComposer key={runner.id} proceed={linked?undefined:proceed} runner={runner} draft={draft} setDraft={setDraft}
+        label={linked?'Canvas chat · '+linked.name:undefined}
         context={origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
-        act={(action, text, override) => runtime.act(managed.id, action, text, origin?.source, override, origin?.fresh)} preview={!native} />}
-      {!managed && canHandoff(agent) && <ConductorComposer agent={agent} detail={current} draft={draft} setDraft={setDraft}
+        act={(action, text, override) => {
+          runtime.act(runner.id, action, text, origin?.source, override, origin?.fresh)
+          if(action==='send'&&linked){followLatest.current=true;setTab('chat')}
+        }} preview={!native} />}
+      {!managed && conductor && <ConductorComposer agent={agent} detail={current} draft={draft} setDraft={setDraft}
         allowDirect={native && !otherDesktop && !respond && space?.source==='conductor'}
         currentDraft={()=>drafts.read()[agentKey(agent.id)]??''}
         refresh={()=>{ if (alive.current) void readForQuote.current() }}
         compose={()=>compose(agent.id, recentExcerpt(current?.events ?? []))}/>}
-      {!managed && agent.kind==='child' && !agent.history && agent.parent?.startsWith('s:') &&
-        <div className="parent-message"><span>This subagent has no separate chat.</span>
-          <button className="toolbar-button" onClick={()=>visit(agentKey(agent.parent!))}>Message parent</button></div>}
+      {child&&!linked&&<ChildChat agent={agent} defaults={child.defaults} detail={current} draft={draft} setDraft={setDraft}
+        parent={child.parent} start={setup=>{child.start(setup);setTab('chat')}}/>}
+      {!managed && !conductor && !child && <SessionComposer agent={agent} detail={current} draft={draft} setDraft={setDraft}
+        currentDraft={()=>drafts.read()[agentKey(agent.id)]??''}
+        refresh={()=>{ if (alive.current) void readForQuote.current() }}
+        newAgent={()=>forward(null,draft,true)}/>}
     </>}
   </aside>
 }
@@ -569,7 +615,9 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [query, commitQuery] = useState('')
   const [drafts] = useState(sessionDrafts)
+  const [placements,setPlacements]=useState(()=>new Map<string,Placement>())
   const [focusTick, setFocusTick] = useState(0)
+  const [chatVisit,setChatVisit]=useState(0)
   const [busy, setBusy] = useState(native)
   const [scanError, setScanError] = useState<string | null>(null)
   const search = useRef<SearchHandle>(null)
@@ -643,19 +691,19 @@ function App() {
     }
   }, [])
 
-  const viewing = inspectorOpen && !connections && !composer && !handoffView && !settings &&
+  const viewedNode = inspectorOpen && !connections && !composer && !handoffView && !settings &&
     !schedules && !nextOpen && !fileOwner && !retry ? selected : null
-  const hasManaged = managed.length > 0
   const names = useNodeNames()
-  const spaces = useMemo(() => {
-    const rows = snapshot.spaces.filter(space => local || space.source.toLowerCase() === 'conductor')
-    return (hasManaged ? [managedSpace, ...rows] : rows).map(item => withName(item, names))
-  }, [snapshot.spaces, local, hasManaged, names])
-  const availableAgents = useMemo(() => {
-    const visibleSpaces = new Set(spaces.map((space) => space.id))
+  const {spaces,availableAgents} = useMemo(() => {
+    const folders=snapshot.spaces.filter(space => local || space.source.toLowerCase() === 'conductor')
+    const visibleSpaces = new Set(folders.map((space) => space.id))
     const rows = snapshot.agents.filter(agent => visibleSpaces.has(agent.space) && (history || !agent.history))
-    return [...managed.map(asAgent), ...rows].map(item => withName(item, names))
-  }, [snapshot.agents, history, spaces, managed, names])
+    const threads=placeAgents(managed.map(asAgent),placements,[managedSpace,...folders],rows)
+    const all=threads.some(a=>a.space===managedSpace.id)?[managedSpace,...folders]:folders
+    return {spaces:all.map(item=>withName(item,names)),availableAgents:[...threads,...rows].map(item=>withName(item,names))}
+  }, [snapshot.agents,snapshot.spaces,local,history,managed,names,placements])
+  const visibleChat=viewedNode&&availableAgents.find(a=>a.parent&&agentKey(a.parent)===viewedNode&&placements.get(a.id)?.continuation)
+  const viewing=visibleChat?agentKey(visibleChat.id):viewedNode
   const questions = useQuestions(native, availableAgents)
   const updates = useAgentUpdates(managed,viewing,native,questions.rows)
   const {notice,queue:notices} = updates
@@ -667,7 +715,12 @@ function App() {
   const playbooks=usePlaybooks(boards,updates.playbook,t=>{setSchedules(false);openWorkbench(t)})
   const board = boards.active
   const task = boards.tasks.find(t=>t.id===board?.id)
-  const workers = useMemo(()=>task?projectWorkers(task.id,journal.records):new Set<string>(),[task,journal.records])
+  const mainAgent=task&&boards.mainAgents.get(task.id)
+  const workers = useMemo(()=>{
+    const ids=task?projectWorkers(task.id,journal.records):new Set<string>()
+    if(mainAgent)ids.add(agentKey(mainAgent))
+    return ids
+  },[task,journal.records,mainAgent])
   const historyTask = boards.tasks.find(t=>t.id===boards.historyId)
   const outputKeys = useMemo(()=>new Set(task?.outputs?.map(spaceKey)),[task])
   const space = spaces.find((item) => item.id === workspace)
@@ -694,7 +747,8 @@ function App() {
     return projectArtifacts(library.items.filter(item=>!shown.has(item))).links
   },[library.filter,library.shown,library.items])
   const nodes = useMemo(() => indexNodes([...spaces, ...artifacts.roots], agents), [spaces, agents, artifacts])
-  const links = useMemo(() => indexLinks([...snapshot.relations, ...artifacts.links, ...forwardLinks(managed, !native)], nodes), [snapshot.relations, nodes, artifacts, managed])
+  const [sentLinks,setSentLinks]=useState<Relation[]>([])
+  const links = useMemo(() => indexLinks([...snapshot.relations, ...artifacts.links, ...forwardLinks(managed, !native), ...sentLinks], nodes), [snapshot.relations, nodes, artifacts, managed, sentLinks])
   const reviewRelations=useMemo(()=>hiddenOwnership.length?[...links.direct,...hiddenOwnership]:links.direct,[links.direct,hiddenOwnership])
   const selectedArtifact = library.shown.find(item => spaceKey(item.id) === selected)
   const openedSample=useRef(false)
@@ -744,7 +798,7 @@ function App() {
     try{
       const fresh=await next
       setSnapshot(fresh);setScanError(null)
-      const matched=nextTasks({agents:[...runtime.read().map(asAgent),...fresh.agents],spaces:[managedSpace,...fresh.spaces],
+      const matched=nextTasks({agents:[...placeAgents(runtime.read().map(asAgent),placements,fresh.spaces,fresh.agents),...fresh.agents],spaces:[managedSpace,...fresh.spaces],
         relations:fresh.relations,handoffs:lastHandoffs.current,forwards:runtime.journal.read().records,now:fresh.scanned})
         .find(t=>t.key===row.key)
       return !heldSessionKeys.current.has(row.key) && !!matched && matched.version===row.version && (matched.assignable||!!matched.needsCheck)
@@ -763,7 +817,7 @@ function App() {
       const records=runtime.journal.read().records.filter(r=>!own.has(r.token)&&
         (!r.source.startsWith('agent:project:')||r.steps.at(-1)?.state!=='Replied')&&
         !(r.source.startsWith(row.source+':')&&checked.includes(r)&&runtime.journal.canCheckProject(r)))
-      const rows=nextTasks({agents:[...runtime.read().map(asAgent),...fresh.agents],spaces:[managedSpace,...fresh.spaces],
+      const rows=nextTasks({agents:[...placeAgents(runtime.read().map(asAgent),placements,fresh.spaces,fresh.agents),...fresh.agents],spaces:[managedSpace,...fresh.spaces],
         relations:fresh.relations,handoffs:lastHandoffs.current,forwards:records,now:fresh.scanned})
       const project=projectNext({incomplete:!!fresh.warning,tasks,boards:workbenches(fresh.spaces,tasks).boards,artifacts:latest.projectInput.artifacts,
         rows,records}).find(p=>p.source===row.source)
@@ -793,6 +847,62 @@ function App() {
   }, [board, selected, selectedNode, connections, handoffView])
   const selectedAgent = selectedNode?.agent ?? undefined
   const selectedSpace = selectedNode?.space
+  const handoff=useNodeHandoff({agents,spaces,placements,defaults:{device,checks},artifacts:library.items,
+    mac:native&&!otherDesktop,detail:id=>readDetail(id,null),records:handoffs.records,
+    fresh:async()=>{
+      const next=scanQueue.current.then(()=>readSnapshot(history,local,olderChats))
+      scanQueue.current=next.catch(()=>undefined)
+      const fresh=await next
+      setSnapshot(fresh)
+      const spaces=[managedSpace,...fresh.spaces]
+      const rows=placeAgents(runtime.read().map(asAgent),placements,spaces,fresh.agents)
+      return {spaces,agents:[...rows,...fresh.agents],placements}
+    },
+    occupied:key=>!!drafts.read()[key]||!!origins[key],
+    draft:(key,text)=>drafts.write(key,text),
+    startChild:(to,setup,text,source)=>openChild(to.agent,to.space,to.draftKey,setup,text,source),
+    visit:key=>{setChatVisit(n=>n+1);visit(key)},
+    recorded:(from,to)=>{
+      const source=from.key,target=to.key,at=Date.now()
+      setSentLinks(rows=>{
+        const old=rows.find(r=>r.source===source&&r.target===target)
+        const timeline=[...old?.timeline??[],{at,state:to.agent.kind==='session'?'Posted':'Replied'}].slice(-50)
+        return [{source,target,at,count:(old?.count??0)+1,kind:'forward',timeline,
+          evidence:'Confirmed canvas handoff in this window. Delivery does not verify task completion.'},...rows.filter(r=>r!==old)].slice(0,100)
+      })
+      void refreshNow.current()
+    },
+  })
+  function openChild(agent:Agent,space:Space,key:string,setup:Setup,text:string,source?:string){
+    const id=startManagedChat(setup,text,source)
+    const placement:Placement={workspace:spaceIdentity(space),continuation:key,
+      parent:{id:agent.id,sid:agent.sid,provider:agent.provider}}
+    setPlacements(previous=>new Map(previous).set(id,placement))
+  }
+  const child=selectedAgent&&selectedSpace&&childRoute(selectedAgent,selectedSpace,placements)
+  const messageKey=child?.id?agentKey(child.id):child?.key??selected
+  const questionId=child?.id??selectedAgent?.id
+  const parent=child&&selectedAgent?.parent&&!selectedAgent.history
+    ? agents.find(a=>a.id===selectedAgent.parent&&a.space===selectedAgent.space&&!a.history):undefined
+  const childChat=child&&selectedAgent&&selectedSpace?{
+    defaults:{device,checks},thread:managed.find(row=>row.id===child.id),
+    start:(setup:Setup)=>{
+      const draft=drafts.read()[child.key]
+      if(child.id||!draft?.trim())throw Error('Check the selected subagent and message.')
+      openChild(selectedAgent,selectedSpace,child.key,setup,draft)
+      drafts.write(child.key,'')
+    },
+    parent:parent?()=>{
+      const route=childRoute(parent,selectedSpace,placements)
+      const key=route?.id?agentKey(route.id):route?.key??agentKey(parent.id)
+      const text=drafts.read()[child.key]
+      if(text?.trim()){
+        if(drafts.read()[key]||origins[key])throw Error('The parent already has a draft. Copy this message to keep both.')
+        drafts.write(key,text)
+      }
+      visit(agentKey(parent.id))
+    }:undefined,
+  }:undefined
   const related = selectedNode ? links.direct.filter(link => touches(link, selectedNode, nodes)) : []
   const highlighted = highlight ? links.byKey.get(highlight) ?? null : null
   const overview = traffic && (!highlighted || highlighted.kind === 'traffic')
@@ -875,7 +985,7 @@ function App() {
   const artifactLinks = selectedNode && !selectedArtifact
     ? <>
       <ArtifactLinks buttonOnly={!!selectedAgent} library={library} owner={selectedNode.key} visit={visit} />
-      {selectedNode.space.id !== managedSpace.id && !selectedAgent?.history && !historySources[selectedNode.space.id] && (!otherDesktop || selectedNode.space.source === 'conductor') && <button className="files-trigger" onClick={() =>
+      {selectedNode.space.id !== managedSpace.id && !selectedAgent?.id.startsWith('managed:') && !selectedAgent?.history && !historySources[selectedNode.space.id] && (!otherDesktop || selectedNode.space.source === 'conductor') && <button className="files-trigger" onClick={() =>
         setFileOwner({ owner: selectedNode.key, title: selectedAgent?.title || selectedNode.space.name })}>
         <Files size={13} />Agent files
       </button>}
@@ -933,6 +1043,14 @@ function App() {
     setQuery('')
     setStatusFilter('')
     boards.select(item && { id: item.id, name: item.name, kind: 'kind' in item ? item.kind : 'task' })
+    if(item&&'kind' in item&&item.kind==='repository')setInspectorOpen(true)
+  }
+
+  function showMainAgent(item:Task,id:string) {
+    openWorkbench(item)
+    selectNode(agentKey(id))
+    setChatVisit(value=>value+1)
+    setFocusTick(tick=>tick+1)
   }
 
   function chooseSpace(id: string | null) {
@@ -941,8 +1059,9 @@ function App() {
     boards.select(null)
     resetLinks()
     if (id && selectedSpace?.id !== id) {
-      setSelected(null)
-      setInspectorOpen(false)
+      const show=nodes.has(spaceKey(id))&&!id.startsWith('artifact:')
+      setSelected(show?spaceKey(id):null)
+      setInspectorOpen(show)
     }
     setWorkspace(id)
   }
@@ -1032,6 +1151,38 @@ function App() {
     setInspectorOpen(false)
     resetLinks()
   }
+
+  const scope:Scope|undefined=selectedNode?.kind==='workspace'&&!selectedArtifact
+    ? {key:'workspace:'+spaceIdentity(selectedNode.space),name:displayName(selectedNode.space),spaces:[selectedNode.space]}
+    : !selectedNode&&board?.kind==='repository'
+      ? {key:'workbench:'+board.id,name:board.name,spaces:spaces.filter(s=>board.members.has(s.id))}
+      : undefined
+  const message=scope&&<ScopeChat key={scope.key} scope={scope} agents={agents} defaults={{device,checks}}
+    visit={id=>{
+      const key=agentKey(id)
+      if(nodes.has(key))return visit(key)
+      // A new managed child joins the graph on the next render. A lookup
+      // against the previous index would incorrectly leave its workbench.
+      if(streams.focused)streams.choose(null)
+      setQuery('')
+      setStatusFilter('')
+      selectNode(key)
+      setFocusTick(tick=>tick+1)
+    }} prepare={(item,setup)=>{
+      let id=item.agent?.id
+      if(item.create){
+        id=createManaged({...setup,title:item.title})
+        const parent=item.agent
+        const placement={workspace:spaceIdentity(item.space),parent:parent&&{id:parent.id,sid:parent.sid,provider:parent.provider}}
+        const created=id
+        setPlacements(previous=>new Map(previous).set(created,placement))
+      }
+      if(!id)throw Error('Check the destination.')
+      const key=agentKey(id)
+      if(drafts.read()[key]||origins[key])throw Error('This chat already has a draft. Review it first.')
+      drafts.write(key,item.message)
+      return id
+    }}/>
 
   const historyCount = handoffs.records.length + journal.records.length
   const activeFilters = Number(history) + Number(local) + Number(Boolean(statusFilter)) + Number(olderChats)
@@ -1196,7 +1347,9 @@ function App() {
             {overview
               ? <span>{graphLinks.reduce((sum, link) => sum + link.count, 0)} messages</span>
               : statusFilter === 'waiting' ? <span><StatusDot status="waiting" />{visible.waiting} waiting</span>
-              : <span><StatusDot status="working" />{visible.working} working</span>}
+              : <span title="Working agents matching the current view, including collapsed branches. Recent log updates alone do not count.">
+                  <StatusDot status="working" />{visible.working} working
+                </span>}
             <button className="toolbar-button map-toggle" aria-pressed={overview}
               aria-label={overview ? 'Show session tree' : 'Show workspace map'} onClick={() => switchView(!overview)}>
               <GitBranch size={13} />{overview ? 'Session tree' : 'Map'}
@@ -1220,22 +1373,30 @@ function App() {
         </div>}
         {board && <BoardBar model={boards} open={openWorkbench} />}
         {task && <ProjectStrip repeat={()=>setSchedules({book:'',goal:task.goal||task.name})} plan={()=>openNext(task.id)} model={boards} task={task} bookmarks={library.bookmarks} home={taskHome}
+          chat={()=>mainAgent?showMainAgent(task,mainAgent):boards.edit({task,refs:task.refs,chat:{message:'',zh:chatLanguage()}})}
           link={()=>library.edit({taskId:task.id})} visit={id=>visit(spaceKey(id))}/>}
         {warning && <div className="canvas-warning" role="status"><CircleAlert size={15} /><span>{warning}</span>
           <button className="ca-shortcut" onClick={()=>setSettings('assistant')}>Troubleshoot</button></div>}
         <StreamBar model={streams} open={()=>setSchedules('organize')} visit={visit}/>
+        {handoff.banner}
         <div className="graph-shell">
           <GraphRecovery enabled={automatic.enabled} review={repairs.review} begin={()=>{
             const send=getAccount(!native).captureBug()
             return recovered=>{if(automatic.enabled)void send({v:1,build:version,issue:'render',action:'remount',outcome:recovered?'verified':'failed'})}
           }}>
-          <Graph taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
+          <Graph pickAgent={handoff.pick} taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
             workbenches={allBoards}
             context={inspectorOpen && selectedAgent && !overview && !connections && !handoffView ? {
               nodes, links: links.direct, scoped: Boolean(filtering || streams.focused || task), visit,
             } : undefined}
             onWorkbench={id => {
-              if (!id) return boards.configure(board)
+              if (!id) {
+                if(board?.kind!=='repository'||(inspectorOpen&&!selectedNode&&!connections&&!handoffView))return boards.configure(board)
+                resetLinks()
+                setSelected(null)
+                setInspectorOpen(true)
+                return
+              }
               const target = boards.boards.get(id)
               if (target?.kind === 'repository') openWorkbench(target)
             }}
@@ -1278,28 +1439,31 @@ function App() {
             setSelected(null)
             close()
           }} />
-        : selectedNode?.kind === 'workspace' ? <WorkspacePanel artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
+        : !selectedNode&&scope ? <WorkbenchPanel name={scope.name} spaces={scope.spaces} agents={agents} visit={visit} close={close} message={message}/>
+        : selectedNode?.kind === 'workspace' ? <WorkspacePanel message={message} artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
           visit={visit} count={related.length} inspect={() => inspect('node')} close={close} />
-        : <Inspector library={library} respond={selectedAgent && questionNodes.has(selectedAgent.id) ? ()=>questions.show(selectedAgent.id) : undefined}
+        : <Inspector handoff={handoff} agents={agents} library={library} child={childChat} draftKey={messageKey}
+          respond={questionId && questionNodes.has(questionId) ? ()=>questions.show(questionId) : undefined}
           recipients={managed} proceed={()=>{
           const source=managed.find(r=>r.id===selectedAgent?.id)
           if(!source||source.busy||source.queued||source.stopping)return
           setTransfer({source,draft:drafts.read()[agentKey(source.id)]??''})
           setSettings('planner')
-        }} origin={selected ? origins[selected] : undefined}
+        }} origin={messageKey ? origins[messageKey] : undefined}
         forward={(target, text, fresh) => {
           if (!selected || !selectedAgent) throw Error('Source no longer available.')
           stageForward(selected, target, text, fresh)
         }}
-        managed={managed.find(r => r.id === selectedAgent?.id)} artifacts={artifactLinks} key={JSON.stringify([selectedAgent?.id, selectedAgent?.provider, selectedAgent?.sid])} agent={selectedAgent} space={selectedSpace}
+        managed={managed.find(r => r.id === selectedAgent?.id)} artifacts={artifactLinks} key={JSON.stringify([selectedAgent?.id, selectedAgent?.provider, selectedAgent?.sid,child?.key,chatVisit])} agent={selectedAgent} space={selectedSpace}
         visit={visit} count={related.length} inspect={() => inspect('node')}
         compose={(id, excerpt) => setComposer({ id, excerpt })}
-        drafts={drafts} setDraft={(text) => { if (selected) {
-          drafts.write(selected, text)
-          if (!text.trim() && origins[selected]) setOrigins(current => ({ ...current, [selected]: undefined }))
+        drafts={drafts} setDraft={(text) => { if (messageKey) {
+          drafts.write(messageKey, text)
+          if (!text.trim() && origins[messageKey]) setOrigins(current => ({ ...current, [messageKey]: undefined }))
         } }}
         close={close} locate={() => selected && visit(selected)} />)}</DetailsPane>
     </div>
+    {handoff.dialog}
     {questions.open && <QuestionsDialog inbox={questions} visit={visit} />}
     {updates.open && <UpdatesDialog updates={updates} visit={visit} showBook={book=>setSchedules({book})} />}
     {notice && !library.notice && !settings && !schedules && !nextOpen && !retry && !composer && <div className="artifact-notice" role="status">
@@ -1313,7 +1477,22 @@ function App() {
       close={() => setReview(null)} onDraft={(target, text, fresh) => stageForward(retry.source, target, text, fresh)} />}
     {historyTask && <TaskHistory task={historyTask} restore={boards.update}
       close={()=>boards.history(undefined)}/>}
-    {boards.editing && <TaskDialog bookmarks={library.bookmarks} model={boards} open={openWorkbench} editing={boards.editing} />}
+    {boards.editing && <TaskDialog key={boards.editing.task?.id} bookmarks={library.bookmarks} model={boards} open={openWorkbench}
+      editing={boards.editing} defaults={{device,checks}} startChat={(item,setup)=>{
+        let id=boards.mainAgents.get(item.id)
+        if(!id){
+          try { id=createManaged(setup) }
+          catch(e) {
+            openWorkbench(item)
+            boards.edit({task:item,refs:item.refs,chat:boards.editing?.chat,error:(e as Error).message})
+            return
+          }
+          boards.bindAgent(item.id,id)
+          drafts.write(agentKey(id),[item.name,item.goal].filter(Boolean).join('\n\n'))
+        }
+        boards.edit(null)
+        showMainAgent(item,id)
+      }}/>}
     {nextOpen && <NextUp library={library} projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
       gate={{verify:verifyProject,drafts:drafts.read}}
       openProject={row=>{openNext(false);openWorkbench(row.task)}} spaces={spaces} rows={guardedSuggestions} boards={boards.boards} checks={checks}
@@ -1346,7 +1525,7 @@ function App() {
       projectAction={canAddOutput ?
       ()=>{setSchedules(false);library.edit({taskId:task.id})} : undefined} createTask={draft=>{
       setSchedules(false)
-      boards.edit({ draft, refs: board?.kind==='repository' ? board.refs : [] })
+      boards.edit({ draft, chat:draft, refs: board?.kind==='repository' ? board.refs : [] })
     }} repairs={repairs} streams={streams} startChat={chatting||schedules==='organize'} submitOnOpen={schedules==='send'} organize={schedules==='organize'} next={showNext} close={()=>setSchedules(false)}
       setup={checks} welcome={preference.welcome} reviewSetup={()=>{setSchedules(false);reviewSetup()}}/>}
     {fix && !schedules && <div className="ca-toast" role="status">{fix.message}
@@ -1369,7 +1548,9 @@ function App() {
       }}} branchDraft={branchDraft} continuation={transfer?{draft:transfer.draft,from:transfer.source.name+' · '+(transfer.source.account?.label??'Default'),
         identity:transfer.source.account?.identity,excerpt:recentExcerpt(transfer.source.detail.events),exclude:transfer.source.harness+':'+(transfer.source.account?.profile??'default')}:undefined}
       openPlanner={settings==='planner'} openAccounts={settings==='accounts'||settings==='profile'} openProfile={settings==='profile'} preview={!native} detect={detect} openAssistant={settings==='assistant'} openSetup={settings==='setup'}
-      setup={{...checks, warning:preference.warning, local, tasks:agents.filter(a=>!a.history).length,
+      setup={{...checks, preset:pendingForward && selectedAgent && pendingForward.source===agentKey(selectedAgent.id)
+          ? {id:selectedAgent.provider,model:''} : checks.preset,
+        warning:preference.warning, local, tasks:agents.filter(a=>!a.history).length,
         artifacts:library.items.length, discovery:sources.active, available:sources.available,
         toggleArtifacts:sources.toggle, toggle:toggleSetup,
         schedules:()=>{setSettings(false); setPendingForward(null); setSchedules(true)}

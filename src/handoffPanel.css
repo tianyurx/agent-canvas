@@ -1,10 +1,10 @@
-.relay-trigger, .relay-create, .relay-row-title, .relay-back, .relay-forget { display: inline-flex; align-items: center; gap: 6px; }
+.relay-trigger, .relay-create, .nh-trigger, .relay-row-title, .relay-back, .relay-forget { display: inline-flex; align-items: center; gap: 6px; }
 .relay-trigger { color: #a6cfff; font-size: 12px; white-space: nowrap; }
 .relay-trigger[aria-pressed=true] { background: #19354c; border-color: #365b7c; }
 .relay-trigger b { font-size: 10px; color: #bcdeff; }
-.relay-create, .relay-back, .relay-forget { border: none; background: none; color: #a1cfff; font-size: 11px; font-weight: 600; padding: 4px; }
-.relay-create { padding: 4px 8px; background: #1e3246; border: 1px solid #2e4b69; border-radius: 5px; }
-.relay-create:hover, .relay-back:hover, .relay-forget:hover { color: white; }
+.relay-create, .nh-trigger, .relay-back, .relay-forget { border: none; background: none; color: #a1cfff; font-size: 11px; font-weight: 600; padding: 4px; }
+.relay-create, .nh-trigger { padding: 4px 8px; background: #1e3246; border: 1px solid #2e4b69; border-radius: 5px; }
+.relay-create:hover, .nh-trigger:hover, .relay-back:hover, .relay-forget:hover { color: white; }
 .draft-caption { display: flex; justify-content: space-between; align-items: center; }
 .relay-body { overflow: auto; min-height: 0; padding: 14px; font-size: 12px; line-height: 1.5; }
 .relay-pair { display: grid; gap: 4px; }

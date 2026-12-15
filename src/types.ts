@@ -29,6 +29,7 @@ export type ReceiptPage = {
   messages: { index: number; at: number; text: string }[]; before: number | null
 }
 export type GraphProps = {
+  pickAgent?: (key:string)=>void
   context?: {
     nodes: ReadonlyMap<string, import('./nodes.ts').AgentNode>
     links: Relation[]

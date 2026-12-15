@@ -10,6 +10,7 @@ fn fixture() -> Request {
         effort: String::new(),
         prompt: "Do a task".into(),
         suggest_name: false,
+        parse_intent: false,
         history: vec![],
         account: None,
     }
@@ -1067,6 +1068,38 @@ fn qwen_model_fixture() {
     );
     let _ = fs::remove_dir_all(&dir);
     assert!(reply.unwrap().text.contains("fixture verified"));
+}
+
+#[test]
+fn chat_intent_is_structured_local_and_stateless() {
+    let mut r = fixture();
+    r.parse_intent = true;
+    assert!(validate(&r).is_err());
+    r.harness = "ollama".into();
+    r.model = "local:latest".into();
+    assert!(validate(&r).is_ok());
+    let body: Value = serde_json::from_str(&message(&r)).unwrap();
+    assert_eq!(body["format"]["additionalProperties"], false);
+    assert_eq!(
+        body["format"]["required"],
+        json!(["intent", "name", "goal"])
+    );
+    assert_eq!(body["think"], false);
+    assert_eq!(body["options"]["num_predict"], 384);
+    r.suggest_name = true;
+    assert!(validate(&r).is_err());
+    r.suggest_name = false;
+    r.history.push(Pair {
+        input: "input".into(),
+        output: "output".into(),
+    });
+    assert!(validate(&r).is_err());
+    r.history.clear();
+    r.prompt = "x".repeat(3201);
+    assert!(validate(&r).is_err());
+    r.parse_intent = false;
+    let normal: Value = serde_json::from_str(&message(&r)).unwrap();
+    assert!(normal.get("format").is_none());
 }
 
 #[test]

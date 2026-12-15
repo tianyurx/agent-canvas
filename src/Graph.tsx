@@ -34,6 +34,7 @@ import '@xyflow/react/dist/style.css'
 import './graph.css'
 
 const rootPage = 8
+const dragThreshold = 3
 const noHandoffs: Handoff[] = []
 const initialViewport = { x: 38, y: 52, zoom: 0.91 }
 function duration(ms: number) {
@@ -138,7 +139,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
   }
   if (!branch) {
     return (
-      <button type="button" className="canvas-card canvas-card--more nodrag nopan" onClick={data.activate}>
+      <button type="button" className="canvas-card canvas-card--more nopan" onClick={data.activate}>
         {parent && <Handle type="target" position={Position.Left} isConnectable={false} />}
         <ListPlus size={16} strokeWidth={1.7} />
         <span>More {parent && !isGroup(parent) ? 'nodes' : 'workspaces'}</span>
@@ -150,7 +151,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
   const { agent, space, children } = branch
   const root = !agent
   const artifact = root && space.source === 'artifact'
-  const member = parent === workbenchKey && !artifact
+  const member = parent === workbenchKey && !artifact && space.source !== 'canvas'
   const overview = sessionCount !== null
   const provider = providerInfo(agent?.provider ?? '')
   const Icon = artifact ? (space.branch === 'Source code' ? CodeXml : space.branch === 'Image' ? Image : space.branch === 'Local file' ? Link : Globe)
@@ -239,7 +240,7 @@ function relationPriority(relation: Relation, selected: string | null, highlight
 }
 
 function Canvas({
-  context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths,
+  context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths, pickAgent,
   spaces, agents, selected, onSelect, viewKey, focusTick, relations, onRelation, highlighted,
   handoffs = noHandoffs, highlightedHandoff, onHandoff, overview = false, workbench, workbenches, taskRoot, outputs, onWorkbench, lastFocus,
 }: GraphProps & { lastFocus: RefObject<number> }) {
@@ -437,7 +438,8 @@ function Canvas({
     const point = positions.get('more:roots') ?? (last && positions.get(last.key))
     if (!point) return
     const view = flow.getViewport()
-    const overflow = view.y + (point.y + CARD_HEIGHT) * view.zoom + 16 - viewportHeight
+    // An open details pane can put the paging card over the zoom controls.
+    const overflow = view.y + (point.y + CARD_HEIGHT) * view.zoom + 68 - viewportHeight
     if (overflow > 0) void flow.setViewport({ ...view, y: view.y - overflow })
   }, [rootLimit, workbench, overview, viewportHeight, workspaces, positions, flow])
 
@@ -520,15 +522,15 @@ function Canvas({
   }
 
   // Coordinate changes must not replace every card's icons and handlers.
-  const actions = useRef({ frameArtifacts, selectBranch, openPeer, onWorkbench, onRelation, onHandoff })
+  const actions = useRef({ frameArtifacts, selectBranch, openPeer, onWorkbench, onRelation, onHandoff, pickAgent })
   useLayoutEffect(() => {
-    actions.current = { frameArtifacts, selectBranch, openPeer, onWorkbench, onRelation, onHandoff }
+    actions.current = { frameArtifacts, selectBranch, openPeer, onWorkbench, onRelation, onHandoff, pickAgent }
   })
   const templates = useMemo<CanvasNode[]>(() => items.map(item => {
     const branch = item.branch
     const agent = branch?.agent
     const board = item.key === workbenchKey ? workbench : item.group?.board
-    const interactive = Boolean(branch || board)
+    const selectable = Boolean(branch || board)
     const label = item.parent === workbenchKey && branch
       ? [branch.space.branch, displayName(branch.space), branch.space.project].filter(Boolean).join(' · ')
       : board?.name || agent?.canvasName || agent?.title || branch?.space.canvasName || branch?.space.name || 'Show more'
@@ -543,7 +545,8 @@ function Canvas({
       ariaLabel: label,
       selected: activeHandoff ? item.key === handoffSource || item.key === handoffTarget
         : highlighted ? [highlighted.source, highlighted.target].includes(item.key) : selected === item.key,
-      draggable: interactive, selectable: interactive, focusable: interactive,
+      // Paging cards move like any other card. Their button owns clicks and keyboard focus.
+      draggable: true, selectable, focusable: selectable,
       data: {
         branch, related: peerKeys.has(item.key), workbench: board, workspaceCount: item.group?.count, parent: item.parent, remaining: item.remaining, open,
         sessionCount: branch ? summaries.get(branch.space.id)?.sessions.length ?? null : null,
@@ -556,7 +559,8 @@ function Canvas({
           else if (item.group) toggleGroup(item.key, open)
         },
         activate: () => {
-          if (board) actions.current.onWorkbench?.(item.group?.board.id)
+          if (agent && actions.current.pickAgent) actions.current.pickAgent(item.key)
+          else if (board) actions.current.onWorkbench?.(item.group?.board.id)
           else if (item.contextFor) actions.current.openPeer(item.key)
           else if (branch) actions.current.selectBranch(branch)
           else showMore(item.parent)
@@ -957,7 +961,7 @@ function Canvas({
         onMoveEnd={(_, viewport) => setSettledViewport(viewport)}
         defaultViewport={initialViewport} minZoom={0.18} maxZoom={1.8}
         panOnDrag zoomOnScroll zoomOnPinch zoomOnDoubleClick={false}
-        nodeDragThreshold={3} selectNodesOnDrag={false}
+        nodeDragThreshold={dragThreshold} nodeClickDistance={dragThreshold} selectNodesOnDrag={false}
         nodesConnectable={false} deleteKeyCode={null}
         colorMode="dark"
         ariaLabelConfig={shortcuts}>

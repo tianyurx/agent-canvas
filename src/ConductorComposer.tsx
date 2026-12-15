@@ -48,11 +48,36 @@ function loginHint(detail:Detail|null) {
 }
 const uncertain:Status={kind:'unknown',text:'Delivery unconfirmed. Check this chat in Conductor before trying again.'}
 
+export const conductorHeld=(id:string)=>held(status.get(id))
+export const conductorCandidate=(agent:Agent)=>!!revision(agent,false)&&/^s:[a-f0-9-]{36}$/i.test(agent.id)
+export async function conductorReady(agent:Agent){
+  return conductorCandidate(agent)&&readMode()!=='off'&&
+    await invoke<boolean>('conductor_access',{prompt:false}).catch(()=>false)===true
+}
+export function postConductor(agent:Agent,text:string){
+  const {id}=agent
+  if(conductorHeld(id)||!conductorCandidate(agent)||agent.status!=='idle'||text.trimStart().startsWith('/')||readMode()==='off')
+    throw Error('Review this Conductor chat before sending.')
+  publish(id,{kind:'pending',text:'Checking the Conductor tab and waiting for a receipt…'})
+  return invoke<Receipt>('conductor_send',{id,revision:revision(agent,false),text:text.trim()}).then(receipt=>{
+    if(receipt?.state==='posted'){
+      publish(id,{kind:'posted',text:'Sent · Recorded in this Conductor chat'})
+      return 'sent' as const
+    }
+    if(receipt?.state==='blocked'){
+      publish(id,{kind:'blocked',text:receipt.reason})
+      return 'blocked' as const
+    }
+    publish(id,uncertain)
+    return 'unknown' as const
+  }).catch(()=>{publish(id,uncertain);return 'unknown' as const})
+}
+
 export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,currentDraft,refresh,compose}:Props) {
   const id=agent.id
   const result=useSyncExternalStore(subscribe,()=>status.get(id))
   const route=revision(agent,false)
-  const available=allowDirect && !!route && /^s:[a-f0-9-]{36}$/i.test(id)
+  const available=allowDirect && conductorCandidate(agent)
   const [mode,setMode]=useState(readMode)
   const choose=(value:Mode)=>{
     try { localStorage.setItem(preference,value) } catch { /* window only */ }
@@ -113,17 +138,12 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
 
   async function send() {
     if (settings || !canSend || held(status.get(id)) || currentDraft()!==draft) return
-    publish(id,{kind:'pending',text:'Checking the Conductor tab and waiting for a receipt…'})
     try {
-      const receipt=await invoke<Receipt>('conductor_send',{id,revision:route,text:draft.trim()})
-      if(receipt?.state==='posted') {
+      if(await postConductor(agent,draft)==='sent'){
         if(currentDraft()===draft) {draftRoutes.delete(id);setDraft('')}
-        publish(id,{kind:'posted',text:'Sent · Recorded in this Conductor chat'})
         refresh()
-      } else if (receipt?.state==='blocked') {
-        publish(id,{kind:'blocked',text:receipt.reason})
-      } else publish(id,uncertain)
-    } catch { publish(id,uncertain) }
+      }
+    } catch { publish(id,{kind:'blocked',text:'Review this Conductor chat before sending.'}) }
   }
   async function manual(review=false) {
     if (held(status.get(id)) && !review) return
@@ -152,7 +172,7 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
       </div>
     </div>
     {settings && available && <div className="conductor-option">
-      <p>Canvas brings Conductor forward and checks this chat before sending. Normal model charges apply.</p>
+      <p>Canvas checks this chat and sends in the background when possible. Conductor may briefly come forward. Normal model charges apply.</p>
       {mode==='off'?<button type="button" onClick={()=>{choose('click');setSettings(false)}}>Enable direct send</button>:<>
         {active&&<label><input type="checkbox" checked={mode==='on'}
           onChange={event=>choose(event.target.checked?'on':'click')}/>Send with Enter</label>}

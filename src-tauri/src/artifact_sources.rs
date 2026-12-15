@@ -6,6 +6,8 @@ use serde::Serialize;
 use std::collections::HashSet;
 use tauri::Url;
 
+mod image_refs;
+
 const MAX_SOURCES: usize = 6;
 const MAX_ITEMS: usize = 12;
 const MAX_CODE: usize = 8;
@@ -127,7 +129,8 @@ fn for_id(engine: &Engine, id: &str, focused: bool) -> Option<Vec<ObservedArtifa
         let cwd = row.cwd.as_deref().or(workspace);
         items.pages_only = older;
         if row.kind == "assistant" {
-            items.resolve_context = focused && row.cwd.is_none() && workspace.is_some();
+            items.workspace_base = row.cwd.is_none() && workspace.is_some();
+            items.resolve_context = focused && items.workspace_base;
             references(
                 &mut items,
                 row.report.as_deref().unwrap_or(&row.text),
@@ -196,6 +199,8 @@ struct Artifacts {
     rows: Vec<ObservedArtifact>,
     code: usize,
     pages_only: bool,
+    workspace_base: bool,
+    image_probes: usize,
     resolve_context: bool,
     probes: usize,
 }
@@ -493,6 +498,7 @@ fn candidate(
     cwd: Option<&str>,
     preview: bool,
     origin: Origin,
+    previous_span: Option<(&str, &str)>,
 ) {
     let text = text.trim().trim_matches(['<', '>']);
     if unsafe_text(text) {
@@ -518,20 +524,24 @@ fn candidate(
             })
             .unwrap_or(text);
         let Some(path) = decode(text) else { return };
-        let mut resolved = local(&path, cwd, origin);
-        if items.resolve_context
-            && items.probes < 24
-            && !absolute(&path.replace('\\', "/"))
-            && html(&path)
-        {
-            if let (Some(root), Some(address)) = (cwd, &resolved) {
-                items.probes += 1;
-                if let Some(actual) = context_page(root, address) {
-                    resolved = local(&actual, None, Origin::Other);
-                }
+        let Some(address) = local(&path, cwd, origin) else {
+            return;
+        };
+        let relative = !absolute(&path.replace('\\', "/"));
+        if relative && image(&path) {
+            if items.pages_only || items.rows.len() - items.code >= MAX_ITEMS {
+                return;
             }
+            cwd.and_then(|base| image_refs::resolve(items, base, &path, address, previous_span))
+        } else if relative && html(&path) && items.resolve_context && items.probes < 24 {
+            items.probes += 1;
+            match cwd.and_then(|root| context_page(root, &address)) {
+                Some(actual) => local(&actual, None, Origin::Other),
+                None => Some(address),
+            }
+        } else {
+            Some(address)
         }
-        resolved
     };
     if let Some(address) = address {
         items.add(address, at, "reference")
@@ -575,6 +585,7 @@ fn references(items: &mut Artifacts, text: &str, at: i64, cwd: Option<&str>) {
             continue;
         }
         let mut rest = line;
+        let mut previous = None;
         while !rest.is_empty() {
             let Some((index, marker)) = rest
                 .char_indices()
@@ -606,7 +617,18 @@ fn references(items: &mut Artifacts, text: &str, at: i64, cwd: Option<&str>) {
             } else {
                 Origin::Other
             };
-            candidate(items, target, at, base, preview_context(before), origin);
+            let span = marker == '`';
+            let hint = previous.filter(|_| span).map(|token| (token, before));
+            candidate(
+                items,
+                target,
+                at,
+                base,
+                preview_context(before),
+                origin,
+                hint,
+            );
+            previous = span.then_some(target);
             rest = after;
         }
     }
@@ -641,7 +663,7 @@ fn prose(items: &mut Artifacts, text: &str, at: i64, cwd: Option<&str>) {
             || raw.contains("://")
             || raw.as_bytes().get(1) == Some(&b':')
         {
-            candidate(items, raw, at, cwd, preview, Origin::Other);
+            candidate(items, raw, at, cwd, preview, Origin::Other, None);
         }
     }
 }

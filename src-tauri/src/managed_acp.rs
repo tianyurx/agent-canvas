@@ -226,15 +226,76 @@ fn start(
         }
         models::confirm(peer, &session, pin).map_err(|_| models::UNAVAILABLE)?;
     }
-    if stopped() {
+    send_prompt(peer, session_id, prompt, stop)?;
+    Ok(session_id.to_string())
+}
+
+fn send_prompt(
+    peer: &mut Peer<impl Write, impl BufRead>,
+    session_id: &str,
+    prompt: &str,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    if stop.load(Ordering::Acquire) {
         return Err(NOT_SENT.into());
     }
     peer.send(json!({
         "jsonrpc": "2.0", "id": 3, "method": "session/prompt",
         "params": {"sessionId": session_id, "prompt": [{"type": "text", "text": prompt}]}
-    }))?;
+    }))
+}
 
-    Ok(session_id.to_string())
+// A standalone log is not a new-session grant. Require a load handshake
+// and a replay or explicit acknowledgement for this precise ID before text.
+pub(crate) fn resume(
+    input: impl Write,
+    output: impl BufRead,
+    cwd: &str,
+    sid: &str,
+    text: &str,
+    stop: Arc<AtomicBool>,
+    ready: impl FnOnce(Option<&str>) -> bool,
+) -> Result<String, String> {
+    let mut peer = Peer::new(input, output);
+    let mut last_user = String::new();
+    let mut load = || -> Result<bool, String> {
+        peer.send(initialize_request())?;
+        let info = peer.response(1)?;
+        if info["protocolVersion"] != 1 || info["agentCapabilities"]["loadSession"] != true {
+            return Ok(false);
+        }
+        peer.send(json!({"jsonrpc":"2.0","id":2,"method":"session/load",
+            "params":{"sessionId":sid,"cwd":cwd,"mcpServers":[]}}))?;
+        let mut replay = false;
+        loop {
+            let frame = peer.next()?;
+            if frame["method"] == "session/update" && frame["id"].is_null() {
+                if frame["params"]["sessionId"] != sid {
+                    return Ok(false);
+                }
+                let u = &frame["params"]["update"];
+                if u["sessionUpdate"] == "user_message_chunk" {
+                    last_user.clear();
+                    if u["content"]["type"] == "text" {
+                        last_user.push_str(u["content"]["text"].as_str().unwrap_or_default());
+                    }
+                    replay = true;
+                }
+            } else if frame["method"].is_null() && frame["id"] == 2 {
+                let loaded = result(&frame)?;
+                return Ok(
+                    loaded["sessionId"] == sid || (loaded.get("sessionId").is_none() && replay)
+                );
+            } else {
+                return Ok(false);
+            }
+        }
+    };
+    if load() != Ok(true) || !ready((!last_user.is_empty()).then_some(&last_user)) {
+        return Err(NOT_SENT.into());
+    }
+    send_prompt(&mut peer, sid, text, &stop)?;
+    turn(peer, sid, stop, None)
 }
 
 fn turn(

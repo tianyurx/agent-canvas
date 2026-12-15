@@ -4,7 +4,7 @@ import { exampleBookmarks } from './demoTasks'
 import type { Task } from './workbenches'
 import { SourceEditor } from './SourceEditor'
 import { CodeAlerts } from './CodeHistory'
-import { ArtifactViewer } from './ArtifactViewer'
+import { ArtifactViewer, artifactError } from './ArtifactViewer'
 import { ArrowUpRight, CodeXml, ChevronRight, FileText, Globe, Image, Pin, RefreshCw, Link2, PanelRightClose, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { useArtifactSources } from './useArtifactSources'
 import { addressOf, codeAddress, imageAddress, joinArtifacts, restoreArtifacts, saveArtifact, type Artifact } from './artifacts'
@@ -50,7 +50,7 @@ export function useArtifacts(sources: ReturnType<typeof useArtifactSources>) {
     try {
       await invoke('open_artifact', { address: item.address })
       setNotice('')
-    } catch (error) { setNotice(String(error)) }
+    } catch (error) { setNotice(artifactError(error, library.items.some(a => a.address === item.address))) }
   }
   const ids = useRef(new Map<string,string>())
   const items = useMemo(() => joinArtifacts(library.items,sources.groups,ids.current,sources.hidden),
@@ -164,7 +164,7 @@ export function ArtifactPanel({ library, item, nodes, visit, close, remove, rela
         reader.readAsDataURL(new Blob([bytes], {type:'image/'+mime}))
       })
       setPreview(data)
-    } catch (cause) { setError(String(cause)) }
+    } catch (cause) { setError(artifactError(cause, !!saved)) }
     finally { setLoading(false) }
   }
   return <aside className="inspector" aria-label="Artifact details">
@@ -176,7 +176,7 @@ export function ArtifactPanel({ library, item, nodes, visit, close, remove, rela
         <span>{saved ? 'Saved locally' : native ? 'Detected' : 'Sample'}</span></div>
       <div className="summary-title"><h2>{item.name}</h2></div>
       <p className="artifact-address">{item.address}</p>
-      {viewer && <ArtifactViewer key={item.address} item={item} local={address.local} image={image} external={() => void library.open(item)}/>}
+      {viewer && <ArtifactViewer key={item.address} item={item} saved={!!saved} local={address.local} image={image} external={() => void library.open(item)}/>}
       {(code||html)&&<SourceEditor address={item.address} pinned={!!saved} writers={item.links.filter(l=>l.kind==='output').length}/>}
       {!!preview && <img className="artifact-preview" alt={item.name} src={preview}
         onError={() => { setPreview(''); setError('Could not decode this image. Try opening the original file.') }}/>}

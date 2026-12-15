@@ -623,3 +623,134 @@ fn only_selected_conductor_chat_recovers_older_html_with_matching_context() {
         format!("{cwd}/site/board.html")
     );
 }
+
+fn image_report(f: &mut Fixture, cwd: &std::path::Path, text: &str) -> Vec<String> {
+    let row = json!({"type":"assistant","cwd":cwd,"message":{"content":text}});
+    let log = f.base.join("worker.jsonl");
+    fs::write(&log, row.to_string()).unwrap();
+    let id = "worker";
+    f.e.files.insert(id.into(), log);
+    let get = |focus| {
+        crate::artifact_sources::focused_sources(&f.e, vec![id.into()], focus).unwrap()[0]
+            .items
+            .iter()
+            .map(|item| item.address.clone())
+            .collect::<Vec<_>>()
+    };
+    let result = get(None);
+    assert_eq!(result, get(Some(id)));
+    result
+}
+
+#[test]
+fn worker_images_resolve_from_output_root_and_recheck_on_preview() {
+    let mut f = Fixture::new();
+    let context = f.base.join(".context");
+    let cwd = context.join("design");
+    fs::create_dir_all(cwd.join("v2")).unwrap();
+    fs::create_dir_all(context.join("shots")).unwrap();
+    for name in [
+        "design/v2/cards.jpg",
+        "shots/list-99.png",
+        "design/page-01.jpg",
+        "design/page-02.jpg",
+        "design/page-08.jpg",
+    ] {
+        fs::write(context.join(name), b"sample").unwrap();
+    }
+    let report = "`design/v2/cards.jpg` ![same](.context/design/v2/cards.jpg)\n\
+                  `shots/list-*.png` (final list in `list-99.png`)\n\
+                  `page-01.jpg` to `-08.jpg`";
+    let paths = image_report(&mut f, &cwd, report);
+    let prefix = context.to_str().unwrap().replace('\\', "/");
+    assert_eq!(
+        paths,
+        [
+            format!("{prefix}/design/v2/cards.jpg"),
+            format!("{prefix}/shots/list-99.png"),
+            format!("{prefix}/design/page-01.jpg"),
+            format!("{prefix}/design/page-08.jpg")
+        ]
+    );
+    assert!(observed_image(&f.e, "worker", &paths[0]));
+    fs::remove_file(cwd.join("v2/cards.jpg")).unwrap();
+    assert!(!observed_image(&f.e, "worker", &paths[0]));
+    assert_eq!(image_report(&mut f, &cwd, report), &paths[1..]);
+}
+
+#[test]
+fn literal_image_wins_and_unrelated_or_truncated_names_are_not_guessed() {
+    let mut f = Fixture::new();
+    let context = f.base.join(".context");
+    let cwd = context.join("team");
+    fs::create_dir_all(cwd.join("team")).unwrap();
+    fs::create_dir_all(context.join("other")).unwrap();
+    for name in [
+        "team/team/photo.jpg",
+        "team/photo.jpg",
+        "team/only.jpg",
+        "team/card-08.jpg",
+        "other/draft-9.png",
+    ] {
+        fs::write(context.join(name), b"sample").unwrap();
+    }
+    let report =
+        "`team/photo.jpg` `./team/only.jpg` `…photo.jpg` `missing.png` `other/draft-9.png`\n\
+                  `other/draft-*.png`\n`draft-9.png` `other/wrong-*.png` `draft-9.png`\n\
+                  `card-01.jpg` and `-08.jpg` `../other/draft-9.png`";
+    let paths = image_report(&mut f, &cwd, report);
+    assert_eq!(
+        paths,
+        [cwd.join("team/photo.jpg")
+            .to_str()
+            .unwrap()
+            .replace('\\', "/")]
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn reported_paths_cannot_redirect_into_a_linked_directory() {
+    let mut f = Fixture::new();
+    let cwd = f.base.join(".context/design");
+    fs::create_dir_all(&cwd).unwrap();
+    fs::create_dir_all(f.base.join("outside")).unwrap();
+    fs::write(f.base.join("outside/file.png"), b"sample").unwrap();
+    std::os::unix::fs::symlink(f.base.join("outside"), cwd.join("linked")).unwrap();
+    std::os::unix::fs::symlink(f.base.join("outside/file.png"), cwd.join("alias.png")).unwrap();
+    let text = "`design/linked/file.png` `design/alias.png` `linked/file.png`";
+    assert!(image_report(&mut f, &cwd, text).is_empty());
+}
+
+#[test]
+fn workspace_only_image_hints_need_an_exact_file_and_stay_bounded() {
+    let f = handoff_fixture();
+    let root = f.base.join("project");
+    fs::create_dir_all(root.join(".context/shots")).unwrap();
+    fs::write(root.join(".context/shots/list-01.png"), b"sample").unwrap();
+    fs::write(root.join("late.png"), b"sample").unwrap();
+    let cwd = root.to_str().unwrap().replace('\\', "/");
+    f.writer
+        .execute("UPDATE workspaces SET workspace_path=?1", [&cwd])
+        .unwrap();
+    let report = format!(
+        "`shots/list-*.png` then `list-01.png` {} `late.png` /tmp/record.png",
+        "`absent.png` ".repeat(24)
+    );
+    let payload =
+        json!({"type":"agent","rawPayload":{"type":"assistant","message":{"content":report}}});
+    f.writer
+        .execute(
+            "INSERT INTO session_events VALUES(?1,1,'agent',?2,'2026-01-02T10:02:00Z',NULL)",
+            params![CID, payload.to_string()],
+        )
+        .unwrap();
+    let groups = sources(&f.e, vec![format!("s:{CID}")]).unwrap();
+    let items = &groups[0].items;
+    assert_eq!(items.len(), 2);
+    assert_eq!(
+        items[0].address,
+        format!("{cwd}/.context/shots/list-01.png")
+    );
+    assert_eq!(items[1].address, "/tmp/record.png");
+}

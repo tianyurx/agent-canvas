@@ -1,6 +1,6 @@
 import type { ProjectNext } from './projectNext'
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, CheckCircle2, Circle, Files, GitBranch, History, Link2, Plus, Search, Target, Users } from 'lucide-react'
+import { ArrowUpRight, Bot, CheckCircle2, Circle, Files, GitBranch, History, Link2, Plus, Search, Target, Users } from 'lucide-react'
 import type { Workbenches } from './WorkbenchViews'
 import type { Artifact } from './artifacts'
 import type { Agent } from './types'
@@ -27,9 +27,15 @@ export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan 
       if (agent.status === 'working' || agent.status === 'waiting') counts[agent.status]++
       bySpace.set(agent.space, counts)
     }
+    const byId=new Map(agents.map(agent=>[agent.id,agent]))
     return model.tasks.map(task => {
       const board = model.boards.get(task.id)!
       const members = { count: 0, waiting: 0, working: 0 }
+      const main=byId.get(model.mainAgents.get(task.id)??'')
+      if(main&&!board.members.has(main.space)){
+        members.count++
+        if(main.status==='working'||main.status==='waiting')members[main.status]++
+      }
       for (const space of board.members) {
         const counts = bySpace.get(space)
         if (!counts) continue
@@ -42,7 +48,7 @@ export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan 
         .map(value => value?.toLowerCase())
       return { task, board, members, outputs, fields }
     }).sort((a,b) => Number(!!a.task.done)-Number(!!b.task.done))
-  }, [model.tasks, model.boards, agents, bookmarks])
+  }, [model.tasks, model.boards, model.mainAgents, agents, bookmarks])
   const term = search.trim().toLowerCase()
   const matching = tasks.filter(row => !term || row.fields.some(field => field?.includes(term)))
   const groups = {
@@ -113,7 +119,8 @@ export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan 
   </section>
 }
 
-export function ProjectStrip({ model, bookmarks, task, link, visit, home, plan, repeat }: Props & {
+export function ProjectStrip({ model, bookmarks, task, link, visit, home, plan, repeat, chat }: Props & {
+  chat:()=>void
   plan:()=>void
   repeat:()=>void; task: Task; link: () => void; visit: (id: string) => void; home: () => void
 }) {
@@ -122,6 +129,8 @@ export function ProjectStrip({ model, bookmarks, task, link, visit, home, plan, 
     <div>
       <button onClick={home} title="Back to all tasks"><Target size={14}/>Tasks</button>
       <span className="project-goal" title={task.goal}>{task.goal || 'No goal yet'}</span>
+      {(!task.done||model.mainAgents.has(task.id))&&<button className="main-agent-open" onClick={chat}><Bot size={14}/>
+        {model.mainAgents.has(task.id)?'Continue chat':'Main agent'}</button>}
       {task.done&&<button onClick={repeat}>Repeat task</button>}
       {!task.done&&<button onClick={plan} aria-label="Plan subtasks">Plan subtasks</button>}
       {model.supportsHistory && <button onClick={()=>model.history(task.id)} aria-label="Task history"><History size={14}/>History</button>}

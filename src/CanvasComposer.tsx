@@ -33,10 +33,12 @@ type ComposerProps = {
   send:(text:string)=>void
   onEdit?:()=>void
   dock?:{expand:()=>void; next:ReactNode}
+  scoped?:{value:string; edit:(value:string)=>void; action:string}
 }
 
-export function CanvasComposer({zh,box,disabled,hint,placeholder,send,onEdit,dock}:ComposerProps) {
-  const [draft,edit] = useCanvasDraft()
+export function CanvasComposer({zh,box,disabled,hint,placeholder,send,onEdit,dock,scoped}:ComposerProps) {
+  const shared = useCanvasDraft()
+  const [draft,edit] = scoped ? [scoped.value,scoped.edit] as const : shared
   const composing = useRef(false)
   const suggestion = draft === undefined && !disabled ? hint : ''
   const text = draft ?? suggestion
@@ -52,7 +54,7 @@ export function CanvasComposer({zh,box,disabled,hint,placeholder,send,onEdit,doc
     {dock && <button type="button" className="dock-expand" title={expand} aria-label={expand} onClick={dock.expand}>
       <img src={sprig} alt="" width={23} height={23}/><span>Canvas chat</span><Maximize2 size={12}/>
     </button>}
-    <textarea ref={box} rows={dock ? 1 : 2} maxLength={800} aria-label={dock ? (zh ? '问问小枝' : 'Ask Sprig') : 'Message Canvas'}
+    <textarea ref={box} rows={dock ? 1 : 2} maxLength={800} aria-label={scoped?'Message':dock ? (zh ? '问问小枝' : 'Ask Sprig') : 'Message Canvas'}
       disabled={disabled} aria-describedby={suggestion ? hintId : undefined}
       placeholder={suggestion || placeholder} value={draft ?? ''}
       onChange={e=>{edit(e.target.value);onEdit?.()}}
@@ -69,9 +71,9 @@ export function CanvasComposer({zh,box,disabled,hint,placeholder,send,onEdit,doc
       {dock ? (zh ? '↵ 填入' : '↵ to fill') : (zh ? '回车填入 · 点发送直接使用' : 'Enter to fill · Click to send')}
     </small>}
     {dock?.next}
-    <button type="submit" disabled={disabled || !text.trim()} aria-label={dock ? (zh ? '发送给小枝' : 'Send to Sprig') : 'Send message'}
-      title={suggestion ? (zh ? '发送「'+suggestion+'」' : 'Send “'+suggestion+'”') : (zh ? '发送消息' : 'Send message')}>
-      <ArrowUp size={19}/>
+    <button type="submit" disabled={disabled || !text.trim()} aria-label={scoped?.action??(dock ? (zh ? '发送给小枝' : 'Send to Sprig') : 'Send message')}
+      title={scoped?.action??(suggestion ? (zh ? '发送「'+suggestion+'」' : 'Send “'+suggestion+'”') : (zh ? '发送消息' : 'Send message'))}>
+      {scoped?.action}<ArrowUp size={19}/>
     </button>
   </form>
 }

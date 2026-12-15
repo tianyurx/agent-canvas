@@ -8,8 +8,8 @@ const order = (page:Page) => page.locator('.react-flow__node[data-id^="agent:"]'
   nodes.filter(n=>n.getAttribute('data-id')!=='agent:lead')
     .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)
     .map(n=>n.getAttribute('data-id')!.slice(6)))
-async function setup(page:Page) {
-  await page.addInitScript(()=>{
+async function setup(page:Page,extra=0) {
+  await page.addInitScript(extra=>{
     localStorage.setItem('canvas.auto-setup.v1','off')
     const spaces=[{id:'w',name:'网站改版',directoryName:'alpine',project:'产品开发',source:'conductor',branch:'mobile'}]
     const now=Date.now()
@@ -21,6 +21,7 @@ async function setup(page:Page) {
       agent('idle','校对英文文案','idle',2),agent('run','验证窄屏布局','working',3),
       agent('wait','确认首页设计','waiting',4),agent('other','检查深色模式','idle',5),
       agent('fix','修复图片加载','error',6),agent('grand','核对间距','idle',7,'wait')]
+    for(let i=0;i<extra;i++)agents.push(agent('extra'+i,'Check '+i,'idle',8+i))
     Object.assign(window,{isTauri:true,__TAURI_INTERNALS__:{
       async invoke(command:string){
         if(command==='snapshot') return {agents,spaces,relations:[],scanned:Date.now(),warning:null}
@@ -29,7 +30,7 @@ async function setup(page:Page) {
         throw Error('Unexpected fixture command')
       }
     }})
-  })
+  },extra)
   await page.goto('/')
   await expect(lead(page)).toBeVisible()
 }
@@ -111,6 +112,51 @@ test('pin a sibling without opening it, keep stable on refresh, and change the s
   await lead(page).locator('.canvas-card__title').click()
   await expect.poll(()=>order(page)).toEqual(['fix','other','wait','run'])
   expect(await history(page)).toEqual([])
+})
+test('drag More nodes independently, then page by click or keyboard at the saved position',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await setup(page,7)
+  await lead(page).press('Enter')
+  const more=card(page,'more:agent:lead')
+  const button=more.getByRole('button',{name:/More nodes/})
+  const point=()=>more.evaluate(el=>el.style.transform)
+  const parent=()=>lead(page).evaluate(el=>el.style.transform)
+  await expect(button).toBeInViewport({ratio:0.95})
+  await expect(button).toContainText('+9')
+  const edge=page.getByTestId('rf__edge-more:agent:lead').locator('.react-flow__edge-path')
+  const originalPath=await edge.getAttribute('d')
+  const initial=await point(), anchor=await parent()
+  const box=(await button.boundingBox())!
+  const x=box.x+box.width/2,y=box.y+box.height/2
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x-82,y-37,{steps:10})
+  await expect(edge).toBeVisible()
+  await expect(edge).not.toHaveAttribute('d',originalPath!)
+  await page.mouse.up()
+  await expect(button).toContainText('+9')
+  await expect.poll(point).not.toBe(initial)
+  const dropped=await point()
+  expect(await parent()).toBe(anchor)
+  await expect(lead(page).locator('.canvas-card')).toHaveClass(/canvas-card--selected/)
+  await page.getByRole('button',{name:'Refresh',exact:true}).click()
+  await expect.poll(point).toBe(dropped)
+  await page.reload()
+  await lead(page).press('Enter')
+  await expect.poll(point).toBe(dropped)
+  // A slight pointer wobble still counts as a single click.
+  await button.hover()
+  const target=(await button.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(target.x+target.width/2+2,target.y+target.height/2)
+  await page.mouse.up()
+  await expect(button).toContainText('+3')
+  expect(await point()).toBe(dropped)
+  await page.getByRole('button',{name:'Auto layout'}).click()
+  await expect.poll(point).not.toBe(dropped)
+  await button.press('Space')
+  await expect(more).toHaveCount(0)
+  await expect.poll(()=>order(page)).toHaveLength(13)
 })
 test('drag without expanding, restore the position after reload and reset it with Layout',async({page})=>{
   await setup(page)

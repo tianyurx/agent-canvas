@@ -49,6 +49,32 @@ function checkedHarness(setup:Setup) {
 export function createManaged(setup: Setup, plan?:PlannedStart, source?:string) {
   return runtime.create(setup, checkedHarness(setup), plan, source)
 }
+export function startManagedChat(setup:Setup, message:string, from?:string) {
+  return runtime.createChat(setup,checkedHarness(setup),message,from)
+}
+
+// Canvas chat plans through the same pinned account, quota, effort and stop
+// checks as a managed turn. Keep this one-shot conversation off the graph.
+export function analyzeScope(setup:Setup, prompt:string) {
+  if(!native || !['claude','codex','ollama'].includes(setup.harness))throw Error('Check the planning model.')
+  const planner=makeRuntime(desktop,makeJournal(null),{
+    begin:insights.begin,
+    finish:(proof,row)=>insights.finish(proof,{...row,category:'assistant'}),
+  },()=>accountPool.read().rows)
+  const id=planner.create(setup,checkedHarness(setup))
+  const done=new Promise<import('./types').Activity>((resolve,reject)=>{
+    const unsubscribe=planner.subscribe(()=>{
+      const thread=planner.read()[0]
+      if(thread.busy||thread.queued)return
+      unsubscribe()
+      const last=thread.detail.events.at(-1)
+      if(!thread.error&&last?.kind==='assistant')resolve(last)
+      else reject(Error(thread.error||'No confirmed planner reply. Check the client before trying again.'))
+    })
+    planner.act(id,'send',prompt)
+  })
+  return {done,stop:()=>planner.act(id,'stop')}
+}
 export function runPlanned(setup:Setup, plan:PlannedStart, source:string, reuse?:{id:string;at:number}, project?:ProjectInvocation) {
   return runtime.runPlanned(setup, checkedHarness(setup), plan, source, reuse, project)
 }

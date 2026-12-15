@@ -1,6 +1,6 @@
 import { clientModels, modelClient, suggestModel, type ClientModels, type ModelSelection } from './clientModels'
 import { accountPool } from './accountPool'
-import { useAccountChoice, usePinnedAccount } from './AgentAccountFields'
+import { useAccountChoice, usePinnedAccount, useRouteHold } from './AgentAccountFields'
 import { TaskPlanner } from './TaskPlanPanel'
 import { LibraryButton } from './AgentLibraryView'
 import type { PlannedStart } from './taskPlanner'
@@ -10,7 +10,7 @@ import { CanvasProfile } from './CanvasProfile'
 import { CanvasAssistant, type AssistantContext } from './CanvasAssistant'
 import { Extensions } from './ExtensionPanel'
 import { Accounts } from './Accounts'
-import { getSnapshot, recommend, routeHold, routable, subscribeSnapshot, type Evidence, type Override } from './routing'
+import { getSnapshot, recommend, routable, subscribeSnapshot, type Evidence, type Override } from './routing'
 import { useSyncExternalStore, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowUpRight, Eraser, MessageSquare, Pause, Play, RefreshCw, Search, Send, Square, X } from 'lucide-react'
 import type { Action, Harness, Runner, Setup } from './runtime'
@@ -22,7 +22,7 @@ import { autoModel } from './useDeviceSettings'
 
 type Recent = (provider: string) => void
 type SettingsProps = { hub:HubContext; branchDraft?:string; continuation?:{draft:string;from:string;exclude:string;identity?:string;excerpt:string};openPlanner?:boolean; openAccounts?:boolean; openProfile?:boolean; setup:SetupView; openSetup:boolean; context: AssistantContext; openAssistant: boolean; recent?: Recent; preview: boolean; detect: () => Promise<Harness[]>; create: (setup: Setup, plan?:PlannedStart) => void; close: () => void }
-type ComposerProps = { proceed?:()=>void;context?: string; runner: Runner; draft: string; setDraft: (text: string) => void; act: (action: Action, text?: string, override?: ModelSelection) => void; preview: boolean }
+type ComposerProps = { proceed?:()=>void;context?: string; label?:string; runner: Runner; draft: string; setDraft: (text: string) => void; act: (action: Action, text?: string, override?: ModelSelection) => void; preview: boolean }
 type Tone = 'normal' | 'ready' | 'notice' | 'error'
 type AcpCapabilities = { protocolVersion: 1; canList: boolean; canLoad: boolean; authMethods: number }
 
@@ -104,17 +104,6 @@ function ProtocolCheck({ harness, preview, disabled }: { harness: string; previe
       <p className="runtime-hint">Sending messages depends on the CLI’s account access, settings, and permissions.</p>
     </div>}
   </div>
-}
-
-function useRouteHold(enabled: boolean, harness: string, route: Runner['route'], snapshot: ReturnType<typeof getSnapshot>) {
-  const [, notify] = useState(0)
-  useEffect(() => {
-    if (!enabled || harness !== 'codex' || !snapshot) return
-    const deadline = Math.min(snapshot.at + 900000, ...snapshot.windows.flatMap(w => w.resetsAt == null ? [] : [w.resetsAt * 1000]))
-    const timer = window.setTimeout(() => notify(i => i + 1), Math.max(deadline - Date.now() + 1, 0))
-    return () => window.clearTimeout(timer)
-  }, [enabled, harness, snapshot])
-  return enabled && routeHold(harness, route, snapshot)
 }
 
 export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, create, close, recent, context, openAssistant, setup, openSetup, openAccounts, openProfile, openPlanner }: SettingsProps) {
@@ -451,7 +440,7 @@ function runnerState(runner: Runner): { text: string; tone: Tone; tooltip?: stri
   return runner.started ? { text: 'Ready', tone: 'ready' } : { text: 'Not started', tone: 'normal' }
 }
 
-export function RuntimeComposer({ proceed,runner, draft, setDraft, act, preview, context }: ComposerProps) {
+export function RuntimeComposer({ proceed,runner, draft, setDraft, act, preview, context, label }: ComposerProps) {
   const [override, setOverride] = useState<Override>('auto')
   const [modelOverride,pickModel]=useState('')
   const selection=runner.choices && modelOverride ? {model:modelOverride} : override
@@ -488,7 +477,7 @@ export function RuntimeComposer({ proceed,runner, draft, setDraft, act, preview,
   return <form className="runtime-composer" aria-label="Canvas-managed agent controls"
     onSubmit={(event) => { event.preventDefault(); send() }}>
     <div className="runtime-composer-top">
-      <label htmlFor={inputId}><MessageSquare size={13} aria-hidden="true" />Managed agent message</label>
+      <label htmlFor={inputId}><MessageSquare size={13} aria-hidden="true" />{label??'Managed agent message'}</label>
       <span className="runtime-composer-state" role="status"><State {...runnerState(runner)} />
         {runner.queued > 0 && <span className="runtime-queue-count">{runner.queued} queued</span>}
       </span>

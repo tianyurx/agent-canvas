@@ -154,6 +154,9 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
   function create(setup: Setup, harness: Harness, plan?: PlannedStart, source = '') {
     return start(setup,harness,plan,source).id
   }
+  function createChat(setup: Setup, harness: Harness, message: string, from = '') {
+    return start(setup,harness,undefined,'',undefined,{message,from}).id
+  }
   // Bind a reviewed step to the actual request token. Looking up a runner's
   // most recent answer or sample later could attribute another turn to it.
   function runPlanned(setup:Setup, harness:Harness, plan:PlannedStart, source:string, reuse?:ReviewedTarget, project?:ProjectInvocation) {
@@ -167,7 +170,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     } }
   }
   function start(setup: Setup, harness: Harness, plan: PlannedStart | undefined, source: string,
-    invocation?: {settle:Settle;reuse?:ReviewedTarget;project?:ProjectInvocation}) {
+    invocation?: {settle:Settle;reuse?:ReviewedTarget;project?:ProjectInvocation}, firstMessage?:{message:string;from:string}) {
     if (typeof source !== 'string' || (source && (!plan || !validSource(source)))) {
       throw Error('Review the assignment source and plan before starting.')
     }
@@ -231,6 +234,15 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       if(source)reserved.set(source,item.token)
       states.set(id, state)
       enqueue(state, item)
+      drain(state)
+    } else if (firstMessage !== undefined) {
+      // A rejected first message must leave the draft intact and consume no agent slot.
+      const {from,message}=firstMessage
+      if(from)checkAssignment(from)
+      const item = prepare(state,message,from,'auto',false)
+      if(from)reserved.set(from,item.token)
+      states.set(id,state)
+      enqueue(state,item)
       drain(state)
     } else {
       states.set(id, state)
@@ -369,11 +381,11 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     log(state, item, 'Queued')
     if (state.active || state.view.paused) publish(state, {})
   }
-  function assign(id: string, text: string, source: string, expectedAt: number) {
+  function assign(id: string, text: string, source: string, expectedAt: number, fresh = true) {
     if (typeof source !== 'string' || !source) throw Error('Review the assignment source.')
     const state=eligible(id,expectedAt,source)
     if(state.view.choices && !state.view.route)throw Error('Review the first model in the agent composer.')
-    const item=prepare(state,text,source,'auto',true)
+    const item=prepare(state,text,source,'auto',fresh)
     reserved.set(source,item.token)
     enqueue(state,item)
     drain(state)
@@ -452,7 +464,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     }
     drain(state)
   }
-  return { create, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
+  return { create, createChat, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
     retryDraft(token: string) { const draft = retries.get(token); return draft && { ...draft } },
     read: () => views, subscribe(listener: () => void) {
     listeners.add(listener)

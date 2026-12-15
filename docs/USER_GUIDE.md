@@ -12,11 +12,23 @@ Check the skill files, decide which rule to use and review the brief before send
 
 **[0.42.10 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Read the report in **Chat**, expand a tool group if it shows failures, or select **Activity → Tools only**. **Copy** keeps the Markdown. For records beyond the 2 MiB window or missing text, check the original client. Available in 0.42.10 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
+**Read file citations.** In **Chat** and **Next up**, select a cited filename to see or copy the recorded path. Canvas does not read the file. Expand **Memory sources** for references and notes. **Copy** keeps the filenames and omits recognized citation metadata. Select **Original** to see and copy the loaded reply with paths and source records. Select **Formatted** to return. Code examples and incomplete markers stay in the text.
+
+**Read your own message.** In **Chat**, **You** supports Markdown. Recognized Conductor attachments appear below the request. **Copy** copies the request with its Markdown. **Original** shows the loaded text including attachment instructions and paths. Use **Formatted** to switch back. For user messages longer than 6,000 characters, check the source app.
+
 **Forward a single question** · Select the latest request and its matching reply. Check the draft again if the local source changes. From the live receipt you can withdraw one queued message or request a local stop for a submitted turn. Remote work may continue. [See both receipts](preview/forwarding/README.md)
 
 Available in 0.42.10 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 **Settings feedback · 0.42.10** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](preview/feedback/README.md)
+
+## Create a task and keep chatting
+
+In **Canvas chat** or the dock, ask “Can you create a task?” or describe the outcome, such as “Find me a partner to prepare the exhibition checklist.” Check the proposed name, optional goal and main agent. Expand the suggestion to see your original message. You can add branches later.
+
+- **Create & chat** saves the task and opens its main agent. The first message is an editable draft of the name and goal. Only **Start** sends it to the selected client. Review the account and model first. Provider charges may apply.
+- **Save task** keeps the task without an agent. Open it and choose **Main agent** when a client is available. Use **Continue chat** to return to the same agent and draft in this window. The desktop saves the task locally. Reloading or closing the window ends the managed chat.
+- On desktop, a local Ollama agent can interpret the current message. Open the auto repair menu in Canvas chat to turn this off for the current chat. If unavailable, use “Create a task” or the task button. Browser demos use local commands and simulated conversations.
 
 ## All workspaces, grouped by project
 
@@ -26,7 +38,7 @@ Find a project on a green card. Click its number to expand workspaces in place, 
 
 **Next up** shows replies and shared artifacts before you prepare an assignment. Inspect any excerpts before assigning. **Sort nodes** can use seven days of local opening history. **Edit canvas name** stores a local alias and offers optional Ollama suggestions.
 
-**Experimental Mac direct send** requires macOS Accessibility and a verified, idle local Conductor main chat. A click can send a real, billable message. Choose **Use drafts only** to stay in manual mode. Check the target before retrying an uncertain result. [Privacy and permissions](PRIVACY.md)
+**Experimental Mac direct send** requires macOS Accessibility and a verified, idle local Conductor main chat. A click can send a real, billable message. Canvas reuses the selected chat or asks Conductor to open it in the background. Conductor may briefly come forward. **Open chat** intentionally switches to Conductor. Choose **Use drafts only** to stay in manual mode. Check the target before retrying an uncertain result. [Privacy and permissions](PRIVACY.md)
 
 ## 0.41.1 · Which agent asked the question?
 
@@ -66,7 +78,58 @@ The desktop app starts automatic setup by default. It can run status checks for 
 
 To try the first-run message without scanning your device, use `/#welcome` on the [local demo server](../README.md#run-the-demo).
 
+## Hand off to another agent on the canvas
+
+Select agent A. In the expanded **Session details** or **Subagent details** choose **Hand off** (**Hand off on canvas** for a Conductor source). The banner identifies A. Click agent B on the canvas or focus B and press Enter. You can switch workspaces or expand branches while choosing. Esc cancels.
+
+1. Check both names, providers, workspaces and ID endings. Edit the latest request and reply from A, include up to two earlier turns from the loaded page, or add selected artifact paths and URLs. Long excerpts have a […] marker. Only text is included. Remove any private information B should not see. Files and permissions stay where they are.
+2. Add a question or a next step. If you leave it blank, the message asks B to acknowledge the context and wait. **Preview full message** shows the actual text. **Confirm handoff** uses B’s model allowance and opens its chat for follow-up. The receiving client controls its available tools. A report without a chat can start a separate Canvas conversation with the selected model. Later handoffs reuse that conversation.
+3. If only **Open draft in B** appears, review the draft in B and use its available send or copy options. Existing drafts, active destinations and changed identities stop the handoff. Check an uncertain delivery in the original chat before trying again. Canvas never automatically resends it.
+
+For supported standalone or Conductor chats the direct action uses the same desktop send controls as **Message**. A confirmed post or reply adds a connection for this window. It does not certify task completion. Canvas-managed assignments use the managed forward history. For a tracked Conductor brief, use the separate **Hand off** action in the Conductor message composer.
+
+## Open the original conversation
+
+Select a session in the desktop app. Use **Open in Codex**, **Open in Claude** or **Open in Conductor** at the top of **Session details**, even when the summary is folded. The crosshair beside the name centers the node on the canvas. Neither action sends or copies your draft.
+
+- Codex uses the full thread ID, including for a subagent with its own thread. Claude Code needs a unique active Claude Desktop session linked to that CLI session. On Mac, a chat managed by Conductor opens through Conductor. **Open parent in…** targets the parent when the subagent has no separate window. Check the selected chat in the destination app. That app chooses which window to use.
+- **Open Antigravity**, **Open Antigravity IDE** and **Open VS Code** on Mac bring up the application only. For an exact record, use **Show in Finder**. Other desktop platforms offer **Show log folder** for indexed logs. For agents created inside Canvas, use **Focus chat**.
+- Click the small arrow beside the button to find the log or copy the session ID. **Copy resume command** is available for supported CLI sessions. Review the command and run it yourself in the original project if needed. Canvas never runs the copied command.
+
+## Chat with a subagent that only has a report
+
+Select the subagent, even if it is marked **Done**. In **Message · Canvas chat**, check the model and account beside the label. Opening a report or typing keeps the draft local. If no model is available, connect a supported client and choose **Check again**.
+
+1. Write your question. For context, **Quote reply** adds up to 2,000 characters from the latest available reply to the editable draft. Review it before sending. The first turn shares only your draft. The parent conversation, original logs and workspace files stay out of the new chat.
+2. Click **Send** or press Command or Control + Enter. Canvas creates one linked chat and sends your message in one step. Codex or Claude Code uses your selected account and may incur charges. Ollama uses an installed local model. The browser demo simulates replies.
+3. Read replies below the original report. Select the same subagent again to continue or click the Canvas chat heading to open its linked node. Both views share one draft and recent completed turns. The original report stays intact. If sending fails, check the status before trying again. There is no automatic retry.
+
+The chat belongs to this window and starts in an empty folder. Closing or reloading the window ends it. **Message parent**, when available before creation, opens a separate draft for review without sending.
+
+## Plan work from a workbench or workspace
+
+Open a project workbench or select a workspace. In **Message · Canvas chat**, describe the result you want. A workbench can divide a request among its member workspaces. A workspace limits the plan to that one workspace. The global Canvas chat draft stays separate.
+
+1. Expand the model row to check the account, model and exact input. **Plan** or Enter requests one analysis using your selected Codex or Claude Code account, which can consume quota or incur charges. You can also select a local Ollama model. Shift + Enter adds a line. Selecting a node does not start inference.
+2. Canvas includes your request and a bounded directory of names, branches, providers and statuses. It omits chat transcripts and file contents. Check names for sensitive text. The directory covers up to 24 workspaces and 32 available agents, taking recent candidates from each workspace in turn. For a partial list, open a narrower workspace.
+3. Check the proposed destinations, assumptions and constraints for up to six assignments. **Edit request** lets you clarify a question or change the plan. Replanning uses another turn. **Prepare all drafts** stages messages locally. It never starts workers. If a step cannot be prepared, earlier drafts stay in place.
+4. **Open draft** takes you to an existing chat. **Create and review draft** creates a Canvas thread under the proposed parent, or a new top-level agent in a workspace with no eligible candidates. These agents start with an empty folder and the planning account. Graph placement does not grant access to a checkout or inherit chat history. Review each draft before **Send** or **Start**. Execution can incur separate charges.
+
+Drafts, plans and Canvas children last for this window. An existing draft is never overwritten. A changed destination requires another review. If a checkout disappears, find its Canvas agents in **My agents**. No automatic retry or provider switch follows a failed plan. The browser demo simulates planning.
+
+## Message a standalone agent
+
+Select an agent and type in **Message** at the bottom of **Session details**. Drafts stay with each node in this window. Enter adds a line. **Send** or Command/Ctrl + Enter requests one turn in the selected conversation using the local CLI's default account. The client may send context to its service and incur model charges. Check the account before sending.
+
+- **Codex** checks the exact thread, account and workspace through its app server and requests a read-only sandbox. **Claude Code** checks the original project folder and session ID and requests a text reply with tools disabled.
+- **Antigravity**, **Muse Code** and **Copilot CLI** require an installed command with ACP session loading. Canvas checks the session before releasing the draft. Antigravity App and IDE records also require the CLI to replay the matching last user message. Some clients cannot resume these records. Client-configured tools may run.
+- **Copy draft** lets you paste into the original client, including VS Code Chat. **New agent** opens a separate setup with just your draft. Check the harness and account before starting. **Message parent** opens the parent for review and leaves existing drafts intact.
+
+If the chat changes, review the latest messages first. For an unconfirmed result, check the original client before trying again. Canvas keeps your draft and never retries automatically. A reply from the client can appear before the local history updates. Conductor and Canvas-managed chats keep their existing send controls.
+
 ## Find a session
+
+Drag **More nodes** or **More workspaces** by the label, count or empty space on the card. Only that card moves. A click, Enter or Space still shows the next page. Canvas remembers the position in this view, even when the count changes. Use **Layout** to clear all manual positions in the view.
 
 Use **⌘K** on Mac or **Ctrl K** on Windows and Linux. Expand a workspace, then select a session or child to inspect messages and tool activity. Drag the background to pan, scroll to zoom and choose **Fit** to bring expanded nodes into view.
 
@@ -78,6 +141,8 @@ Use **⌘K** on Mac or **Ctrl K** on Windows and Linux. Expand a workspace, then
 | Start a new conversation | Choose an installed client or plan a task. For an Agent Client Protocol (ACP) client, **Check protocol** starts the command and tests initialization. It leaves sign-in and a real task untested. |
 
 Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49406888320) uses six synthetic sessions. External client versions and local formats vary.
+
+**Working** counts agents in the current view, including collapsed branches. For standalone Codex sessions and native Codex subagents, Canvas looks for a turn start or execution activity within the last 90 seconds. A completion, final answer or interruption clears that signal. Only recent, unambiguous logs qualify. When a long operation goes silent or its activity falls outside the read window, a running agent may drop out of the count. Check the original session before starting a second run.
 
 ## Follow a release
 
@@ -91,6 +156,8 @@ Try this in the [browser demo](../README.md#run-the-demo). The corresponding des
 A main task groups existing branches. Removing a task leaves the branches intact. Desktop groupings persist locally. In the browser, reload to reset the example.
 
 ## Shared files and sites
+
+For a relative image mentioned by a worker inside `.context`, Canvas checks the reported location first. A repeated directory, a matching screenshot pattern on the same line or an abbreviated range endpoint can identify a specific file. Canvas checks that path without listing the folder. It skips unresolved shorthand and leaves saved paths alone. If a file moves, use **Rescan outputs** for detected links or **Edit links** to correct a bookmark. **Save and edit links** lets you save a corrected path for a detected item.
 
 Click the paperclip count on an agent or select an entry in **Artifacts**. Inspect why each agent is linked.
 

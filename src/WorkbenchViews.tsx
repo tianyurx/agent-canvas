@@ -7,10 +7,13 @@ import type { Space } from './types'
 import { exampleTasks } from './demoTasks'
 import { archiveTask, recordTask } from './TaskHistory'
 import type { Artifact } from './artifacts'
+import type { ChatTaskDraft, TaskDraft } from './taskChat'
+import type { Setup } from './runtime'
+import { useMainAgent, type AgentDefaults } from './MainAgent'
 import './workbenches.css'
 
 const native = isTauri()
-type Editing = { task?: Task; refs: Ref[]; draft?: { name: string; goal: string } }
+type Editing = { task?: Task; refs: Ref[]; draft?: TaskDraft; chat?: Pick<ChatTaskDraft,'zh'|'message'|'model'>; error?:string }
 const macHistory = native && /Macintosh|Mac OS/.test(navigator.userAgent)
 function readTasks() {
   try {
@@ -33,6 +36,12 @@ export function useWorkbenches(spaces: Space[]) {
   const latest = useRef(library)
   const writing = useRef(false)
   const [editing, edit] = useState<Editing | null>(null)
+  // The runtime and drafts live for one window. Never persist a stale runner
+  // id or associate another task by a mutable title or shared branch.
+  const [mainAgents,setMainAgents]=useState(()=>new Map<string,string>())
+  function bindAgent(taskId:string,id:string) {
+    setMainAgents(previous=>new Map(previous).set(taskId,id))
+  }
   const [selection, select] = useState<Pick<Workbench, 'id' | 'kind' | 'name'> | null>(null)
   const { boards, branches } = useMemo(() => workbenches(spaces, library.tasks), [spaces, library.tasks])
   // If an entire project disappears during refresh, keep the view empty until it returns.
@@ -98,7 +107,7 @@ export function useWorkbenches(spaces: Space[]) {
     const task = library.tasks.find(row => row.id === board?.id)
     edit({ task, refs: board?.refs ?? [] })
   }
-  return { ...library, cloud, showCloud, boards, branches, active, select, editing, edit, configure, save, update, home, showHome,
+  return { ...library, cloud, showCloud, boards, branches, active, select, editing, edit, configure, save, update, home, showHome, mainAgents,bindAgent,
     historyId, history, supportsHistory: macHistory || !native }
 
 }
@@ -149,8 +158,14 @@ export function BoardBar({ model, open }: Props) {
   </div>
 }
 
-export function TaskDialog({ model, open, editing, bookmarks }: Props & { editing: Editing; bookmarks: Artifact[] }) {
-  const { task } = editing
+export function TaskDialog({ model, open, editing, bookmarks, defaults, startChat }: Props & {
+  editing: Editing; bookmarks: Artifact[]; defaults:AgentDefaults; startChat:(task:Task,setup:Setup)=>void
+}) {
+  const { task,chat } = editing
+  const zh=chat?.zh
+  const l=(en:string,cn:string)=>zh?cn:en
+  const agent=useMainAgent(!!chat,!!zh,defaults,chat?.model)
+  const connect=!!task&&!!chat
   const dialog = useRef<HTMLDialogElement>(null)
   const [id] = useState(() => task?.id ?? newIdentifier())
   const [busy, setBusy] = useState(false)
@@ -174,9 +189,15 @@ export function TaskDialog({ model, open, editing, bookmarks }: Props & { editin
   }
   const visible = [...options].filter(([, item]) => [item.label, item.branch, ...item.spaces.map(s => s.name)]
     .some(field => field.toLowerCase().includes(query.trim().toLowerCase())))
-  async function submit() {
-    if (busy) return
-    if (!name.trim()) return fail('Enter a task name.')
+  async function submit(withChat:boolean) {
+    if (busy || (withChat&&!agent.ready)) return
+    if (!name.trim()) return fail(l('Enter a task name.','请给主任务起个名字。'))
+    if (connect) {
+      const current=model.tasks.find(t=>t.id===task.id)
+      if(!current||current.name!==task.name||current.goal!==task.goal||current.done)return fail(l('Task changed. Reopen it to continue.','任务已变化，请重新打开。'))
+      startChat(current,agent.setup(current.name))
+      return
+    }
     if (name.trim().length > 80 || goal.trim().length > 500) return fail('Shorten the task name to 80 characters and the goal to 500.')
     if (model.tasks.some(t => t.id !== task?.id && t.name.toLowerCase() === name.trim().toLowerCase())) {
       return fail('A task already uses this name. Choose a different name.')
@@ -192,7 +213,8 @@ export function TaskDialog({ model, open, editing, bookmarks }: Props & { editin
         ...(done ? { done } : {}), ...(outputs.length ? { outputs } : {}) }
       if (task) await model.update(next)
       else await model.save([...model.tasks, next])
-      open(next)
+      if(withChat)startChat(next,agent.setup(next.name))
+      else open(next)
     } catch (e) { fail((e as Error).message) }
     finally { setBusy(false) }
   }
@@ -206,19 +228,23 @@ export function TaskDialog({ model, open, editing, bookmarks }: Props & { editin
     } catch (e) { fail((e as Error).message) }
     finally { setBusy(false) }
   }
-  const title = removing ? 'Remove main task' : task ? 'Edit main task' : 'New main task'
+  const title = connect ? 'Main agent' : removing ? 'Remove main task' : task ? 'Edit main task' : 'New main task'
   return <dialog className="artifact-dialog task-dialog" aria-label={title} ref={dialog} onCancel={e => { e.preventDefault(); close() }}>
-    <form inert={busy} aria-busy={busy} onSubmit={e => { e.preventDefault(); if (!removing) void submit() }}>
-      <header><Target size={18} />{title}
+    <form inert={busy} aria-busy={busy} onSubmit={e => { e.preventDefault(); if (!removing) void submit(!!chat) }}>
+      <header><Target size={18} />{chat?connect?l('Main agent','主 Agent'):l('New main task','新建主任务'):title}
         <button type="button" className="icon-button" aria-label="Close" onClick={close}><X size={16} /></button>
       </header>
-      {removing ? <p>Remove “{task?.name}” and its links from Canvas? Files, branches and bookmarks stay intact. {model.supportsHistory
+      {chat&&<div className="task-chat-intro">
+        <strong>{connect?task.name:l('What should your main agent work on?','可以。你希望主 Agent 帮你做什么？')}</strong>
+        {chat.message&&<details><summary>{chat.model?l('Draft suggested by ','草稿建议来自 ')+chat.model:l('Original request','原始请求')}</summary>{chat.message}</details>}
+      </div>}
+      {connect?null:removing ? <p>Remove “{task?.name}” and its links from Canvas? Files, branches and bookmarks stay intact. {model.supportsHistory
         ? native ? 'Restore this task from Tasks → Recently removed on this Mac.' : 'Demo · Restore from Tasks → Recently removed until reload.'
         : 'You cannot undo this removal.'}</p> : <>
-        <label>Task name<input value={name} maxLength={80} autoFocus placeholder="e.g. Ship the release"
+        <label>{l('Task name','任务名称')}<input aria-label="Task name" value={name} maxLength={80} autoFocus placeholder={l('e.g. Ship the release','例如，准备新版发布')}
           onChange={e => setName(e.target.value)} /></label>
-        <label>Goal &amp; expected deliverables
-          <textarea rows={2} maxLength={500} value={goal} placeholder="What should be ready when this is done?" onChange={e=>setGoal(e.target.value)}/>
+        <label>{l('Goal & expected deliverables','目标与交付物（选填）')}
+          <textarea aria-label="Goal & expected deliverables" rows={2} maxLength={500} value={goal} placeholder={l('What should be ready when this is done?','例如，整理一份发版检查清单')} onChange={e=>setGoal(e.target.value)}/>
         </label>
         {task && <label>Task status<select value={done?'done':'open'} onChange={e=>setDone(e.target.value==='done')}>
           <option value="open">Open</option><option value="done">Complete</option>
@@ -228,7 +254,9 @@ export function TaskDialog({ model, open, editing, bookmarks }: Props & { editin
             <X size={12}/> Unlink {bookmarks.find(b=>b.id===id)?.name || 'unavailable item · '+id.slice(-6)}
           </button>)}
         </div>}
-        {!!options.size && <><label>Branches (optional) · {selected.size} selected
+        {!!options.size && <details className="task-branches" open={!chat||!!selected.size}>
+          <summary>{l('Branches (optional)','关联分支（选填）')} · {selected.size} {l('selected','已选')}</summary>
+          <label>
           <input type="search" aria-label="Find branches" value={query} onChange={e => search(e.target.value)}
             placeholder="Find a project, workspace or branch" />
         </label>
@@ -247,17 +275,29 @@ export function TaskDialog({ model, open, editing, bookmarks }: Props & { editin
             </label>
           })}
         </div>
-        </>}
-        <p>{selected.size > 0 && 'Includes all workspaces on selected branches. '}{!native ? 'Demo · Tasks and simulated history reset on reload.' :
+        </details>}
+        <p>{selected.size > 0 && l('Includes all workspaces on selected branches. ','包含所选分支的所有工作区。')}{zh?
+          native?macHistory?'任务和关联记录保存在本机私有 Git 历史中。':'任务保存在本机。':'演示模式下刷新会重置任务和对话。'
+          :!native ? 'Demo · Tasks and simulated history reset on reload.' :
           macHistory ? 'Task details and links are versioned in private local Git history, even after removal. Project repositories are untouched.' :
           'Saved locally. Task Git history is currently available on Mac.'}</p>
       </>}
-      {(model.issue || error) && <p role="alert">{model.issue || error}</p>}
+      {chat&&<>
+        {agent.fields}
+        <p>{l('The first message is a draft. Only Start sends it. Chat lasts for this window.',
+          '首条消息会先放入草稿，点击 Start 才发送。对话仅保留在本次窗口中。')}</p>
+      </>}
+      {(model.issue || error || editing.error) && <p role="alert">{model.issue || error || editing.error}</p>}
       <footer>
-        {task && !removing && <button type="button" className="icon-button" aria-label="Remove main task" title="Remove main task" onClick={() => { fail(''); confirm(true) }}><Trash2 size={14} /></button>}
+        {task && !connect && !removing && <button type="button" className="icon-button" aria-label="Remove main task" title="Remove main task" onClick={() => { fail(''); confirm(true) }}><Trash2 size={14} /></button>}
         <span />
-        <button type="button" className="toolbar-button" onClick={() => removing ? confirm(false) : close()}>Cancel</button>
-        {removing ? <button type="button" className="toolbar-button" disabled={busy} onClick={remove}>{busy ? 'Removing…' : 'Remove task'}</button>
+        <button type="button" className="toolbar-button" aria-label="Cancel" onClick={() => removing ? confirm(false) : close()}>{l('Cancel','取消')}</button>
+        {chat?<>
+          {!connect&&<button type="button" className="toolbar-button" aria-label="Save task" disabled={busy||!!model.issue} onClick={()=>void submit(false)}>{l('Save task','仅保存任务')}</button>}
+          <button type="submit" className="toolbar-button artifact-primary" disabled={busy||!!model.issue||!agent.ready}>
+            {busy?l('Saving…','保存中…'):connect?l('Open chat','打开对话'):l('Create & chat','创建并对话')}
+          </button>
+        </>:removing ? <button type="button" className="toolbar-button" disabled={busy} onClick={remove}>{busy ? 'Removing…' : 'Remove task'}</button>
           : <button type="submit" className="toolbar-button artifact-primary" disabled={busy || !!model.issue}>{busy ? 'Saving…' : 'Save task'}</button>}
       </footer>
     </form>

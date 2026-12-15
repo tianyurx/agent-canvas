@@ -22,3 +22,5 @@
 .conductor-login { color:#f6c68f; }
 .conductor-option label { padding:4px 0; font-weight:500; }
 .conductor-option input { accent-color:#b5a4ff; margin:0; }
+.session-compose .conductor-option > .event { margin-top:6px; overflow-wrap:anywhere; }
+.session-compose .conductor-row > button:first-child { gap:5px; }

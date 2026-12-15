@@ -1,4 +1,7 @@
-//! Canvas owns only fresh, one-turn workers. Never attach to a discovered PID or chat.
+//! All workers are fresh, one-turn processes. Only the explicit standalone message
+//! command may resume a checked session. Never attach to a discovered PID.
+pub(crate) mod standalone;
+
 use crate::{managed_acp, runtime_auth::profiles::Account};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -56,6 +59,8 @@ pub(crate) struct Request {
     prompt: String,
     #[serde(default, rename = "suggestName")]
     suggest_name: bool,
+    #[serde(default, rename = "parseIntent")]
+    parse_intent: bool,
     history: Vec<Pair>,
     account: Option<Account>,
 }
@@ -89,30 +94,38 @@ fn valid_turn_ids(node: &str, token: &str) -> bool {
 }
 impl Jobs {
     fn begin(&mut self, r: &Request) -> Result<(Flag, NodeBinding), TurnFailure> {
+        let stop = self.claim(&r.node, &r.token)?;
+        let binding = self.destinations.entry(r.node.clone()).or_default().clone();
+        Ok((stop, binding))
+    }
+    fn claim(&mut self, node: &str, token: &str) -> Result<Flag, TurnFailure> {
         // A duplicate could already have reached a provider. A late stop or
         // shutdown must never turn that ambiguity into proof of non-delivery.
-        if self.seen.len() >= 50000 || self.seen.contains(&r.token) {
+        if self.seen.len() >= 50000 || self.seen.contains(token) {
             return Err(TurnFailure {
                 delivery: Delivery::Unknown,
                 message: "Duplicate or expired operation. No new request was sent.".into(),
             });
         }
-        if self.closing || self.early_stops.remove(&(r.node.clone(), r.token.clone())) {
-            self.seen.insert(r.token.clone());
+        if self.closing
+            || self
+                .early_stops
+                .remove(&(node.to_owned(), token.to_owned()))
+        {
+            self.seen.insert(token.to_owned());
             return Err(TurnFailure::before(managed_acp::NOT_SENT));
         }
-        if self.active.len() >= 8 || self.active.contains_key(&r.node) {
+        if self.active.len() >= 8 || self.active.contains_key(node) {
             return Err(TurnFailure {
                 delivery: Delivery::Unknown,
                 message: "Another request is active. Wait for it to finish.".into(),
             });
         }
-        self.seen.insert(r.token.clone());
+        self.seen.insert(token.to_owned());
         let stop = Arc::new(AtomicBool::new(false));
         self.active
-            .insert(r.node.clone(), (r.token.clone(), stop.clone()));
-        let binding = self.destinations.entry(r.node.clone()).or_default().clone();
-        Ok((stop, binding))
+            .insert(node.to_owned(), (token.to_owned(), stop.clone()));
+        Ok(stop)
     }
     fn stop(&mut self, node: &str, token: &str) -> Result<(), String> {
         if let Some((current, flag)) = self.active.get(node) {
@@ -348,6 +361,15 @@ fn hex(s: &str) -> bool {
     s.len() == 32 && s.bytes().all(|ch| ch.is_ascii_hexdigit())
 }
 fn validate(r: &Request) -> Result<Adapter, String> {
+    if r.parse_intent
+        && (r.harness != "ollama"
+            || r.suggest_name
+            || r.account.is_some()
+            || !r.history.is_empty()
+            || r.prompt.chars().count() > 3200)
+    {
+        return Err("Chat intent requires a single short local Ollama request.".into());
+    }
     if r.suggest_name
         && (r.harness != "ollama"
             || r.account.is_some()
@@ -416,6 +438,12 @@ fn message(r: &Request) -> String {
         let mut body = json!({"model":r.model,"stream":false,"truncate":false,"shift":false,"messages":messages});
         if r.suggest_name {
             body["options"] = json!({"num_predict":64,"temperature":0.1});
+            body["think"] = json!(false);
+        }
+        if r.parse_intent {
+            body["format"] = serde_json::from_str(include_str!("../../src/chatIntent.schema.json"))
+                .expect("embedded Canvas intent schema");
+            body["options"] = json!({"num_predict":384,"temperature":0});
             body["think"] = json!(false);
         }
         return body.to_string();

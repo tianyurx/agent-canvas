@@ -9,7 +9,17 @@ const native = isTauri()
 
 type Props = { item: Artifact; local: boolean; image: boolean; external: () => void }
 
-export function ArtifactViewer({ item, local, image, external }: Props) {
+export function artifactError(cause: unknown, saved: boolean, fallback?: string) {
+  const detail = cause instanceof Error ? cause.message : String(cause ?? '')
+  if (detail === 'The artifact file was not found.') {
+    return saved
+      ? 'File not found at this path. Use “Edit links” to update the saved path.'
+      : 'File not found at this path. Rescan outputs or use “Save and edit links” to set the correct path.'
+  }
+  return (detail || 'Canvas could not open this item.') + (fallback ? ' Try “' + fallback + '” to open it externally.' : '')
+}
+
+export function ArtifactViewer({ item, local, image, external, saved }: Props & { saved: boolean }) {
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState('')
   const [demo, showDemo] = useState(false)
@@ -22,8 +32,7 @@ export function ArtifactViewer({ item, local, image, external }: Props) {
     try {
       await invoke<void>('view_artifact', { address: item.address })
     } catch (cause) {
-      const detail = typeof cause === 'string' ? cause : cause instanceof Error ? cause.message : ''
-      setError((detail || 'Canvas could not open this item.') + ' Try “' + fallback + '” to open it externally.')
+      setError(artifactError(cause, saved, fallback))
     } finally { setOpening(false) }
   }
 

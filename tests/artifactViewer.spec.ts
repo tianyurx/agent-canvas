@@ -36,7 +36,7 @@ async function desktop(p: Page, mac = true) {
         if (cmd === 'code_editors') return []
         if (['open_artifact', 'view_artifact', 'preview_artifact'].includes(cmd)) {
           actions.push({ cmd, args })
-          if (cmd === 'view_artifact' && sessionStorage.getItem('reject')) throw 'Cannot read this file.'
+          if (cmd === 'view_artifact' && sessionStorage.getItem('reject')) throw sessionStorage.getItem('reject')
           return
         }
         throw Error('Unsupported fixture command')
@@ -72,7 +72,7 @@ test('Mac viewer receives only a clicked address, including manual images, offli
 
 test('viewer errors belong to the selected artifact and never send it externally without a separate click', async ({ page: p }) => {
   await desktop(p)
-  await p.evaluate(() => sessionStorage.setItem('reject', 'yes'))
+  await p.evaluate(() => sessionStorage.setItem('reject', 'Cannot read this file.'))
   await choose(p, 'PNG')
   await button(p, 'Open in Canvas').click()
   await expect(p.locator('.artifact-open [role=alert]')).toContainText('Cannot read this file.')
@@ -85,6 +85,19 @@ test('viewer errors belong to the selected artifact and never send it externally
   await button(p, 'Open file').click()
   await expect(p.locator('.artifact-open [role=alert]')).toHaveCount(0)
   expect((await calls(p)).map((action: { cmd: string }) => action.cmd)).toEqual(['view_artifact', 'view_artifact', 'open_artifact'])
+})
+
+test('missing bookmarks offer a path correction without retrying the missing file externally', async ({ page: p }) => {
+  await desktop(p)
+  await p.evaluate(() => sessionStorage.setItem('reject', 'The artifact file was not found.'))
+  await choose(p, 'PNG')
+  await button(p, 'Open in Canvas').click()
+  const error = p.locator('.artifact-open [role=alert]')
+  await expect(error).toContainText('Edit links')
+  await expect(error).not.toContainText('Open file')
+  await button(p, 'Edit links').click()
+  await expect(p.getByLabel('URL or absolute file path')).toHaveValue(samples.PNG)
+  expect(await calls(p)).toEqual([{ cmd: 'view_artifact', args: { address: samples.PNG } }])
 })
 
 test('non-Mac desktops keep the original external actions', async ({ page: p }) => {

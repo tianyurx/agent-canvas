@@ -1,0 +1,49 @@
+.inspector:has(.scope-chat) { overflow:auto }
+.inspector:has(.scope-chat) > .link-scroll { min-height:116px; flex:1 0 116px }
+.node-jump.workbench-space > svg:first-child { margin-left:0; flex:none }
+.workbench-space > span { flex:1 }
+.workbench-space > small { white-space:nowrap }
+.scope-chat {
+  margin-top:auto; flex:0 1 auto; min-height:min-content; border-top:1px solid var(--line); padding:12px 14px;
+  display:flex; flex-direction:column; gap:9px; background:var(--surface);
+  font-size:12px; line-height:1.5; color:var(--text); overflow-wrap:anywhere;
+}
+.scope-chat header,.scope-route,.scope-progress,.scope-chat .chat-composer button {
+  display:flex; align-items:center; gap:6px
+}
+.scope-chat header { font-weight:600 }
+.scope-chat header svg,.scope-chat header span { color:var(--accent) }
+.scope-chat header b { color:#84ddca; font-size:10px }
+.scope-chat header button,.scope-progress button,.scope-edit,.scope-route {
+  background:transparent; border:0; color:var(--accent); padding:0; font-size:11px
+}
+.scope-chat header button,.scope-progress button { margin-left:auto }
+.scope-route { text-align:left; color:#c6bcff }
+.scope-route span { flex:1; min-width:0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap }
+.scope-route[aria-expanded=true] svg:last-child { transform:rotate(180deg) }
+.scope-chat small { color:var(--muted); display:block; font-size:11px }
+.scope-chat [role=alert] { color:#ffc48b }
+.scope-chat .chat-composer { padding:9px; gap:6px }
+.scope-chat .chat-composer textarea:focus-visible { outline:none }
+.scope-chat .chat-composer:focus-within { outline:1px solid var(--accent) }
+.scope-chat .chat-composer button { border-radius:8px; font-weight:600; padding:6px 8px; gap:3px }
+.scope-chat .chat-composer button:disabled { opacity:.55 }
+.scope-chat:has(.scope-review,.scope-settings) { min-height:290px }
+.scope-settings,.scope-review { overflow:auto; overscroll-behavior:contain; min-height:90px }
+.scope-review { min-height:145px }
+.scope-settings,.scope-settings .task-agent,.scope-review article { border-radius:10px; background:#20212a; display:grid; gap:8px; min-width:0 }
+.scope-settings,.scope-review article { border:1px solid #38394a; padding:10px }
+.scope-settings label { display:grid; gap:4px; min-width:0; color:var(--muted) }
+.scope-settings :is(select,input:not([type=checkbox])) {
+  min-width:0; max-width:100%; padding:5px; background:#181821; color:var(--text); border:1px solid #414254; border-radius:6px
+}
+.scope-settings select { margin-left:auto }
+.scope-settings summary { cursor:pointer; color:var(--accent) }
+.scope-settings pre { font-size:11px; white-space:pre-wrap }
+.scope-review p { margin:0; white-space:pre-wrap }
+.scope-review .scope-question + p { margin-top:9px }
+.scope-review > * + * { margin-top:9px }
+.scope-question { background:#302b46; padding:8px 11px; border-radius:11px 11px 2px 11px; width:fit-content; max-width:92%; margin-left:auto!important }
+.scope-review article strong { color:#89ddc4 }
+.scope-review article button { justify-self:start; color:#d3cbff }
+.scope-usage { border-top:1px solid var(--line); padding-top:8px }

@@ -109,7 +109,7 @@ for(const [a,labels] of [['topic',topics],['state',states],['frequency',frequenc
   for(const [key,,,alias] of labels)candidates.push([a,key,alias])
 }
 for(const [key,alias] of Object.entries(sources))candidates.push(['source',key,alias])
-const question=/分类|分组|列表|整理|列出|有哪些|有什么|看看|查看|定时|排期|计划任务|任务|\b(?:schedules?|shedules?|tasks?|jobs?|categories|groups?|list|organize|categorize|summarize)\b/
+const question=/分类|分组|列表|整理|列出|有哪些|有什么|看看|查看|定时|排期|计划任务|\b(?:schedules?|shedules?|jobs?|categories|groups?|list|organize|categorize|summarize)\b/
 
 // The remaining words must be harmless fillers. A second category, a condition,
 // an exception or an unrecognized qualifier cannot silently broaden the scope.

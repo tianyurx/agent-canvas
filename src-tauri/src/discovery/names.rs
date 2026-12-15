@@ -3,7 +3,6 @@ use super::{uuid, Agent, Stamp};
 use serde_json::Value;
 use std::{
     collections::HashMap,
-    fs,
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
 };
@@ -24,16 +23,6 @@ pub(super) fn clean(text: &str) -> Option<String> {
 pub(super) struct Names {
     codex: Option<(PathBuf, Stamp, HashMap<String, String>)>,
     claude: HashMap<PathBuf, (Stamp, Option<String>)>,
-}
-
-fn stamp(path: &Path) -> Option<Stamp> {
-    let m = fs::symlink_metadata(path).ok()?;
-    m.is_file().then_some(())?;
-    Some(Stamp {
-        identity: crate::tool_links::identity(&m),
-        modified: m.modified().ok()?,
-        length: m.len(),
-    })
 }
 
 fn records(path: &Path, size: u64, limit: u64, mut visit: impl FnMut(&Value)) -> Option<()> {
@@ -70,7 +59,7 @@ impl Names {
     fn refresh_index(&mut self, home: &Path) -> Option<()> {
         let path = home.join("session_index.jsonl");
         let previous = self.codex.take();
-        let info = stamp(&path)?;
+        let info = Stamp::read(&path)?;
         if previous
             .as_ref()
             .is_some_and(|(p, s, _)| p == &path && s == &info)
@@ -130,7 +119,9 @@ impl Names {
                         .cloned()
                 }
                 "claude" => {
-                    let Some(info) = stamp(file) else { continue };
+                    let Some(info) = Stamp::read(file) else {
+                        continue;
+                    };
                     let title = match previous.remove(file) {
                         Some((s, label)) if s == info => label,
                         _ => claude_name(file, info.length, &a.sid),

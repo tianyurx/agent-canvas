@@ -368,3 +368,204 @@ fn creation_sort_uses_reported_times_and_tolerates_old_schemas() {
     assert_eq!(a.route_revision, original.agents[0].route_revision);
     assert_ne!(a.created, Some(a.updated));
 }
+
+fn activity(file: &std::path::Path, kind: &str, payload: serde_json::Value, seconds_ago: i64) {
+    use std::io::Write;
+    let ts = chrono::Utc::now() - chrono::Duration::seconds(seconds_ago);
+    let event = json!({"timestamp":ts.to_rfc3339(),"type":kind,"payload":payload});
+    writeln!(
+        fs::OpenOptions::new().append(true).open(file).unwrap(),
+        "{event}"
+    )
+    .unwrap();
+}
+
+fn activity_status(f: &mut Fixture, id: &str) -> String {
+    f.e.scan(false, true)
+        .agents
+        .into_iter()
+        .find(|a| a.provider == "codex" && a.sid == id)
+        .unwrap()
+        .status
+}
+
+#[test]
+fn standalone_codex_work_follows_real_turn_boundaries_and_not_file_touches() {
+    let mut f = Fixture::new();
+    let path = codex(&f, "active", SID, None);
+    assert_eq!(activity_status(&mut f, SID), "recent");
+    for (start, stop) in [
+        ("task_started", "task_complete"),
+        ("turn_started", "turn_complete"),
+        ("task_started", "turn_aborted"),
+        ("task_started", "error"),
+        ("turn_started", "thread_rolled_back"),
+    ] {
+        activity(&path, "event_msg", json!({"type":start,"turn_id":"run"}), 2);
+        assert_eq!(activity_status(&mut f, SID), "working");
+        assert_eq!(activity_status(&mut f, SID), "working");
+        activity(&path, "event_msg", json!({"type":stop,"turn_id":"run"}), 1);
+        activity(&path, "event_msg", json!({"type":"token_count"}), 0);
+        assert_eq!(activity_status(&mut f, SID), "recent");
+    }
+    activity(
+        &path,
+        "event_msg",
+        json!({"type":"task_started","turn_id":"stale"}),
+        95,
+    );
+    activity(&path, "event_msg", json!({"type":"token_count"}), 0);
+    assert_eq!(activity_status(&mut f, SID), "recent");
+    activity(&path, "response_item", json!({"type":"function_call"}), 1);
+    assert_eq!(activity_status(&mut f, SID), "working");
+    activity(
+        &path,
+        "response_item",
+        json!({"type":"message","phase":"final_answer"}),
+        0,
+    );
+    assert_eq!(activity_status(&mut f, SID), "recent");
+}
+
+#[test]
+fn standalone_codex_detects_long_turns_beyond_the_tail_without_reviving_a_closed_turn() {
+    let mut f = Fixture::new();
+    let path = codex(&f, "long", SID, None);
+    activity(
+        &path,
+        "event_msg",
+        json!({"type":"task_started","turn_id":"long"}),
+        800,
+    );
+    activity(
+        &path,
+        "response_item",
+        json!({"type":"function_call_output","output":"x".repeat(300_000)}),
+        12,
+    );
+    let item = json!({"type":"item_completed","turn_id":"long","thread_id":SID,"item":{"type":"CommandExecution"}});
+    activity(&path, "event_msg", item.clone(), 10);
+    activity(&path, "response_item", json!({"type":"reasoning"}), 8);
+    let bytes = fs::read(&path).unwrap();
+    assert!(!f
+        .e
+        .scan(false, false)
+        .agents
+        .iter()
+        .any(|a| a.provider == "codex"));
+    assert_eq!(activity_status(&mut f, SID), "working");
+    assert_eq!(fs::read(&path).unwrap(), bytes);
+    activity(
+        &path,
+        "event_msg",
+        json!({"type":"task_complete","turn_id":"long"}),
+        2,
+    );
+    activity(&path, "event_msg", item, 1);
+    assert_eq!(activity_status(&mut f, SID), "recent");
+}
+
+#[test]
+fn codex_work_rejects_ambiguous_imported_foreign_and_truncated_records() {
+    use std::io::Write;
+    let mut f = Fixture::new();
+    let path = codex(&f, "main", SID, None);
+    for event in [
+        json!({"type":"task_started","turn_id":"external-import-turn-1"}),
+        json!({"type":"turn_started","thread_id":CHILD,"turn_id":"foreign"}),
+        json!({"type":"task_started"}),
+        json!({"type":"task_started","turn_id":""}),
+    ] {
+        activity(&path, "event_msg", event, 1);
+        assert_eq!(activity_status(&mut f, SID), "recent");
+    }
+    activity(
+        &path,
+        "event_msg",
+        json!({"type":"task_started","turn_id":"run"}),
+        1,
+    );
+    let other = codex(&f, "copy", SID, None);
+    assert!(!f
+        .e
+        .scan(false, true)
+        .agents
+        .iter()
+        .any(|a| a.provider == "codex"));
+    fs::remove_file(other).unwrap();
+    assert_eq!(activity_status(&mut f, SID), "working");
+    fs::OpenOptions::new()
+        .append(true)
+        .open(&path)
+        .unwrap()
+        .write_all(b"{\"type\":\"event_msg\"")
+        .unwrap();
+    assert_eq!(activity_status(&mut f, SID), "recent");
+}
+
+#[test]
+fn codex_child_progress_does_not_override_conductor_or_make_the_parent_working() {
+    let mut f = Fixture::new();
+    f.writer
+        .execute_batch("UPDATE sessions SET agent_type='codex',status='idle'")
+        .unwrap();
+    let parent = codex(&f, "parent", SID, None);
+    let child = codex(&f, "child", CHILD, Some(SID));
+    for path in [&parent, &child] {
+        activity(
+            path,
+            "event_msg",
+            json!({"type":"task_started","turn_id":"run"}),
+            1,
+        );
+    }
+    assert_eq!(activity_status(&mut f, SID), "idle");
+    assert_eq!(activity_status(&mut f, CHILD), "working");
+    let snapshot = f.e.scan(false, true);
+    assert_eq!(
+        snapshot
+            .agents
+            .iter()
+            .filter(|a| a.status == "working")
+            .count(),
+        1
+    );
+    activity(
+        &child,
+        "event_msg",
+        json!({"type":"turn_aborted","turn_id":"run"}),
+        0,
+    );
+    assert_eq!(activity_status(&mut f, CHILD), "recent");
+}
+
+#[test]
+fn codex_status_looks_past_large_outputs_and_requires_thread_bound_progress() {
+    let mut f = Fixture::new();
+    let path = codex(&f, "large", SID, None);
+    let padding = json!({"type":"custom_tool_call_output","output":"x".repeat(1_050_000)});
+    activity(&path, "response_item", padding.clone(), 15);
+    let mark = |sid: &str, kind: &str| json!({"type":"item_completed","thread_id":sid,"turn_id":"live","item":{"type":kind}});
+    activity(&path, "event_msg", mark(CHILD, "ImageView"), 13);
+    assert_eq!(activity_status(&mut f, SID), "recent");
+    activity(&path, "response_item", padding.clone(), 12);
+    activity(&path, "event_msg", mark(SID, "ImageView"), 10);
+    activity(
+        &path,
+        "response_item",
+        json!({"type":"custom_tool_call_output","output":"y".repeat(530_000)}),
+        9,
+    );
+    activity(&path, "event_msg", json!({"type":"token_count"}), 8);
+    assert_eq!(activity_status(&mut f, SID), "working");
+    activity(&path, "response_item", padding, 7);
+    activity(&path, "event_msg", mark(SID, "ContextCompaction"), 5);
+    assert_eq!(activity_status(&mut f, SID), "working");
+    activity(
+        &path,
+        "event_msg",
+        json!({"type":"task_complete","turn_id":"live"}),
+        2,
+    );
+    assert_eq!(activity_status(&mut f, SID), "recent");
+}

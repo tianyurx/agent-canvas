@@ -6,6 +6,12 @@
 - Standard builds have no Canvas cloud service configured. Imports can copy a transcript. Sending a task can share a prompt, context or files through the selected client, using its own tools, account, network, billing and retention policies. Review the destination, branch, access and contents first. Check uncertain results before retrying.
 - Share only synthetic data in feedback. Discord, GitHub, email and external tools are separate services. Never publish tokens, identifying screenshots or unredacted logs.
 
+## Local intent agent
+
+Submitting a message in Canvas chat or its dock can send that message and a fixed classification prompt to an installed Ollama model on loopback. This is enabled by default on desktop for the current chat. It is separate from periodic setup checks. Turn it off in the chat’s auto repair menu. No history, attachments, workspace details or job lists are added. A missing model, invalid response or timeout falls back to local commands. There is no online retry. Creating a task stores the approved task fields. The main agent receives a draft only when you choose **Start**.
+
+桌面端默认使用本地解析。提交 Canvas chat 或底部输入框里的消息时，Canvas 可以把本条消息和固定的分类提示交给本机 Ollama，不附加聊天历史、文件、工作区信息或排期清单。可在聊天的自动修复菜单关闭本次对话的解析，该选项独立于定期设置检查。缺少模型、结果无效或超时时使用本地指令，不会改用在线模型重试。创建任务会保存确认后的任务字段。只有点击 **Start** 才会向主 Agent 发送草稿。
+
 ## 简体中文
 
 - 在 0.42.10 中，启用 **Auto-link outputs** 后，选中会话可回查有限范围内的较早本地记录。文件引用可能显示在 Artifacts，打开前请核对链接。Mac 辅助功能权限允许 Universal Agent Canvas 控制其他应用。你可以不授权，继续使用草稿。
@@ -33,6 +39,14 @@ Reading local files, opening an external preview, authorizing a provider, sendin
 - 具名账号的自动选择可在本机保存核对值与随机盐，用于重启后核对授权。请妥善保管备份，升级后逐个核对 **Allow in Auto**。关闭该选项或移除账号配置可删除核对值，共用的随机盐会保留。
 - 清空本地回执无法撤回已发送的消息。延迟回复仍可能显示在当前窗口。重新开启保存只影响之后的任务。再次发送前请先到原工具核实。本地停止无法证明远端执行或计费已终止。
 
+## User messages in Chat
+
+Canvas formats the loaded message locally. Attachment labels use recorded metadata and never read files. **Copy** copies the request with its Markdown. **Original** can include private attachment paths when you copy. Forwarding and handoffs still use their existing excerpts.
+
+## Chat 中的用户消息
+
+Canvas 在本机渲染已读取的消息。附件标签来自记录中的信息，不会读取文件。默认点 **Copy** 复制正文 Markdown。在 **Original** 里复制可能包含私人附件路径。转发和交接仍沿用原来的摘录范围。
+
 ## Agent reports · 0.42.1
 
 The selected node can show longer replies and links from local records. Chat can read up to three additional pages of tool-only history to find a reply. Markdown images appear as links and do not load automatically. Copy places the original reply on the system clipboard. Review it for private text and file paths before pasting. Forwarding keeps its existing excerpt limits.
@@ -47,7 +61,7 @@ The selected node can show longer replies and links from local records. Chat can
 - **Edit canvas name** can display titles from Conductor, the Codex name index and Claude session metadata. A title could contain sensitive text. Review it before sharing your screen. **Use original** removes a local alias. **Suggest with local AI** looks up Ollama models on loopback. Selecting **Suggest name** submits the shown excerpts to the selected model. Review the excerpts and model configuration first.
 - **Next up** can read the newest local page for the selected session and any subagent you expand. Reading a reply or listing shared artifacts does not attach them to the assignment. Opening a site can contact that site. Check the title, status, excerpt and destination before assigning work.
 - **Direct send** is experimental on Mac. Only grant macOS Accessibility to an app you trust. Granting permission alone sends nothing. On eligible idle local Conductor main chats, an authorized app defaults to clicking **Send**. An existing Enter preference can still apply. Choose **Use drafts only** to disable direct sending and revoke system access under **Privacy & Security → Accessibility** if no longer needed.
-- When you send, Canvas brings the signed Conductor app forward, checks the target and editor, enters plain text and asks Conductor to send. It checks the local event log for a matching new user message. Your provider may receive and retain the message and charge for usage. An interrupted action can leave a draft or an unconfirmed delivery. Check the target before retrying. Manual copy replaces your clipboard.
+- When you send, Canvas verifies the signed Conductor app, checks the target and editor, enters plain text and asks Conductor to send. It may change the selected tab in the background. If Conductor takes focus, Canvas may request a return. To avoid interrupting you, it compares temporary counts of key presses, clicks and scrolling. It reads no key values or click locations and saves no counts. It checks the local event log for a matching new user message. Your provider may receive and retain the message and charge for usage. An interrupted action can leave a draft or an unconfirmed delivery. Check the target before retrying. Manual copy replaces your clipboard.
 
 ## 工作台与消息核对 · 0.42.10
 
@@ -55,4 +69,4 @@ The selected node can show longer replies and links from local records. Chat can
 - **Edit canvas name** 可显示 Conductor、Codex 名称索引和 Claude 会话元数据中的标题。共享屏幕前请检查敏感信息。选 **Use original** 可移除别名。展开 **Suggest with local AI** 会查询本机 Ollama 模型列表。点击 **Suggest name** 会将显示的摘录交给所选模型，请先核对内容和模型配置。
 - **Next up** 可读取选中会话和展开的子 Agent 最新一页本地记录。阅读回复和列出共享成果不会自动把内容附到任务中。打开网站可能会访问该站。分配任务前请核对标题、状态、摘录和接收方。
 - **Direct send** 是 Mac 实验功能。仅向可信应用授予系统辅助功能权限。授权本身不会发消息。符合条件的空闲本地 Conductor 主会话在授权后默认点击 **Send** 发送，已保存的回车发送偏好仍可能生效。选择 **Use drafts only** 可停用直发，不再需要时可在系统的「隐私与安全性 → 辅助功能」撤销权限。
-- 发送时，Canvas 切到已核验签名的 Conductor，检查目标和编辑框，填入纯文本并请求发送，再从本地事件记录核对新用户消息。服务商可能接收、保存内容并计费。操作中断可能留下草稿，也可能已经送达。重试前请先回原会话核实。手动复制会替换剪贴板内容。
+- 发送时，Canvas 核验 Conductor 签名、目标会话和编辑框，填入纯文本并请求发送，再从本地事件记录核对新用户消息。Conductor 当前标签页可能在后台切换。若 Conductor 自行来到前台，Canvas 会尝试切回。为避免打断操作，Canvas 临时比较按键、点击和滚动次数，不读取按键内容或点击位置，也不保存这些次数。服务商可能接收、保存内容并计费。操作中断可能留下草稿，也可能已经送达。重试前请先回原会话核实。手动复制会替换剪贴板内容。

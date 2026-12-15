@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { accountPool } from './accountPool'
 import { selectAccount, type AccountRow } from './accountSelection'
 import { agentHold, otherAccounts, scopeOf, manualAccount, profileOf, type AgentAccount } from './accountRoutes'
-import { routable, type Route } from './routing'
+import { getSnapshot, routeHold, routable, type Route } from './routing'
 import type { Runner } from './runtime'
 
 type Effort=''|'low'|'medium'|'high'
@@ -75,6 +75,17 @@ export function useAccountChoice(harness:string,model:string){
   </details>
   return {pin,problem,info,control,managed,effort:model?effort||undefined:undefined,
     reset:()=>{change('auto');open(false)},clearEffort:()=>{think('');consent(false)}}
+}
+
+export function useRouteHold(enabled: boolean, harness: string, route: Runner['route'], snapshot: ReturnType<typeof getSnapshot>) {
+  const [, notify] = useState(0)
+  useEffect(() => {
+    if (!enabled || harness !== 'codex' || !snapshot) return
+    const deadline = Math.min(snapshot.at + 900000, ...snapshot.windows.flatMap(w => w.resetsAt == null ? [] : [w.resetsAt * 1000]))
+    const timer = window.setTimeout(() => notify(i => i + 1), Math.max(deadline - Date.now() + 1, 0))
+    return () => window.clearTimeout(timer)
+  }, [enabled, harness, snapshot])
+  return enabled && routeHold(harness, route, snapshot)
 }
 
 export function usePinnedAccount(runner:Runner){

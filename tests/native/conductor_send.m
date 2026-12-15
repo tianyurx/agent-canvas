@@ -22,6 +22,59 @@ static AXError countPress(AXUIElementRef node, CFStringRef action) {
     presses++;
     return kAXErrorCannotComplete; // timeout after an ambiguous press
 }
+static int writes, opens, activations;
+static uint32_t inputs;
+static pid_t foreground;
+static BOOL focusOnOpen;
+static NSString *destination;
+static NSMutableDictionary *page;
+static dispatch_block_t pending;
+
+@interface Host : NSObject
+@end
+@implementation Host
+- (BOOL)isTerminated { return NO; }
+- (pid_t)processIdentifier { return 123456; }
+- (NSURL *)bundleURL { return [NSURL fileURLWithPath:@"/fixture/Conductor.app"]; }
+@end
+
+@interface Desktop : NSObject
+@property(getter=isVisible) BOOL visible;
+@property(getter=isMiniaturized) BOOL miniaturized;
+@property(getter=isHidden) BOOL hidden;
+@property(strong) NSWindow *keyWindow;
+@end
+static Desktop *desktop;
+@implementation Desktop
++ (instancetype)sharedWorkspace { return desktop; }
+- (Desktop *)frontmostApplication { return self; }
+- (pid_t)processIdentifier { return foreground; }
+- (void)openURLs:(NSArray *)urls withApplicationAtURL:(NSURL *)app
+    configuration:(NSWorkspaceOpenConfiguration *)config completionHandler:(id)handler {
+    assert(!config.activates && [app isEqual:[Host new].bundleURL]);
+    assert(urls.count == 1 && [[urls.firstObject absoluteString] isEqual:@"conductor://workspace?id=W&session=S"]);
+    opens++;
+    page[@"AXURL"] = destination;
+    if (focusOnOpen) foreground = [Host new].processIdentifier;
+}
+- (void)activate { activations++; }
+- (void)activateIgnoringOtherApps:(BOOL)flag { assert(flag); activations++; }
+@end
+
+static AXError writeFixture(AXUIElementRef node, CFStringRef key, CFTypeRef value) {
+    assert(CFEqual(key, kAXValueAttribute));
+    NSMutableDictionary *editor = (__bridge NSMutableDictionary *)node;
+    editor[@"AXValue"] = (__bridge id)value;
+    expected[@"AXEnabled"] = @YES;
+    writes++;
+    return kAXErrorSuccess;
+}
+#define AXUIElementSetAttributeValue writeFixture
+#define CGEventSourceCounterForEventType(state,type) ((type)==kCGEventKeyDown ? inputs : 0)
+#define NSWorkspace Desktop
+#undef NSApp
+#define NSApp desktop
+#define dispatch_async(queue,block) (pending = [block copy])
 #define AXUIElementCopyAttributeValue readFixture
 #define AXUIElementIsAttributeSettable settable
 #define AXUIElementPerformAction countPress
@@ -85,6 +138,86 @@ int main(void) {
         [controls removeLastObject];
         assert(presses==0 && canvas_press_message(ptr));
         assert(!canvas_press_message(ptr) && presses==1);
-        puts("Conductor fixture passed. One simulated press, no real UI.");
+        // Reuse the exact inactive tab, including the single-main-window case.
+        desktop=[Desktop new];
+        desktop.visible=YES;
+        foreground=NSProcessInfo.processInfo.processIdentifier;
+        destination=good;
+        NSURL *link=[NSURL URLWithString:@"conductor://workspace?id=W&session=S"];
+        NSMutableDictionary *editor=[@{@"AXRole":@"AXTextArea",@"AXValue":@""} mutableCopy];
+        expected=[@{@"AXRole":@"AXButton",@"AXTitle":@"Send message",@"AXEnabled":@NO} mutableCopy];
+        page=[@{@"AXRole":@"AXWebArea",@"AXURL":good,@"AXChildren":@[
+            @{@"AXRole":@"AXGroup",@"AXTitle":@"composer",@"AXChildren":@[editor,expected]}]} mutableCopy];
+        NSMutableDictionary *window=[@{@"AXRole":@"AXWindow",@"AXMinimized":@NO,@"AXChildren":@[page]} mutableCopy];
+        editor[@"AXWindow"]=expected[@"AXWindow"]=window;
+        NSMutableDictionary *app=[@{@"AXWindows":@[window],@"AXMainWindow":window} mutableCopy];
+        UACSendContext *(^makeContext)(void)=^{
+            UACSendContext *ctx=[UACSendContext new];
+            ctx.application=app;
+            ctx.app=(id)[Host new];
+            ctx.origin=(id)desktop;
+            ctx.path=path;
+            ctx.session=@"S";
+            ctx.message=@"Review";
+            return ctx;
+        };
+        UACSendContext *ctx=makeContext();
+        int reason=0;
+        app[@"AXWindows"]=@[window,@"other"];
+        assert(![ctx targetWindow]);
+        app[@"AXWindows"]=@[window];
+        window[@"AXMinimized"]=@YES;
+        assert(![ctx targetWindow]);
+        window[@"AXMinimized"]=@NO;
+        window[@"AXSheets"]=@[@"sheet"];
+        assert(![ctx targetWindow]);
+        [window removeObjectForKey:@"AXSheets"];
+        assert([ctx prepareChat:link reason:&reason] && opens==0 && writes==1);
+        void *handle=(__bridge void *)ctx;
+        page[@"AXURL"]=[good stringByAppendingString:@"&sessionId=wrong"];
+        assert(!canvas_press_message(handle));
+        page[@"AXURL"]=good;
+        foreground=543210;
+        assert(!canvas_press_message(handle));
+        assert(![makeContext() prepareChat:link reason:&reason] && reason==2 && !opens);
+        foreground=NSProcessInfo.processInfo.processIdentifier;
+        assert(canvas_press_message(handle) && !canvas_press_message(handle));
+        assert(presses==2 && !pending && activations==0);
+        // Different chat. Route once without requesting activation. Preserve drafts.
+        app[@"AXFocusedWindow"]=window;
+        page[@"AXURL"]=@"tauri://localhost/other";
+        assert(![makeContext() prepareChat:link reason:&reason] && reason==3);
+        assert(opens==1 && writes==1);
+        editor[@"AXValue"]=@"";
+        expected[@"AXEnabled"]=@NO;
+        page[@"AXURL"]=@"tauri://localhost/other";
+        ctx=makeContext();
+        assert([ctx prepareChat:link reason:&reason] && opens==2 && writes==2);
+        assert(canvas_press_message((__bridge void *)ctx) && presses==3 && !pending);
+        assert(foreground==NSProcessInfo.processInfo.processIdentifier && activations==0);
+        // A host that activates itself may return focus only while the user is idle.
+        editor[@"AXValue"]=@"";
+        expected[@"AXEnabled"]=@NO;
+        page[@"AXURL"]=@"tauri://localhost/other";
+        focusOnOpen=YES;
+        ctx=makeContext();
+        assert([ctx prepareChat:link reason:&reason] && opens==3 && writes==3);
+        assert(canvas_press_message((__bridge void *)ctx) && presses==4 && pending);
+        pending();
+        assert(activations==1);
+        foreground=543210;
+        pending();
+        foreground=ctx.app.processIdentifier;
+        desktop.miniaturized=YES;
+        pending();
+        desktop.miniaturized=NO;
+        inputs++;
+        pending();
+        pending=nil;
+        [ctx restoreCanvasIfNeeded];
+        assert(!pending && ![ctx onTarget] && activations==1);
+        [editor removeObjectForKey:@"AXWindow"];
+        [expected removeObjectForKey:@"AXWindow"];
+        puts("Conductor fixture passed. Background reuse, inactive navigation, guarded return, no live UI.");
     }
 }

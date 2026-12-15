@@ -1,6 +1,8 @@
-import { createContext, createElement, Fragment, memo, useContext, useEffect, useState, type ReactNode } from 'react'
-import { compiler } from 'markdown-to-jsx/react'
-import { ArrowUpRight, Bot, Check, ChevronRight, Copy, Terminal } from 'lucide-react'
+import { createContext, createElement, Fragment, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { compiler, RuleType } from 'markdown-to-jsx/react'
+import { ArrowUpRight, BookOpen, Bot, Check, ChevronRight, Copy, FileText, Paperclip, Quote, Terminal } from 'lucide-react'
+import { citationSlot, markdownLimit, replyCitations, type ReplyFile } from './replyCitations'
+import { conductorAttachments } from './userBubble'
 import { addressOf, codeAddress, type Artifact } from './artifacts'
 import { agentKey, spaceKey } from './nodes'
 import type { Activity } from './types'
@@ -29,14 +31,37 @@ function ReportLink({ href, children }: { href?: string; children?: ReactNode })
   }}>{children || parsed.label}<ArrowUpRight size={11}/></button>
 }
 
+function FileCitation({file}:{file:ReplyFile}) {
+  const [open,setOpen] = useState(false)
+  return <span className="reply-file">
+    <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>
+      <FileText size={14}/><bdi>{file.name}</bdi><ChevronRight size={12}/>
+    </button>
+    {open && <span className="reply-path"><bdi>{file.path}</bdi>
+      <CopyMessage text={file.path} label="Copy file path"/>
+    </span>}
+  </span>
+}
+
 // Render text and typography only. No raw HTML, arbitrary attributes, automatic
 // image downloads or webview navigation from data in a transcript.
 const allowed = new Set('div p h1 h2 h3 h4 h5 h6 strong em del s mark blockquote ol ul li code pre br hr table thead tbody tr th td span kbd sup sub'.split(' '))
-const MarkdownBody = memo(function MarkdownBody({ text }: { text: string }) {
-  if (text.length > 131072) return <div className="report-plain">{text}</div>
+const MarkdownBody = memo(function MarkdownBody({ text, user, citations }: {
+  text:string; user?:boolean; citations:ReturnType<typeof replyCitations>
+}) {
+  const plain = <div className="report-plain">{text}</div>
+  if (text.length > markdownLimit || (user && /^\s*<system_instruction>/.test(text))) return plain
   try {
-    return compiler(text, {
-      disableParsingRawHTML:true, forceBlock:true,
+    const files = citations?.files
+    return compiler(citations?.body ?? text, {
+      disableParsingRawHTML:true, forceBlock:true, preserveFrontmatter:user,
+      renderRule(next,node,_render,state) {
+        if (!files?.size || node.type !== RuleType.text || !node.text.includes('\uE000')) return next()
+        return <Fragment key={state.key}>{node.text.split(citationSlot).map(part=>{
+          const file = files.get(part)
+          return file ? <FileCitation key={part+file.path} file={file}/> : part
+        })}</Fragment>
+      },
       createElement(tag, props, ...children) {
         const {key} = props
         const {href, src, alt, checked, start} = props as Record<string, unknown>
@@ -50,28 +75,37 @@ const MarkdownBody = memo(function MarkdownBody({ text }: { text: string }) {
         if (typeof tag !== 'string' || !allowed.has(tag)) return <Fragment key={key}>{children}</Fragment>
         return createElement(tag, tag === 'ol' && Number.isInteger(start) ? {key, start} : {key}, ...children)
       },
-    })
+    }) ?? plain
   } catch {
-    return <div className="report-plain">{text}</div>
+    return plain
   }
 })
 
-function CopyReply({ text }: { text:string }) {
+function CopyMessage({ text, label }: { text:string; label:string }) {
   const [state, set] = useState<'idle'|'ok'|'error'>('idle')
   useEffect(() => {
     if (state === 'idle') return
     const timer = window.setTimeout(() => set('idle'), 2500)
     return () => clearTimeout(timer)
   }, [state])
-  return <button className="report-copy" aria-label="Copy reply" title="Copy original Markdown" onClick={async () => {
+  return <button type="button" className="report-copy" aria-label={label} title={label} onClick={async () => {
     try { await navigator.clipboard.writeText(text); set('ok') } catch { set('error') }
   }}>{state === 'ok' ? <Check size={13}/> : <Copy size={13}/>}
     <span aria-live="polite">{state === 'ok' ? 'Copied' : state === 'error' ? 'Select text to copy' : 'Copy'}</span></button>
 }
 
-export function ActivityEvent({ event, chat = false, latest = false }: { event:Activity; chat?:boolean; latest?:boolean }) {
+export function ActivityEvent({ event, chat = false, latest = false, conductor = false }: {
+  event:Activity; chat?:boolean; latest?:boolean; conductor?:boolean
+}) {
   const reply = event.kind === 'assistant'
-  const text = reply ? event.report ?? event.text : event.text
+  const user = chat && event.kind === 'user'
+  const [original, showOriginal] = useState(false)
+  const attached = useMemo(()=>user && conductor && !original ? conductorAttachments(event.text) : null,
+    [user,conductor,original,event.text])
+  const raw = reply ? event.report ?? event.text : event.text
+  const citations = useMemo(()=>chat && reply ? replyCitations(raw) : null,[chat,reply,raw])
+  const text = original ? raw : citations?.copy ?? attached?.body ?? raw
+  const message = chat && (reply || user)
   return <article className={'event event-' + event.kind + (event.error ? ' event-error' : '')} data-latest-reply={latest || undefined}>
     <div className="event-heading">
       {reply ? <Bot size={14}/> : isTool(event) ? <Terminal size={13}/> : null}
@@ -79,10 +113,27 @@ export function ActivityEvent({ event, chat = false, latest = false }: { event:A
       {event.name && <span className="event-name">{event.name}</span>}
       {event.error && <span className="event-error-label">Failed</span>}
       {!!event.at && <time dateTime={new Date(event.at).toISOString()} title={new Date(event.at).toLocaleString()}>{time.format(event.at)}</time>}
-      {reply && chat && text && <CopyReply text={text}/>}
+      {(user || citations) && raw && <button type="button" className="report-copy report-original"
+        aria-label={'Show '+(original?'formatted ':'original ')+(reply?'reply':'message')}
+        onClick={()=>showOriginal(!original)}>{original?'Formatted':'Original'}</button>}
+      {message && text.trim() && <CopyMessage key={original?'raw':'body'} text={text}
+        label={'Copy '+(original?'original ':'')+(reply?'reply':'message')}/>}
     </div>
-    {text && (reply && chat ? <div className="event-body report-markdown"><MarkdownBody text={text}/></div>
+    {text && (message && !original ? <div className="event-body report-markdown"><MarkdownBody text={text} user={user} citations={citations}/></div>
       : <div className="event-body">{text}</div>)}
+    {!original && citations?.sources && <details className="reply-memory">
+      <summary><ChevronRight size={12}/><BookOpen size={13}/>Memory sources · {citations.sources.length}</summary>
+      <ul>{citations.sources.map(({reference,note},i)=><li key={i}>
+        <bdi>{reference}</bdi>{note && <span>{note}</span>}
+      </li>)}</ul>
+    </details>}
+    {attached && <ul className="message-attachments" aria-label="Message attachments">
+      {attached.files.map(file=><li key={file.path} title={file.path}>
+        {file.selection ? <Quote size={13}/> : <Paperclip size={13}/>}
+        <span dir="auto">{file.selection?'Chat selection':file.name}</span>
+        <small>{file.size}</small>
+      </li>)}
+    </ul>}
     {event.usage && <TurnUsage data={event.usage} preview={!native} />}
   </article>
 }
@@ -111,7 +162,7 @@ export function WorkGroup({ rows }: {rows:Activity[]}) {
 
 // Keep each user turn and its last reply visible, including replies followed by
 // late tool results. Earlier progress with tool activity can be expanded in place.
-export function ChatTranscript({ events }: { events:Activity[] }) {
+export function ChatTranscript({ events, conductor }: { events:Activity[]; conductor:boolean }) {
   const blocks: ReactNode[] = []
   let work: Activity[] = []
   function flush(index:number) {
@@ -136,7 +187,7 @@ export function ChatTranscript({ events }: { events:Activity[] }) {
   events.forEach((event,index) => {
     if (technical(event) || progress.has(index)) {work.push(event);return}
     flush(index)
-    blocks.push(<ActivityEvent key={identity(event,index)} event={event} chat latest={index===last}/>)
+    blocks.push(<ActivityEvent key={identity(event,index)} event={event} chat conductor={conductor} latest={index===last}/>)
   })
   flush(events.length)
   if (last < 0 && events.length && !events.some(e=>e.kind==='assistant')) blocks.push(<p key="empty" className="inspector-hint">No agent reply in these records yet.</p>)

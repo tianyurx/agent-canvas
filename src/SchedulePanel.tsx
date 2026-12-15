@@ -56,7 +56,7 @@ function readBack(data:Inventory,expected:Schedule){
     t.state==='active' && !t.timeZone && t.ruleType===expected.ruleType && t.rule===expected.rule
 }
 type Mode='Calendar'|'Review'|'Active'|'Paused'|'All'|'Local system'|'Check a time'
-export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,remote,close,createTask,projectAction,projectPanel,streams,organize,startChat=false,next,setup,welcome,reviewSetup,repairs}:SetupChatProps & {playbooks:Playbooks; initialBook?:{book:string;goal?:string};createTask:(draft:{name:string;goal:string})=>void;close:()=>void;startChat?:boolean;next:(project?:string)=>void}){
+export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,remote,close,createTask,projectAction,projectPanel,streams,organize,startChat=false,next,setup,welcome,reviewSetup,repairs}:SetupChatProps & {playbooks:Playbooks; initialBook?:{book:string;goal?:string};createTask:(draft:import("./taskChat").ChatTaskDraft)=>void;close:()=>void;startChat?:boolean;next:(project?:string)=>void}){
   const [chat,setChat]=useState(startChat)
   const [chatMounted,setChatMounted]=useState(startChat)
   const dialog=useRef<HTMLDialogElement>(null)

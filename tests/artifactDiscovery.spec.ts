@@ -26,6 +26,7 @@ async function fixture(page: Page) {
       if (command === 'open_artifact') { calls.push(command); return }
       if (command === 'preview_artifact') {
         calls.push(command)
+        if (sessionStorage.getItem('missing')) throw 'The artifact file was not found.'
         const canvas=document.createElement('canvas')
         return Uint8Array.from(atob(canvas.toDataURL().split(',')[1]),x=>x.charCodeAt(0)).buffer
       }
@@ -37,6 +38,19 @@ async function fixture(page: Page) {
 }
 
 const calls = (page:Page) => page.evaluate(()=>Reflect.get(window,'calls') as string[])
+test('a stale detected image points to rescan and the editable path', async ({page}) => {
+  await fixture(page)
+  await page.evaluate(() => sessionStorage.setItem('missing', 'yes'))
+  await shelf(page, 'screen.png').click()
+  await page.getByRole('button', {name:'Preview image'}).click()
+  const warning = page.locator('.artifact-info [role=alert]')
+  await expect(warning).toContainText('Rescan outputs')
+  await expect(warning).toContainText('Save and edit links')
+  await page.getByRole('button', {name:'Save and edit links'}).click()
+  await expect(page.getByLabel('URL or absolute file path')).toHaveValue('/tmp/screen.png')
+  expect((await calls(page)).filter(x=>x!=='artifact_sources')).toEqual(['preview_artifact'])
+})
+
 test('shared artifact evidence is local and ephemeral until pinned, and previews require a click', async ({page})=>{
   await fixture(page)
   await expect(page.locator('.canvas-card--artifact')).toHaveCount(2)
