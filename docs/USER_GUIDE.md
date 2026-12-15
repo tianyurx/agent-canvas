@@ -1,5 +1,7 @@
 # Agent Canvas user guide
 
+**0.42.17 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](collaboration/README.md)
+
 ## Quick start
 
 [See all seven full-size screenshots](quick-start/README.md) · **[Open the seven-step guide in your browser](https://canvas.playrill.app/quick-start.html)** · [简体中文](https://canvas.playrill.app/quick-start-zh.html)
@@ -26,7 +28,7 @@ This works on a phone or computer without an account or installation. All sessio
 
 ## Start a branch or hand off to an existing agent?
 
-**0.42.16 EA2 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
+**0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
 
 Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
 
@@ -37,25 +39,25 @@ Simulated data. Branches last for this window. Long chats may be excerpted. Use 
 [See the three steps](branches/README.md) · [Open the gallery](https://canvas.playrill.app/#branches)
 
 <!-- workspace-preview -->
-**0.42.16 EA2 · [Which workspace needs you first?](preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+**0.42.17 EA1 · [Which workspace needs you first?](preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 
-Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. 0.42.16 EA2 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. 0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
 
-**0.42.16 EA2 · [Find a screenshot from an agent reply](preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
+**0.42.17 EA1 · [Find a screenshot from an agent reply](preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
 A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
 
 [README](../README.md) · [简体中文](USER_GUIDE.zh-CN.md) · [Harness catalog](HARNESSES.md) · [Install](../INSTALL.md) · [Privacy](PRIVACY.md) · [Build](BUILD.md)
 
-**0.42.16 · Early Access 2 · [Which order came last, 850 or 900?](preview/last-order/README.md)**
+**0.42.17 · Early Access 1 · [Which order came last, 850 or 900?](preview/last-order/README.md)**
 
-Check the skill files, decide which rule to use and review the brief before sending. Available in 0.42.16 EA2.
+Check the skill files, decide which rule to use and review the brief before sending. Available in 0.42.17 EA1.
 
 **[8 hands-on tutorials](tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
 **Early Access** · Start with [a sample release](#follow-a-release) in the browser or [your own sessions](#find-a-session) on the desktop. The browser demo uses synthetic work and simulates sends. Real desktop clients can send context to a provider and incur charges.
 
-**[0.42.16 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Read the report in **Chat**, expand a tool group if it shows failures, or select **Activity → Tools only**. **Copy** keeps the Markdown. For records beyond the 2 MiB window or missing text, check the original client. Available in 0.42.16 EA2 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+**[0.42.17 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Read the report in **Chat**, expand a tool group if it shows failures, or select **Activity → Tools only**. **Copy** keeps the Markdown. For records beyond the 2 MiB window or missing text, check the original client. Available in 0.42.17 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 **Read file citations.** In **Chat** and **Next up**, select a cited filename to see or copy the recorded path. Canvas does not read the file. Expand **Memory sources** for references and notes. **Copy** keeps the filenames and omits recognized citation metadata. Select **Original** to see and copy the loaded reply with paths and source records. Select **Formatted** to return. Code examples and incomplete markers stay in the text.
 
@@ -63,9 +65,9 @@ Check the skill files, decide which rule to use and review the brief before send
 
 **Forward a single question** · Select the latest request and its matching reply. Check the draft again if the local source changes. From the live receipt you can withdraw one queued message or request a local stop for a submitted turn. Remote work may continue. [See both receipts](preview/forwarding/README.md)
 
-Available in 0.42.16 EA2 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+Available in 0.42.17 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
-**Settings feedback · 0.42.16** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](preview/feedback/README.md)
+**Settings feedback · 0.42.17** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](preview/feedback/README.md)
 
 ## Create a task and keep chatting
 
@@ -146,7 +148,7 @@ These local controls apply to model requests and handoffs initiated through this
 
 ## Find the main Codex chat
 
-> 0.42.16 EA2 · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
+> 0.42.17 EA1 · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
 
 Two Codex nodes can have the same title. **Side chat** marks a separate conversation. Select it and choose **View main chat** above the Chat tab to open its exact parent in Canvas. The button shows the parent's own status. Canvas keeps messages and drafts separate. If the parent is missing or ambiguous, check **Standalone sessions** and open the original client. Canvas never guesses from a title.
 
@@ -156,7 +158,7 @@ Codex may split a long thread into several files. When those files form a single
 
 ## Check usage by platform
 
-> 0.42.16 EA2 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+> 0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Choose **Usage** in the top bar (the gauge on narrow screens). Open **Session details → Token usage** for a single chat. **View platform usage** returns to the same overview. The context percentage measures how much of that chat’s context window is occupied. A cost marked **Est.** comes from the session record.
 
@@ -166,7 +168,7 @@ Choose **Usage** in the top bar (the gauge on narrow screens). Open **Session de
 
 ## Organize the sidebar
 
-> 0.42.16 EA2 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+> 0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Hover over a workspace icon for a list of states and counts. A pulse means working, an hourglass means waiting for input, a red alert means error and an empty circle means idle. Collapsed headings show attention counts. A moon means quiet. Only you mark a main task complete.
 
@@ -177,7 +179,7 @@ Hover over a workspace icon for a list of states and counts. A pulse means worki
 
 ## Hand off to another agent on the canvas
 
-> 0.42.16 EA2 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+> 0.42.17 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Select agent A. In the expanded **Session details** or **Subagent details** choose **Hand off** (**Hand off on canvas** for a Conductor source). The banner identifies A. Click agent B on the canvas or focus B and press Enter. You can switch workspaces or expand branches while choosing. Esc cancels.
 
@@ -241,9 +243,9 @@ Use **⌘K** on Mac or **Ctrl K** on Windows and Linux. Expand a workspace, then
 | Inspect an editor session | Search for VS Code Chat or GitHub Copilot CLI and use **View recent sessions** where available. Your original editor retains control of its chat. |
 | Start a new conversation | Choose an installed client or plan a task. For an Agent Client Protocol (ACP) client, **Check protocol** starts the command and tests initialization. It leaves sign-in and a real task untested. |
 
-Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49514518169) uses six synthetic sessions. External client versions and local formats vary.
+Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49604249452) uses six synthetic sessions. External client versions and local formats vary.
 
-> 0.42.16 EA2 · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
+> 0.42.17 EA1 · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
 
 **Working** counts agents in the current view, including collapsed branches. Conductor supplies its own status. For standalone Codex chats and native Codex subagents, Canvas looks for a turn start or execution in the last 90 seconds. During a pause, local Codex history can extend this to five minutes from the last work record if the same turn is still open and history matches the log end. Completion, a final answer or interruption clears the signal.
 
@@ -290,7 +292,7 @@ For example, ask the recipient to compare the CSV header with the export schema 
 
 ### Review a returned task · 0.41.0
 
-This walkthrough uses local Conductor on Mac. Use the 0.42.16 Apple Silicon build.
+This walkthrough uses local Conductor on Mac. Use the 0.42.17 Apple Silicon build.
 
 On Mac with Conductor, check the note below **Reply received**. If the local record does not match, check the original Codex thread before retrying. In **Handoffs** or **Latest Codex turn**, expand **Your review → Review files & tests**. Compare a linked file with its saved baseline or open a JUnit XML report from your own test run. [See a failed check and the fix](preview/review/README.md).
 

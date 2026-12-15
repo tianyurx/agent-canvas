@@ -1,8 +1,8 @@
 # 自己试个新思路，还是交给另一个 Agent？
 
-[English](README.md) · [官网](https://canvas.playrill.app/zh.html#branches) · [下载](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.16-ea.2)
+[English](README.md) · [官网](https://canvas.playrill.app/zh.html#branches) · [下载](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.17-ea.1)
 
-**0.42.16 EA2 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。** · 想换个思路检查发布清单？选 Branch，另开一条对话。想让已有的 Agent 接着做？选 Hand off，点选接收方，核对后再发送。
+**0.42.17 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。** · 想换个思路检查发布清单？选 Branch，另开一条对话。想让已有的 Agent 接着做？选 Hand off，点选接收方，核对后再发送。
 
 以下截图使用模拟会话。两张名为 Release checklist 的卡片位于不同工作区。
 
@@ -40,4 +40,4 @@
 - macOS 可先查看缺失的 Codex 或 Claude Code 命令行工具版本和来源，再决定是否安装。Canvas 单独下载并校验文件和发布者签名，登录与计费仍由所选客户端决定。
 - 通过[工作区便签和项目设置](../USER_GUIDE.zh-CN.md)核对计划，只分享希望接收方看到的内容。
 
-Apple 芯片 Mac 请使用 [0.42.16 EA2 安装包](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.16-ea.2/Agent-Canvas-0.42.16-macOS-arm64.dmg)。下载后先验证签名和校验值，再退出旧版并更新。
+Apple 芯片 Mac 请使用 [0.42.17 EA1 安装包](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.17-ea.1/Agent-Canvas-0.42.17-macOS-arm64.dmg)。下载后先验证签名和校验值，再退出旧版并更新。
