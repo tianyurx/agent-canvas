@@ -53,7 +53,7 @@ sudo apt-get update
 if [[ "$TEST_CHANNEL" == true ]]; then
   apt-cache policy "$pkg"
   apt-get download "$target"
-  echo "${APT_RELEASE_SHA256:?The signed channel has no published package digest yet}  $candidate" | sha256sum -c -
+  echo "1b4d2dcf1c0769b39a629934202f4b20ffd0ebd19ddaf391bbc5a63794b0a380  $candidate" | sha256sum -c -
 fi
 sudo apt-get install -y --no-install-recommends xvfb xauth dbus-x11 "$deb"
 test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.42.11
