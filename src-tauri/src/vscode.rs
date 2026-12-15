@@ -365,6 +365,7 @@ pub(crate) fn detail(
         before: (start != 0).then_some(version | start as u64),
         source: "vscode",
         output: None,
+        meter: None,
         warning: None,
     })
 }

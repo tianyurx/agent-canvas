@@ -1,0 +1,59 @@
+.ss-heading { align-items:center; gap:5px; }
+.ss-heading button,.ss-empty { margin-left:auto;display:flex;align-items:center;gap:4px;padding:4px;color:#b8b0db;background:transparent;border:0;border-radius:5px;cursor:pointer;font-size:11px }
+.ss-heading button:hover,.ss-empty:hover{background:#2a253b;color:#dfd8ff}
+.ss-empty{margin:2px 0 0 20px}
+.ss-issue{font-size:11px;color:#efb68d}
+.project-header.ss-label .group-label{flex:1;width:auto;min-width:0}
+.ss-label .group-label svg{flex:none}
+.ss-label+.project-open{margin-bottom:3px}
+.project-header.ss-summary{display:grid;grid-template-columns:auto minmax(0,1fr)}
+.ss-summary.ss-label .group-label{grid-column:1/-1}
+.ss-summary>.ss-signals{grid-column:1/-1;gap:12px;margin:2px 0 3px 25px}
+.ss-signals,.ss-signals>span{display:inline-flex;align-items:center;gap:2px;flex:none;font-variant-numeric:tabular-nums;font-size:10px}
+.ss-signals{gap:4px;color:#9898ad;min-width:15px}
+.ss-signals [data-signal=working]{color:#60dfbf}
+.ss-signals [data-signal=waiting]{color:#ffc47d}
+.ss-signals [data-signal=error]{color:#ff948e}
+.ss-signals [data-signal=recent],.ss-signals [data-signal=done]{color:#baacff}
+.ss-row{gap:6px}
+.ss-row>span:nth-child(2){min-width:0}
+.ss-row>.space-count{flex:none}
+.so-dialog{padding:0;width:min(630px,calc(100vw - 30px));max-height:calc(100vh - 48px);border:1px solid #423b54;border-radius:13px;background:#191a20;box-shadow:0 20px 70px #0009;color:var(--text);font-size:12px}
+.so-dialog::backdrop{background:#08080db8;backdrop-filter:blur(3px)}
+.so-dialog[open]{display:flex;flex-direction:column}
+.so-dialog>header,.so-dialog form,.so-dialog footer,.so-dialog footer label,.so-line,.so-controls,.so-grip,.so-controls button{display:flex;align-items:center;gap:8px}
+.so-dialog>header,.so-dialog>footer,.so-dialog form{padding:13px 16px;flex:none}
+.so-dialog form{border-bottom:1px solid var(--line);padding-top:0}
+.so-dialog footer{border-top:1px solid var(--line);flex-wrap:wrap}
+.so-dialog footer label{margin-right:auto;gap:5px;color:#c3c3d1;font-size:11px}
+.so-dialog>header button{margin-left:auto}
+.so-dialog>p[role=alert]{padding:0 16px;color:#ffae92}
+.so-dialog h2{margin:0;font-size:16px}
+.so-dialog h3{font-size:12px;margin:0;color:#d3cdf4}
+.so-dialog p,.so-dialog small{font-size:11px;color:#acacbc;line-height:1.45;margin:4px 0 0}
+.so-dialog input:not([type=checkbox]),.so-dialog select{min-width:0;background:#14151a;color:#d9d7ec;border:1px solid #3a3946;border-radius:6px;font:inherit;padding:7px 8px}
+.so-dialog input:not([type=checkbox]){flex:1}
+.so-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 16px 17px}
+.so-projects{margin-bottom:18px}
+.so-projects .so-line,.so-space{border-bottom:1px solid #30313b}
+.so-line{padding:6px 9px;min-height:38px}
+.so-line strong,.so-line small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.so-line strong{font-weight:560}
+.so-line small{margin:0}
+.so-line select{margin-left:auto;flex:0 0 155px}
+.so-bucket{margin-top:10px;background:#1e1f27;border-radius:8px;border:1px solid #343441;overflow:hidden}
+.so-bucket p{padding:7px 10px;margin:0}
+.so-bucket .so-space:last-child{border-bottom:none}
+.so-head{background:#2a2739;min-height:43px}
+.so-head strong{flex:1}
+.so-space>div:nth-child(2){min-width:0;line-height:1.5}
+.so-space:hover{background:#242531}
+.so-controls{gap:2px;flex:none;margin-right:6px}
+.so-controls button,.so-grip{justify-content:center;color:#c6c2d7;background:transparent;border:none;border-radius:4px;padding:4px;width:23px;height:23px;cursor:pointer}
+.so-controls button:disabled{opacity:.28;cursor:default}
+.so-controls button:enabled:hover,.so-grip:hover,.so-grip.is-dragging{background:#443c60;color:#e6dfff}
+.so-grip{cursor:grab;touch-action:none}
+.so-grip.is-dragging{cursor:grabbing}
+.so-line[data-drop=before]{box-shadow:inset 0 2px #b5a6ff}
+.so-line[data-drop=after]{box-shadow:inset 0 -2px #b5a6ff}
+@media(max-width:530px){.so-line select{flex-basis:108px}.so-line{gap:4px}.so-head small{display:none}}

@@ -46,6 +46,8 @@ pub struct Agent {
     pub sid: String,
     pub kind: String,
     pub total: Option<i64>,
+    #[serde(rename = "estimateUsd", skip_serializing_if = "Option::is_none")]
+    pub estimate_usd: Option<f64>,
     pub context: Option<f64>,
     pub linked: bool,
     pub history: bool,
@@ -278,6 +280,10 @@ impl Engine {
         );
         let session_created = optional("SELECT created_at FROM sessions LIMIT 0", "s.created_at");
         let space_created = optional("SELECT created_at FROM workspaces LIMIT 0", "w.created_at");
+        let cost = optional(
+            "SELECT estimated_cost_usd FROM sessions LIMIT 0",
+            "s.estimated_cost_usd",
+        );
         let alias = optional("SELECT alias_name FROM projects LIMIT 0", "p.alias_name");
         // Repository-backed projects may have neither a project display name nor a storage name.
         let mut repo_name = con
@@ -297,7 +303,7 @@ impl Engine {
         let mut repositories = HashMap::new();
         let mut query=con.prepare(&format!("SELECT w.id,w.directory_name,coalesce(nullif(trim({alias}),''),nullif(trim(p.display_name),''),p.storage_name,''),coalesce(CASE WHEN {detached} THEN '' ELSE w.branch END,''), w.state,
          s.id,s.claude_session_id,s.agent_type,s.status,s.title,s.model,s.updated_at,s.created_by_session_id,
-         s.total_tokens,s.context_used_percent,s.closed_at IS NOT NULL OR coalesce(s.is_hidden,0)=1,w.project_id,{route},{label},{session_created},{space_created}
+         s.total_tokens,s.context_used_percent,s.closed_at IS NOT NULL OR coalesce(s.is_hidden,0)=1,w.project_id,{route},{label},{session_created},{space_created},{cost}
          FROM workspaces w LEFT JOIN projects p ON p.id=w.project_id LEFT JOIN sessions s ON w.id=s.workspace_id
          WHERE w.hosting_server_url IS NULL AND w.workspace_path IS NOT NULL ORDER BY s.updated_at DESC, w.id"))?;
         let mut listed = HashSet::new();
@@ -383,6 +389,10 @@ impl Engine {
                 sid,
                 parent: r.get::<_, Option<String>>(12)?.map(|p| format!("s:{p}")),
                 total: r.get(13)?,
+                estimate_usd: r
+                    .get::<_, f64>(21)
+                    .ok()
+                    .filter(|n| n.is_finite() && *n >= 0.0),
                 context: r.get(14)?,
                 linked: false,
             });

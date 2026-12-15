@@ -9,14 +9,14 @@ const maxAge = 5 * 60_000
 const stale = (at: number, now: number) => at > now || now - at >= maxAge
 const profileName = (row: AccountRow) => names[row.harness] + ' · ' + row.label
 
-function authMethod(row: AccountRow) {
+export function authMethod(row: AccountRow) {
   if (row.method === 'api-key') return 'API key'
   if (row.method === 'subscription') return 'Subscription'
   if (row.method === 'account') return row.harness === 'codex' ? 'ChatGPT' : 'Account'
   return 'Method unknown'
 }
 
-function windowName(minutes: number | null) {
+export function windowName(minutes: number | null) {
   if (!minutes) return 'Usage window'
   if (minutes % 1440 === 0) return minutes / 1440 + 'd'
   if (minutes % 60 === 0) return minutes / 60 + 'h'

@@ -1,0 +1,42 @@
+.up-dialog {
+  width:min(640px,calc(100vw - 32px)); max-height:calc(100vh - 44px); border:1px solid #403a50; padding:0;
+  border-radius:13px; background:#191a20; color:var(--text); box-shadow:0 16px 70px #0009; font-size:12px;
+}
+.up-dialog[open]{display:flex;flex-direction:column}
+.up-dialog::backdrop{background:#08080db8;backdrop-filter:blur(3px)}
+.up-dialog>header,.up-dialog>footer,.up-heading,.up-account header{display:flex;align-items:center;gap:10px}
+.up-dialog>header,.up-dialog>footer{padding:12px 17px;flex:none}
+.up-dialog>header{border-bottom:1px solid var(--line);color:var(--accent)}
+.up-dialog h2,.up-dialog h3{margin:0;color:var(--text);font-size:16px}
+.up-dialog h3{font-size:13px}
+.up-dialog>header button,.up-dialog>footer .toolbar-button,.up-heading button,.up-account small{margin-left:auto}
+.up-dialog>footer{border-top:1px solid var(--line)}
+.up-scroll{padding:14px 18px;overflow:auto;overscroll-behavior:contain}
+.up-dialog p,.up-dialog small,.up-account header span,.up-limit{font-size:11px;color:#acacbd;line-height:1.45}
+.up-dialog p{margin:6px 0}
+.up-dialog [role=alert]{color:#ffae9a}
+.up-heading:not(:first-child){margin-top:21px}
+.up-account,.up-dialog table{border:1px solid #343540;border-radius:8px;background:#202129;margin-top:9px;font-variant-numeric:tabular-nums}
+.up-account{padding:11px 12px}
+.up-account p{margin-bottom:0}
+.up-account header{flex-wrap:wrap}
+.up-limit{display:grid;grid-template-columns:48px minmax(50px,1fr) 62px 165px;gap:10px;align-items:center;margin-top:9px}
+.up-limit progress{width:100%;height:7px;accent-color:#71dbc3}
+.up-limit strong,.up-dialog td strong{color:#81dbc8}
+.up-low strong{color:#ffb180}
+.up-low progress{accent-color:#ffb180}
+.up-dialog table{border-spacing:0;width:100%;text-align:left}
+.up-dialog th,.up-dialog td{padding:9px 12px}
+.up-dialog thead{color:#b8b3cd;font-size:11px}
+.up-dialog tbody :is(th,td){border-top:1px solid #363743}
+.up-dialog th:first-child{width:32%}
+.up-dialog td span{white-space:nowrap}
+.up-dialog small{display:block;font-weight:400}
+.up-demo{color:#f4c383}
+.usage-link{border:0;background:none;color:#beb1ff;cursor:pointer;padding:5px 0}
+.usage-link:hover{text-decoration:underline}
+.report-usage .usage{row-gap:7px}
+@media(max-width:1370px){.titlebar .up-trigger span{display:none}.titlebar .up-trigger{padding-inline:6px}}
+@media(max-width:1310px){.titlebar .sc-trigger span{display:none}}
+@media(max-width:1120px){.titlebar .relay-trigger span,.titlebar .sync-label{display:none}}
+@media(max-width:525px){.up-limit{grid-template-columns:46px 1fr 62px}.up-limit span:last-child{grid-column:2/-1}}

@@ -1,5 +1,10 @@
 # Agent Canvas 使用指南
 
+<!-- workspace-preview -->
+**开发预览 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
+
+给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。这些功能已进入公开源码，0.42.11 EA1 安装包和网页演示尚未包含。示例使用模拟数据。
+
 **0.42.11 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
 目录多写了一层、同一行省略了截图目录，或只写了编号范围的末尾？选择 **Rescan outputs** 重新扫描。Canvas 先核对原路径，无法确认就跳过，已有收藏保持不变。
@@ -82,11 +87,36 @@ Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat �
 
 想先看看启动提示，可以在[本地演示服务器](README.zh-CN.md#本地演示)打开 `/#welcome`。演示不会扫描你的设备。
 
+## 查看不同平台的用量
+
+> 源码开发预览。当前安装包请看 [0.42.11 EA1 指南](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.zh-CN.md)。
+
+点击顶部 **Usage**，窄窗口下是仪表盘图标。选中单个会话，展开右侧 **Session details → Token usage**，点 **View platform usage** 也能打开用量总览。**Context** 表示该会话的上下文占用率，**Est.** 表示会话记录提供的估算费用。
+
+- **Account limits** 分账号列出额度。点 **Refresh limits** 会通过已配置的命令行工具检查账号，可能连接服务商，不发送聊天请求。Codex 返回有效数据时，会显示各时间窗口的剩余比例和重置时间。五分钟后或窗口重置后请重新刷新。API 账号按量计费。Claude Code 未提供额度时，可在原工具中查看 **/usage**。
+- **Tokens by platform** 按平台汇总本机当前索引中的主会话，跨账号统计，排除归档和子会话。点 **Refresh local** 只读取本机记录。要包含独立会话，请开启 **Filter → Standalone sessions**。
+- **Session totals** 汇总有累计值的会话。对于没有累计值的会话，Canvas 最多补查 48 个受支持会话的最新一页，并检查可用的 Canvas 对话记录。**Latest pages only** 单列局部输入或输出，输入已包含报告的缓存读取。每项旁边标明覆盖的会话数。横线表示缺少数据，这些数字不能推算订阅余额或实际账单。
+
+## 整理侧边栏
+
+> 源码开发预览。当前安装包请看 [0.42.11 EA1 指南](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.zh-CN.md)。
+
+工作区旁的脉冲、沙漏、红色叹号和空心圆分别表示运行、等待输入、出错和空闲。悬停可查看各状态数量。折叠后仍能看到需关注的数量。月亮表示近期安静，主任务仍由你手动标记完成。
+
+1. 点击 **Workspaces → Organize**，输入名称并点 **Create group**。铅笔用于改名，侧栏组名可折叠或展开。
+2. 在 **Whole projects** 选择整组项目的去向，以后新发现的工作区也会跟随。用单个工作区的下拉菜单可以单独换组，选 **Ungrouped** 可移出自定义组。重新选择整个项目的去向会覆盖例外，选 **Automatic** 恢复项目自动归属。
+3. 拖动手柄或点击上下箭头调整组和组内工作区的顺序。勾选 **One list for ungrouped workspaces** 可跨项目自由排序，无需先建组。**Reset order** 恢复默认排序，保留分组。
+4. 点击解散图标并确认 **Dissolve group** 后，组员回到所属项目的分组设置。布局只保存在本机 Canvas 中，任务、工作区归属、Conductor Sections、磁盘目录和 Git 分支均保留。
+
 ## 在画布上把任务交给另一个 Agent
+
+> 源码开发预览。当前安装包请看 [0.42.11 EA1 指南](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.zh-CN.md)。
 
 选中 A，展开右侧 **Session details** 或 **Subagent details**，点 **交接**（英文为 **Hand off**，Conductor 来源为 **Hand off on canvas**）。顶部会显示 A 的名字。可以切换工作区或展开分支，直接点接收方 B，或用键盘选中 B 后按回车。按 Esc 可取消。
 
-1. 核对双方的名称、工具、工作区和 ID 尾号。默认带入 A 最近一轮的要求和回复，可编辑，也可加入当前记录页里更早的两轮对话、所选文件路径或网址。长内容会用 […] 标出截断处。只发文字，不会搬走文件或转授权限。请先删去不想分享的内容。
+1. 核对双方的名称、工具、工作区和 ID 尾号。**项目背景** 默认列出工作区、已知任务目标、A 的早期对话摘录和最近一轮。Canvas 在本机回看最多 32 页，读到累计 200 万字符的那一页也会停止。界面显示已查看的消息数。有节选时，可用 **查找早期消息** 搜索读到的背景，把遗漏的内容补入正文。切到 **仅最近一轮** 可单独编辑另一份草稿。
+   - 在 **文件位置** 核对规划、成果、引用和附件。勾选的路径会以文字列出，相对路径会标明。列表中的手动书签和网址默认不勾选。列出路径不代表文件仍在或 B 有权访问。
+   - 请一起检查正文里的来源目录和文件清单，删去不想分享的信息。整条消息含问题和格式在内上限为 8,000 字符。交接不上传文件，也不转授权限。
 2. 填写给 B 的问题或下一步任务。留空时会请 B 简短确认，等你继续提问。点 **预览完整消息** 核对原文，再点 **确认交接**。直发会使用 B 的模型额度，随后打开 B 的聊天。能执行哪些操作取决于 B 的工具权限。子 Agent 只有报告时，可用选定的模型创建独立的 Canvas 对话，后续交接会回到该对话。
 3. 如果只显示 **在 B 打开草稿**，需要在 B 核对草稿并使用可用的发送或复制选项。目标忙碌、已有草稿或会话发生变化时会暂停。投递结果不明时，请先核对原始会话，Canvas 不会自动重发。
 

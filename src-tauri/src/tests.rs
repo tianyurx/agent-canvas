@@ -84,6 +84,14 @@ fn live_wal_empty_and_closed_chats() {
     assert_eq!(first.agents.len(), 1);
     assert!(!first.agents[0].linked);
     assert_eq!(first.agents[0].total, Some(123));
+    assert_eq!(first.agents[0].estimate_usd, None);
+    f.writer
+        .execute_batch(
+            "ALTER TABLE sessions ADD COLUMN estimated_cost_usd REAL;
+             UPDATE sessions SET estimated_cost_usd=1.86;",
+        )
+        .unwrap();
+    assert_eq!(f.e.scan(false, false).agents[0].estimate_usd, Some(1.86));
     assert!(f
         .e
         .db()

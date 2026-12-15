@@ -1,3 +1,5 @@
+pub(crate) mod handoff;
+pub(crate) mod tokens;
 use crate::{discovery::Engine, extensions::identifier};
 use rusqlite::params;
 use serde::Serialize;
@@ -111,11 +113,14 @@ pub struct Detail {
     pub before: Option<u64>,
     pub source: &'static str,
     pub output: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meter: Option<tokens::Meter>,
     pub warning: Option<&'static str>,
 }
 
 #[derive(Default)]
 struct Page {
+    tokens: tokens::Counter,
     batches: Vec<Vec<Activity>>,
     event_count: usize,
     total_output: Option<u64>,
@@ -134,6 +139,7 @@ impl Page {
     }
 
     fn claude_usage(&mut self, value: &Value) {
+        self.tokens.claude(value);
         let message = &value["message"];
         let Some(output) = message["usage"]["output_tokens"].as_u64() else {
             return;
@@ -168,6 +174,7 @@ impl Page {
             None
         };
         Detail {
+            meter: self.tokens.finish(output),
             events: self.batches.into_iter().rev().flatten().collect(),
             before,
             source,
@@ -784,6 +791,7 @@ fn codex_events(value: &Value, at: i64, page: &mut Page) -> Vec<Activity> {
         }
         // Codex mirrors user/agent text in event_msg. Use the response_item copy.
         Some("event_msg") if payload["type"] == "token_count" => {
+            page.tokens.codex(&payload["info"]["total_token_usage"]);
             if page.total_output.is_none() {
                 page.total_output = payload["info"]["total_token_usage"]["output_tokens"].as_u64();
             }
@@ -874,6 +882,7 @@ fn conductor_events(content: &Value, at: i64, page: &mut Page) -> Vec<Activity> 
                 return match event["type"].as_str() {
                     Some("item.completed") => codex_sdk_item(&event["item"], at),
                     Some("turn.completed") => {
+                        page.tokens.turn(&event["usage"]);
                         if let Some(output) = event["usage"]["output_tokens"].as_u64() {
                             page.add_output(output);
                         }

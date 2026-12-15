@@ -30,7 +30,10 @@ async function desktop(p:Page){
         if(command==='pending_questions'||command==='artifact_sources')return []
         if(command==='runtime_detect')return w.clients
         if(command==='conductor_access')return true
-        if(command==='detail')return {source:'history',before:null,warning:null,events:[
+        if(command==='detail'&&args.id===a&&args.handoff&&w.older&&args.before===41)
+          return {source:'history',before:null,warning:null,events:w.older,handoff:{writes:w.writes,root:'/work/Studio'}}
+        if(command==='detail')return {source:'history',before:args.id===a&&args.handoff&&w.older?41:null,warning:null,
+          handoff:args.id===a&&args.handoff&&w.older?{root:'/work/Studio',writes:[]}:undefined,events:[
           {kind:'user',at:1,text:'Check the version first.'},
           {kind:'assistant',at:2,text:'Previous turn'},
           {kind:'user',at:3,text:'Review the release checklist.'},
@@ -66,9 +69,11 @@ test('review and send once to the chosen same-name agent across workspaces, then
   await p.locator('#session-message').fill('Private draft')
   await p.locator('.nh-trigger').click()
   await card(p,b).locator('.canvas-card').click()
-  await expect(context(p)).toHaveValue('Request\nReview the release checklist.\n\nReply\nThe build passed. Two labels need review.')
+  await expect(context(p)).toHaveValue(/Initial request · Check the version first\.[\s\S]+Previous turn[\s\S]+The build passed/)
   await expect(p.locator('.nh-card').last()).toContainText('bbbbbbbb')
-  await button(p,'Add earlier turns').click()
+  await button(p,'Latest only').click()
+  await expect(context(p)).toHaveValue('Request\nReview the release checklist.\n\nReply\nThe build passed. Two labels need review.')
+  await button(p,'Project brief').click()
   await expect(context(p)).toHaveValue(/Previous turn/)
   await p.locator('.nh-review textarea[rows="2"]').fill('Which label should we change first?')
   await button(p,'Preview full message').click()
@@ -161,9 +166,11 @@ test('linked addresses stay private until explicitly included in the handoff',as
   await begin(p)
   await select(p,b)
   await expect(context(p)).not.toHaveValue(/example.com/)
-  await p.locator('.nh-extras summary').click()
-  await p.locator('.nh-extras details button').first().click()
-  await expect(context(p)).toHaveValue(/https:\/\/example\.com\/notes/)
+  await p.locator('.nh-files summary').click()
+  await expect(p.locator('.nh-files input')).not.toBeChecked()
+  await p.locator('.nh-files input').check()
+  await button(p,'Preview full message').click()
+  await expect(p.locator('.nh-review pre')).toContainText('https://example.com/notes')
   await button(p,'Cancel').click()
   expect(await calls(p)).toEqual([])
 })
@@ -231,4 +238,76 @@ test('a report opens a dedicated conversation and a later handoff reuses it',asy
   const turns=await calls(p)
   expect(turns.map((t:any)=>t.command)).toEqual(['runtime_turn','runtime_turn'])
   expect(JSON.stringify(turns[1].args)).toContain('Canvas answer 1')
+})
+
+async function earlierPage(p:Page) {
+  await desktop(p)
+  await p.evaluate(()=>{
+    const w=window as any
+    w.older=[
+      {kind:'user',at:0,text:'Publish a two-language guide for the design team.'},
+      {kind:'assistant',at:0,text:'[Plan](/work/Studio/docs/Plan%20v2.md)'},
+      {kind:'user',at:0,text:'Do not publish before the final review.'},
+      {kind:'assistant',at:0,text:'Draft ready. :codex-file-citation{path="/work/Studio/Draft v2.docx" purpose="source"}'},
+    ]
+    w.writes=['/work/Studio/output/guide.pdf']
+  })
+  await begin(p)
+  await select(p,c)
+  await expect(p.locator('.nh-files input')).toHaveCount(3)
+}
+
+test('an older plan, file citations and structured outputs reach the exact preview and confirmed Conductor payload',async({page:p})=>{
+  await earlierPage(p)
+  await expect(context(p)).toHaveValue(/Source directory · \/work\/Studio[\s\S]+two-language guide[\s\S]+Do not publish[\s\S]+The build passed/)
+  await expect(p.locator('.nh-files summary')).toContainText('3 / 3')
+  await p.locator('.nh-files label').filter({hasText:'Draft v2.docx'}).locator('input').uncheck()
+  await button(p,'Latest only').click()
+  await expect(p.locator('.nh-files')).toHaveCount(0)
+  await button(p,'Preview full message').click()
+  await expect(p.locator('.nh-review pre')).not.toContainText('/work/Studio')
+  await button(p,'Edit').click()
+  await button(p,'Project brief').click()
+  await expect(p.locator('.nh-files summary')).toContainText('2 / 3')
+  await button(p,'Preview full message').click()
+  const text=await p.locator('.nh-review pre').innerText()
+  expect(text).toContain('/work/Studio/docs/Plan v2.md')
+  expect(text).toContain('/work/Studio/output/guide.pdf')
+  expect(text).not.toMatch(/\/work\/Studio\/Draft|codex-file-citation|Plan%20|Private tool/)
+  expect(await calls(p)).toEqual([])
+  await button(p,'Confirm handoff').click()
+  await expect.poll(()=>calls(p)).toEqual([{command:'conductor_send',args:{id:c,revision:'a'.repeat(64),text}}])
+})
+
+test('changed evidence on an older source page invalidates the handoff before dispatch',async({page:p})=>{
+  await earlierPage(p)
+  await p.evaluate(()=>{(window as any).writes=['/work/Studio/output/replacement.pdf']})
+  await button(p,'Confirm handoff').click()
+  await expect(p.locator('.nh-review [role=alert]')).toContainText('changed')
+  expect(await calls(p)).toEqual([])
+})
+
+test('a missing detail can be found locally and added to the project brief without changing Latest only',async({page:p})=>{
+  await desktop(p)
+  await p.evaluate(()=>{
+    const w=window as any
+    w.older=[{kind:'user',at:0,text:'Prepare the guide.'},
+      {kind:'assistant',at:1,text:'Use the indigo version. '+'Sample details. '.repeat(16)},
+      ...Array.from({length:32},(_,i)=>({kind:'user',at:2+i,text:'Review '+i+' '+ 'first draft '.repeat(12)}))]
+    w.writes=[]
+  })
+  await begin(p)
+  await select(p,c)
+  await expect(context(p)).not.toHaveValue(/indigo/)
+  await p.locator('.nh-history summary').click()
+  await p.getByRole('searchbox',{name:'Find earlier messages'}).fill('INDIGO')
+  await button(p,'Add to brief').click()
+  await expect(context(p)).toHaveValue(/Additional background\nA · Use the indigo version\./)
+  await button(p,'Latest only').click()
+  await expect(context(p)).not.toHaveValue(/indigo/)
+  await button(p,'Project brief').click()
+  await button(p,'Preview full message').click()
+  await expect(p.locator('.nh-review .forward-preview')).toContainText('Use the indigo version.')
+  await button(p,'Cancel').click()
+  expect(await calls(p)).toEqual([])
 })

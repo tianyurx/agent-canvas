@@ -101,8 +101,19 @@ async fn detail(
     state: State<'_, Shared>,
     id: String,
     before: Option<u64>,
-) -> Result<detail::Detail, String> {
-    blocking(&state, move |e| e.detail(&id, before)).await
+    handoff: Option<bool>,
+) -> Result<detail::handoff::PageResponse, String> {
+    blocking(&state, move |e| {
+        detail::handoff::page(e, &id, before, handoff.unwrap_or(false))
+    })
+    .await
+}
+#[tauri::command]
+async fn usage_samples(
+    state: State<'_, Shared>,
+    ids: Vec<String>,
+) -> Result<std::collections::BTreeMap<String, detail::tokens::Meter>, String> {
+    blocking(&state, move |engine| detail::tokens::samples(engine, ids)).await
 }
 #[tauri::command]
 async fn receipts(
@@ -894,6 +905,7 @@ fn main() {
             agent_file_save,
             snapshot,
             detail,
+            usage_samples,
             receipts,
             artifact_sources,
             extension_inventory,

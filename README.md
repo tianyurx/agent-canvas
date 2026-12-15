@@ -10,6 +10,11 @@ You can also use Agent Canvas without Conductor. Bring coding agents and editor 
 
 **[Preview on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo)** · No install or sign-in. Use sample data to choose what Codex receives from Claude Code. The browser demo runs no agents.
 
+<!-- workspace-preview -->
+**Development preview · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+
+Group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
+
 **0.42.11 EA1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
 A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
@@ -223,14 +228,24 @@ For a local macOS build, run `npm run package` and look in `src-tauri/target/rel
 
 ## Built on open source
 
-| Project | What it contributes |
+Thank you to the people who maintain the 30 projects behind our 39 direct packages. The [full dependency index](docs/DEPENDENCIES.md) also lists transitive and platform-specific packages with their locked versions.
+
+| Where we use it | Projects and packages |
 | --- | --- |
-| [React Flow](https://github.com/xyflow/xyflow) | Renders the cards and edges behind branches, shared outputs and waits. |
-| [Vercel Skills](https://github.com/vercel-labs/skills) | Supplies the [directory map](vendor/skills/roots.rs) used to find and compare skills. |
-| [Croner](https://github.com/Hexagon/croner) and [rrule](https://github.com/jkbrzt/rrule) | Calculate recurring dates for schedule reviews. |
-| [BlockRun router-core](https://github.com/BlockRunAI/router-core), [Switchboard](vendor/switchboard/README.md) and [Models.dev](docs/MODELS_DEV_LICENSE.txt) | Supply task classification, selected routing rules and reference prices respectively. |
+| Canvas and interaction | [React Flow (@xyflow/react, @xyflow/system)](https://github.com/xyflow/xyflow) · [@dagrejs/graphlib](https://github.com/dagrejs/graphlib) · [rbush](https://github.com/mourner/rbush) · [d3-drag](https://github.com/d3/d3-drag) · [d3-selection](https://github.com/d3/d3-selection) |
+| Interface, icons and reports | [React (react, react-dom)](https://github.com/react/react) · [Lucide (lucide-react)](https://github.com/lucide-icons/lucide) · [markdown-to-jsx](https://github.com/quantizor/markdown-to-jsx) |
+| Dates and schedules | [Croner (croner)](https://github.com/Hexagon/croner) · [rrule](https://github.com/jkbrzt/rrule) · [date-fns](https://github.com/date-fns/date-fns) · [chrono](https://github.com/chronotope/chrono) |
+| Model selection | [BlockRun router-core (@blockrun/router-core)](https://github.com/BlockRunAI/router-core) |
+| Desktop and system integration | [Tauri (@tauri-apps/api, tauri, tauri-build)](https://github.com/tauri-apps/tauri) · [libc](https://github.com/rust-lang/libc) · [plist](https://github.com/ebarnard/rust-plist) · [cc](https://github.com/rust-lang/cc-rs) |
+| Local data and identifiers | [rusqlite](https://github.com/rusqlite/rusqlite) · [uuid](https://github.com/uuid-rs/uuid) · [RustCrypto (sha2)](https://github.com/RustCrypto/hashes) |
+| Configuration and data formats | [serde](https://github.com/serde-rs/serde) · [serde_json](https://github.com/serde-rs/json) · [serde-saphyr](https://github.com/bourumir-wyngs/serde-saphyr) · [jsonc-parser](https://github.com/dprint/jsonc-parser) · [toml, toml_edit](https://github.com/toml-rs/toml) |
+| Build, types and testing | [vite](https://github.com/vitejs/vite) · [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react) · [TypeScript (typescript)](https://github.com/microsoft/TypeScript) · [DefinitelyTyped (@types/d3-drag, @types/d3-selection, @types/rbush, @types/react, @types/react-dom)](https://github.com/DefinitelyTyped/DefinitelyTyped) · [Playwright (@playwright/test)](https://github.com/microsoft/playwright) |
+
+**Adapted code and data** · [Vercel Skills](https://github.com/vercel-labs/skills) skill directories · [Switchboard](https://github.com/ruban-24/switchboard) routing rules · [Models.dev](https://github.com/anomalyco/models.dev) reference prices.
 
 [Armadra](https://github.com/AMA-Link/Armadra), [Synapse](https://github.com/VishiATChoudhary/synapse) and [Showagent](https://github.com/aytzey/showagent) inspired the canvas, session links and conversation handoffs. Thank you to their maintainers.
+
+**Platform components and notices** · [SQLite](https://www.sqlite.org/copyright.html) · [Rust](docs/RUST_STANDARD_LIBRARY_NOTICES.html) · [WebView2](docs/webview2/NOTICE.txt) · [GStreamer](docs/gstreamer/) · [NOTICE](NOTICE) · [Third-party licenses](docs/THIRD_PARTY_NOTICES.txt)
 
 ## Where we are heading
 

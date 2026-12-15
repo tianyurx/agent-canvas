@@ -6,26 +6,29 @@ import { postSession, sessionActive, sessionCandidate, sessionHeld } from './Ses
 import { chatLanguage } from './CanvasComposer'
 import { profiles } from './profileData'
 import { useMainAgent, type AgentDefaults } from './MainAgent'
-import { contextFor, currentEndpoint, endpoint, handoffText, type Directory, type Endpoint } from './handoffBrief'
+import { currentEndpoint, endpoint, handoffText, type Directory, type Endpoint } from './handoffBrief'
+import { projectContext, sourceHistory, type ReadPage } from './handoffContext'
+import { locationLine, withLocations } from './handoffFiles'
+import type { Task } from './workbenches'
 import { displayName } from './nodeNames'
 import { pendingRoute } from './handoffs'
 import { agentKey } from './nodes'
 import runtime from './runtimeBridge'
 import type { Setup } from './runtime'
 import type { Artifact } from './artifacts'
-import type { Detail, Handoff } from './types'
+import type { Handoff } from './types'
 import './nodeHandoff.css'
 
 type Props = Directory & {
   defaults:AgentDefaults; mac:boolean; artifacts:Artifact[]; records:Handoff[]
-  fresh:()=>Promise<Directory>; detail:(id:string)=>Promise<Detail>
+  fresh:()=>Promise<Directory>; detail:ReadPage; sourceTasks:(id:string)=>Task[]
   occupied:(key:string)=>boolean; draft:(key:string,text:string)=>void
   startChild:(to:Endpoint,setup:Setup,text:string,source:string)=>void
   visit:(key:string)=>void; recorded:(from:Endpoint,to:Endpoint)=>void
 }
 type Pair={from:Endpoint;to:Endpoint}
 type Mode='managed'|'child'|'standalone'|'conductor'|'draft'
-type Review={mode:Mode;context:ReturnType<typeof contextFor>;source:string}
+type Review={mode:Mode;context:ReturnType<typeof projectContext>}
 const errorText=(e:unknown)=>e instanceof Error?e.message:String(e)
 const managed=(a:Endpoint)=>a.chat.id.startsWith('managed:')
 
@@ -49,12 +52,15 @@ function check(props:Props,pair:Pair,zh:boolean){
 }
 
 // Local reads only. Run once for review, then again immediately before dispatch.
-async function prepare(props:Props,pair:Pair,zh:boolean):Promise<Review>{
+async function prepare(props:Props,pair:Pair,zh:boolean,signal?:AbortSignal):Promise<Review>{
   check(props,pair,zh)
   const {from,to}=pair
-  const detail=managed(from)?runtime.read().find(t=>t.id===from.chat.id)?.detail:await props.detail(from.chat.id)
-  if(!detail)throw Error(zh?'无法读取来源。':'Source unavailable.')
-  const context=contextFor(detail,zh)
+  const id=from.chat.id
+  const local=managed(from)?runtime.read().find(t=>t.id===id)?.detail:undefined
+  if(managed(from)&&(!local||local.warning))throw Error(zh?'无法读取来源。':'Source unavailable.')
+  const history=local?{pages:[local],partial:local.before!=null}:await sourceHistory(id,props.detail,zh,signal)
+  signal?.throwIfAborted()
+  const context=projectContext(from,history,props.artifacts,props.sourceTasks(id),zh)
   const b=to.chat
   let mode:Mode='draft'
   if(managed(to))mode='managed'
@@ -63,13 +69,13 @@ async function prepare(props:Props,pair:Pair,zh:boolean):Promise<Review>{
   else if(sessionCandidate(b)){
     const installed=await invoke<string[]>('runtime_detect').catch<string[]>(()=>[])
     if(installed.includes(b.provider)){
-      const target=await props.detail(b.id)
+      const target=await props.detail(b.id,null)
       if(!target.events.length||target.warning||sessionActive(b,target))
         throw Error(zh?'目标记录不完整或仍在运行。':'The target history is unavailable or still active.')
       mode='standalone'
     }
   }
-  return {mode,context,source:detail.source}
+  return {mode,context}
 }
 
 function Card({row,tag}:{row:Endpoint;tag:string}){
@@ -79,6 +85,34 @@ function Card({row,tag}:{row:Endpoint;tag:string}){
       <small title={agent.id}>{agent.provider} · {displayName(space)} · {agent.id.slice(-8)}</small>
     </div>
   </div>
+}
+
+function EarlierMessages({rows,brief,append,busy,zh}:{
+  rows:string[];brief:string;append:(text:string)=>void;busy:boolean;zh:boolean
+}){
+  const [query,search]=useState('')
+  const [index,select]=useState(0)
+  const matches=query.trim()?rows.filter(r=>r.toLowerCase().includes(query.trim().toLowerCase())):rows
+  const row=matches[index]
+  const included=row&&brief.includes(row)
+  const prompt=zh?'查找早期消息':'Find earlier messages'
+  return <details className="nh-history">
+    <summary>{prompt} · {rows.length}</summary>
+    <input aria-label={prompt} placeholder={zh?'搜索要求、决定或文件名':'Search requests, decisions or filenames'}
+      type="search" value={query} onChange={e=>{search(e.target.value);select(0)}}/>
+    {row?<div>
+      <pre key={row} tabIndex={0}>{row}</pre>
+      <div className="nh-navigation">
+        <button className="toolbar-button" disabled={!index} onClick={()=>select(index-1)}>{zh?'上一条':'Previous'}</button>
+        <span>{index+1} / {matches.length}</span>
+        <button className="toolbar-button" disabled={index+1>=matches.length} onClick={()=>select(index+1)}>{zh?'下一条':'Next'}</button>
+        <button className="toolbar-button" disabled={busy||!!included}
+          onClick={()=>append(brief.trimEnd()+'\n\n'+(zh?'补充背景':'Additional background')+'\n'+row)}>
+          {included?(zh?'已在正文中':'In brief'):(zh?'补入正文':'Add to brief')}
+        </button>
+      </div>
+    </div>:<p>{zh?'未找到匹配消息。':'No matching messages.'}</p>}
+  </details>
 }
 
 function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>void;back:()=>void;zh:boolean}){
@@ -92,8 +126,9 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
   const [brief,edit]=useState('')
   const [instruction,ask]=useState('')
   const [preview,show]=useState(false)
-  const [included,include]=useState(false)
-  const [used,add]=useState<string[]>([])
+  const [latest,editLatest]=useState('')
+  const [recentOnly,chooseRecent]=useState(false)
+  const [paths,selectPaths]=useState<string[]>([])
   const [acknowledged,acknowledge]=useState('')
   const prior=pendingRoute(app.records,from.agent.id,to.agent.id)
   const mode=review?.mode
@@ -104,15 +139,19 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
   useLayoutEffect(()=>{
     const el=dialog.current!
     el.showModal()
-    let active=true
-    void prepare(live.current.app,pair,zh).then(r=>{
-      if(active){setReview(r);edit(r.context.latest)}
-    },e=>{if(active)warn(errorText(e))})
-    return ()=>{active=false;el.close()}
+    const controller=new AbortController()
+    setReview(undefined)
+    void prepare(live.current.app,pair,zh,controller.signal).then(r=>{
+      if(controller.signal.aborted)return
+      setReview(r);edit(r.context.body);editLatest(r.context.latest);selectPaths(r.context.selected)
+    },e=>{if(!controller.signal.aborted)warn(errorText(e))})
+    return ()=>{controller.abort();el.close()}
   },[pair,zh])
-  const files=app.artifacts.filter(item=>item.links.some(link=>link.key===agentKey(from.chat.id)))
-  const message=handoffText(from,brief,instruction,zh)
-  const ready=review&&!problem&&!busy&&brief.trim()&&message.length<=8000&&(mode!=='child'||model.ready)&&
+  const files=review?.context.files??[]
+  const selected=files.filter(f=>paths.includes(f.path))
+  const body=recentOnly?latest:brief
+  const message=handoffText(from,recentOnly?latest:withLocations(brief,selected,zh),instruction,zh)
+  const ready=review&&!problem&&!busy&&body.trim()&&message.length<=8000&&(mode!=='child'||model.ready)&&
     (!prior.key||prior.key===acknowledged)
   const hint=mode==='draft'?l('This chat has no direct send. Open a draft in the target without sending.','此对话暂时无法直发，只会在目标输入框放入草稿。')
     :mode==='child'?l('Start a separate Canvas chat for this report. The parent receives nothing.','给此子 Agent 新建独立的 Canvas 对话，不会发给父节点。')
@@ -127,7 +166,7 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
     lock.current=true
     checking(true)
     try{
-      const refreshed=await prepare(app,pair,zh)
+      const refreshed=await prepare(live.current.app,pair,zh)
       const index=await app.fresh()
       if(!dialog.current?.open)return
       const current=live.current.app
@@ -167,22 +206,36 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
       <div className="forward-content">
         <div className="nh-pair"><Card row={from} tag="A"/><ArrowRight size={17}/><Card row={to} tag="B"/></div>
         {problem&&<p className="forward-error" role="alert">{problem}</p>}
-        {!review&&!problem&&<p role="status">{l('Checking both chats…','正在核对两个会话…')}</p>}
+        {!review&&!problem&&<p role="status">{l('Reviewing A’s history and file references…','正在核对 A 的历史对话和文件位置…')}</p>}
         {review&&<>
           {preview?<pre className="forward-preview" tabIndex={0}>{message}</pre>:<>
+            <div className="nh-options">
+              <div role="group" aria-label={l('Context scope','交接范围')}>
+                <button disabled={busy} aria-pressed={!recentOnly} onClick={()=>chooseRecent(false)}>{l('Project brief','项目背景')}</button>
+                <button disabled={busy} aria-pressed={recentOnly} onClick={()=>chooseRecent(true)}>{l('Latest only','仅最近一轮')}</button>
+              </div>
+              <span>{l('Messages reviewed','已查看消息')} · {review.context.count}</span>
+            </div>
+            {!recentOnly&&(review.context.partial||review.context.shortened||review.context.fileLimit)&&<p className="nh-coverage">
+              {review.context.partial&&l('Some earlier history was unavailable. ','部分早期记录未读到。')}
+              {review.context.shortened&&l('Excerpts shown. Review important details. ','已节选，请核对关键信息。')}
+              {review.context.fileLimit&&l('File list limited.','文件清单已精简。')}
+            </p>}
             <label className="forward-field">{l('Context from A','来自 A 的交接内容')}
-              <textarea value={brief} rows={7} readOnly={busy} onChange={e=>edit(e.target.value)}
+              <textarea value={body} rows={7} readOnly={busy} onChange={e=>(recentOnly?editLatest:edit)(e.target.value)}
                 placeholder={l('No recent exchange found. Write a brief here.','未找到近期对话，请填写交接内容。')}/>
             </label>
-            <div className="nh-extras">
-              {review.context.earlier&&!included&&<button className="toolbar-button" disabled={busy}
-                onClick={()=>{edit(review.context.earlier+'\n\n'+brief);include(true)}}>{l('Add earlier turns','加入更早的对话')}</button>}
-              {!!files.length&&<details><summary><FilePlus2 size={13}/>{l('Add reference','添加引用')} · {files.length}</summary>
-                {files.map(f=><button key={f.id} title={f.address} disabled={busy||used.includes(f.id)}
-                  onClick={()=>{edit(brief+'\n\n'+f.name+' · '+f.address);add([...used,f.id])}}>{f.name} · {f.address}</button>)}
-              </details>}
-              <span className="forward-hint">{l('Text only. Files stay on this device.','只交接文字和所选路径，不上传文件。')}</span>
-            </div>
+            {!recentOnly&&review.context.shortened&&!!review.context.earlier.length&&
+              <EarlierMessages rows={review.context.earlier} brief={brief} append={edit} busy={busy} zh={zh}/>}
+            {!recentOnly&&!!files.length&&<details className="nh-files" open={review.context.selected.length>0}>
+              <summary><FilePlus2 size={13}/>{l('File locations','文件位置')} · {selected.length} / {files.length}</summary>
+              <div>{files.map(f=><label key={f.path}>
+                <input type="checkbox" checked={paths.includes(f.path)} disabled={busy}
+                  onChange={e=>selectPaths(e.target.checked?[...paths,f.path]:paths.filter(path=>path!==f.path))}/>
+                <span>{locationLine(f,zh)}</span><bdi>{f.path}</bdi>
+              </label>)}</div>
+            </details>}
+            <p className="forward-hint">{l('Check the text and selected paths before sharing. Files stay on this device.','请核对正文和勾选的路径。只分享文字，不上传文件。')}</p>
             <label className="forward-field">{l('Question or next step for B (optional)','给 B 的问题或下一步任务（可选）')}
               <textarea value={instruction} readOnly={busy} rows={2} onChange={e=>ask(e.target.value)}
                 placeholder={l('Leave blank for B to acknowledge and wait.','留空则让 B 确认接收，等你继续提问。')}/>

@@ -10,6 +10,11 @@
 
 **[手机或电脑打开网页预览](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)** · 无需安装或登录。用模拟数据选择从 Claude Code 交给 Codex 的内容，网页不会运行真实 Agent。
 
+<!-- workspace-preview -->
+**开发预览 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
+
+给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。这些功能已进入公开源码，0.42.11 EA1 安装包和网页演示尚未包含。示例使用模拟数据。
+
 **0.42.11 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
 目录多写了一层、同一行省略了截图目录，或只写了编号范围的末尾？选择 **Rescan outputs** 重新扫描。Canvas 先核对原路径，无法确认就跳过，已有收藏保持不变。
@@ -223,14 +228,24 @@ npm run test:ui
 
 ## 开源致谢
 
-| 项目 | 在 Canvas 中的用途 |
+感谢维护这些开源项目的每一位贡献者。下表列出全部 39 个直接依赖包，涉及 30 个上游项目。[完整依赖与版本](DEPENDENCIES.md) 还列出了间接依赖和各平台专用库。
+
+| 用途 | 上游项目与依赖包 |
 | --- | --- |
-| [React Flow](https://github.com/xyflow/xyflow) | 绘制分支、共享文件和等待关系的卡片与连线。 |
-| [Vercel Skills](https://github.com/vercel-labs/skills) | 提供查找和比较技能所用的[目录映射](../vendor/skills/roots.rs)。 |
-| [Croner](https://github.com/Hexagon/croner) 与 [rrule](https://github.com/jkbrzt/rrule) | 计算重复排期的发生时间。 |
-| [BlockRun router-core](https://github.com/BlockRunAI/router-core)、[Switchboard](../vendor/switchboard/README.md) 与 [Models.dev](MODELS_DEV_LICENSE.txt) | 分别提供任务分类、部分路由规则和参考价格。 |
+| 画布与交互 | [React Flow (@xyflow/react, @xyflow/system)](https://github.com/xyflow/xyflow) · [@dagrejs/graphlib](https://github.com/dagrejs/graphlib) · [rbush](https://github.com/mourner/rbush) · [d3-drag](https://github.com/d3/d3-drag) · [d3-selection](https://github.com/d3/d3-selection) |
+| 界面、图标和报告 | [React (react, react-dom)](https://github.com/react/react) · [Lucide (lucide-react)](https://github.com/lucide-icons/lucide) · [markdown-to-jsx](https://github.com/quantizor/markdown-to-jsx) |
+| 日期与排期 | [Croner (croner)](https://github.com/Hexagon/croner) · [rrule](https://github.com/jkbrzt/rrule) · [date-fns](https://github.com/date-fns/date-fns) · [chrono](https://github.com/chronotope/chrono) |
+| 模型选择 | [BlockRun router-core (@blockrun/router-core)](https://github.com/BlockRunAI/router-core) |
+| 桌面与系统集成 | [Tauri (@tauri-apps/api, tauri, tauri-build)](https://github.com/tauri-apps/tauri) · [libc](https://github.com/rust-lang/libc) · [plist](https://github.com/ebarnard/rust-plist) · [cc](https://github.com/rust-lang/cc-rs) |
+| 本地存储与标识 | [rusqlite](https://github.com/rusqlite/rusqlite) · [uuid](https://github.com/uuid-rs/uuid) · [RustCrypto (sha2)](https://github.com/RustCrypto/hashes) |
+| 配置和数据格式 | [serde](https://github.com/serde-rs/serde) · [serde_json](https://github.com/serde-rs/json) · [serde-saphyr](https://github.com/bourumir-wyngs/serde-saphyr) · [jsonc-parser](https://github.com/dprint/jsonc-parser) · [toml, toml_edit](https://github.com/toml-rs/toml) |
+| 构建、类型与测试 | [vite](https://github.com/vitejs/vite) · [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react) · [TypeScript (typescript)](https://github.com/microsoft/TypeScript) · [DefinitelyTyped (@types/d3-drag, @types/d3-selection, @types/rbush, @types/react, @types/react-dom)](https://github.com/DefinitelyTyped/DefinitelyTyped) · [Playwright (@playwright/test)](https://github.com/microsoft/playwright) |
+
+**引用的代码与数据** · [Vercel Skills](https://github.com/vercel-labs/skills) 技能目录 · [Switchboard](https://github.com/ruban-24/switchboard) 路由规则 · [Models.dev](https://github.com/anomalyco/models.dev) 参考价格。
 
 [Armadra](https://github.com/AMA-Link/Armadra)、[Synapse](https://github.com/VishiATChoudhary/synapse) 和 [Showagent](https://github.com/aytzey/showagent) 分别启发了画布、会话关联和对话交接设计。感谢各项目的维护者。
+
+**平台组件和许可** · [SQLite](https://www.sqlite.org/copyright.html) · [Rust](RUST_STANDARD_LIBRARY_NOTICES.html) · [WebView2](webview2/NOTICE.txt) · [GStreamer](gstreamer/) · [NOTICE](../NOTICE) · [第三方许可](THIRD_PARTY_NOTICES.txt)
 
 ## 后续方向
 

@@ -33,7 +33,7 @@ export function currentEndpoint(index:Directory,saved:Endpoint) {
   return now?.seal===saved.seal?now:undefined
 }
 
-function clip(text:string,n:number) {
+export function clip(text:string,n:number) {
   if(text.length<=n)return text
   const tail=Math.floor(n/3)
   return text.slice(0,n-tail-5).replace(/[\uD800-\uDBFF]$/,'')+'\n[…]\n'+text.slice(-tail).replace(/^[\uDC00-\uDFFF]/,'')
@@ -52,22 +52,12 @@ function turn(events:Activity[],zh:boolean,limit:number) {
   return [q&&((zh?'用户要求':'Request')+'\n'+q),a&&((zh?'回复':'Reply')+'\n'+a)].filter(Boolean).join('\n\n')
 }
 
-// No tool transcript, private drafts or implicit file uploads. Earlier exchanges
-// are added only when requested. Never pair an older reply with a newer request.
+// Keep a separately editable latest-only option. Never pair an older reply
+// with a newer request.
 export function contextFor(detail:Detail,zh:boolean) {
   if(detail.warning)throw Error(zh?'无法核实来源记录，请刷新后重试。':'Refresh the source to verify its history.')
-  let events=detail.events.map(e=>e.report?{...e,text:e.report}:e)
-  const latest=turn(events,zh,4900)
-  const earlier:string[]=[]
-  for(let i=0;i<2;i++){
-    const boundary=events.map(e=>e.kind).lastIndexOf('user')
-    if(boundary<1)break
-    events=events.slice(0,boundary)
-    if(!events.some(e=>e.kind==='user'))break
-    const text=turn(events,zh,840)
-    if(text)earlier.unshift(text)
-  }
-  return {latest,earlier:earlier.join('\n\n')}
+  const events=detail.events.map(e=>e.report?{...e,text:e.report}:e)
+  return {latest:turn(events,zh,4900)}
 }
 
 export function handoffText(from:Endpoint,context:string,instruction:string,zh:boolean){

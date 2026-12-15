@@ -1,5 +1,10 @@
 # Agent Canvas user guide
 
+<!-- workspace-preview -->
+**Development preview · [Which workspace needs you first?](preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+
+Group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
+
 **0.42.11 EA1 · [Find a screenshot from an agent reply](preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
 A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
@@ -82,11 +87,36 @@ The desktop app starts automatic setup by default. It can run status checks for 
 
 To try the first-run message without scanning your device, use `/#welcome` on the [local demo server](../README.md#run-the-demo).
 
+## Check usage by platform
+
+> Development preview in source. For 0.42.11 EA1 see the [release guide](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.md).
+
+Choose **Usage** in the top bar (the gauge on narrow screens). Open **Session details → Token usage** for a single chat. **View platform usage** returns to the same overview. The context percentage measures how much of that chat’s context window is occupied. A cost marked **Est.** comes from the session record.
+
+- **Account limits** shows connected profiles separately. **Refresh limits** checks the configured CLIs and may contact providers. It sends no chat prompt. A current Codex account response can show the percentage left and reset time for each window. Refresh after five minutes or a reset. API profiles use metered billing. When Claude Code does not report a limit, check **/usage** in that client.
+- **Tokens by platform** covers the current local index across accounts. **Refresh local** reads local counters only. Enable **Filter → Standalone sessions** to include standalone tools. Child and archived chats are excluded. See the coverage count beside each figure.
+- **Session totals** uses recorded cumulative values. For chats without a total, Canvas checks the newest records of up to 48 supported sessions, plus available Canvas turns. **Latest pages only** shows partial input or output separately. Input includes reported cache reads. A dash means no figure is available. Usage on other devices and missing records may change your actual bill or quota.
+
+## Organize the sidebar
+
+> Development preview in source. For 0.42.11 EA1 see the [release guide](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.md).
+
+Hover over a workspace icon for a list of states and counts. A pulse means working, an hourglass means waiting for input, a red alert means error and an empty circle means idle. Collapsed headings show attention counts. A moon means quiet. Only you mark a main task complete.
+
+1. Go to **Workspaces → Organize**. Enter a name and choose **Create group**. Use the pencil to rename it. Click the heading in the sidebar to collapse or expand it.
+2. In **Whole projects**, select a group for the project, including future workspaces. Use an individual workspace menu to make an exception. **Ungrouped** removes that workspace from its custom group. Choosing a project destination again replaces individual exceptions. **Automatic** restores its original grouping.
+3. Drag a group or workspace handle, or use the arrows. For a single list across projects, enable **One list for ungrouped workspaces**. This works without creating a group. **Reset order** restores the default order and keeps the assignments.
+4. To remove a group, choose **Dissolve group** and confirm. Its members follow their project settings. This layout is local to Canvas. Tasks, project membership, Conductor Sections, folders and Git branches stay intact.
+
 ## Hand off to another agent on the canvas
+
+> Development preview in source. For 0.42.11 EA1 see the [release guide](https://github.com/tianyurx/agent-canvas/blob/ad83f79c1b5407d8466d3d0f964dfb6b63dd9c2e/docs/USER_GUIDE.md).
 
 Select agent A. In the expanded **Session details** or **Subagent details** choose **Hand off** (**Hand off on canvas** for a Conductor source). The banner identifies A. Click agent B on the canvas or focus B and press Enter. You can switch workspaces or expand branches while choosing. Esc cancels.
 
-1. Check both names, providers, workspaces and ID endings. Edit the latest request and reply from A, include up to two earlier turns from the loaded page, or add selected artifact paths and URLs. Long excerpts have a […] marker. Only text is included. Remove any private information B should not see. Files and permissions stay where they are.
+1. Check both names, providers, workspaces and ID endings. **Project brief** shows the workspace, available goals, excerpts from A’s earlier messages and the latest exchange. It reads locally, up to 32 pages or the page reaching two million characters. The count shows how many messages were reviewed. If excerpts are shortened, use **Find earlier messages** to search the available background and add a missing detail. **Latest only** keeps a separate editable draft.
+   - Review **File locations** for plans, results, references and attachments. Selected paths are included as text. Relative paths are marked. Bookmark links and URLs in the list start unchecked. A path does not guarantee access or confirm the file still exists.
+   - Check the source directory and remove private details in the text as well as the list. The message limit is 8,000 characters, including the question and formatting. Files and permissions stay where they are.
 2. Add a question or a next step. If you leave it blank, the message asks B to acknowledge the context and wait. **Preview full message** shows the actual text. **Confirm handoff** uses B’s model allowance and opens its chat for follow-up. The receiving client controls its available tools. A report without a chat can start a separate Canvas conversation with the selected model. Later handoffs reuse that conversation.
 3. If only **Open draft in B** appears, review the draft in B and use its available send or copy options. Existing drafts, active destinations and changed identities stop the handoff. Check an uncertain delivery in the original chat before trying again. Canvas never automatically resends it.
 

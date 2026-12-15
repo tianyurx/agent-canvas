@@ -389,7 +389,7 @@ fn skills(out: &mut Vec<Entry>, root: &Path, scope: &'static str, provider: &'st
 }
 
 impl Engine {
-    fn workspace(&self, owner: &str) -> Result<Option<PathBuf>, String> {
+    pub(crate) fn workspace(&self, owner: &str) -> Result<Option<PathBuf>, String> {
         let node = self.file_owners.get(owner).ok_or(STALE)?;
         if node.space == "local:claude" || node.space == "local:codex" {
             return Ok(None);

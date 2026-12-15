@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { contextFor, currentEndpoint, endpoint, handoffText } from '../src/handoffBrief.ts'
 import { childKey } from '../src/scopePlan.ts'
+import { projectContext, sourceHistory } from '../src/handoffContext.ts'
+import { withLocations } from '../src/handoffFiles.ts'
 
 const space={id:'studio',name:'Website',project:'Web',source:'conductor',branch:'dev'}
 const agent={id:'root',space:'studio',sid:'one',title:'Release',provider:'codex',kind:'session',updated:10,routeRevision:'a'.repeat(64)}
@@ -20,7 +22,10 @@ test('quotes a single paired exchange, excluding generated instructions, tools, 
       '01234567-89ab-cdef-0123-456789abcdef','</rollout_ids>','</oai-mem-citation>'].join('\n')}]
   const context=contextFor({events},false)
   assert.equal(context.latest,'Request\nReview the page.\n\nReply\nDone')
-  assert.equal(context.earlier,'Request\nEarlier\n\nReply\nReady')
+  const project=projectContext(from,{pages:[{events}],partial:false},[],[],false)
+  assert.match(project.body,/Initial request · Earlier\nA · Ready/)
+  assert.deepEqual(project.files,[])
+  assert.doesNotMatch(project.body,/attachment|MEMORY|Preview|UAC:|trace/)
   const text=handoffText(from,context.latest,'',false)
   assert.match(text,/> Reply\n> Done\n\nNext step\nBriefly acknowledge/)
   assert.doesNotMatch(text,/Earlier|trace|MEMORY|attachment|Preview/)
@@ -52,4 +57,87 @@ test('preserves exact branch, provider and conversation identity across scans',(
   assert.equal(currentEndpoint({...directory,placements:new Map()},route),undefined)
   assert.equal(currentEndpoint({...directory,agents:[child]},route),undefined)
   assert.equal(endpoint({...directory,placements:new Map([...directory.placements,['managed:two',placement]])},'agent:root'),undefined)
+})
+
+test('project brief includes only A and its assigned task outputs, even when citations precede the currently loaded page',async()=>{
+  const a={id:'o',address:'/studio/final report.xlsx',links:[]}
+  const b={id:'x',address:'/studio/other.pdf',links:[{key:'agent:not-root',kind:'output'}]}
+  const task={name:'Release',goal:'Prepare the final draft',outputs:['o']}
+  const read=[]
+  const history=await sourceHistory('root',async(id,before,handoff)=>{
+    read.push([id,before,handoff])
+    return before==null?{events:[reply('Pending approval.'),user('Anything else?')],before:10,source:'codex',handoff:{root:'/studio',writes:['out/guide.pdf']}}:
+      {events:[user('Plan for March'),reply('[Plan](/studio/Plan%20v1.md) :codex-file-citation{path="/studio/Q1 (2).docx" purpose="source"}'),
+        user('Do not distribute.'),{kind:'tool',text:'secret tool text /tmp/a.pdf'}],source:'codex',before:null}
+  },false)
+  assert.deepEqual(read,[['root',null,true],['root',10,true]])
+  const review=projectContext(from,history,[a,b],[task],false)
+  assert.match(review.body,/Task goal · Release — Prepare the final draft[\s\S]+Initial request · Plan for March[\s\S]+Do not distribute[\s\S]+Pending approval/)
+  assert.doesNotMatch(review.body,/other\.pdf|secret|codex-file|\/studio\/Plan/)
+  assert.equal(review.latest,'Request\nAnything else?')
+  assert.deepEqual(new Set(review.selected),new Set(['/studio/Plan v1.md','out/guide.pdf','/studio/final report.xlsx','/studio/Q1 (2).docx']))
+  assert.equal(review.files[0].kind,'plan')
+  assert.equal(review.files.find(f=>f.path==='out/guide.pdf').relative,true)
+})
+
+test('recognized locations stay whole and the default handoff fits with quotes, long replies and many files',()=>{
+  const events=[user('最初的目标'),reply('初稿')]
+  for(let i=0;i<50;i++)events.push(user('update '+i),reply('update '+i+' done'))
+  events.push(user('不要发布'),reply('好的'),user('最新进展？'),reply('😄\n'.repeat(4500)+'Done'))
+  const writes=['/workspace/规划.md','/workspace/成果.pdf',...Array.from({length:75},(_,i)=>'/workspace/'+i+'x'.repeat(128)+'.jpg')]
+  const r=projectContext(from,{pages:[{events,handoff:{writes,root:'/workspace'}}],partial:false},[],[],true)
+  const selected=r.files.filter(f=>r.selected.includes(f.path))
+  const message=handoffText(from,withLocations(r.body,selected,true),'',true)
+  assert.match(message,/最初的目标[\s\S]+不要发布[\s\S]+最新进展[\s\S]+Done[\s\S]+规划\.md[\s\S]+成果\.pdf/)
+  assert.ok(r.shortened&&message.isWellFormed()&&message.length<8000&&selected.length<writes.length)
+  assert.ok(selected.every(f=>message.includes(f.path)&&!f.path.includes('…')))
+})
+
+test('scope stays narrow and hidden files, examples, URLs and tool errors do not become automatic locations',()=>{
+  const text=['`docs/规划.md`','```','[not a file](/tmp/ignored.pdf)','```','[site](https://example.com/info.pdf)'].join('\n')
+  const r=projectContext(from,{pages:[{events:[user('Draft a plan'),reply(text)],handoff:{
+    root:'/work',writes:['/work/.env.json','/work/docs/../ignore.md','/work/secret.txt','/work/output/report.pdf','/work/output/report.pdf']
+  }}],partial:true},[],[],false)
+  assert.deepEqual(r.selected,['docs/规划.md','/work/output/report.pdf'])
+  assert.ok(r.partial)
+})
+
+test('bounded history indicates incomplete coverage and fails closed on source or cursor changes',async()=>{
+  const page={events:[user('older')],source:'a',before:101}
+  const history=await sourceHistory('root',async(_,before)=>({...page,before:(before??1000)-1}),false)
+  assert.equal(history.pages.length,32)
+  assert.ok(history.partial)
+  await assert.rejects(sourceHistory('root',async()=>page,false),/stopped advancing/)
+  await assert.rejects(sourceHistory('root',async(_,before)=>({...page,source:before?'other':'a'}),false),/changed/)
+  await assert.rejects(sourceHistory('root',async()=>({...page,warning:'unreadable'}),false),/unavailable/)
+})
+
+test('older gaps are disclosed, interim plans survive, and an empty chat cannot send workspace metadata alone',async()=>{
+  const history=await sourceHistory('root',async(_,before)=>before==null?
+    {events:[user('Build a demo'),reply('Plan: use a read-only sample'),reply('Ready')],source:'a',before:41}:
+    {events:[user('Old note')],source:'a',warning:'An oversized event was skipped',before:null},false)
+  const brief=projectContext(from,history,[],[],false)
+  assert.ok(brief.partial)
+  assert.match(brief.body,/Earliest available request · Old note[\s\S]+read-only sample[\s\S]+Build a demo[\s\S]+Ready/)
+  assert.equal(brief.latest,'Request\nBuild a demo\n\nReply\nReady')
+  assert.equal(projectContext(from,{pages:[{events:[]}],partial:false},[],[],false).body,'')
+})
+
+test('a plan on the oldest page outranks hundreds of recently written files',()=>{
+  const pages=Array.from({length:10},(_,i)=>({events:[user('Update '+i)],handoff:{
+    writes:Array.from({length:60},(_,j)=>'/build/'+i+'-'+j+'.js')
+  }}))
+  pages.push({events:[user('Original idea')],handoff:{writes:['/project/design/roadmap.md']}})
+  const brief=projectContext(from,{pages,partial:false},[],[],false)
+  assert.equal(brief.selected[0],'/project/design/roadmap.md')
+  assert.ok(brief.fileLimit)
+})
+
+test('plain file rows retain full paths with spaces, Unicode and Windows drive letters',()=>{
+  const events=[user('Plan: /work/Project One/起点/规划 2.md\n“/work/Archive 1/results/Report (v2).docx”'),
+    reply('C:\\Projects\\Site Map\\final.docx\n[Guide](</work/Studio A/guide.pdf>)')]
+  const r=projectContext(from,{pages:[{events}],partial:false},[],[],false)
+  assert.deepEqual(new Set(r.selected),new Set(['/work/Project One/起点/规划 2.md','/work/Archive 1/results/Report (v2).docx',
+    'C:/Projects/Site Map/final.docx','/work/Studio A/guide.pdf']))
+  assert.doesNotMatch(r.body,/\/work\/|Projects|C:|Studio A|\]\(guide/)
 })

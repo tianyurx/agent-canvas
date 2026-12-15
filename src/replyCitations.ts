@@ -23,14 +23,11 @@ function memorySources(tail:string) {
 export const citationSlot = /(\uE000\d+\uE001)/g
 // Let the existing Markdown parser decide which markers are in prose. In
 // particular, examples in inline/fenced code and link labels stay literal.
-function proseSlots(markdown:string) {
-  const found = new Set<string>()
+export function visitProse(markdown:string, inspect:(node:MarkdownToJSX.ASTNode)=>void) {
   function visit(nodes:MarkdownToJSX.ASTNode[]) {
     for (const node of nodes) {
+      inspect(node)
       switch (node.type) {
-        case RuleType.text:
-          for (const slot of node.text.match(citationSlot) ?? []) found.add(slot)
-          break
         case RuleType.orderedList: case RuleType.unorderedList:
           node.items.forEach(visit)
           break
@@ -44,6 +41,13 @@ function proseSlots(markdown:string) {
     }
   }
   visit(parser(markdown,{disableParsingRawHTML:true,forceBlock:true}))
+}
+
+function proseSlots(markdown:string) {
+  const found = new Set<string>()
+  visitProse(markdown,node=>{
+    if(node.type===RuleType.text) for(const slot of node.text.match(citationSlot) ?? []) found.add(slot)
+  })
   return found
 }
 

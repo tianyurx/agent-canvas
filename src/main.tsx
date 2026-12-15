@@ -1,3 +1,6 @@
+import { SidebarSpaces } from './SidebarSpaces'
+import { SessionUsage, UsagePanel } from './UsagePanel'
+import { Gauge } from 'lucide-react'
 import { NodeName, useNodeNames, withName } from './NodeName'
 import { displayName, nameHint, recentMessages } from './nodeNames'
 import { QuestionContext } from './QuestionShortcut'
@@ -91,8 +94,6 @@ const statusText: Record<string, string> = {
   working: 'Working', waiting: 'Waiting', idle: 'Idle', error: 'Error', done: 'Done',
   recent: 'Recent', quiet: 'Quiet', archived: 'Archived',
 }
-const number = new Intl.NumberFormat('en-US')
-const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
 const time = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -105,8 +106,8 @@ function readSnapshot(history: boolean, local: boolean, olderChats: boolean) {
   return native ? invoke<Snapshot>('snapshot', { history, local, olderChats }) : Promise.resolve(demoSnapshot(history, local, olderChats))
 }
 
-function readDetail(id: string, before: number | null) {
-  return native ? invoke<Detail>('detail', { id, before }) : Promise.resolve(demoDetail(id, before))
+function readDetail(id: string, before: number | null, handoff = false) {
+  return native ? invoke<Detail>('detail', { id, before, ...(handoff?{handoff}:{}) }) : Promise.resolve(demoDetail(id, before))
 }
 
 function formatError(error: unknown) {
@@ -115,10 +116,6 @@ function formatError(error: unknown) {
 
 function eventKey(event: Activity) {
   return JSON.stringify([event.at, event.kind, event.name, event.report ?? event.text, event.error])
-}
-
-function formatCount(value: number | null | undefined) {
-  return value == null ? '—' : number.format(value)
 }
 
 function StatusDot({ status }: { status: string }) {
@@ -134,67 +131,12 @@ function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, cha
   shelf: ReactNode
   spaces: Space[]; agents: Agent[]; active: string | null; choose: (id: string | null) => void
 }) {
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  const counts = useMemo(() => {
-    const index = new Map<string, { count: number; working: boolean }>()
-    for (const agent of agents) {
-      const entry = index.get(agent.space) ?? { count: 0, working: false }
-      index.set(agent.space, { count: entry.count + 1, working: entry.working || agent.status === 'working' })
-    }
-    return index
-  }, [agents])
-  const groups = useMemo(() => {
-    const index = new Map<string, Space[]>()
-    for (const space of spaces) {
-      const title = space.repository || 'group:' + (space.project || 'Other workspaces')
-      const items = index.get(title)
-      if (items) items.push(space)
-      else index.set(title, [space])
-    }
-    return [...index]
-  }, [spaces])
-  const projectCount = groups.filter(([id]) => model.boards.get(id)?.kind === 'repository').length
-  const all = active === null && !model.active && !model.home
   return <aside id="workspace-sidebar" className="sidebar" aria-label="Workspaces">
     <button type="button" className="canvas-chat-link" aria-label="Canvas chat" title={crowded ? "Canvas chat · Review a grouping suggestion for your agents" : "Canvas chat · Troubleshoot the view and organize work"} onClick={chat}><MessageCircle size={16}/>Canvas chat{crowded && <i className="stream-dot" aria-hidden="true"/>}</button>
     {next}
     <nav className="sidebar-nav">
       <TaskList model={model} open={open} home={home} />
-      <div className="sidebar-heading">Workspaces <span>{spaces.length}</span></div>
-      <button className={`space-button all-spaces ${all ? 'is-current' : ''}`} aria-pressed={all} onClick={() => choose(null)}>
-        <Layers3 size={16} strokeWidth={1.75} /><span>All workspaces</span><span className="space-count">{agents.length + spaces.length + projectCount}</span>
-      </button>
-      {groups.map(([group, projectSpaces]) => {
-        const board = model.boards.get(group)
-        const project = board?.name || projectSpaces[0].project || 'Other workspaces'
-        const closed = collapsed.has(group)
-        return <section className="space-group" key={group}>
-          <div className="project-header">
-            <button className="group-label" aria-label={(closed ? 'Expand ' : 'Collapse ') + project} aria-expanded={!closed}
-              onClick={() => setCollapsed(previous => {
-                const next = new Set(previous)
-                if (next.has(group)) next.delete(group)
-                else next.add(group)
-                return next
-              })}>
-              {closed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-              {!board && <span title={project}>{project}</span>}
-            </button>
-            {board && <button className="project-open" aria-pressed={model.active?.id === group}
-              title={'Open workbench · ' + project} aria-label={'Open workbench ' + project} onClick={() => open(board)}>
-              <span>{project}</span><GitBranch size={13} />{board.refs.length}
-            </button>}
-          </div>
-          {!closed && projectSpaces.map((space) => {
-            const stats = counts.get(space.id)
-            return <button key={space.id} className={`space-button ${active === space.id ? 'is-current' : ''}`}
-              aria-pressed={active === space.id} title={[nameHint(space), space.branch].filter(Boolean).join(' · ')} onClick={() => choose(space.id)}>
-              <Folder size={16} strokeWidth={1.65} /><span>{displayName(space)}</span>
-              {stats?.working && <StatusDot status="working" />}<span className="space-count">{1 + (stats?.count ?? 0)}</span>
-            </button>
-          })}
-        </section>
-      })}
+      <SidebarSpaces spaces={spaces} agents={agents} model={model} active={active} choose={choose} open={open}/>
     </nav>
     {shelf}
     <div className="sidebar-foot">
@@ -265,7 +207,8 @@ function sessionDrafts() {
 
 type Origin = { source: string; fresh: boolean }
 type Thread = ReturnType<typeof runtime.read>[number]
-function Inspector({ handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
+function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
+  showUsage:()=>void
   handoff: Pick<ReturnType<typeof useNodeHandoff>,'begin'|'label'>
   agents: Agent[]
   child?: {defaults:AgentDefaults; thread?:Thread; start:(setup:Setup)=>void; parent?:()=>void}
@@ -472,11 +415,7 @@ function Inspector({ handoff, agents, child,draftKey,respond, proceed,managed, r
           <span>{managed ? 'Canvas' : agent.kind === 'child' ? 'Subagent' : agent.kind === 'local' ? 'Standalone' : 'Conductor'}</span>
         </div>
         {!!agent.updated && <time className="session-time" dateTime={new Date(agent.updated).toISOString()}>Updated {date.format(agent.updated)}</time>}
-        {!managed && <details className="report-usage"><summary>Token usage</summary><dl className="usage" aria-label="Token usage">
-          <div><dt>Total tokens</dt><dd>{formatCount(agent.total)}</dd></div>
-          <div><dt>Context</dt><dd>{agent.context == null ? '—' : percent.format(agent.context / 100)}</dd></div>
-          <div><dt>{['claude', 'antigravity'].includes(agent.provider.toLowerCase()) ? 'Page output' : 'Output'}</dt><dd>{formatCount(latest?.output)}</dd></div>
-        </dl></details>}
+        <SessionUsage agent={agent} detail={current} open={showUsage}/>
         {respond ? <button type="button" className="toolbar-button" onClick={respond}>
           <MessageCircleQuestion size={14}/>Review request
         </button> : !managed && agent.status==='waiting' && <p className="runtime-hint">
@@ -569,6 +508,7 @@ function Inspector({ handoff, agents, child,draftKey,respond, proceed,managed, r
 }
 
 function App() {
+  const [usage,showUsage]=useState(false)
   const [snapshot, setSnapshot] = useState(initialSnapshot)
   const [history, setHistory] = useState(false)
   const device = useDeviceSettings()
@@ -692,7 +632,7 @@ function App() {
   }, [])
 
   const viewedNode = inspectorOpen && !connections && !composer && !handoffView && !settings &&
-    !schedules && !nextOpen && !fileOwner && !retry ? selected : null
+    !usage && !schedules && !nextOpen && !fileOwner && !retry ? selected : null
   const names = useNodeNames()
   const {spaces,availableAgents} = useMemo(() => {
     const folders=snapshot.spaces.filter(space => local || space.source.toLowerCase() === 'conductor')
@@ -848,7 +788,8 @@ function App() {
   const selectedAgent = selectedNode?.agent ?? undefined
   const selectedSpace = selectedNode?.space
   const handoff=useNodeHandoff({agents,spaces,placements,defaults:{device,checks},artifacts:library.items,
-    mac:native&&!otherDesktop,detail:id=>readDetail(id,null),records:handoffs.records,
+    mac:native&&!otherDesktop,detail:readDetail,records:handoffs.records,
+    sourceTasks:id=>boards.tasks.filter(t=>boards.mainAgents.get(t.id)===id || projectWorkers(t.id,journal.records).has(agentKey(id))),
     fresh:async()=>{
       const next=scanQueue.current.then(()=>readSnapshot(history,local,olderChats))
       scanQueue.current=next.catch(()=>undefined)
@@ -1297,6 +1238,9 @@ function App() {
         </div>
       </div>
       <div className="toolbar-right">
+        <button className="toolbar-button up-trigger" title="Usage · Limits and tokens by platform" aria-label="Usage" onClick={()=>showUsage(true)}>
+          <Gauge size={15}/><span>Usage</span>
+        </button>
         <button className="toolbar-button sc-trigger" title="Schedules" aria-label="Schedules" onClick={()=>setSchedules(true)}>
           <CalendarClock size={15}/><span>Schedules</span>
         </button>
@@ -1318,6 +1262,8 @@ function App() {
         </button>
       </div>
     </header>
+    {usage&&<UsagePanel agents={agents} managed={managed} local={local} close={()=>showUsage(false)}
+      accounts={()=>{showUsage(false);setSettings('accounts')}}/>}
     {preference.welcome && checks.enabled && <div className="welcome-slot">
       <SetupWelcome preview={!native} review={reviewSetup}
         turnOff={toggleSetup} dismiss={preference.dismissWelcome} plan={()=>{preference.dismissWelcome();setSettings('planner')}}/>
@@ -1442,7 +1388,7 @@ function App() {
         : !selectedNode&&scope ? <WorkbenchPanel name={scope.name} spaces={scope.spaces} agents={agents} visit={visit} close={close} message={message}/>
         : selectedNode?.kind === 'workspace' ? <WorkspacePanel message={message} artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
           visit={visit} count={related.length} inspect={() => inspect('node')} close={close} />
-        : <Inspector handoff={handoff} agents={agents} library={library} child={childChat} draftKey={messageKey}
+        : <Inspector showUsage={()=>showUsage(true)} handoff={handoff} agents={agents} library={library} child={childChat} draftKey={messageKey}
           respond={questionId && questionNodes.has(questionId) ? ()=>questions.show(questionId) : undefined}
           recipients={managed} proceed={()=>{
           const source=managed.find(r=>r.id===selectedAgent?.id)

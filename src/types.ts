@@ -3,6 +3,7 @@ export type Agent = {
   id: string; space: string; parent: string | null; provider: string; title: string; previousTitle?: string; canvasName?: string
   status: string; model: string; created?: number; updated: number; sid: string; kind: 'session' | 'local' | 'child'
   total: number | null; context: number | null; linked: boolean; history: boolean; routeRevision?: string
+  estimateUsd?: number
 }
 export type Relation = {
   source: string; target: string; kind: string; count: number; at: number; evidence: string
@@ -22,7 +23,9 @@ export type Activity = {
   kind: 'user' | 'assistant' | 'tool' | 'result' | 'system'
   at: number; text: string; report?: string; name: string; error: boolean; usage?: import('./routing.ts').Evidence
 }
+export type TokenMeter = { total:number|null; input:number|null; output:number|null; cached:number|null }
 export type Detail = {
+  meter?: TokenMeter
   events: Activity[]; before: number | null; source: string; output: number | null; warning: string | null
 }
 export type ReceiptPage = {
