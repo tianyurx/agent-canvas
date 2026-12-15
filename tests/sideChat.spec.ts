@@ -12,14 +12,16 @@ test('same-title side chat links only to its own main chat and keeps its own dra
       title:'Demo · Release',model:'',sideOf:sid===side?main:undefined,status:i?'quiet':'working',
       updated:Date.now()-i*180000,total:null,context:null,
     }))
-    Object.assign(window,{rows,isTauri:true,__TAURI_INTERNALS__:{
+    const chat={main:'Checking the release build.',own:'',warn:false}
+    Object.assign(window,{rows,chat,isTauri:true,__TAURI_INTERNALS__:{
       async invoke(name:string,args:{id:string}) {
         if (name==='snapshot') return {spaces,agents:structuredClone(rows),scanned:Date.now(),warning:null,relations:[],artifactDiscovery:false}
         if (name==='pending_questions'||name==='artifact_sources') return []
         if (name==='detail') {
-          const events=args.id.endsWith(side)?[]:[{kind:'assistant',at:rows[0].updated,name:'',error:false,
-            text:args.id.endsWith(main)?'Checking the release build.':'Unrelated conversation.'}]
-          return {events,source:'codex',warning:null,before:null}
+          const text=args.id.endsWith(side)?chat.own:args.id.endsWith(main)?chat.main:'Unrelated conversation.'
+          const events=text?[{kind:'assistant',at:rows[0].updated,name:'',error:false,text}]:[]
+          const warning=chat.warn && args.id.endsWith(main)?'Source changed':null
+          return {events,source:'codex',warning,before:null}
         }
         if (name==='runtime_detect') return ['codex']
         throw Error('Unexpected fixture command: '+name)
@@ -37,6 +39,9 @@ test('same-title side chat links only to its own main chat and keeps its own dra
   const state=page.locator('.inspector .agent-status')
   await expect(state).toHaveText('Quiet')
   await expect(page.getByText(/No messages in this side chat yet/)).toBeVisible()
+  const preview=page.getByRole('region',{name:'Main chat preview'})
+  await expect(preview).toContainText('Checking the release build.')
+  await expect(preview).not.toContainText('Unrelated conversation.')
   const go=page.locator('.side-origin button')
   await expect(go).toContainText('View main chat · Working')
   const draft=page.locator('#session-message')
@@ -52,9 +57,19 @@ test('same-title side chat links only to its own main chat and keeps its own dra
   await page.screenshot({path:info.outputPath('main-chat.png')})
   await card.click()
   await expect(draft).toHaveValue('Private side note')
+  await page.evaluate(()=>{Reflect.get(window,'chat').main='The build passed.'})
+  await expect(preview).toContainText('The build passed.',{timeout:8000})
+  await page.evaluate(()=>{Reflect.get(window,'chat').warn=true})
+  await expect(preview).toContainText('Preview unavailable',{timeout:8000})
+  await expect(preview).not.toContainText('The build passed.')
+  await page.evaluate(()=>{Object.assign(Reflect.get(window,'chat'),{own:'Side conversation only.',warn:false})})
+  await expect(page.locator('.inspector .report-chat')).toContainText('Side conversation only.',{timeout:8000})
+  await expect(preview).toHaveCount(0)
+  await expect(draft).toHaveValue('Private side note')
   await page.evaluate(()=>Reflect.get(window,'rows').shift())
   await page.getByRole('button',{name:'Refresh',exact:true}).click()
   await expect(page.locator('.side-origin')).toContainText('Main chat unavailable')
   await expect(go).toHaveCount(0)
+  await expect(preview).toHaveCount(0)
   await expect(page.locator('.canvas-counts')).toContainText('0 working')
 })

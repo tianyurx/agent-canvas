@@ -1,3 +1,4 @@
+import { CliInstall } from './CliInstall'
 import type { SetupChecks } from './useAutoSetup'
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -57,7 +58,7 @@ function windowLabel(minutes: number | null) {
   return `${minutes}-minute window`
 }
 
-export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:()=>void; setup:SetupChecks; preview: boolean; harnesses: Harness[] }) {
+export function Accounts({ preview, harnesses, setup, openSetup, detected }: { detected:boolean; openSetup:()=>void; setup:SetupChecks; preview: boolean; harnesses: Harness[] }) {
   const [manual, setAccounts] = useState<Record<Provider, Account>>(() => ({ ...recent }))
   const actions = useRef(new Map<Provider, Action>())
   const readTask = useRef<symbol | null>(null)
@@ -269,6 +270,7 @@ export function Accounts({ preview, harnesses, setup, openSetup }: { openSetup:(
           <p className="runtime-hint accounts-check-time">{available && account.at !== null
             ? <>Checked <Timestamp millis={account.at} />{expired && <span className="accounts-stale"> · Stale</span>}</>
             : available ? 'Check the local CLI for sign-in status.' : 'Install the CLI, then recheck harnesses.'}</p>
+          {!available && detected && !preview && <CliInstall id={id}/>}
           <div className="accounts-actions">
             <button type="button" className="toolbar-button" disabled={profileBusy || !available || account.busy !== null}
               onClick={() => void checkStatus(id)}><RefreshCw size={13} aria-hidden="true" />{account.busy === 'check' ? 'Checking…' : 'Check status'}</button>

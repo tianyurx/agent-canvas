@@ -1,3 +1,4 @@
+import { indexProjects, scopeRef, refsFor } from './projectPolicy'
 import { SidebarSpaces } from './SidebarSpaces'
 import { SessionUsage, UsagePanel } from './UsagePanel'
 import { Gauge } from 'lucide-react'
@@ -8,7 +9,8 @@ import { ReplyChoices } from './ReplyChoices.tsx'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode, Ref } from 'react'
 import { ForgePanel } from './ForgePanel'
-import { version } from '../package.json'
+import { version } from '../src-tauri/tauri.conf.json'
+import { MainChatPreview } from './MainChatPreview'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import {
@@ -34,6 +36,10 @@ import type { Task, Workbench } from './workbenches'
 import { demoDetail, demoSnapshot } from './demo'
 import type { Activity, Agent, Detail, Snapshot, Space, Relation, Handoff } from './types'
 import { HandoffComposer } from './HandoffComposer'
+import { SharePlan } from './SharePlan'
+import { NodeBranch } from './NodeBranch'
+import { branchPrefix, type BranchSnapshot } from './branchContext'
+import { endpoint, type Endpoint } from './handoffBrief'
 import { useNodeHandoff } from './NodeHandoff'
 import { HandoffPanel } from './HandoffPanel'
 import { useHandoffs } from './useHandoffs'
@@ -207,8 +213,10 @@ function sessionDrafts() {
 
 type Origin = { source: string; fresh: boolean }
 type Thread = ReturnType<typeof runtime.read>[number]
-function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
+function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
   showUsage:()=>void
+  branch?:BranchSnapshot
+  beginBranch:(key:string)=>void
   handoff: Pick<ReturnType<typeof useNodeHandoff>,'begin'|'label'>
   agents: Agent[]
   child?: {defaults:AgentDefaults; thread?:Thread; start:(setup:Setup)=>void; parent?:()=>void}
@@ -228,12 +236,16 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
 }) {
   const id = agent?.id
   const conductor: boolean = canHandoff(agent)
-  const parents = agent?.sideOf ? agents.filter(a => a.provider==='codex' && a.sid===agent.sideOf &&
+  const parents = agent?.provider==='codex' && agent.sideOf ? agents.filter(a => a.provider==='codex' && a.sid===agent.sideOf &&
     a.id!==id && a.linked && !a.history && !a.id.startsWith('managed:')) : []
   const sideParent = parents.length===1 ? parents[0] : undefined
   const draft = useSyncExternalStore(drafts.subscribe, () => draftKey ? drafts.read()[draftKey] ?? '' : '')
   const linked=child?.thread
   const runner=managed??linked
+  const pendingBranch=managed&&!managed.started&&!origin?branch:undefined
+  const inherited=branch?branchPrefix(branch):''
+  const prefix=pendingBranch?inherited:''
+  const original=branch&&agent?.parent ? agentKey(agent.parent) : undefined
   const [activity, setActivity] = useState<{ latest: Detail | null; older: Detail[]; retained: Activity[] }>({
     latest: null, older: [], retained: [],
   })
@@ -382,13 +394,17 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
     })
   }, [latest, older, retained, tab, toolsOnly])
 
+  // Keep the reviewed quote separate from what the user typed. Activity
+  // retains the exact request sent to the client.
+  const sentBackground=!!inherited&&events[0]?.kind==='user'&&events[0].text.startsWith(inherited)
+  const transcript=sentBackground?[{...events[0],text:events[0].text.slice(inherited.length)},...events.slice(1)]:events
   return <aside className="inspector" aria-label="Session details">
     <header className="inspector-bar">
       {agent ? <button type="button" className="summary-toggle" aria-expanded={!compact}
         title={compact ? 'Show session information' : 'Make more room for messages'}
         onClick={() => setCompact(value => !value)}>
         {compact ? <ChevronRight size={15}/> : <ChevronDown size={15}/>}
-        {agent.kind === 'child' ? 'Subagent' : 'Session'} details
+        {branch?(chatLanguage()?'分支详情':'Branch details'):agent.kind === 'child' ? 'Subagent details' : 'Session details'}
       </button> : <span>Session details</span>}
       {agent && (managed ? <button type="button" className="original-focus" onClick={()=>{
         setTab('chat')
@@ -426,6 +442,9 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
           No live request connected. Check the original session for questions or approvals.
         </p>}
         <div className="node-tools">
+          <button type="button" className="branch-trigger" onClick={()=>beginBranch(agentKey(agent.id))}>
+            <GitBranch size={13}/>{chatLanguage()?'创建分支':'Branch'}
+          </button>
           <button type="button" className="nh-trigger" onClick={()=>handoff.begin(agentKey(agent.id))}
             title="Choose another agent on the canvas and review the handoff">
             <Route size={13}/>{conductor&&handoff.label==='Hand off'?'Hand off on canvas':handoff.label}
@@ -439,11 +458,17 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
             targets={recipients.filter(target => target.id !== agent.id)} onDraft={forward} preview={!native} />
         </div>
       </div>
+      {original&&<div className="side-origin branch-origin">
+        <GitBranch size={14}/><span title={branch?.title}>{branch?.title}</span>
+        <button type="button" className="toolbar-button" onClick={()=>visit(original)}>
+          {chatLanguage()?'查看来源':'View source'} <ArrowUpRight size={13}/>
+        </button>
+      </div>}
       {agent.sideOf && <div className="side-origin">
-        <span>Side chat · {agent.sid.slice(-6)}</span>
+        <span>{chatLanguage()?'分支对话':'Side chat'} · {agent.sid.slice(-6)}</span>
         {sideParent ? <button className="toolbar-button" title={displayName(sideParent)+' · '+sideParent.sid.slice(-6)}
           onClick={()=>visit(agentKey(sideParent.id))}>
-          <StatusDot status={sideParent.status}/>View main chat · {statusText[sideParent.status]??sideParent.status}
+          <StatusDot status={sideParent.status}/>{chatLanguage()?'查看主会话':'View main chat'} · {statusText[sideParent.status]??sideParent.status}
           <ArrowUpRight size={13}/>
         </button> : <span>Main chat unavailable in this view</span>}
       </div>}
@@ -470,13 +495,23 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
           {before != null && <button className="older-button" disabled={loadingOlder} onClick={() => void loadEarlier()}>
             <Archive size={13} />{loadingOlder ? 'Loading…' : 'Load earlier'}
           </button>}
-          {latest && events.length === 0 && <p className="inspector-hint">{tab === 'activity' && toolsOnly ? 'No tool activity' :
-            agent.sideOf && before == null && !latest.warning ? 'No messages in this side chat yet. Earlier messages are in the main chat.' :
+          {latest && events.length === 0 && !(pendingBranch&&tab==='chat') && <p className="inspector-hint">{tab === 'activity' && toolsOnly ? 'No tool activity' :
+            agent.sideOf && before == null && !latest.warning && !error ? (chatLanguage()?'此分支还没有独立消息。':'No messages in this side chat yet.') :
             tab==='chat'&&managed&&!managed.started&&draft ? (/[\u3400-\u9fff]/.test(draft)?
               '草稿还未发送。可以继续补充要求，点击 Start 开始对话。':'Your draft is ready. Edit it below and choose Start to send.') : 'No messages yet'}</p>}
           {managed?.note && tab==='chat' && <RunNote note={managed.note} />}
           {tab === 'chat' ? <>
-            <ChatTranscript events={events} conductor={space?.source==='conductor' || latest?.source==='conductor'}/>
+            {branch&&(pendingBranch||sentBackground)&&<details key={sentBackground?'sent':'draft'} open={!!pendingBranch}
+              className="branch-snapshot">
+              <summary>{chatLanguage()?'分支背景':'Branch context'}</summary>
+              {pendingBranch&&<p>{prefix?(chatLanguage()?'以下背景将随第一条消息发送。':'This context goes with your first message.')
+                :(chatLanguage()?'此分支未带入历史。':'Starting without history.')}</p>}
+              {inherited&&<pre>{branch.body}</pre>}
+            </details>}
+            {sideParent && current?.source==='codex' && !events.length && before==null && !earlierError && !older.some(p=>p.warning) &&
+              <MainChatPreview key={sideParent.id} id={sideParent.id} read={readDetail} interval={refreshMs}
+                open={()=>visit(agentKey(sideParent.id))}/>}
+            <ChatTranscript events={transcript} conductor={space?.source==='conductor' || latest?.source==='conductor'}/>
             <Deliverables owner={agent.id} more={()=>setTab('artifacts')}/>
             {linked&&<section className="child-followup" aria-label="Canvas chat">
               <button type="button" className="child-thread" onClick={()=>visit(agentKey(linked.id))}>
@@ -498,9 +533,9 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
       </div>
       </ReportResources.Provider>
       {runner && !respond && !origin && tab === 'chat' && <ReplyChoices thread={runner} draft={draft} fill={setDraft}/>}
-      {runner && <RuntimeComposer key={runner.id} proceed={linked?undefined:proceed} runner={runner} draft={draft} setDraft={setDraft}
+      {runner && <RuntimeComposer key={runner.id} prefix={prefix} proceed={linked?undefined:proceed} runner={runner} draft={draft} setDraft={setDraft}
         label={linked?'Canvas chat · '+linked.name:undefined}
-        context={origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
+        context={prefix ? (chatLanguage()?'含分支背景 · ':'Including context · ')+(prefix.length+draft.length)+' / 8,000' :origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
         act={(action, text, override) => {
           runtime.act(runner.id, action, text, origin?.source, override, origin?.fresh)
           if(action==='send'&&linked){followLatest.current=true;setTab('chat')}
@@ -665,6 +700,8 @@ function App() {
     ? availableAgents.map(a=>questionNodes.has(a.id) ? {...a,status:'waiting' as const} : a)
     : availableAgents, [availableAgents,questionNodes])
   const boards = useWorkbenches(spaces)
+  useLayoutEffect(()=>indexProjects(spaces,agents,boards.boards,managed,chatLanguage),
+    [spaces,agents,boards.boards,managed])
   const playbooks=usePlaybooks(boards,updates.playbook,t=>{setSchedules(false);openWorkbench(t)})
   const board = boards.active
   const task = boards.tasks.find(t=>t.id===board?.id)
@@ -800,10 +837,7 @@ function App() {
   }, [board, selected, selectedNode, connections, handoffView])
   const selectedAgent = selectedNode?.agent ?? undefined
   const selectedSpace = selectedNode?.space
-  const handoff=useNodeHandoff({agents,spaces,placements,defaults:{device,checks},artifacts:library.items,
-    mac:native&&!otherDesktop,detail:readDetail,records:handoffs.records,
-    sourceTasks:id=>boards.tasks.filter(t=>boards.mainAgents.get(t.id)===id || projectWorkers(t.id,journal.records).has(agentKey(id))),
-    fresh:async()=>{
+  async function freshDirectory(){
       const next=scanQueue.current.then(()=>readSnapshot(history,local,olderChats))
       scanQueue.current=next.catch(()=>undefined)
       const fresh=await next
@@ -811,8 +845,15 @@ function App() {
       const spaces=[managedSpace,...fresh.spaces]
       const rows=placeAgents(runtime.read().map(asAgent),placements,spaces,fresh.agents)
       return {spaces,agents:[...rows,...fresh.agents],placements}
-    },
-    occupied:key=>!!drafts.read()[key]||!!origins[key],
+  }
+  const occupiedDraft=(key:string)=>!!drafts.read()[key]||!!origins[key]
+  const [branchFrom,setBranchFrom]=useState<Endpoint>()
+  const directory={agents,spaces,placements}
+  const sourceTasks=(id:string)=>boards.tasks.filter(t=>boards.mainAgents.get(t.id)===id || projectWorkers(t.id,journal.records).has(agentKey(id)))
+  const handoff=useNodeHandoff({agents,spaces,placements,defaults:{device,checks},artifacts:library.items,
+    mac:native&&!otherDesktop,detail:readDetail,records:handoffs.records,
+    sourceTasks,
+    fresh:freshDirectory, occupied:occupiedDraft,
     draft:(key,text)=>drafts.write(key,text),
     startChild:(to,setup,text,source)=>openChild(to.agent,to.space,to.draftKey,setup,text,source),
     visit:key=>{setChatVisit(n=>n+1);visit(key)},
@@ -827,8 +868,31 @@ function App() {
       void refreshNow.current()
     },
   })
+  function beginBranch(key:string){
+    const from=endpoint(directory,key)
+    handoff.cancel()
+    if(from)setBranchFrom(from)
+  }
+  function createBranch(setup:Setup,branch:BranchSnapshot){
+    if(!branchFrom)return
+    const {agent,space,chat}=branchFrom
+    const projects=[...new Set([...refsFor(branchFrom.key),...refsFor(agentKey(chat.id))])]
+    const id=createManaged({...setup,projects})
+    const placement:Placement={branch,workspace:spaceIdentity(space),parent:{id:agent.id,sid:agent.sid,provider:agent.provider}}
+    setPlacements(rows=>new Map(rows).set(id,placement))
+    setBranchFrom(undefined)
+    // A new node is not in the previous render's index yet.
+    if(streams.focused)streams.choose(null)
+    if(board&&!board.members.has(space.id))boards.select(null)
+    if(workspace&&workspace!==space.id)setWorkspace(null)
+    setQuery('')
+    setStatusFilter('')
+    selectNode(agentKey(id))
+    setFocusTick(tick=>tick+1)
+    requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>('.inspector:has(.branch-snapshot) .runtime-composer textarea')?.focus())
+  }
   function openChild(agent:Agent,space:Space,key:string,setup:Setup,text:string,source?:string){
-    const id=startManagedChat(setup,text,source)
+    const id=startManagedChat({...setup,projects:[scopeRef(space)]},text,source)
     const placement:Placement={workspace:spaceIdentity(space),continuation:key,
       parent:{id:agent.id,sid:agent.sid,provider:agent.provider}}
     setPlacements(previous=>new Map(previous).set(id,placement))
@@ -1125,7 +1189,7 @@ function App() {
     }} prepare={(item,setup)=>{
       let id=item.agent?.id
       if(item.create){
-        id=createManaged({...setup,title:item.title})
+        id=createManaged({...setup,projects:[scopeRef(item.space)],title:item.title})
         const parent=item.agent
         const placement={workspace:spaceIdentity(item.space),parent:parent&&{id:parent.id,sid:parent.sid,provider:parent.provider}}
         const created=id
@@ -1343,7 +1407,8 @@ function App() {
             const send=getAccount(!native).captureBug()
             return recovered=>{if(automatic.enabled)void send({v:1,build:version,issue:'render',action:'remount',outcome:recovered?'verified':'failed'})}
           }}>
-          <Graph pickAgent={handoff.pick} taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
+          <Graph agentAction={(key,action)=>action==='branch'?beginBranch(key):handoff.begin(key)}
+            pickAgent={handoff.pick} taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
             workbenches={allBoards}
             context={inspectorOpen && selectedAgent && !overview && !connections && !handoffView ? {
               nodes, links: links.direct, scoped: Boolean(filtering || streams.focused || task), visit,
@@ -1399,9 +1464,11 @@ function App() {
             close()
           }} />
         : !selectedNode&&scope ? <WorkbenchPanel name={scope.name} spaces={scope.spaces} agents={agents} visit={visit} close={close} message={message}/>
-        : selectedNode?.kind === 'workspace' ? <WorkspacePanel message={message} artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
+        : selectedNode?.kind === 'workspace' ? <WorkspacePanel message={message}
+          tools={<SharePlan space={selectedNode.space} index={{spaces,agents,placements}} fresh={freshDirectory} mac={native&&!otherDesktop} occupied={occupiedDraft}/>} artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
           visit={visit} count={related.length} inspect={() => inspect('node')} close={close} />
-        : <Inspector showUsage={()=>showUsage(true)} handoff={handoff} agents={agents} library={library} child={childChat} draftKey={messageKey}
+        : <Inspector beginBranch={beginBranch} branch={selectedAgent?placements.get(selectedAgent.id)?.branch:undefined}
+          showUsage={()=>showUsage(true)} handoff={handoff} agents={agents} library={library} child={childChat} draftKey={messageKey}
           respond={questionId && questionNodes.has(questionId) ? ()=>questions.show(questionId) : undefined}
           recipients={managed} proceed={()=>{
           const source=managed.find(r=>r.id===selectedAgent?.id)
@@ -1423,6 +1490,9 @@ function App() {
         close={close} locate={() => selected && visit(selected)} />)}</DetailsPane>
     </div>
     {handoff.dialog}
+    {branchFrom&&<NodeBranch directory={directory} from={branchFrom} zh={chatLanguage()} defaults={{device,checks}}
+      tasks={sourceTasks(branchFrom.chat.id)} artifacts={library.items} detail={readDetail}
+      close={()=>setBranchFrom(undefined)} create={createBranch}/>}
     {questions.open && <QuestionsDialog inbox={questions} visit={visit} />}
     {updates.open && <UpdatesDialog updates={updates} visit={visit} showBook={book=>setSchedules({book})} />}
     {notice && !library.notice && !settings && !schedules && !nextOpen && !retry && !composer && <div className="artifact-notice" role="status">
@@ -1440,7 +1510,13 @@ function App() {
       editing={boards.editing} defaults={{device,checks}} startChat={(item,setup)=>{
         let id=boards.mainAgents.get(item.id)
         if(!id){
-          try { id=createManaged(setup) }
+          try {
+            const projects=item.refs.flatMap(ref=>{
+              const matches=spaces.filter(s=>s.repository===ref.repository&&s.branch===ref.branch)
+              return matches.length?matches.map(scopeRef):['']
+            })
+            id=createManaged({...setup,projects})
+          }
           catch(e) {
             openWorkbench(item)
             boards.edit({task:item,refs:item.refs,chat:boards.editing?.chat,error:(e as Error).message})
@@ -1536,7 +1612,8 @@ function App() {
             throw Error('The source or destination changed. Review the original conversation.')
           }
         }
-        const id = createManaged(setup,plan,plan&&transfer?agentKey(transfer.source.id):undefined)
+        const contextual=pendingForward?refsFor(pendingForward.source):scope?.spaces.map(scopeRef)
+        const id = createManaged({...setup,projects:contextual},plan,plan&&transfer?agentKey(transfer.source.id):undefined)
         if(plan?.rememberPriority)profiles.remember(plan.record.task,plan.record.priority,plan.rememberPriority==='override-memory')
         setSettings(false)
         if (pendingForward) {

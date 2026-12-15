@@ -115,7 +115,7 @@ test('one automatic local turn after a durable claim, status-only updates on exp
         return String(++n).padStart(40,'0')
       }
       if(name==='runtime_turn'){
-        calls.push(a.request.harness)
+        calls.push(a.request.parseIntent?'intent:'+a.request.harness:a.request.harness)
         if(a.request.history.length||a.request.model!=='demo-local')throw Error()
         return {model:'demo-local',text:'private test output'}
       }
@@ -158,7 +158,7 @@ test('one automatic local turn after a durable claim, status-only updates on exp
   await button(p,'Accept result').click()
   await button(p,'Revoke access').click()
   const get=(k:string)=>p.evaluate(key=>Reflect.get(window,key),k)
-  expect(await get('calls')).toEqual(['scheduled','running','ollama','ready','ready'])
+  expect(await get('calls')).toEqual(['intent:ollama','scheduled','running','ollama','ready','ready'])
   expect(await get('alerts')).toEqual(['due','ready','accepted'].map(event=>({ticket:'receipt',event})))
   expect(await get('shares')).toEqual([
     {action:'create',id:null,status:{process:'reported_complete',review:'pending'}},

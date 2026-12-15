@@ -9,7 +9,7 @@ export type Workbench = {
 export type BranchEntry = Ref & { label: string; spaces: Space[] }
 export const refKey = ({ repository, branch }: Ref) => JSON.stringify([repository, branch])
 export const taskKey = 'canvas.main-tasks.v1'
-const validRepository = (value: unknown): value is string =>
+export const validRepository = (value: unknown): value is string =>
   typeof value === 'string' && /^(github|gitlab|gitee|bitbucket|project):[a-zA-Z0-9_-]{1,100}$/.test(value)
 const validText = (v: unknown, max: number): v is string =>
   typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/[\x00-\x1f\x7f]/.test(v)

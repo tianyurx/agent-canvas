@@ -240,12 +240,13 @@ For a local macOS build, run `npm run package` and look in `src-tauri/target/rel
 
 ## Built on open source
 
-Thank you to the people who maintain the 30 projects behind our 39 direct packages. The [full dependency index](docs/DEPENDENCIES.md) also lists transitive and platform-specific packages with their locked versions.
+Thank you to the people who maintain the 31 projects behind our 40 direct packages. The [full dependency index](docs/DEPENDENCIES.md) also lists transitive and platform-specific packages with their locked versions.
 
 | Where we use it | Projects and packages |
 | --- | --- |
 | Canvas and interaction | [React Flow (@xyflow/react, @xyflow/system)](https://github.com/xyflow/xyflow) · [@dagrejs/graphlib](https://github.com/dagrejs/graphlib) · [rbush](https://github.com/mourner/rbush) · [d3-drag](https://github.com/d3/d3-drag) · [d3-selection](https://github.com/d3/d3-selection) |
 | Interface, icons and reports | [React (react, react-dom)](https://github.com/react/react) · [Lucide (lucide-react)](https://github.com/lucide-icons/lucide) · [markdown-to-jsx](https://github.com/quantizor/markdown-to-jsx) |
+| Local workspace notes | [idb-keyval](https://github.com/jakearchibald/idb-keyval) |
 | Dates and schedules | [Croner (croner)](https://github.com/Hexagon/croner) · [rrule](https://github.com/jkbrzt/rrule) · [date-fns](https://github.com/date-fns/date-fns) · [chrono](https://github.com/chronotope/chrono) |
 | Model selection | [BlockRun router-core (@blockrun/router-core)](https://github.com/BlockRunAI/router-core) |
 | Desktop and system integration | [Tauri (@tauri-apps/api, tauri, tauri-build)](https://github.com/tauri-apps/tauri) · [libc](https://github.com/rust-lang/libc) · [plist](https://github.com/ebarnard/rust-plist) · [cc](https://github.com/rust-lang/cc-rs) |

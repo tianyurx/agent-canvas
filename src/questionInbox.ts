@@ -1,3 +1,4 @@
+import { routeProblem, refsFor } from './projectPolicy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import harnesses from './harnesses.json' with { type: 'json' }
@@ -133,6 +134,10 @@ export function useQuestions(native: boolean, agents: Agent[]) {
       if (!fresh(row) || !current?.some(item => identity(item) === key)) {
         report('Request unavailable. Nothing was sent.')
         return
+      }
+      if(native&&!answer.cancel){
+        const problem=routeProblem(refsFor('agent:'+row.node))
+        if(problem){report(problem);return}
       }
       // Never retry after handing control to the bridge. A missing receipt
       // cannot establish whether the provider received a response.

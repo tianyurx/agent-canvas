@@ -448,6 +448,7 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
           <p>{l('Check recorded waits before assigning more work. Use Show all to find reviewers who may be missing from the records.',
             '派发新任务前，先核对历史等待是否已解除。用「显示全部」查找记录中可能遗漏的审核人。')}</p>
         </div>}
+        {reader.problem&&<p className="forward-error" role="alert">{reader.problem}</p>}
         {reader.reading&&<div className="chat-answer stream-invite" role="status">
           {l('Local agent is reading your request…','本地 Agent 正在理解你的请求…')}
           <button type="button" onClick={reader.cancel}>{l('Cancel','取消')}</button>

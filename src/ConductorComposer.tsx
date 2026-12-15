@@ -1,3 +1,4 @@
+import { requireExternal } from './projectPolicy'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { getName } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
@@ -56,6 +57,7 @@ export async function conductorReady(agent:Agent){
 }
 export function postConductor(agent:Agent,text:string){
   const {id}=agent
+  requireExternal(id)
   if(conductorHeld(id)||!conductorCandidate(agent)||agent.status!=='idle'||text.trimStart().startsWith('/')||readMode()==='off')
     throw Error('Review this Conductor chat before sending.')
   publish(id,{kind:'pending',text:'Checking the Conductor tab and waiting for a receipt…'})
@@ -143,13 +145,14 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
         if(currentDraft()===draft) {draftRoutes.delete(id);setDraft('')}
         refresh()
       }
-    } catch { publish(id,{kind:'blocked',text:'Review this Conductor chat before sending.'}) }
+    } catch (e) { publish(id,{kind:'blocked',text:e instanceof Error?e.message:'Review this Conductor chat before sending.'}) }
   }
   async function manual(review=false) {
     if (held(status.get(id)) && !review) return
     const text=review || !hasText ? '' : draft
     if (!review) publish(id,{kind:'opening',text:'Opening Conductor…'})
     try {
+      if(text)requireExternal(id)
       const message=isTauri() ? await invoke<string>('handoff',{id,text})
         : text ? 'Demo only. The desktop app would copy the draft and open this chat.' : 'Demo only. The desktop app would open this chat.'
       if (!review) publish(id,{kind:'manual',text:message})

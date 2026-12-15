@@ -412,6 +412,17 @@ impl Engine {
         Ok(Some(path))
     }
 
+    // The renderer supplies a workspace identifier, never an arbitrary path.
+    // Read the checkout itself so a plan need not be added to Git.
+    pub(crate) fn workspace_plan(&self, space: &str) -> Result<String, String> {
+        let root = self.workspace(&format!("space:{space}"))?.ok_or(STALE)?;
+        let plan = crate::text_io::read(&root.join("plan.md"))?;
+        if !plan.exists || plan.text.trim().is_empty() {
+            return Err("No readable plan.md in this workspace.".into());
+        }
+        Ok(plan.text)
+    }
+
     pub(crate) fn agent_files(&self, owner: &str) -> Result<Vec<Entry>, String> {
         self.selectable_files(owner, None)
     }

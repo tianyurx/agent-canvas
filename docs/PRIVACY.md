@@ -6,6 +6,16 @@
 - Standard builds have no Canvas cloud service configured. Imports can copy a transcript. Sending a task can share a prompt, context or files through the selected client, using its own tools, account, network, billing and retention policies. Review the destination, branch, access and contents first. Check uncertain results before retrying.
 - Share only synthetic data in feedback. Discord, GitHub, email and external tools are separate services. Never publish tokens, identifying screenshots or unredacted logs.
 
+## Local workspace controls · 本机工作区设置
+
+Workspace notes are plain text in this app profile's local storage. Clearing site or app data removes them, the model lists and the duplicate-delivery records. Notes do not enter Git or model prompts automatically. Sharing a checked section includes its text in the reviewed handoff, which can then appear in the receiving client's history. Loading a plan reads only the selected workspace's root plan.md. Sending shares the displayed text. Canvas keeps a per-recipient digest and delivery state for duplicate checks. Other applications may keep their own records.
+
+Project rules apply at Canvas dispatch. They run in this app profile and do not change operating system permissions. A model running in another app or an already active request can continue independently. Account checks and local discovery are separate from submitting model prompts.
+
+便签以明文保存在本机应用配置中。清除应用数据也会移除便签、许可列表和防重复记录。默认不写入 Git 或附加到模型请求。勾选并确认分享的内容会进入交接消息，接收端可能保存记录。载入计划只读取所选工作区根目录的 plan.md。发送时分享预览文字，Canvas 按接收方保留摘要和投递状态。
+
+模型限制在 Canvas 发起请求时生效。它是本机偏好设置，不控制操作系统、其他应用或已在运行的请求。登录检查和本机发现功能仍然独立运行。
+
 ## Local intent agent
 
 Submitting a message in Canvas chat or its dock can send that message and a fixed classification prompt to an installed Ollama model on loopback. This is enabled by default on desktop for the current chat. It is separate from periodic setup checks. Turn it off in the chat’s auto repair menu. No history, attachments, workspace details or job lists are added. A missing model, invalid response or timeout falls back to local commands. There is no online retry. Creating a task stores the approved task fields. The main agent receives a draft only when you choose **Start**.

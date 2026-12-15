@@ -1,3 +1,4 @@
+import { requireExternal } from './projectPolicy'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { ArrowRight, Check, FilePlus2, MousePointer2, Route, X } from 'lucide-react'
@@ -9,6 +10,9 @@ import { useMainAgent, type AgentDefaults } from './MainAgent'
 import { currentEndpoint, endpoint, handoffText, type Directory, type Endpoint } from './handoffBrief'
 import { projectContext, sourceHistory, type ReadPage } from './handoffContext'
 import { locationLine, withLocations } from './handoffFiles'
+import { NotePicker } from './WorkspaceNotes'
+import { emptyNotes, readNotes, selectedNotes, type Field } from './noteStore'
+import { spaceRef } from './sidebarLayout'
 import type { Task } from './workbenches'
 import { displayName } from './nodeNames'
 import { pendingRoute } from './handoffs'
@@ -34,7 +38,8 @@ const managed=(a:Endpoint)=>a.chat.id.startsWith('managed:')
 
 function check(props:Props,pair:Pair,zh:boolean){
   const from=currentEndpoint(props,pair.from),to=currentEndpoint(props,pair.to)
-  if(!from||!to)throw Error(zh?'节点已变化，请重新选择。':'A node changed. Select the pair again.')
+  if(!from||!to||spaceRef(from.space)!==spaceRef(pair.from.space)||spaceRef(to.space)!==spaceRef(pair.to.space))
+    throw Error(zh?'节点已变化，请重新选择。':'A node changed. Select the pair again.')
   const b=to.chat
   if(from.key===to.key||from.chat.id===b.id)throw Error(zh?'请选择另一个 Agent。':'Choose a different agent.')
   if(b.history||b.status==='archived'||to.agent.history)throw Error(zh?'目标已归档。':'The destination is archived.')
@@ -129,6 +134,8 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
   const [latest,editLatest]=useState('')
   const [recentOnly,chooseRecent]=useState(false)
   const [paths,selectPaths]=useState<string[]>([])
+  const [notes]=useState(()=>{try{return readNotes(from.space)}catch{return emptyNotes()}})
+  const [chosen,choose]=useState<Field[]>([])
   const [acknowledged,acknowledge]=useState('')
   const prior=pendingRoute(app.records,from.agent.id,to.agent.id)
   const mode=review?.mode
@@ -150,7 +157,9 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
   const files=review?.context.files??[]
   const selected=files.filter(f=>paths.includes(f.path))
   const body=recentOnly?latest:brief
-  const message=handoffText(from,recentOnly?latest:withLocations(brief,selected,zh),instruction,zh)
+  const excerpt=selectedNotes(notes,chosen,zh)
+  const content=recentOnly?latest:withLocations(brief,selected,zh)
+  const message=handoffText(from,[content,excerpt].filter(Boolean).join('\n\n'),instruction,zh)
   const ready=review&&!problem&&!busy&&body.trim()&&message.length<=8000&&(mode!=='child'||model.ready)&&
     (!prior.key||prior.key===acknowledged)
   const hint=mode==='draft'?l('This chat has no direct send. Open a draft in the target without sending.','此对话暂时无法直发，只会在目标输入框放入草稿。')
@@ -172,10 +181,13 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
       const current=live.current.app
       check({...current,...index},pair,zh)
       check(current,pair,zh)
+      if(chosen.length&&selectedNotes(readNotes(from.space),chosen,zh)!==excerpt)
+        throw Error(l('Workspace notes changed. Reopen the handoff to review.','工作区便签有变化，请重新打开交接预览。'))
       if(pendingRoute(current.records,from.agent.id,to.agent.id).key!==prior.key||
         JSON.stringify(refreshed)!==JSON.stringify(review)||
         (mode==='child'&&JSON.stringify(live.current.setup)!==JSON.stringify(setup)))
         throw Error(l('The context or destination changed. Review again before sending.','上下文或目标已变化，请重新核对。'))
+      if(mode!=='managed'&&mode!=='child')requireExternal(from.chat.id,to.chat.id)
       if(mode==='draft')current.draft(to.draftKey,message)
       else if(mode==='child')current.startChild(to,setup,message,from.key)
       else if(mode==='managed')runtime.assign(to.chat.id,message,from.key,to.chat.updated,false)
@@ -235,6 +247,7 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
                 <span>{locationLine(f,zh)}</span><bdi>{f.path}</bdi>
               </label>)}</div>
             </details>}
+            <NotePicker notes={notes} chosen={chosen} select={choose} zh={zh} busy={busy}/>
             <p className="forward-hint">{l('Check the text and selected paths before sharing. Files stay on this device.','请核对正文和勾选的路径。只分享文字，不上传文件。')}</p>
             <label className="forward-field">{l('Question or next step for B (optional)','给 B 的问题或下一步任务（可选）')}
               <textarea value={instruction} readOnly={busy} rows={2} onChange={e=>ask(e.target.value)}
@@ -286,6 +299,7 @@ export function useNodeHandoff(app:Props){
   },[source,pair])
   const stale=source&&!currentEndpoint(app,source)
   return {
+    cancel,
     begin:(key:string)=>{
       const selected=endpoint(app,key)
       start(selected)

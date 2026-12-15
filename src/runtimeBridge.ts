@@ -1,3 +1,4 @@
+import * as policy from './projectPolicy'
 import { accountPool } from './accountPool'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import type { PlannedStart } from './taskPlanner'
@@ -31,7 +32,7 @@ const runtime = makeRuntime(native ? desktop : preview, makeJournal(native ? {
   getItem: key => window.localStorage.getItem(key),
   setItem: (key, value) => window.localStorage.setItem(key, value),
   removeItem: key => window.localStorage.removeItem(key),
-} : null), insights, ()=>accountPool.read().rows)
+} : null), insights, ()=>accountPool.read().rows, policy)
 let catalog: Harness[] = []
 export async function detect() {
   const installed = native ? await invoke<string[]>('runtime_detect') : ['codex','claude','ollama','pi','opencode','hermes',
@@ -60,7 +61,7 @@ export function analyzeScope(setup:Setup, prompt:string) {
   const planner=makeRuntime(desktop,makeJournal(null),{
     begin:insights.begin,
     finish:(proof,row)=>insights.finish(proof,{...row,category:'assistant'}),
-  },()=>accountPool.read().rows)
+  },()=>accountPool.read().rows, policy)
   const id=planner.create(setup,checkedHarness(setup))
   const done=new Promise<import('./types').Activity>((resolve,reject)=>{
     const unsubscribe=planner.subscribe(()=>{

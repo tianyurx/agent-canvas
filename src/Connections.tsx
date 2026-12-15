@@ -1,4 +1,7 @@
 import { NodeName } from './NodeName'
+import { ProjectPolicy } from './ProjectRulesDialog'
+import { WorkspaceNotes } from './WorkspaceNotes'
+import { spaceRef } from './sidebarLayout'
 import { displayName, nameHint, recentSessions } from './nodeNames'
 import type { CheckScope } from './WorkReview'
 import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Folder, Network, PanelRightClose, Search, X } from 'lucide-react'
@@ -92,7 +95,8 @@ export function WorkbenchPanel({name,spaces,agents,visit,close,message}:{
   </Panel>
 }
 
-export function WorkspacePanel({ space, agents, visit, inspect, count, close, artifacts, message }: {
+export function WorkspacePanel({ tools, space, agents, visit, inspect, count, close, artifacts, message }: {
+  tools:ReactNode
   message:ReactNode
   artifacts: ReactNode
   space: Space; agents: Agent[]; visit: Visit; inspect: () => void; count: number; close: () => void
@@ -114,6 +118,7 @@ export function WorkspacePanel({ space, agents, visit, inspect, count, close, ar
         <div><dt>Subagents</dt><dd>{stats.children}</dd></div>
         <div><dt>Working</dt><dd>{stats.working}</dd></div>
       </dl>
+      <div className="ws-actions" key={spaceRef(space)}><WorkspaceNotes space={space}/>{tools}<ProjectPolicy space={space}/></div>
       {artifacts}
       <button className="open-interactions toolbar-button" onClick={inspect}><Network size={14} />Interactions · {count}<ChevronRight size={14} /></button>
     </div>

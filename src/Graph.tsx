@@ -1,3 +1,4 @@
+import { AgentMenu, type MenuAnchor } from './AgentMenu'
 import { relatedAgents, relatedPageSize } from './relatedAgents'
 import { BranchSort } from './BranchSort'
 import { ranksFor, readOrder, recordOpen, storeOrder, type Order } from './branchOrder'
@@ -158,7 +159,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
     : member ? GitBranch : root ? Workflow : provider.icon
   const scope = member ? [displayName(space), space.project].filter(Boolean).join(' · ') : artifact ? (parent===workbenchKey?'Deliverable':space.branch==='Source code'?'Source code':'Artifact') : overview
     ? `${sessionCount.toLocaleString()} ${sessionCount === 1 ? 'session' : 'sessions'}`
-    : root ? ['Workspace', space.directoryName].filter(Boolean).join(' · ') : agent.sideOf ? 'Side chat' : branch.kind === 'subagent' ? 'Subagent' : provider.name
+    : root ? ['Workspace', space.directoryName].filter(Boolean).join(' · ') : agent.canvasBranch ? 'Branch' : agent.sideOf ? 'Side chat' : branch.kind === 'subagent' ? 'Subagent' : provider.name
   const origin = data.related ? [displayName(space), space.branch].filter(Boolean).join(' · ') : ''
   const detail = member ? space.branch : root ? [space.project, space.branch].filter(Boolean).join(' · ') : ''
   const activeWorkspaceStatus = branch.priority === 0 ? 'working' : branch.priority === 1 ? 'waiting' : null
@@ -240,12 +241,14 @@ function relationPriority(relation: Relation, selected: string | null, highlight
 }
 
 function Canvas({
-  context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths, pickAgent,
+  context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths, pickAgent, agentAction,
   spaces, agents, selected, onSelect, viewKey, focusTick, relations, onRelation, highlighted,
   handoffs = noHandoffs, highlightedHandoff, onHandoff, overview = false, workbench, workbenches, taskRoot, outputs, onWorkbench, lastFocus,
 }: GraphProps & { lastFocus: RefObject<number> }) {
   const flow = useReactFlow<CanvasNode, Edge>()
   const canvas = useRef<HTMLElement>(null)
+  const [menu,setMenu]=useState<MenuAnchor>()
+  const closeMenu=useCallback(()=>setMenu(undefined),[])
   const viewportWidth = useStore(state => state.width)
   const viewportHeight = useStore(state => state.height)
   const [overrides, setOverrides] = useState(new Map<string, number>())
@@ -748,14 +751,20 @@ function Canvas({
   }, [flow, viewportWidth, viewportHeight, invalidateRepair])
 
   const activateFromKeyboard = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
+    const contextKey=event.key==='ContextMenu'||(event.shiftKey && event.key==='F10')
+    if (!contextKey && event.key !== 'Enter' && event.key !== ' ') return
     const element = event.target as HTMLElement
     if (!element.matches('.react-flow__node-card')) return
     const key = element.dataset.id
     if (!key) return
     event.preventDefault()
     event.stopPropagation()
-    flow.getNode(key)?.data.activate()
+    const node=flow.getNode(key)
+    if(contextKey){
+      const agent=node?.data.branch?.agent
+      const box=element.getBoundingClientRect()
+      if(agent&&agentAction)setMenu({agent,element,x:box.left+box.width/2,y:box.top+box.height/2})
+    }else node?.data.activate()
   }
 
   const fit = useCallback((ms = 200) => {
@@ -950,6 +959,13 @@ function Canvas({
         onNodeDragStart={() => { pointerDrag.current = true }}
         onNodeDragStop={() => { pointerDrag.current = false }}
         onNodesChange={onNodesChange}
+        onNodeContextMenu={(event,node)=>{
+          const agent=node.data.branch?.agent
+          if(!agent||!agentAction)return
+          event.preventDefault()
+          const element=(event.target as Element).closest<HTMLElement>('.react-flow__node')
+          if(element)setMenu({agent,element,x:event.clientX,y:event.clientY})
+        }}
         onNodeClick={(_, node) => (node.data.branch || node.data.workbench) && node.data.activate()}
         onMoveStart={event => { if (event) { autoFrame.current = false; invalidateRepair() } }}
         onMove={(_, viewport) => {
@@ -1008,6 +1024,11 @@ function Canvas({
           )}
         </Panel>
       </ReactFlow>
+      {menu&&agentAction&&<AgentMenu anchor={menu} close={closeMenu} choose={action=>{
+        const {id,sid,provider,space}=menu.agent
+        if(agents.some(a=>a.id===id && a.sid===sid && a.provider===provider && a.space===space))
+          agentAction('agent:'+id,action)
+      }}/>}
     </section>
   )
 }

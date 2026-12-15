@@ -1,3 +1,4 @@
+import { routeProblem } from './projectPolicy'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { ArrowLeft, ArrowRight, Bot, ChartNoAxesColumn, Check, Database, Eye, Send, Square, Wrench } from 'lucide-react'
@@ -138,6 +139,8 @@ export function CanvasAssistant({ preview, context, harnesses, setBusy }: Props)
       setError('The view, connection or selected context changed. Review a fresh request.')
       return
     }
+    const issue=!preview&&routeProblem([],{harness:tool,model})
+    if(issue)return setError(issue)
     const job: Job = { node: 'managed:'+newIdentifier(), token:newIdentifier(), stop:false }
     active.current = job
     running(true); setBusy(true); setError('')

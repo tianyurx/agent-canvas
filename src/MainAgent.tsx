@@ -13,9 +13,9 @@ export type AgentDefaults = { device:DeviceSettings; checks:Pick<SetupChecks,'pr
 
 // Mirrors New agent's local discovery and account checks. Preparing a thread
 // does not call a provider or run a plan.
-export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDefaults,parser?:string,mode:'main'|'planning'|'chat'='main',provider?:string) {
+export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDefaults,parser?:string,mode:'main'|'planning'|'chat'|'branch'='main',provider?:string) {
   const planning=mode==='planning'
-  const scoped=mode!=='main'
+  const scoped=mode==='planning'||mode==='chat'
   const [rows,setRows]=useState<Harness[]>()
   const [attempt,retry]=useState(0)
   const [chosen,choose]=useState('')
@@ -35,8 +35,8 @@ export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDef
   const [initial]=useState(()=>checks.preset)
   const [localModel]=useState(()=>parser||intentModel(checks.result?.tags??[]))
   const localOnly=profiles.read().data.priority==='local'
-  const preferred=localOnly?'ollama':initial?.id??provider?.toLowerCase()
-  const selected=rows?.find(h=>h.id===(chosen||preferred))??(!chosen&&!localOnly?rows?.[0]:undefined)
+  const preferred=localOnly?'ollama':mode==='branch'?provider:initial?.id??provider?.toLowerCase()
+  const selected=rows?.find(h=>h.id===(chosen||preferred))??(!chosen&&!localOnly&&mode!=='branch'?rows?.[0]:undefined)
   const id=selected?.id??''
   const saved=device.values.models[id] || (id==='ollama'?localModel:'') || ''
   const value=selected?.model==='default'?'':(manual??saved).trim()
@@ -49,10 +49,10 @@ export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDef
     (model && !validDefault(model) && l('Check the model ID.','请检查模型名称。'))
   const ready=!!selected&&!device.boot&&!device.busy&&!problem&&(selected.model!=='required'||!!model)
   const setup=(title:string):Setup=>({harness:id,title,model,auto,account:account.pin,effort:account.effort})
-  const label=planning?'Planning model':scoped?'Chat model':'Main agent'
+  const label=mode==='branch'?'Branch agent':planning?'Planning model':scoped?'Chat model':'Main agent'
   const fields=<div className="task-agent">
     <div className="task-agent-choice">
-      <Bot size={17}/><strong>{l(label,planning?'分析模型':scoped?'对话模型':'主 Agent')}</strong>
+      <Bot size={17}/><strong>{l(label,mode==='branch'?'分支 Agent':planning?'分析模型':scoped?'对话模型':'主 Agent')}</strong>
       {!rows ? <small role="status">{l('Checking connections…','正在检查连接…')}</small>
         : !rows.length ? <button type="button" className="toolbar-button" onClick={()=>retry(n=>n+1)}>
           <RefreshCw size={13}/>{l('Check again','重新检测')}</button>
@@ -61,10 +61,10 @@ export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDef
           {rows.map(h=><option value={h.id} key={h.id}>{h.name}</option>)}
         </select>}
     </div>
-    {rows&&!rows.length&&<p role="status">{scoped?l('Connect Codex, Claude Code or Ollama in Settings.','请在设置中连接 Codex、Claude Code 或 Ollama。'):l('No available agent. Save the task and connect a supported CLI in Settings, then open Main agent.',
+    {rows&&!rows.length&&<p role="status">{mode==='branch'?l('Connect a supported CLI in Settings to create a branch.','请先在设置中连接支持的命令行工具。'):scoped?l('Connect Codex, Claude Code or Ollama in Settings.','请在设置中连接 Codex、Claude Code 或 Ollama。'):l('No available agent. Save the task and connect a supported CLI in Settings, then open Main agent.',
       '暂时没有可用的 Agent。可以先保存任务，在设置中连接受支持的命令行工具，再打开主 Agent。')}</p>}
-    {selected&&(scoped||selected.model==='required'||saved||manual!==undefined)&&selected.model!=='default'&&
-      <label>{l('Model ID','模型名称')}<input aria-label={scoped?label+' ID':'Main agent model'} maxLength={128} value={manual??saved}
+    {selected&&(scoped||mode==='branch'||selected.model==='required'||saved||manual!==undefined)&&selected.model!=='default'&&
+      <label>{l('Model ID','模型名称')}<input aria-label={scoped||mode==='branch'?label+' ID':'Main agent model'} maxLength={128} value={manual??saved}
         onChange={e=>{account.clearEffort();override(e.target.value)}}/></label>}
     {account.control}
     {problem&&<p role="alert">{problem}</p>}

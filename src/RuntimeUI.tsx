@@ -1,3 +1,4 @@
+import { CliInstall, cliTools, useCliRevision } from './CliInstall'
 import { clientModels, modelClient, suggestModel, type ClientModels, type ModelSelection } from './clientModels'
 import { accountPool } from './accountPool'
 import { useAccountChoice, usePinnedAccount, useRouteHold } from './AgentAccountFields'
@@ -22,7 +23,7 @@ import { autoModel } from './useDeviceSettings'
 
 type Recent = (provider: string) => void
 type SettingsProps = { hub:HubContext; branchDraft?:string; continuation?:{draft:string;from:string;exclude:string;identity?:string;excerpt:string};openPlanner?:boolean; openAccounts?:boolean; openProfile?:boolean; setup:SetupView; openSetup:boolean; context: AssistantContext; openAssistant: boolean; recent?: Recent; preview: boolean; detect: () => Promise<Harness[]>; create: (setup: Setup, plan?:PlannedStart) => void; close: () => void }
-type ComposerProps = { proceed?:()=>void;context?: string; label?:string; runner: Runner; draft: string; setDraft: (text: string) => void; act: (action: Action, text?: string, override?: ModelSelection) => void; preview: boolean }
+type ComposerProps = { prefix?:string; proceed?:()=>void;context?: string; label?:string; runner: Runner; draft: string; setDraft: (text: string) => void; act: (action: Action, text?: string, override?: ModelSelection) => void; preview: boolean }
 type Tone = 'normal' | 'ready' | 'notice' | 'error'
 type AcpCapabilities = { protocolVersion: 1; canList: boolean; canLoad: boolean; authMethods: number }
 
@@ -171,6 +172,8 @@ export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, 
     }
   }
   const [harnesses, setHarnesses] = useState<Harness[]>([])
+  const cliRevision=useCliRevision()
+  const previousInventory=useRef(cliRevision)
   const [attempt, setAttempt] = useState(0)
   const [probe, setProbe] = useState<'checking' | 'ready' | 'failed'>('checking')
   const [detectError, setDetectError] = useState('')
@@ -229,11 +232,15 @@ export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, 
       const rank = (h: Harness) => available(h) ? 0 : h.desktopInstalled ? 1 : 2
       setHarnesses([...found].sort((a, b) => rank(a) - rank(b)))
       setProbe('ready')
+      const installedNow=previousInventory.current!==cliRevision
+      previousInventory.current=cliRevision
       const explicit=requested.current
+      // Installing a different CLI must not redirect the current draft or reset its model.
+      if (installedNow && !explicit && found.some(h=>h.id===harnessId && available(h))) return
       const preset=explicit??(attempt===0?initial.current:null)
       requested.current=null
       const preferred=found.find(item=>item.id===preset?.id && available(item))
-      if (preferred || attempt===0) {
+      if (preferred || attempt===0 || installedNow) {
         const first=preferred??found.find(available)
         setHarnessId(first?.id??'')
         const saved=first && first.model!=='default' ? initialModels.current[first.id] : undefined
@@ -248,7 +255,7 @@ export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, 
       setDetectError(errorText(error))
     })
     return () => { active = false }
-  }, [attempt,started,hub.device.boot])
+  }, [attempt,started,hub.device.boot,cliRevision])
 
   function chooseConnection(id:string, tag='') {
     requested.current = {id,model:tag}
@@ -299,7 +306,7 @@ export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, 
         automatic ? <AutomaticSetup setup={setup} preview={preview} accounts={()=>setSection('accounts')}
         extensions={()=>setSection('extensions')} choose={chooseConnection} /> : assistant ? <CanvasAssistant context={context} preview={preview} harnesses={harnesses} setBusy={setThinking} /> : extensions ? <Extensions preview={preview} publishing={publishing} setPublishing={setPublishing}/> : accounts ? <div key="accounts" className="runtime-dialog-content">
         <CanvasProfile initialOpen={openProfile} preview={preview} setBusy={setThinking}/>
-        <Accounts harnesses={harnesses} preview={preview} setup={setup} openSetup={()=>setSection('setup')} />
+        <Accounts detected={probe==='ready'} harnesses={harnesses} preview={preview} setup={setup} openSetup={()=>setSection('setup')} />
       </div> : section!=='agent'?<HubPane key={section} hub={hub} section={section} setup={setup} preview={preview} go={setSection} harness={harnessId}/> : <>
       <div key="agent" className="runtime-dialog-content">
         <section className="runtime-launch-fields" aria-label="Create a managed agent">
@@ -327,6 +334,9 @@ export function RuntimeSettings({hub,branchDraft, continuation,preview, detect, 
           </label>
           {probe === 'ready' && !harnesses.some(available) &&
             <p className="runtime-hint runtime-launch-note">Install a supported harness, then check again.</p>}
+          {!preview && probe==='ready' && !locked && <div className="cli-options">
+            {cliTools.filter(id=>harnesses.some(h=>h.id===id&&!h.installed)).map(id=><CliInstall key={id} id={id}/>)}
+          </div>}
           {selected && <section className="runtime-selected-harness" aria-label="Selected harness">
             <HarnessCard harness={selected} recent={historyAction(selected.id)}>
               {available(selected) && selected.protocol === 'ACP' && <ProtocolCheck key={`${selected.id}:${attempt}`}
@@ -440,7 +450,7 @@ function runnerState(runner: Runner): { text: string; tone: Tone; tooltip?: stri
   return runner.started ? { text: 'Ready', tone: 'ready' } : { text: 'Not started', tone: 'normal' }
 }
 
-export function RuntimeComposer({ proceed,runner, draft, setDraft, act, preview, context, label }: ComposerProps) {
+export function RuntimeComposer({ prefix='',proceed,runner, draft, setDraft, act, preview, context, label }: ComposerProps) {
   const [override, setOverride] = useState<Override>('auto')
   const [modelOverride,pickModel]=useState('')
   const selection=runner.choices && modelOverride ? {model:modelOverride} : override
@@ -457,7 +467,8 @@ export function RuntimeComposer({ proceed,runner, draft, setDraft, act, preview,
   const start = !runner.started
   const holding = runner.paused || runner.busy
   const queueFull = runner.queued >= maxQueue
-  const ready = !hold && Boolean(draft.trim()) && draft.length <= maxPrompt && !runner.stopping && !queueFull
+  const size=prefix.length+draft.length
+  const ready = !hold && Boolean(draft.trim()) && size <= maxPrompt && !runner.stopping && !queueFull
   const problem = dispatchError && dispatchError.runner === runner.id ? dispatchError.message : runner.error
 
   function dispatch(action: Action, text?: string) {
@@ -471,7 +482,7 @@ export function RuntimeComposer({ proceed,runner, draft, setDraft, act, preview,
   }
 
   function send() {
-    if (ready) dispatch('send', draft)
+    if (ready) dispatch('send', prefix+draft)
   }
 
   return <form className="runtime-composer" aria-label="Canvas-managed agent controls"
@@ -521,7 +532,7 @@ export function RuntimeComposer({ proceed,runner, draft, setDraft, act, preview,
       {hold && <small>{hold}</small>}
       {!hold && runner.harness === 'codex' && !info?.windows.length && <small>Quota unknown</small>}
     </div>}
-    {draft.length >= 7900 && <p className="runtime-hint runtime-queue-full">{draft.length.toLocaleString('en-US')} / 8,000 characters</p>}
+    {!prefix && size >= 7900 && <p className="runtime-hint runtime-queue-full">{size.toLocaleString('en-US')} / 8,000 characters</p>}
     {problem && problem !== hold && <p className="runtime-error" role="alert">{problem}</p>}
     {queueFull && <p className="runtime-hint runtime-queue-full">{runner.paused
       ? 'Queue is full. Resume it or clear queued messages.' : 'Queue is full. Wait for a turn to finish or clear queued messages.'}</p>}

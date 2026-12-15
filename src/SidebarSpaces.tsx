@@ -7,6 +7,7 @@ import type { Task, Workbench } from './workbenches'
 import { displayName, nameHint } from './nodeNames'
 import { initialLayout, layoutKey, parseLayout, sidebarBuckets, states, workspaceStatus, type Layout, type Signal } from './sidebarLayout'
 import { SidebarOrganizer } from './SidebarOrganizer'
+import { NoteMark } from './WorkspaceNotes'
 import './sidebarSpaces.css'
 
 const icons={error:CircleAlert,waiting:Hourglass,working:Activity,quiet:Moon,recent:Clock3,idle:Circle,
@@ -94,7 +95,7 @@ export function SidebarSpaces({spaces,agents,model,active,choose,open}:Props){
             const count=[...stats.values()].reduce((sum,n)=>sum+n,0)
             return <button key={space.id} className={'space-button ss-row '+(active===space.id?'is-current':'')}
               aria-pressed={active===space.id} title={[nameHint(space),space.branch,title].filter(Boolean).join(' · ')} onClick={()=>choose(space.id)}>
-              {icon}<span>{displayName(space)}</span><span className="space-count">{1+count}</span>
+              {icon}<span>{displayName(space)}</span><NoteMark space={space}/><span className="space-count">{1+count}</span>
             </button>
           })}
           {!members.length&&<button className="ss-empty" onClick={()=>edit(true)}>Add workspaces</button>}

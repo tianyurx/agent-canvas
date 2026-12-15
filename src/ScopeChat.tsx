@@ -1,3 +1,4 @@
+import { scopeRef } from './projectPolicy'
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { ArrowUpRight, Bot, ChevronDown, LoaderCircle, MessageCircle, Plus } from 'lucide-react'
@@ -44,7 +45,7 @@ export function ScopeChat({scope,agents,defaults,visit,prepare}:Props){
   }
   const {draft,pending,review,usage,route,error}=state
   const planner=useMainAgent(true,zh,defaults,undefined,'planning')
-  const setup=planner.setup('Canvas chat')
+  const setup={...planner.setup('Canvas chat'),projects:scope.spaces.map(scopeRef)}
   const local=setup.harness==='ollama'
   const [config,configure]=useState(false)
   const input=useRef<HTMLTextAreaElement>(null)

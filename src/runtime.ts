@@ -14,7 +14,7 @@ import { assignmentHold } from './managedLibrary.ts'
 export type Harness = { id: string; name: string; installed: boolean; command: string; description: string
   aliases?: string; desktopInstalled?: boolean; setup?: string
   protocol: string; model: 'required'|'optional'|'default'; supported: boolean }
-export type Setup = { choices?:ClientModels; account?:AgentAccount; effort?:'low'|'medium'|'high'; harness: string; model: string; title: string; auto?: boolean }
+export type Setup = { projects?:string[]; choices?:ClientModels; account?:AgentAccount; effort?:'low'|'medium'|'high'; harness: string; model: string; title: string; auto?: boolean }
 export type RunNote = Decision & { outcome:'running'|'replied'|'stopped'|'unconfirmed'|'notSent' }
 export type Runner = Setup & { note?:RunNote; route?: Route; id: string; paused: boolean; busy: boolean; stopping: boolean; queued: number; error: string; started: boolean }
 export type Action = 'send'|'pause'|'resume'|'stop'|'clear'
@@ -61,8 +61,17 @@ function failure(cause: unknown) {
 }
 
 type Meter = Pick<typeof import('./canvasInsights.ts').insights, 'begin' | 'finish'>
+type ProjectGuard=Pick<typeof import('./projectPolicy.ts'),'refsFor'|'routeProblem'>
 export function makeRuntime(transport: Transport, journal: ForwardJournal = makeJournal(null), meter?: Meter,
-  accounts:()=>readonly AccountRow[]=()=>[]) {
+  accounts:()=>readonly AccountRow[]=()=>[], policy?:ProjectGuard) {
+  function projects(view:Setup,source:string){
+    if(!policy)return view.projects
+    const incoming=source?policy.refsFor(source):[]
+    return [...new Set([...(view.projects??[]),...incoming])]
+  }
+  function denied(view:Setup,source:string){
+    return policy?.routeProblem(projects(view,source)??[],view)
+  }
   function hold(view:Setup,route?:Route){
     if(view.account){
       if(view.account.harness!==view.harness)return 'The selected profile does not match this provider.'
@@ -253,7 +262,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
   function drain(state: State) {
     if (state.view.paused || state.active || !state.queue.length) return
     const { id: node, harness, model, route } = state.view
-    const pausedBy=hold(state.view, route)
+    const pausedBy=hold(state.view, route)||denied(state.view,state.queue[0].source)
     if (pausedBy) {
       // The snapshot may expire between recording 'Queued' and pickup.
       // Never leave a batch step queued for an unreviewed later resume.
@@ -318,7 +327,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
         { kind: 'system', text: outcome.text, error: true })
     }
     try {
-      const blocked=hold(state.view,route)
+      const blocked=hold(state.view,route)||denied(state.view,source)
       if (blocked) {
         failed({delivery:'not_sent',message:blocked})
         return
@@ -362,6 +371,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     if (state.last?.prompt === text && Date.now() - state.last.at < 650) throw Error('This message was just submitted.')
     const blocked=hold(state.view,state.view.route)
     if(blocked)throw Error(blocked)
+    const before=state.view
     if (state.view.choices && !state.view.route) {
       const route=suggestModel(state.view.choices,text,override)
       state.view={...state.view,route,model:route.model}
@@ -373,9 +383,14 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
         state.view = { ...state.view, route, model: route.model }
       }
     }
+    // Check the actual resolved route. A refusal must not pin an automatic choice.
+    const issue=denied(state.view,source)
+    if(issue){state.view=before;throw Error(issue)}
     return { token: newIdentifier(), prompt: text, source, fresh: !!source && fresh }
   }
   function enqueue(state: State, item: Queued) {
+    // Subsequent turns may include the received material in their history.
+    if(policy&&item.source)state.view={...state.view,projects:projects(state.view,item.source)}
     state.last = { prompt: item.prompt, at: Date.now() }
     state.queue.push(item)
     log(state, item, 'Queued')

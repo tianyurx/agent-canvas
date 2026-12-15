@@ -1,0 +1,17 @@
+.ws-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ws-actions .toolbar-button{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+.ws-mark{flex:none;color:#efc68e}
+.ws-dialog.forward-dialog{width:min(590px,calc(100% - 22px))}
+.ws-dialog .forward-field textarea{min-height:78px}
+.ws-dialog .forward-header p{white-space:normal;overflow-wrap:anywhere}
+.ws-dialog button:disabled{opacity:.55;cursor:default}
+.ws-plan, .ws-delivery{display:grid;gap:8px;font-size:12px;overflow-wrap:anywhere;min-width:0}
+.ws-destination{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ws-destination input{accent-color:var(--accent)}
+.ws-destination small,.ws-delivery small{display:block;opacity:.8;font-size:11px;line-height:1.6}
+.ws-delivery,.ws-destination{border:1px solid var(--line);padding:10px;border-radius:8px}
+.ws-delivery pre{white-space:pre-wrap;overflow:auto;max-height:170px;font:inherit;line-height:1.55;margin:0;background:#0002;border-radius:5px;padding:9px}
+.ws-delivery output{color:var(--accent)}
+.ws-pair{display:flex;gap:6px;flex-wrap:wrap}
+.ws-pair input,.ws-pair select{background:#111217;color:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;min-width:100px}
+.ws-pair input,.ws-destination span{flex:1}

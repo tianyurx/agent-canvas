@@ -1,0 +1,16 @@
+{
+  "codex": {
+    "name": "Codex",
+    "version": "0.177.4",
+    "source": "github.com/openai/codex",
+    "arm64": "3bde8796924a26ba7a424aca76c739634bad495517d605b712dbf0a1c565c32c",
+    "x64": "2e2ab7331ff23b58c2cb3a16d9e8b63ffdafe67f206b81b8f82702b06551f18b"
+  },
+  "claude": {
+    "name": "Claude Code",
+    "version": "2.1.345",
+    "source": "downloads.claude.ai",
+    "arm64": "5aa4a299fe6fc9d03003c1e98684b2f27ccb9ebf0f29fd0467e98eacd5ab737c",
+    "x64": "5e2e7f0ef52ea7de1d9e5442f23e9a2e5591ce534f29dc4aba4539629c4668f9"
+  }
+}

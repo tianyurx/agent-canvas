@@ -240,12 +240,13 @@ npm run test:ui
 
 ## 开源致谢
 
-感谢维护这些开源项目的每一位贡献者。下表列出全部 39 个直接依赖包，涉及 30 个上游项目。[完整依赖与版本](DEPENDENCIES.md) 还列出了间接依赖和各平台专用库。
+感谢维护这些开源项目的每一位贡献者。下表列出全部 40 个直接依赖包，涉及 31 个上游项目。[完整依赖与版本](DEPENDENCIES.md) 还列出了间接依赖和各平台专用库。
 
 | 用途 | 上游项目与依赖包 |
 | --- | --- |
 | 画布与交互 | [React Flow (@xyflow/react, @xyflow/system)](https://github.com/xyflow/xyflow) · [@dagrejs/graphlib](https://github.com/dagrejs/graphlib) · [rbush](https://github.com/mourner/rbush) · [d3-drag](https://github.com/d3/d3-drag) · [d3-selection](https://github.com/d3/d3-selection) |
 | 界面、图标和报告 | [React (react, react-dom)](https://github.com/react/react) · [Lucide (lucide-react)](https://github.com/lucide-icons/lucide) · [markdown-to-jsx](https://github.com/quantizor/markdown-to-jsx) |
+| 本机工作区便签 | [idb-keyval](https://github.com/jakearchibald/idb-keyval) |
 | 日期与排期 | [Croner (croner)](https://github.com/Hexagon/croner) · [rrule](https://github.com/jkbrzt/rrule) · [date-fns](https://github.com/date-fns/date-fns) · [chrono](https://github.com/chronotope/chrono) |
 | 模型选择 | [BlockRun router-core (@blockrun/router-core)](https://github.com/BlockRunAI/router-core) |
 | 桌面与系统集成 | [Tauri (@tauri-apps/api, tauri, tauri-build)](https://github.com/tauri-apps/tauri) · [libc](https://github.com/rust-lang/libc) · [plist](https://github.com/ebarnard/rust-plist) · [cc](https://github.com/rust-lang/cc-rs) |

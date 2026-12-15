@@ -1,3 +1,4 @@
+import { routeProblem } from './projectPolicy'
 import { QuestionShortcut } from './QuestionShortcut'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
@@ -243,6 +244,8 @@ export function CodexContinue({session, workspace, checkout, source, checkpoint,
       discard(expired)
       return
     }
+    const problem=!preview&&routeProblem([])
+    if(problem)return setIssue(problem)
     sent.current = true
     lock(true)
     setProgress(initial)

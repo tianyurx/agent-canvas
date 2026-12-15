@@ -1,3 +1,4 @@
+import { routeProblem, refsFor } from './projectPolicy'
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { Pencil, Sparkles, X } from 'lucide-react'
@@ -80,6 +81,8 @@ function NameEditor({item, context, close}: {item:Subject; context:Excerpts; clo
   }
   async function suggest() {
     if (!native || active.current || !tags?.includes(model) || !context.length) return
+    const issue=routeProblem(refsFor(('title' in item?'agent:':'space:')+item.id),{harness:'ollama',model})
+    if(issue)return setError(issue)
     const job = {node:'managed:' + newIdentifier(), token:newIdentifier()}
     active.current = job
     setBusy(true); setError(''); setStatus('')

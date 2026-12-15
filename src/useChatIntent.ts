@@ -1,3 +1,4 @@
+import { routeProblem } from './projectPolicy'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { intentModel, intentPrompt, readIntent, type ChatIntent } from './chatIntent'
@@ -10,6 +11,7 @@ type Result = { intent:ChatIntent; model:string }
 export function useChatIntent(open:boolean, tags:readonly string[] | null | undefined,
   deliver:(raw:string,result?:Result)=>void) {
   const [enabled,enable]=useState(isTauri)
+  const [problem,warn]=useState('')
   const [reading,setReading]=useState(false)
   const active=useRef<Job | null>(null)
   const latest=useRef(deliver)
@@ -27,6 +29,7 @@ export function useChatIntent(open:boolean, tags:readonly string[] | null | unde
   function submit(text:string){
     const raw=text.trim()
     if(!open||!raw||active.current)return
+    warn('')
     if(!enabled || raw.length>800){deliver(raw);return}
     const job:Job={node:'managed:'+newIdentifier(),token:newIdentifier(),started:false,timer:0}
     active.current=job
@@ -46,6 +49,8 @@ export function useChatIntent(open:boolean, tags:readonly string[] | null | unde
     async function classify():Promise<Result|undefined>{
       const model=intentModel(tags??await invoke<string[]>('ollama_models'))
       if(!model||active.current!==job)return
+      const issue=routeProblem([],{harness:'ollama',model})
+      if(issue){cancel();warn(issue);return}
       job.started=true
       const request={node:job.node,token:job.token,harness:'ollama',model,history:[],
         prompt:intentPrompt(raw),parseIntent:true}
@@ -56,5 +61,5 @@ export function useChatIntent(open:boolean, tags:readonly string[] | null | unde
     }
     void classify().then(finish,()=>finish())
   }
-  return {enabled,enable,reading,submit,cancel}
+  return {enabled,enable,reading,submit,cancel,problem}
 }

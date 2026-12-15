@@ -1,3 +1,4 @@
+import { requireExternal } from './projectPolicy'
 import { useEffect, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { applyObservations, canHandoff, historyKey, markedDraft, maxRecords, newRecord, restoreHistory, pendingRoute, revision, type Observation, type RouteReview } from './handoffs'
@@ -59,6 +60,7 @@ export function useHandoffs(agents: Agent[], scanned: number) {
     if (pendingRoute(records, source, target).key !== acknowledged) {
       throw new Error('Earlier handoffs changed. Review their status before continuing.')
     }
+    requireExternal(source,target)
     const record = newRecord(source, target)
     const draft = markedDraft(text, record.token)
     pending.current = true

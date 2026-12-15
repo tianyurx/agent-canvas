@@ -1,3 +1,5 @@
+import { CliInstall, useCliRevision } from './CliInstall'
+import { requireExternal } from './projectPolicy'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { Copy, Plus, Send, TextCursorInput } from 'lucide-react'
@@ -40,6 +42,7 @@ export function sessionHeld(id:string){
 // Claim the same slot as the composer before navigating to another node.
 export function postSession(agent:Agent,text:string){
   const {id,updated,provider}=agent
+  requireExternal(id)
   if(!sessionCandidate(agent)||sessionHeld(id))throw Error('Review this agent before sending.')
   publish(id,{kind:'pending',note:'Waiting for '+clients[provider]+'…'})
   return invoke<string>('session_message',{id,updated,text,token:newIdentifier()}).then(answer=>{
@@ -62,6 +65,7 @@ export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refres
   const result = useSyncExternalStore(subscribe, () => results.get(id))
   const [note,setNote] = useState('')
   const [installed,setInstalled] = useState<boolean>()
+  const cliRevision=useCliRevision()
   const [attempt,recheck] = useState(0)
   const archived = agent.history || agent.status === 'archived'
   const candidate = sessionCandidate(agent)
@@ -73,7 +77,7 @@ export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refres
       if (live) setInstalled(ids.includes(provider))
     }).catch(() => { if (live) setInstalled(false) })
     return () => { live = false }
-  },[candidate,provider,attempt])
+  },[candidate,provider,attempt,cliRevision])
 
   const busy = result?.kind === 'pending'
   const uncertain = result?.kind === 'unknown'
@@ -100,7 +104,7 @@ export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refres
     setNote('')
     try {
       if (await postSession(agent,draft)==='sent' && currentDraft()===draft) { revisions.delete(id); setDraft('') }
-    } finally { refresh() }
+    } catch(e) { setNote(e instanceof Error?e.message:'Check this chat.') } finally { refresh() }
   }
 
   async function copy() {
@@ -147,6 +151,7 @@ export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refres
           <Send size={13}/>{busy ? 'Sending…' : 'Send'}</button>
         : <button type="button" className="handoff-button" disabled={!draft.trim() || busy} onClick={newAgent}><Plus size={13}/>New agent</button>}
     </div>
+    {candidate && installed===false && <CliInstall id={provider}/>}
     <p className="conductor-help">{direct && !busy && changed ? 'Chat updated while you were writing. Check the latest messages first.' : hint}</p>
     {result && <p role="status" className={uncertain || result.kind === 'blocked' ? 'conductor-login' : 'conductor-help'}>{result.note}</p>}
     {note && <p role="status" className="conductor-help">{note}</p>}

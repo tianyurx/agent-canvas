@@ -1,5 +1,7 @@
 //! All workers are fresh, one-turn processes. Only the explicit standalone message
 //! command may resume a checked session. Never attach to a discovered PID.
+#[cfg(target_os = "macos")]
+pub(crate) mod cli_install;
 pub(crate) mod standalone;
 
 use crate::{managed_acp, runtime_auth::profiles::Account};

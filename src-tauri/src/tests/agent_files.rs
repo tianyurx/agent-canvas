@@ -510,3 +510,18 @@ fn legacy_absence_mismatch_and_conflicting_owners_leave_original_commits_unclaim
         assert_eq!(history.read(&legacy, &saved).unwrap(), "exact");
     }
 }
+
+#[test]
+fn workspace_plan_reads_the_current_uncommitted_text_without_following_links() {
+    let (f, root, _) = workspace();
+    let path = root.join("plan.md");
+    assert!(f.e.workspace_plan(SPACE).is_err());
+    fs::write(&path, "Review weekly plan").unwrap();
+    assert_eq!(f.e.workspace_plan(SPACE).unwrap(), "Review weekly plan");
+    assert!(f.e.workspace_plan("missing").is_err());
+    fs::write(&path, "Changed").unwrap();
+    assert_eq!(f.e.workspace_plan(SPACE).unwrap(), "Changed");
+    fs::rename(&path, root.join("other.md")).unwrap();
+    symlink(root.join("other.md"), &path).unwrap();
+    assert!(f.e.workspace_plan(SPACE).is_err());
+}

@@ -125,6 +125,10 @@ async fn receipts(
     blocking(&state, move |e| e.receipts(&source, &target, before)).await
 }
 #[tauri::command]
+async fn workspace_plan(state: State<'_, Shared>, space: String) -> Result<String, String> {
+    blocking(&state, move |e| e.workspace_plan(&space)).await
+}
+#[tauri::command]
 async fn agent_files(
     state: State<'_, Shared>,
     owner: String,
@@ -884,6 +888,8 @@ fn main() {
             runtime::runtime_turn,
             runtime::runtime_stop,
             runtime::runtime_detect,
+            #[cfg(target_os = "macos")]
+            runtime::cli_install::runtime_install_cli,
             runtime::runtime_acp_probe,
             runtime::runtime_acp_models,
             canvas_auth::canvas_google_sign_in,
@@ -898,6 +904,7 @@ fn main() {
             codex_routing_info,
             runtime::ollama_models,
             agent_files,
+            workspace_plan,
             agent_skill,
             agent_profile,
             agent_file_read,

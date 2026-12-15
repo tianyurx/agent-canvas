@@ -1,6 +1,7 @@
 export type Space = { id: string; created?: number; name: string; directoryName?: string; canvasName?: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
 export type Agent = {
   sideOf?: string
+  canvasBranch?: boolean
   id: string; space: string; parent: string | null; provider: string; title: string; previousTitle?: string; canvasName?: string
   status: string; model: string; created?: number; updated: number; sid: string; kind: 'session' | 'local' | 'child'
   total: number | null; context: number | null; linked: boolean; history: boolean; routeRevision?: string
@@ -33,6 +34,7 @@ export type ReceiptPage = {
   messages: { index: number; at: number; text: string }[]; before: number | null
 }
 export type GraphProps = {
+  agentAction?: (key:string,action:import('./AgentMenu').AgentAction)=>void
   pickAgent?: (key:string)=>void
   context?: {
     nodes: ReadonlyMap<string, import('./nodes.ts').AgentNode>

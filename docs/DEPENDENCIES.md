@@ -8,7 +8,7 @@ Thank you to everyone who maintains these packages, including the libraries our 
 
 Regenerate with Python 3.11+ · 重新生成 `python3 scripts/credits.py` · Check · 检查 `python3 scripts/credits.py --check`
 
-## App packages · 应用依赖 (15)
+## App packages · 应用依赖 (16)
 
 | Package · 依赖 | Locked versions · 锁定版本 |
 | --- | --- |
@@ -21,6 +21,7 @@ Regenerate with Python 3.11+ · 重新生成 `python3 scripts/credits.py` · Che
 | [d3-drag](https://www.npmjs.com/package/d3-drag) | 3.0.1 |
 | [d3-selection](https://www.npmjs.com/package/d3-selection) | 3.0.1 |
 | [date-fns](https://www.npmjs.com/package/date-fns) | 4.4.0 |
+| [idb-keyval](https://www.npmjs.com/package/idb-keyval) | 6.3.0 |
 | [lucide-react](https://www.npmjs.com/package/lucide-react) | 0.577.0 |
 | [markdown-to-jsx](https://www.npmjs.com/package/markdown-to-jsx) | 9.11.0 |
 | [rbush](https://www.npmjs.com/package/rbush) | 4.0.1 |

@@ -1,3 +1,4 @@
+import { routeProblem } from './projectPolicy'
 import {useEffect, useRef, useState} from 'react'
 import {invoke, isTauri} from '@tauri-apps/api/core'
 import {newIdentifier} from './identifier'
@@ -44,6 +45,8 @@ async function draft(b:Playbook){
   if(!native)return 'Demo · '+b.goal+'\n\nSimulated local draft. No live data or tools were used.'
   const request={node:'managed:'+newIdentifier(),token:newIdentifier(),harness:'ollama',model:b.model,effort:'',history:[],
     prompt:[b.goal,b.criteria].filter(Boolean).join('\n\n')}
+  const problem=routeProblem([],request)
+  if(problem)throw Error(problem)
   const reply=await invoke<{text:string;model:string|null}>('runtime_turn',{request})
   if(!reply.text?.trim()||reply.text.length>6000||reply.model!==b.model)throw Error('No matching local reply.')
   return reply.text
@@ -132,7 +135,7 @@ export function usePlaybooks(boards:Workbenches,notify:Notify,openTask:(t:Task)=
     active.current.add(r.id)
     // Never hold the save queue while waiting for an inference.
     void draft(b).then(result=>enqueue(()=>change(b,'ready',result)),
-      ()=>enqueue(()=>change(b,'failed'))).catch(()=>report('Could not record this result. Check the playbook before retrying.'))
+      ()=>{const problem=routeProblem([]);if(problem)report(problem);return enqueue(()=>change(b,'failed'))}).catch(()=>report('Could not record this result. Check the playbook before retrying.'))
       .finally(()=>active.current.delete(r.id))
   }
   async function start(b:Playbook,now:number,manual:boolean){

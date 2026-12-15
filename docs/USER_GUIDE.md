@@ -111,6 +111,27 @@ The desktop app starts automatic setup by default. It can run status checks for 
 
 To try the first-run message without scanning your device, use `/#welcome` on the [local demo server](../README.md#run-the-demo).
 
+## Keep workspace notes private
+
+Select a workspace card and open **Notes**. Save decisions, to-dos and items to verify. The sidebar shows a note icon without any text. To remove the note, clear all three fields and save. Canvas keeps these in this device's application storage, separate from the checkout. Clearing application data removes the notes. Anyone with access to the same local app profile can read them.
+
+No note is attached to model inputs by default. For a specific transfer choose **Hand off**, pick B and expand **Workspace notes**. Select individual sections and use **Preview full message** to check the text. Canceling or changing B resets the selection. A change to a selected section requires a new review.
+
+## Share a plan with several workspaces
+
+1. Open **Share plan** on a Conductor workspace. Paste an excerpt or use **Load plan.md** to read the current root file, including uncommitted edits. The file must be a regular UTF-8 document up to 256 KiB. Shorten the editable text if the full message exceeds 8,000 characters.
+2. Select idle chats in other workspaces. Choose **Review deliveries** and check each chat, branch and complete message. Recipients get text and need no source path. The local file stays in place.
+3. **Confirm and send** uses Conductor direct send on macOS and can consume each account's quota. Canvas checks the file and pending destinations again between sends. If something changes, review again. Earlier posts remain posted. **Posted** confirms a message in the target chat. Check the actual work separately.
+4. A local digest prevents another identical post to the same destination. An uncertain receipt also stops automatic repetition. Inspect the destination manually before deciding whether another message is needed. Plan text is kept in the open dialog. Copy unsent edits before closing.
+
+## Set project model rules
+
+On a workspace with a known repository choose **Model rules**. Enable restrictions, choose a provider, enter one exact model ID or local tag, click **Allow** for each entry and **Save rules**. An empty list blocks all models. Open **Models restricted** to edit or disable. Workspaces with the same repository share the list. An identical display name alone has no effect.
+
+Canvas checks the resolved model against all involved projects, including on forwarded work, account changes and queue pickup. Use a recently verified Codex or Claude account with a matching identity, or a local Ollama chat tag. A default model, unverifiable account, unsupported route or unverified external handoff stays unsent. When any restriction is active, requests without a verifiable project also stop, including global model helpers. Check the draft, project, provider, model and login before retrying.
+
+These local controls apply to model requests and handoffs initiated through this Canvas interface. They do not stop a turn already underway or control external clients, independent CLI runs, manual clipboard use, credential checks or other devices. Use provider-side policies for organization-wide enforcement.
+
 ## Find the main Codex chat
 
 > Development preview · [Three chats have the same name. Which one is working?](preview/workspace/README.md)

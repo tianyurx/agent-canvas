@@ -1,0 +1,14 @@
+.cli-options { display:flex; gap:8px; flex-wrap:wrap; }
+.cli-options:empty { display:none; }
+button.cli-install { display:inline-flex; gap:6px; align-items:center; justify-self:start; color:#cbbeff; white-space:normal; text-align:left; }
+.cli-review { width:min(420px,calc(100vw - 36px)); max-height:calc(100vh - 40px); overflow:auto; background:#191a22; color:#edecfa; border:1px solid #484457; border-radius:14px; padding:20px; box-shadow:0 20px 65px #0008; font-size:13px; }
+.cli-review::backdrop { background:#070810ad; }
+.cli-review h3,.cli-review footer,.cli-trust { display:flex; align-items:center; gap:8px; }
+.cli-review h3 { margin:0; font-size:16px; }
+.cli-review p,.cli-review dl { margin:12px 0; line-height:1.55; color:#bcbccd; }
+.cli-review dl { display:grid; grid-template-columns:auto 1fr; background:#111219; border-radius:8px; padding:12px; gap:6px 16px; }
+.cli-review dd { color:#f3f1fc; margin:0; overflow-wrap:anywhere; }
+.cli-review .cli-trust { align-items:flex-start; }
+.cli-trust svg { color:#72d6be; flex:none; margin-top:2px; }
+.cli-notice,.cli-review [role=alert] { color:#ffb5aa; }
+.cli-review footer { margin-top:18px; justify-content:flex-end; }

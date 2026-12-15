@@ -7,7 +7,7 @@ pkg="$(dpkg-deb -f "$out/candidate.deb" Package)"
 [[ "$pkg" == universal-agent-canvas && "$pkg" == "$(dpkg-deb -f "$out/baseline.deb" Package)" ]]
 [[ "$(dpkg-deb -f "$out/candidate.deb" Architecture)" == amd64 ]]
 [[ "$(dpkg-deb -f "$out/candidate.deb" Version)" == "$(node -p 'require("./package.json").version')" ]]
-[[ "$(dpkg-deb -f "$out/baseline.deb" Version)" == 0.42.10 ]]
+[[ "$(dpkg-deb -f "$out/baseline.deb" Version)" == 0.42.11 ]]
 if dpkg-query -W "$pkg" >/dev/null 2>&1 || command -v universal-agent-canvas >/dev/null 2>&1; then exit 2; fi
 fixture="$RUNNER_TEMP/Canvas 测试"
 node scripts/package-fixture.mjs seed "$fixture"
@@ -35,7 +35,7 @@ check_install() {
   desktop="$(dpkg-query -L "$pkg" | grep -E '/applications/[^/]+\.desktop$')"
   grep -E '^Exec=.*universal-agent-canvas' "$desktop"
   node scripts/package-fixture.mjs check "$fixture" "$exe"
-  # Both 0.42.10 and the candidate expect a shared Claude/Codex fixture ID.
+  # Both 0.42.11 and the candidate expect a shared Claude/Codex fixture ID.
   node scripts/portable-smoke.mjs "$exe"
   check_user
   echo "Installed $tag verified"

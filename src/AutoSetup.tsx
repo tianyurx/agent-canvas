@@ -1,3 +1,4 @@
+import { CliInstall } from './CliInstall'
 import { useSyncExternalStore } from 'react'
 import { Bot, CalendarClock, ChevronRight, Component, Network, RefreshCw, ScanLine, ShieldCheck, X } from 'lucide-react'
 import { profiles } from './profileData'
@@ -63,6 +64,7 @@ export function AutomaticSetup({setup:s, preview, accounts, extensions, choose}:
     return <div className="auto-client" data-alert={alert} aria-label={label(id) + ' CLI'} role="group">
       <strong>{label(id)}</strong>
       <span data-ready={ready}>{text}</span>
+      {!preview && r?.connections && !r.connections.installed.includes(id) && <CliInstall id={id} onReady={s.refresh}/>}
       {ready ? <button type="button" onClick={()=>choose(id)}>Use {label(id)}</button> :
         <button type="button" onClick={accounts}>{auth?.state==='signed-out'?'Review sign-in':'Check account'}</button>}
     </div>
@@ -91,7 +93,7 @@ export function AutomaticSetup({setup:s, preview, accounts, extensions, choose}:
         <button className="toolbar-button" type="button" disabled={s.busy} onClick={s.refresh}><RefreshCw size={13}/>Check now</button>
         <button className="toolbar-button" type="button" onClick={s.toggle}>Turn off</button>
       </div>
-      <p className="auto-disclosure"><ShieldCheck size={16}/><span>Checks run while Canvas is visible. CLIs may contact their providers. Setup never signs you in, installs software, edits schedules or calls a model.</span></p>
+      <p className="auto-disclosure"><ShieldCheck size={16}/><span>Checks run while Canvas is visible. CLIs may contact their providers. Automatic checks never sign you in, install software, edit schedules or call a model. CLI installation requires confirmation.</span></p>
       {r && <>
         {!!missing.length && <p className="auto-alert" role="status">Found work for {missing.map(label).join(' and ')}. Sign in to use the local CLI here. The original app may already have access.</p>}
         <div className="auto-clients">

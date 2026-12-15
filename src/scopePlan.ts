@@ -7,7 +7,7 @@ export const spaceIdentity = (s:Space) => JSON.stringify([s.id,s.source,s.reposi
 const agentIdentity = (a:Agent) => JSON.stringify([a.id,a.space,a.sid,a.kind,a.parent,a.provider,a.routeRevision])
 const label = (v:string) => Array.from(v.trim()).slice(0,64).join('')
 export type Scope = {key:string; name:string; spaces:Space[]}
-export type Placement = {workspace:string; parent?:Pick<Agent,'id'|'sid'|'provider'>; continuation?:string}
+export type Placement = {workspace:string; branch?:import('./branchContext.ts').BranchSnapshot; parent?:Pick<Agent,'id'|'sid'|'provider'>; continuation?:string}
 
 // A native child has a report, but no addressable composer. A follow-up is a
 // separate managed agent. Never infer that link from a title or a graph edge.
@@ -141,6 +141,7 @@ export function placeAgents(managed:Agent[],placements:ReadonlyMap<string,Placem
   const byId=new Map(sessions.map(a=>[a.id,a]))
   const rows=managed.map(a=>{
     const placement=placements.get(a.id)
+    if(placement?.branch)a={...a,canvasBranch:true}
     const space=placement&&live.get(placement.workspace)
     if(!space)return a
     if(placement.continuation){
