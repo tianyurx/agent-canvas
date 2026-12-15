@@ -1,0 +1,32 @@
+name: Team template contributions
+on:
+  pull_request:
+    paths:
+      - 'templates/teams/**'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: templates/teams
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Read proposed files as data with the base revision's checker
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          check="$(mktemp -d)"
+          git show "$BASE:templates/tools/team.mjs" > "$check/team.mjs"
+          git show "$BASE:templates/tools/review.mjs" > "$check/review.mjs"
+          node "$check/review.mjs"

@@ -1,0 +1,53 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "equity-lab",
+  "version": 1,
+  "language": "en",
+  "category": "research",
+  "title": "AI equity research team",
+  "description": "Three simulated trades earned $18 before costs. Would you accept the result after fees?",
+  "goal": "Synthetic only. Prior close flags 10110101011010101001. Matching session returns in bp 30,-12,22,46,-25,-8,18,24,-35,12,37,-18,15,6,26,-22,-14,10,5,6. A 1 enters at the next open and exits at the close. Otherwise hold cash. Fixed $10,000, 5 bp per side. Lock days 1–14 for development and 15–20 for review. No tuning, market data, accounts or orders.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Research lead",
+      "kind": "analysis",
+      "instruction": "Freeze the rule, split, costs and timing. Use half notional each holdout day as control.",
+      "acceptance": "Match 20 flags to 20 returns. Stop if any are missing.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Backtester",
+      "kind": "analysis",
+      "instruction": "Calculate trades, exposure, gross, cost and net by segment and the holdout control.",
+      "acceptance": "List the selected days and show the arithmetic.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Auditor",
+      "kind": "review",
+      "instruction": "Recompute independently from inputs. Check next-open timing and proportional two-sided costs.",
+      "acceptance": "Report the control and note the small sample.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Reviewer",
+      "kind": "writing",
+      "instruction": "Reconcile both reports. Reject nonpositive holdout net or failure to beat control.",
+      "acceptance": "Record discrepancies for human review. No live conclusions.",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}

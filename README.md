@@ -6,6 +6,8 @@ Agent Canvas is an open-source desktop app that puts coding tasks on one map. Cl
 
 [简体中文](docs/README.zh-CN.md) · **[Try the seven-step guide](https://canvas.playrill.app/quick-start.html)** · [Full-size screenshots](docs/quick-start/README.md) · [Download](#download) · [User guide](docs/USER_GUIDE.md)
 
+**[Team template library](https://canvas.playrill.app/templates.html)** · Pick a sample, review the roles and paste the brief into **Next up → Projects**. [Try a release review](https://canvas.playrill.app/templates.html#canvas/release-check) or [share your own template by PR](templates/README.md).
+
 ## What did the agent check before saying “Ready for review”?
 
 **Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.

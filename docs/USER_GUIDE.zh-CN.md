@@ -1,5 +1,7 @@
 # Agent Canvas 使用指南
 
+**[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md)
+
 **源码预览** · 当前 0.42.18 EA1 安装包尚未包含新的思考摘要和进度折叠功能。
 
 选中一个 Agent 或子 Agent，打开右侧 **Chat**。展开答复上方的「思考摘要」，查看手机和平板布局检查，以及中间的一条进度。再单独展开 **1 tool call**，看看它读了哪个文件。 [对照五种界面](preview/steps/README.zh-CN.md)

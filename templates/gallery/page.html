@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="@@LANG@@"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="@@CSP@@"><meta name="referrer" content="no-referrer">
+<title>@@TITLE@@ · Agent Canvas</title>
+<meta name="description" content="@@DESCRIPTION@@">
+<link rel="alternate" hreflang="en" href="https://canvas.playrill.app/templates.html">
+<link rel="alternate" hreflang="zh-CN" href="https://canvas.playrill.app/templates-zh.html">
+<link rel="stylesheet" href="templates.css"><link rel="icon" href="mark.svg" type="image/svg+xml">
+</head><body>
+<header><div class="wrap"><a class="brand" href="@@HOME@@"><img src="mark.svg" width="37" height="37" alt="">Agent Canvas</a>
+<nav><a href="https://github.com/tianyurx/agent-canvas/tree/main/templates">GitHub ↗</a><a id="switch" href="@@OTHER@@">@@LANGUAGE@@</a></nav></div></header>
+<main class="wrap">
+<section class="hero">
+<div><span class="eyebrow">AGENT CANVAS &nbsp; / &nbsp; @@SUB@@</span>
+<h1>@@TITLE@@</h1><p>@@DESCRIPTION@@</p></div>
+<div class="actions"><button id="new" class="primary">＋ @@NEW@@</button><button id="import">@@IMPORT@@</button></div>
+</section>
+<section class="tools" aria-label="@@FILTER@@"><input id="search" type="search" placeholder="@@SEARCH@@" aria-label="@@SEARCH@@" maxlength="90"><div id="filters"></div></section>
+<div class="row" id="status"><span id="count" aria-live="polite"></span><a href="#authors">@@HOW@@ ↓</a></div>
+<section id="grid" aria-label="@@TITLE@@"></section>
+<section id="authors"><div><span class="eyebrow">@@SHARE@@</span><h2>@@HOW@@</h2><p>@@BYLINE@@</p></div><ol>@@STEPS@@</ol>
+<div class="actions"><button class="primary" id="start">@@NEW@@</button><a id="rules" href="@@GUIDE@@">@@GUIDETEXT@@ ↗</a></div></section>
+</main>
+<footer class="wrap"><a href="@@HOME@@">← Agent Canvas</a><span>@@FOOT@@</span></footer>
+<dialog id="view" aria-labelledby="detailTitle"><div class="bar"><span class="eyebrow" id="origin"></span><button class="close" aria-label="@@CLOSE@@">×</button></div><div class="body" id="detail"></div><div class="bottom actions" id="reviewActions"></div></dialog>
+<dialog id="editor" aria-labelledby="formTitle"><div class="bar"><h2 id="formTitle">@@NEW@@</h2><button class="close" aria-label="@@CLOSE@@">×</button></div><div class="body" id="fields"></div><div class="bottom"><p id="issue" role="alert"></p><div class="actions"><button id="preview" class="primary">@@PREVIEW@@</button><button id="more">＋ @@ADD@@</button><button id="less">@@REMOVE@@</button></div></div></dialog>
+<input hidden id="file" type="file" accept=".json,application/json"><div id="toast" role="status" hidden></div>
+<textarea id="catalog" hidden>@@DATA@@</textarea>
+<script>@@SCRIPT@@</script>
+</body></html>

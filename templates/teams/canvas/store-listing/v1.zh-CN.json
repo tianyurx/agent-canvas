@@ -1,0 +1,53 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "store-listing",
+  "version": 1,
+  "language": "zh-CN",
+  "category": "commerce",
+  "title": "电商商品上新",
+  "description": "用一份简短规格表写出详情页和买家问答，找出未经确认的宣传语。",
+  "goal": "示例背包为深蓝色、12 升，含一个内袋。材质、防水性和保修未知。仅准备待审商品页，不上架。",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "商品经理",
+      "kind": "analysis",
+      "instruction": "区分已知规格和需要补证的卖点。",
+      "acceptance": "列出已知项和三项缺失信息。",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "文案",
+      "kind": "writing",
+      "instruction": "根据已确认信息写标题和三条要点。",
+      "acceptance": "每条描述都能对应原始规格。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "客服",
+      "kind": "writing",
+      "instruction": "起草四个买家问题的简短答复。",
+      "acceptance": "未知项注明待确认，并列出供应商问题。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "审核员",
+      "kind": "review",
+      "instruction": "比对详情页与问答，找出相互冲突的描述。",
+      "acceptance": "返回修改意见与人工确认清单。",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Agent Canvas user guide
 
+**[Team template library](https://canvas.playrill.app/templates.html)** · Pick a sample, review the roles and paste the brief into **Next up → Projects**. [Try a release review](https://canvas.playrill.app/templates.html#canvas/release-check) or [share your own template by PR](../templates/README.md).
+
 **Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.
 
 Select an agent or subagent and open **Chat** on the right. Expand **Reasoning summary** above the reply to see the mobile and tablet checks alongside a progress update. Open **1 tool call** separately to see which file the agent read. [Compare the five Chat views](preview/steps/README.md)

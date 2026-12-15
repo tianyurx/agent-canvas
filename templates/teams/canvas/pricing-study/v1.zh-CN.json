@@ -1,0 +1,42 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "pricing-study",
+  "version": 1,
+  "language": "zh-CN",
+  "category": "research",
+  "title": "竞品定价调研",
+  "description": "统一团队人数和计费周期，对比三种收费方式，找出结论发生变化的条件。",
+  "goal": "比较 3 人和 8 人的月费。模拟方案 A 每人 15 美元，B 前 5 人共 70 美元、超出每人 10 美元，C 固定 120 美元。忽略折扣与税费。",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "分析员",
+      "kind": "analysis",
+      "instruction": "计算六种月费并按人数分别排序。",
+      "acceptance": "列出算式和美元单位。",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "复核员",
+      "kind": "review",
+      "instruction": "独立重算，补查 5 人和 6 人的边界。",
+      "acceptance": "列出排序变化和并列情况。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "报告员",
+      "kind": "writing",
+      "instruction": "总结随人数变化的结论和未知条件。",
+      "acceptance": "结论仅限示例输入。",
+      "after": [
+        "p2"
+      ]
+    }
+  ]
+}

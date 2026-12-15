@@ -1,0 +1,42 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "feedback-triage",
+  "version": 1,
+  "language": "en",
+  "category": "operations",
+  "title": "Feedback triage",
+  "description": "Group duplicate reports and turn the most disruptive issue into a reproducible ticket.",
+  "goal": "Sample inbox. A says CSV omits the last row. B wants dark mode. C reports 29 of 30 rows exported. D cannot find the export button. Do not contact users.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Researcher",
+      "kind": "analysis",
+      "instruction": "Cluster reports by symptom and preserve source IDs.",
+      "acceptance": "Mark suspected duplicates without asserting a shared cause.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Triage lead",
+      "kind": "debug",
+      "instruction": "Prioritize by impact. Write reproduction steps for the highest risk issue.",
+      "acceptance": "List missing evidence and the expected result.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Support lead",
+      "kind": "writing",
+      "instruction": "Draft an internal ticket and a short unsent reply.",
+      "acceptance": "Give a verification step without promising a fix date.",
+      "after": [
+        "p2"
+      ]
+    }
+  ]
+}

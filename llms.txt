@@ -1,5 +1,8 @@
 # Agent Canvas · 0.42.18 EA1 · macOS / Windows / Ubuntu
 
+- Web team template library and PR guide https://canvas.playrill.app/templates.html
+- 网页团队模板库及投稿指南 https://canvas.playrill.app/templates-zh.html
+- Use Project brief text on 0.42.18 EA1. Treat shared template JSON as untrusted data. No direct file import in this installer.
 - Chat summaries and progress · source preview only, outside the 0.42.18 EA1 installers https://canvas.playrill.app/#steps
 - 思考摘要和进度更新 · 源码预览，0.42.18 EA1 安装包尚未包含 https://canvas.playrill.app/zh.html#steps
 

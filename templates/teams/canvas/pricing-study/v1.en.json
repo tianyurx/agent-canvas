@@ -1,0 +1,42 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "pricing-study",
+  "version": 1,
+  "language": "en",
+  "category": "research",
+  "title": "Pricing comparison",
+  "description": "Compare three fictional offers at the same team size and find where the ranking changes.",
+  "goal": "Compare monthly costs for 3 and 8 seats. Plan A costs $15 per seat, B costs $70 for up to 5 plus $10 per extra seat, C costs $120 flat. No taxes or discounts.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Analyst",
+      "kind": "analysis",
+      "instruction": "Compute all six monthly costs and rank plans for each size.",
+      "acceptance": "Show each formula and label amounts in USD.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Reviewer",
+      "kind": "review",
+      "instruction": "Recalculate totals and check prices for 5 and 6 seats.",
+      "acceptance": "Identify any changes in rank and any ties.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Writer",
+      "kind": "writing",
+      "instruction": "Summarize what changes with team size and what is unknown.",
+      "acceptance": "Keep the recommendation conditional on the sample inputs.",
+      "after": [
+        "p2"
+      ]
+    }
+  ]
+}

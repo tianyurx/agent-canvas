@@ -1,0 +1,39 @@
+# 团队模板库
+
+[打开模板库](https://canvas.playrill.app/templates-zh.html) · [English](README.md) · [创建和投稿](https://canvas.playrill.app/templates-zh.html#authors) · [文件格式](FORMAT.md)
+
+每套模板包含一个目标、最多四个角色、交接顺序和每一步的验收条件。示例均使用模拟数据。网页不会启动 Agent 或上传文件。
+
+| 打开案例 | 可以检查什么 | JSON |
+| --- | --- | --- |
+| [AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) | 回测员和复核员独立计算三笔模拟交易，扣费后能否过关？ | [中文](teams/canvas/equity-lab/v1.zh-CN.json) |
+| [软件发布验收](https://canvas.playrill.app/templates-zh.html#canvas/release-check) | 能否复现 CSV 漏掉最后一行的问题，确认修复是否有效？ | [中文](teams/canvas/release-check/v1.zh-CN.json) |
+| [60 秒视频策划](https://canvas.playrill.app/templates-zh.html#canvas/short-video) | 哪个镜头能证明口播中的每一条结论？ | [中文](teams/canvas/short-video/v1.zh-CN.json) |
+| [电商商品上新](https://canvas.playrill.app/templates-zh.html#canvas/store-listing) | 哪些卖点有背包规格表支持？ | [中文](teams/canvas/store-listing/v1.zh-CN.json) |
+| [竞品定价调研](https://canvas.playrill.app/templates-zh.html#canvas/pricing-study) | 团队规模变大后，哪个套餐更省？ | [中文](teams/canvas/pricing-study/v1.zh-CN.json) |
+| [用户反馈分诊](https://canvas.playrill.app/templates-zh.html#canvas/feedback-triage) | 哪些反馈可能是同一问题？还需要什么证据？ | [中文](teams/canvas/feedback-triage/v1.zh-CN.json) |
+
+## 用在现有桌面版
+
+1. 点卡片，先核对输入、指令和「等待」关系。例如美股案例中，1 号角色固定规则，2、3 号各算一遍，4 号等两人都交卷后再核对。
+2. 点 **复制项目简报**。在桌面版 0.42.18 EA1 打开 **Next up → Projects**，选一个可分派的已保存项目，粘到 **Project brief**。没有 Projects 时请先保存一个项目。演练建议使用测试项目。
+3. 在 **Automatic breakdown** 中检查拆分、依赖关系、账号和模型。桌面版会自行推断任务类型、分配建议和检查项，模板的验收条件随指令文字传入。有依赖时建议勾选 **Review before sharing replies**，逐次核对交接。确认要调用工具并消耗相应额度后再点 **Assign**。
+
+**下载 JSON** 可保留完整模板，之后可以在网页点 **打开 JSON** 重新编辑。桌面版 0.42.18 EA1 尚不支持直接导入。简报无法完整表达分工时，网页保留 JSON 下载并隐藏复制简报按钮。**保存到本机** 只保存在当前浏览器，清除网站数据会一起移除，建议另存文件备份。
+
+## 第三方作者如何投稿
+
+1. 点 **改成我的模板** 或 **新建模板**。作者代号填写小写的 GitHub 用户名，模板代号取一个简短、稳定的名字。用原创模拟案例，写清每个角色的交付物和可复核的验收条件。
+2. 点 **预览**，读完 JSON 全文。在测试项目核对分工，无需实际分派。点 **下载 JSON** 或 **复制 JSON**，点 **在 GitHub 添加文件** 打开对应路径。按提示登录、创建个人分支，粘贴 JSON 并保留末尾换行。
+3. 将文件放入个人分支的 `templates/teams/<作者代号>/<模板代号>/v1.zh-CN.json`。英文用同目录的 `v1.en.json`。一种语言即可，双语文件的版本号和分类应一致。更新时新增更高版本，保留旧文件。
+4. 向 [main](https://github.com/tianyurx/agent-canvas/compare) 发起 Pull Request，写明适用人群、测试步骤、预期结果、局限和致谢。一次只新增模板 JSON 文件。原创内容按项目的[贡献约定](../CONTRIBUTING.md)提交。
+
+模拟美股案例的验收示例是最后六天选中第 15、17、20 天，毛收益 18 美元，费用 30 美元，净收益 −12 美元，结论应为不通过。示例不接入真实行情，也不下单。
+
+## 审核与收录
+
+- PR 检查会核对提交账号与作者代号、文件路径、字段、大小及依赖关系。`canvas` 保留给项目自带案例。结构合格仍需人工检查指令内容。
+- 维护者检查每条指令、署名、授权、可复现性和协作顺序。请勿包含真实身份资料、密钥、私有路径、跟踪链接、命令、额外对外操作或索取凭证的要求。安全问题请[私下报告](../SECURITY.md)。
+- 审核合并并更新网站后，模板库展示每个模板的最新版。缺少当前语言时显示已有语言。旧版仍保留在 GitHub。本机打开的文件始终标为来源未核实。
+
+维护者可按[英文说明](README.md#how-review-works)使用 Node 24 运行检查和构建页面。

@@ -1,0 +1,53 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "short-video",
+  "version": 1,
+  "language": "zh-CN",
+  "category": "content",
+  "title": "60 秒视频策划",
+  "description": "从一个用户问题生成口播、分镜和事实核对单，交给创作者拍摄。",
+  "goal": "用模拟界面讲清 Claude Code 如何把 CSV 导出问题交给 Codex。设计 60 秒竖屏视频，说明交接内容和仍需复查的步骤。不要发布。",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "制片",
+      "kind": "design",
+      "instruction": "确定一个观众问题、开头和一个可带走的操作。",
+      "acceptance": "前三秒能看懂问题。",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "编剧",
+      "kind": "writing",
+      "instruction": "按秒写出口播，包含一个人工核对动作。",
+      "acceptance": "注明模拟演示，不虚构性能。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "分镜师",
+      "kind": "design",
+      "instruction": "规划问题、交接摘录、接收方和结果的竖屏镜头。",
+      "acceptance": "每个镜头都写时长和字幕。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "审片",
+      "kind": "review",
+      "instruction": "对齐口播和画面，指出缺乏画面依据的说法。",
+      "acceptance": "总时长 60 秒，附拍摄清单。",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}

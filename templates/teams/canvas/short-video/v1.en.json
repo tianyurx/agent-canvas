@@ -1,0 +1,53 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "short-video",
+  "version": 1,
+  "language": "en",
+  "category": "content",
+  "title": "60-second explainer",
+  "description": "Turn one product question into narration, a shot list and a final fact check.",
+  "goal": "Plan a 60-second vertical video on handing a CSV export bug from Claude Code to Codex. Use simulated screens. Explain what is shared and what still needs checking. Do not post.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Producer",
+      "kind": "design",
+      "instruction": "Choose one viewer question, a hook and one useful takeaway.",
+      "acceptance": "Make the opening three seconds concrete.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Writer",
+      "kind": "writing",
+      "instruction": "Draft a timed voiceover. Include one manual check.",
+      "acceptance": "Mark the simulation and avoid performance claims.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Director",
+      "kind": "design",
+      "instruction": "Plan vertical shots of the bug, excerpt, recipient and result.",
+      "acceptance": "Give each shot a duration and a readable caption.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Editor",
+      "kind": "review",
+      "instruction": "Align narration with shots. Flag claims the footage cannot support.",
+      "acceptance": "Total exactly 60 seconds. Return a recording checklist.",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}

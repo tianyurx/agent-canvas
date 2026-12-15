@@ -1,0 +1,53 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "store-listing",
+  "version": 1,
+  "language": "en",
+  "category": "commerce",
+  "title": "Product listing review",
+  "description": "Prepare copy and a buyer FAQ without promising features the supplier never confirmed.",
+  "goal": "A sample bag is navy, 12 L and has one inner pocket. Material, water resistance and warranty are unknown. Prepare a listing for review only.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Catalog lead",
+      "kind": "analysis",
+      "instruction": "Separate supplied facts from claims that require evidence.",
+      "acceptance": "Show known fields and three missing answers.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Copywriter",
+      "kind": "writing",
+      "instruction": "Write a title and three bullets using only confirmed details.",
+      "acceptance": "Every claim maps to a supplied fact.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Support",
+      "kind": "writing",
+      "instruction": "Draft short answers to four buyer questions.",
+      "acceptance": "Mark unknowns and specify what to ask the supplier.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Merchandiser",
+      "kind": "review",
+      "instruction": "Compare listing and FAQ for conflicting claims.",
+      "acceptance": "Return edits and a human approval checklist.",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}

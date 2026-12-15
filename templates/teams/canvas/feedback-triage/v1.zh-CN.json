@@ -1,0 +1,42 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "feedback-triage",
+  "version": 1,
+  "language": "zh-CN",
+  "category": "operations",
+  "title": "用户反馈分诊",
+  "description": "把重复反馈合并成可复现的问题，区分功能建议、故障和使用疑问。",
+  "goal": "模拟反馈 A 说 CSV 末行丢失，B 希望支持深色模式，C 说 30 行只导出 29 行，D 找不到导出按钮。不要联系用户。",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "调研员",
+      "kind": "analysis",
+      "instruction": "按症状分组，保留原反馈编号。",
+      "acceptance": "标出疑似重复，不假定根因相同。",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "排查员",
+      "kind": "debug",
+      "instruction": "按影响排序，为最严重的问题写复现步骤。",
+      "acceptance": "标明缺失证据和预期结果。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "客服负责人",
+      "kind": "writing",
+      "instruction": "生成内部工单和一段待审回复。",
+      "acceptance": "包含核实动作，不承诺修复日期。",
+      "after": [
+        "p2"
+      ]
+    }
+  ]
+}

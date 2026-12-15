@@ -1,0 +1,39 @@
+# Team template library
+
+[Open the library](https://canvas.playrill.app/templates.html) · [简体中文](README.zh-CN.md) · [Create a template](https://canvas.playrill.app/templates.html#authors) · [File format](FORMAT.md)
+
+A template gives a team one goal, up to four roles, a handoff order and a way to check each result. Try the examples with sample data. The web page runs no agents and uploads no files.
+
+| Open an example | What to check | JSON |
+| --- | --- | --- |
+| [AI equity research](https://canvas.playrill.app/templates.html#canvas/equity-lab) | Have a backtester and an auditor independently verify three simulated trades. Does the result hold up after costs? | [en](teams/canvas/equity-lab/v1.en.json) |
+| [Release readiness](https://canvas.playrill.app/templates.html#canvas/release-check) | Can the reviewer reproduce a missing CSV row and confirm the fix? | [en](teams/canvas/release-check/v1.en.json) |
+| [60-second explainer](https://canvas.playrill.app/templates.html#canvas/short-video) | Do the shots support the claims in the script? | [en](teams/canvas/short-video/v1.en.json) |
+| [Store listing](https://canvas.playrill.app/templates.html#canvas/store-listing) | Which bag features are actually documented? | [en](teams/canvas/store-listing/v1.en.json) |
+| [Pricing study](https://canvas.playrill.app/templates.html#canvas/pricing-study) | When does the cheapest plan change with team size? | [en](teams/canvas/pricing-study/v1.en.json) |
+| [Feedback triage](https://canvas.playrill.app/templates.html#canvas/feedback-triage) | Which reports describe the same bug? What still needs evidence? | [en](teams/canvas/feedback-triage/v1.en.json) |
+
+## Use a template today
+
+1. Open a card. Check the input, each instruction and the arrows implied by **After**. In the research example, role 1 freezes the rule. Roles 2 and 3 work independently. Role 4 waits for both and checks their answers.
+2. Choose **Copy project brief**. In desktop 0.42.18 EA1, open **Next up → Projects**, select an eligible saved project and paste into **Project brief**. If Projects is missing, first save a project. Use a test project for the example.
+3. Check **Automatic breakdown**, dependencies, accounts and proposed models. The desktop infers routing and its own check fields. Template checks travel as text. For dependent steps, enable **Review before sharing replies**. Only choose **Assign** if you want to send work using your configured tools and quota.
+
+**Download JSON** saves the complete plan. Reopen it with **Open JSON** on the web. Desktop 0.42.18 EA1 cannot import this file directly. When a plan cannot fit a brief without losing information, the editor leaves the JSON available and hides the copy button. **Save locally** stores a copy in this browser until you remove it or clear site data. Keep a downloaded copy for backup.
+
+## Contribute by pull request
+
+1. Choose **Customize** on a card or **Create template**. Enter your lowercase GitHub login as publisher and choose a short stable template ID. Use your own example with synthetic inputs. Give each role one specific deliverable and a check another person can repeat.
+2. Choose **Preview**. Inspect the entire JSON. Try it in a test project without assigning any work. Use **Download JSON** or **Copy JSON**. The **Add file on GitHub** link opens the target path. Sign in and fork if prompted. Paste only the JSON, including its final newline.
+3. Add the file to your fork at `templates/teams/<publisher>/<name>/v1.en.json` or `v1.zh-CN.json` in the same folder. One language is enough. Keep translations together with matching versions and categories. For a revision add a higher version, leaving old files intact.
+4. Open a pull request against [main](https://github.com/tianyurx/agent-canvas/compare). Include the intended audience, one test, the expected result, limitations and credits. Submit only new template JSON files. By contributing original work you agree to the [project contribution terms](../CONTRIBUTING.md).
+
+For a test of the simulated research case, check that the final six days select days 15, 17 and 20. Gross is $18, fees are $30 and net is −$12. The reviewer should reject the result. This example does not use live markets or place orders.
+
+## How review works
+
+- The PR check reads added Git blobs as data, compares the publisher with the submitting account and checks the file path, fields, size and dependencies. The `canvas` namespace is reserved for project examples. A passing check does not verify the safety of the instructions.
+- Maintainers read all prompts and check attribution, licensing, reproducibility and dependencies. No identifying information, tokens, private paths, tracking links, commands, unrequested external actions, or requests for credentials. Report security concerns [privately](../SECURITY.md).
+- After review, merge and a website update, the library displays the latest version of each template. If your language is unavailable it shows the available language. Older files remain on GitHub. Files opened from disk always have an unverified author.
+
+For maintainers, use Node 24 and the repository lockfile on a reviewed checkout. Run `npm ci --ignore-scripts`, `node templates/check.mjs` and `node --test tests/teamGallery.test.mjs`. To build the static pages, run `node templates/tools/build.mjs /path/to/site` in the repository root. Use the site's existing `mark.svg` and navigation pages. Allow the emitted script hash in the host CSP. Check both languages, the preview, copy and JSON round trip before publishing.

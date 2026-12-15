@@ -1,0 +1,53 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "release-check",
+  "version": 1,
+  "language": "en",
+  "category": "engineering",
+  "title": "Release readiness",
+  "description": "Turn a bug report into a test plan, a review of the fix and a release decision.",
+  "goal": "A CSV export lists 30 orders but drops the final one when two orders share a timestamp. Review a proposed fix that sorts by timestamp then sequence number. Work from the example only.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Release lead",
+      "kind": "design",
+      "instruction": "Define the export contract and an example with tied timestamps.",
+      "acceptance": "Specify expected row count, order and final ID.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Engineer",
+      "kind": "code",
+      "instruction": "Check whether sorting alone prevents loss when records are keyed by time.",
+      "acceptance": "Show a counterexample and a minimal correction.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Tester",
+      "kind": "analysis",
+      "instruction": "Write cases for ties, missing sequence numbers and repeated exports.",
+      "acceptance": "Separate expected output from actual test evidence.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Reviewer",
+      "kind": "review",
+      "instruction": "Compare both reports against the contract. Identify release blockers.",
+      "acceptance": "Withhold approval if no real output is available.",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}
