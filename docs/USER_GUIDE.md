@@ -1,5 +1,29 @@
 # Agent Canvas user guide
 
+## Quick start
+
+**[Open the seven-step guide in your browser](https://canvas.playrill.app/quick-start.html)** · [简体中文](https://canvas.playrill.app/quick-start-zh.html)
+
+A team is checking 12 CSV files before a release. The files passed, but the default export format is still undecided. Tap the illustration on each page to see what happens. Use **Next**, **Back**, the dots or the arrow keys to move between steps. Switch languages at any point. **Skip** and **Finish** both lead to **Replay guide**.
+
+This works on a phone or computer without an account or installation. All sessions and files are simulated. The guide sends no messages, changes no schedules and uses no model quota.
+
+| Step | What to try |
+| --- | --- |
+| [1 · Chat and Artifacts](https://canvas.playrill.app/quick-start.html) | Select the Codex card. Read the update in **Chat** and look for linked files in **Artifacts**. |
+| [2 · Message](https://canvas.playrill.app/quick-start.html#step-2) | Ask Codex which checks are left. The sample reply separates the 12 passing files from the open decision. |
+| [3 · Canvas chat](https://canvas.playrill.app/quick-start.html#step-3) | Preview a plan for the team. Codex checks the files and Claude Code reviews the results. |
+| [4 · Next up](https://canvas.playrill.app/quick-start.html#step-4) | Open the review item and check the latest reply before assigning more work. |
+| [5 · Wait](https://canvas.playrill.app/quick-start.html#step-5) | Inspect the arrow. Release review once asked to wait for export design. Check the original chat to see whether it still needs to wait. |
+| [6 · Hand off](https://canvas.playrill.app/quick-start.html#step-6) | Keep CSV as the default and ask Codex to verify all 12 files. Leave the logo change out. Check the recipient and draft together. |
+| [7 · Schedules](https://canvas.playrill.app/quick-start.html#step-7) | Open **Calendar** and inspect both starts at 09:00. Use **Review** to decide whether they conflict. |
+
+[![Development preview with simulated data. The Website workspace branches into a release review in Claude Code and an export task in Codex.](quick-start/session.png)](https://canvas.playrill.app/quick-start.html)
+
+*Step 1 in the desktop development preview, with simulated data. Select the screenshot to try the web guide.*
+
+**Desktop availability** · The 0.42.11 EA1 downloads do not include the in-app tour. In the development build, new profiles see it on first launch and can replay it in **Settings → General → Quick start guide**. If you use the public build, [start here](#first-launch).
+
 <!-- workspace-preview -->
 **Development preview · [Which workspace needs you first?](preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 

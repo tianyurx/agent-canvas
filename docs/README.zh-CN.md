@@ -6,9 +6,15 @@
 
 不使用 Conductor 也能用 Agent Canvas。你可以在同一张桌面画布上查看编程 Agent 和编辑器对话，或让本地 Ollama 模型审阅简报。
 
-[English](../README.md) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
+[English](../README.md) · [新手指引](https://canvas.playrill.app/quick-start-zh.html) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-**[手机或电脑打开网页预览](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)** · 无需安装或登录。用模拟数据选择从 Claude Code 交给 Codex 的内容，网页不会运行真实 Agent。
+**[新手指引 · 7 步互动演示](https://canvas.playrill.app/quick-start-zh.html)** · [逐步图解](USER_GUIDE.zh-CN.md#新手指引)
+
+跟着 Claude Code 和 Codex 检查 12 份 CSV 文件。点开会话、核实等待关系，看看交给 Codex 的内容里为什么要删去一条改图标的要求。手机和电脑都能用，免安装、免登录。演示只用模拟数据，不发送消息，不消耗模型额度。
+
+应用内新手指引仍在开发预览中，0.42.11 EA1 安装包尚未包含。
+
+**[单独练习一次交接](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)** · 无需安装或登录。用模拟数据选择从 Claude Code 交给 Codex 的内容，网页不会运行真实 Agent。
 
 <!-- workspace-preview -->
 **开发预览 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)

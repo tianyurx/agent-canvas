@@ -6,9 +6,15 @@ Use Conductor on your Mac as usual. In Agent Canvas, group branches across works
 
 You can also use Agent Canvas without Conductor. Bring coding agents and editor chats onto the same desktop canvas, or ask a local Ollama model to review a brief.
 
-[简体中文](docs/README.zh-CN.md) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
+[简体中文](docs/README.zh-CN.md) · [Quick start](https://canvas.playrill.app/quick-start.html) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-**[Preview on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo)** · No install or sign-in. Use sample data to choose what Codex receives from Claude Code. The browser demo runs no agents.
+**[Quick start · Try seven interactive steps](https://canvas.playrill.app/quick-start.html)** · [Illustrated guide](docs/USER_GUIDE.md#quick-start)
+
+Follow Claude Code and Codex through a check of 12 CSV files. Open a session, trace a wait and see why an unrelated logo change stays out of the handoff. Try it on your phone or computer without installing or signing in. The examples use sample data, send no messages and use no model quota.
+
+The in-app tour is a development preview. It is not included in the 0.42.11 EA1 downloads.
+
+**[Try the separate handoff demo](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo)** · No install or sign-in. Use sample data to choose what Codex receives from Claude Code. The browser demo runs no agents.
 
 <!-- workspace-preview -->
 **Development preview · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)

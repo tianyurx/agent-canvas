@@ -1,5 +1,29 @@
 # Agent Canvas 使用指南
 
+## 新手指引
+
+**[在浏览器中体验七步指引](https://canvas.playrill.app/quick-start-zh.html)** · [English](https://canvas.playrill.app/quick-start.html)
+
+发布前，团队要核对 12 份 CSV 文件。文件都通过了检查，但默认导出格式还没定。点每页的示意图查看结果，用「下一步」「上一步」、圆点或方向键翻页，随时可以切换中英文。点「跳过」或「完成」后都可以重新体验。
+
+手机和电脑都能用，免安装、免登录。会话和文件都是模拟数据，不会发送消息、修改排期或消耗模型额度。
+
+| 步骤 | 动手试试 |
+| --- | --- |
+| [1 · Chat 和 Artifacts](https://canvas.playrill.app/quick-start-zh.html) | 点 Codex 会话卡片，在 **Chat** 读最新回复，在 **Artifacts** 找关联文件。 |
+| [2 · Message](https://canvas.playrill.app/quick-start-zh.html#step-2) | 追问当前 Codex 还要检查什么。示例回复会区分已经通过的 12 份文件和待定的默认格式。 |
+| [3 · Canvas chat](https://canvas.playrill.app/quick-start-zh.html#step-3) | 给整个团队一个目标，预览分工。Codex 核对文件，Claude Code 复核结果。 |
+| [4 · Next up](https://canvas.playrill.app/quick-start-zh.html#step-4) | 打开待复核项，先读最新回复，再决定是否继续派活。 |
+| [5 · Wait](https://canvas.playrill.app/quick-start-zh.html#step-5) | 点箭头查看证据。发布检查曾请求等待导出设计，是否仍在等要回原对话确认。 |
+| [6 · Hand off](https://canvas.playrill.app/quick-start-zh.html#step-6) | 保留「默认使用 CSV」「验证全部 12 份文件」，去掉无关的图标修改要求。核对接收方和交接全文。 |
+| [7 · Schedules](https://canvas.playrill.app/quick-start-zh.html#step-7) | 在 **Calendar** 查看上午 9 点同时启动的两项任务，到 **Review** 判断是否冲突。 |
+
+[![开发版模拟示例。Claude Code 向 Codex 交接 CSV 验证任务，排除了无关的图标调整。](quick-start/handoff-zh.png)](https://canvas.playrill.app/quick-start-zh.html#step-6)
+
+*第 6 步，桌面开发版截图，使用模拟数据。点图直接体验交接预览。*
+
+**桌面版适用范围** · 0.42.11 EA1 安装包尚未包含应用内指引。在开发版中，新用户首次打开主窗口时会看到指引，也可以从 **Settings → General → 新手指引** 重看。使用当前下载版请看[首次启动](#首次启动)。
+
 <!-- workspace-preview -->
 **开发预览 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
 
