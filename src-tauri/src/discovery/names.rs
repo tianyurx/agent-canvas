@@ -93,14 +93,15 @@ impl Names {
         let mut previous = std::mem::take(&mut self.claude);
         let mut indexed = false;
         for a in agents {
-            // A real Conductor session title or child assignment takes precedence.
+            // Conductor titles and Claude descriptions already describe their work.
+            // Prefer an explicit Codex index name over a generated nickname.
             match a.kind.as_str() {
                 "session" if a.title.is_empty() => {
                     let cid = a.id.strip_prefix("s:").unwrap_or(&a.id);
                     a.title = format!("Chat {}", cid.chars().take(8).collect::<String>());
                 }
                 "session" if a.title.eq_ignore_ascii_case("Untitled") => (),
-                "child" if a.title == "Codex · Subagent" => (),
+                "child" if a.provider == "codex" => (),
                 "local" => (),
                 _ => continue,
             }
@@ -131,7 +132,7 @@ impl Names {
                 }
                 _ => continue,
             };
-            if let Some(name) = name.filter(|n| *n != a.title) {
+            if let Some(name) = name.filter(|n| *n != a.title || a.kind == "child") {
                 a.previous_title = Some(std::mem::replace(&mut a.title, name));
             }
         }

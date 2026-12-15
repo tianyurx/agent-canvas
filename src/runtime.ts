@@ -31,7 +31,7 @@ export type PlannedHandle = { id:string; done:Promise<PlannedOutcome>; stop:()=>
 type ReviewedTarget = { id:string; at:number }
 type Settle = (result:PlannedOutcome)=>void
 export type ProjectInvocation = { stamp: ProjectStamp; checked: readonly ForwardRecord[] }
-type Queued = { token: string; prompt: string; source: string; fresh: boolean; settle?:Settle; project?:ProjectStamp }
+type Queued = { others?:string[]; token: string; prompt: string; source: string; fresh: boolean; settle?:Settle; project?:ProjectStamp }
 type RetryDraft = { prompt: string; source: string; target: string; state: ForwardState }
 type Thread = Runner & { name: string; created: number; at: number; detail: Detail; receipts: Receipt[] }
 type State = { view: Thread; planned?:string; active: string; queue: Queued[]; history: Pair[]; last?: { prompt:string; at:number } }
@@ -136,10 +136,12 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
   })
   function log(state: State, item: Queued, status: ForwardState) {
     if(item.source && (status==='Unconfirmed'||status==='Stopped')){
-      uncertain.add(item.source)
+      for(const key of [item.source,...item.others??[]])uncertain.add(key)
       uncertain.add('agent:'+state.view.id)
     }
-    if(status!=='Queued' && status!=='Submitted' && reserved.get(item.source)===item.token)reserved.delete(item.source)
+    if(status!=='Queued' && status!=='Submitted'){
+      for(const key of [item.source,...item.others??[]])if(reserved.get(key)===item.token)reserved.delete(key)
+    }
     if (item.source) return journal.record({ token: item.token, source: item.source, project:item.project,
       target: 'agent:' + state.view.id, harness: state.view.harness, at: Date.now(), state: status })
   }
@@ -163,8 +165,8 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
   function create(setup: Setup, harness: Harness, plan?: PlannedStart, source = '') {
     return start(setup,harness,plan,source).id
   }
-  function createChat(setup: Setup, harness: Harness, message: string, from = '') {
-    return start(setup,harness,undefined,'',undefined,{message,from}).id
+  function createChat(setup: Setup, harness: Harness, message: string, from = '', others:string[] = []) {
+    return start(setup,harness,undefined,'',undefined,{message,from,others}).id
   }
   // Bind a reviewed step to the actual request token. Looking up a runner's
   // most recent answer or sample later could attribute another turn to it.
@@ -179,7 +181,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     } }
   }
   function start(setup: Setup, harness: Harness, plan: PlannedStart | undefined, source: string,
-    invocation?: {settle:Settle;reuse?:ReviewedTarget;project?:ProjectInvocation}, firstMessage?:{message:string;from:string}) {
+    invocation?: {settle:Settle;reuse?:ReviewedTarget;project?:ProjectInvocation}, firstMessage?:{message:string;from:string;others:string[]}) {
     if (typeof source !== 'string' || (source && (!plan || !validSource(source)))) {
       throw Error('Review the assignment source and plan before starting.')
     }
@@ -248,8 +250,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       // A rejected first message must leave the draft intact and consume no agent slot.
       const {from,message}=firstMessage
       if(from)checkAssignment(from)
-      const item = prepare(state,message,from,'auto',false)
-      if(from)reserved.set(from,item.token)
+      const item = combined(state,message,from,false,firstMessage.others)
       states.set(id,state)
       enqueue(state,item)
       drain(state)
@@ -287,7 +288,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       // window and require a new review, even if a later save succeeds.
       state.active = ''
       state.planned = undefined
-      if (reserved.get(source) === token) reserved.delete(source)
+      for(const key of [source,...item.others??[]])if(reserved.get(key)===token)reserved.delete(key)
       if (journal.read().records.some(record => record.token === token)) {
         retries.set(token, { source, target: node, prompt, state: 'Not sent' })
       }
@@ -396,12 +397,31 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     log(state, item, 'Queued')
     if (state.active || state.view.paused) publish(state, {})
   }
-  function assign(id: string, text: string, source: string, expectedAt: number, fresh = true) {
+  // One reviewed message has one request token and one receipt. All sources
+  // contribute their policy scopes and stay reserved through the outcome.
+  function combined(state:State,text:string,source:string,fresh:boolean,others:string[]){
+    const previous=state.view
+    if(others.length){
+      const keys=new Set([source,...others])
+      if(!source||keys.size!==others.length+1||keys.has('agent:'+previous.id))throw Error('Check handoff sources.')
+      for(const key of others){
+        if(!validSource(key))throw Error('Invalid handoff source.')
+        checkAssignment(key,'agent:'+previous.id)
+      }
+      if(policy)state.view={...previous,projects:[...new Set([...(previous.projects??[]),...others.flatMap(key=>policy.refsFor(key))])]}
+    }
+    try{
+      const item=prepare(state,text,source,'auto',fresh)
+      if(others.length)item.others=others.slice()
+      if(source)for(const key of [source,...others])reserved.set(key,item.token)
+      return item
+    }catch(error){state.view=previous;throw error}
+  }
+  function assign(id: string, text: string, source: string, expectedAt: number, fresh = true, others:string[] = []) {
     if (typeof source !== 'string' || !source) throw Error('Review the assignment source.')
     const state=eligible(id,expectedAt,source)
     if(state.view.choices && !state.view.route)throw Error('Review the first model in the agent composer.')
-    const item=prepare(state,text,source,'auto',fresh)
-    reserved.set(source,item.token)
+    const item=combined(state,text,source,fresh,others)
     enqueue(state,item)
     drain(state)
   }

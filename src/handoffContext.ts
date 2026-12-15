@@ -151,3 +151,37 @@ export function projectContext(from:Endpoint,history:{pages:SourcePage[];partial
     source:pages[0].source
   }
 }
+
+// Read one source at a time. Retain only its reviewed excerpts, never the full
+// set of histories. Reserve space for quoting, the prompt and a next step.
+type Brief=ReturnType<typeof projectContext>
+export async function combinedBrief(rows:Endpoint[],read:(row:Endpoint)=>Promise<Brief>,zh:boolean):Promise<Brief>{
+  const label=(s:string,n:number)=>clip(s.replace(/\s+/g,' '),n).replace(/\n/g,'')
+  const headings=rows.map(({agent,space},i)=>
+    'A'+(i+1)+' · '+label(displayName(agent),60)+' · '+label(displayName(space),40)+' · '+agent.id.slice(-8))
+  const room=Math.floor((6600-headings.join('\n\n').length)/rows.length)-8
+  if(!rows.length||room<90)throw Error(zh?'消息空间不足，请减少交接来源。':'Select fewer agents to fit their excerpts in one message.')
+  const result:Brief={body:'',latest:'',files:[],selected:[],earlier:[],count:0,
+    partial:false,shortened:false,fileLimit:false,source:''}
+  for(const [i,row] of rows.entries()){
+    const part=await read(row).catch(e=>{throw Error(headings[i]+' · '+(e instanceof Error?e.message:String(e)))})
+    const paths:Location[]=[]
+    const selected=part.files.filter(f=>part.selected.includes(f.path))
+    for(const file of selected){
+      const list=withLocations('',[...paths,file],zh)
+      if(list.length+2*list.split('\n').length<=room*0.4)paths.push(file)
+    }
+    const files=withLocations('',paths,zh)
+    const text=quotedClip(part.body,room-files.length-2*files.split('\n').length)
+    const recent=quotedClip(part.latest,room)
+    const empty=zh?'（没有可用的消息）':'(No available messages)'
+    const prefix=(i?'\n\n':'')+headings[i]+'\n'
+    result.body+=prefix+(text||files?text+files:empty)
+    result.latest+=prefix+(recent||empty)
+    result.shortened ||= text!==part.body||recent!==part.latest||paths.length<selected.length||part.shortened
+    result.partial ||= part.partial
+    result.fileLimit ||= part.fileLimit
+    result.count+=part.count
+  }
+  return result
+}

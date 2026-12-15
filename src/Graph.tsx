@@ -3,7 +3,8 @@ import { relatedAgents, relatedPageSize } from './relatedAgents'
 import { BranchSort } from './BranchSort'
 import { ranksFor, readOrder, recordOpen, storeOrder, type Order } from './branchOrder'
 import { useCardPositions } from './useCardPositions'
-import { displayName, nameHint, nameKey } from './nodeNames'
+import { useTitleQueue } from './TaskTitles'
+import { cardName, displayName, nameHint, nameKey } from './nodeNames'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import {
   Background, BackgroundVariant, BaseEdge, getViewportForBounds, Handle, MarkerType, Panel, Position, ReactFlow, ReactFlowProvider, useReactFlow, useStore,
@@ -165,7 +166,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
   const activeWorkspaceStatus = branch.priority === 0 ? 'working' : branch.priority === 1 ? 'waiting' : null
   const scopeState = artifact ? null : agent?.status ?? data.aggregate ?? activeWorkspaceStatus
   const status = scopeState ? statusNames[scopeState] || 'Unknown' : null
-  const title = member ? space.branch || 'No branch' : root ? displayName(space) : displayName(agent) || 'Untitled session'
+  const title = member ? space.branch || 'No branch' : root ? displayName(space) : cardName(agent) || 'Untitled session'
   const showLabel = data.artifacts && `Show ${data.artifacts.count} linked artifact${data.artifacts.count === 1 ? '' : 's'} for ${title}`
 
   return (
@@ -241,7 +242,7 @@ function relationPriority(relation: Relation, selected: string | null, highlight
 }
 
 function Canvas({
-  context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths, pickAgent, agentAction,
+  batch, context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths, pickAgent, agentAction,
   spaces, agents, selected, onSelect, viewKey, focusTick, relations, onRelation, highlighted,
   handoffs = noHandoffs, highlightedHandoff, onHandoff, overview = false, workbench, workbenches, taskRoot, outputs, onWorkbench, lastFocus,
 }: GraphProps & { lastFocus: RefObject<number> }) {
@@ -360,9 +361,11 @@ function Canvas({
   }, [agents, spaces, overview])
   const [relatedView, setRelatedView] = useState({ key: selected, page: 0 })
   const { nodes: contextNodes, links: contextLinks, scoped } = context ?? {}
+  const archived = batch?.hidden
   const peers = useMemo(() => selected && contextNodes && contextLinks
     ? relatedAgents(selected, contextNodes, contextLinks, handoffs, pathKind, scoped ? parents : undefined)
-    : [], [selected, contextNodes, contextLinks, handoffs, pathKind, scoped, parents])
+      .filter(peer => !peer.node.agent || !archived?.has(nameKey(peer.node.agent)))
+    : [], [selected, contextNodes, contextLinks, handoffs, pathKind, scoped, parents, archived])
   const pages = Math.ceil(peers.length / relatedPageSize)
   const page = selected === relatedView.key && relatedView.page < pages ? relatedView.page : 0
   const pagePeers = useMemo(() => page < 0 ? [] : peers.slice(page * relatedPageSize, (page+1) * relatedPageSize), [page, peers])
@@ -524,6 +527,9 @@ function Canvas({
     } else context?.visit(key)
   }
 
+  const titleCards=useMemo(()=>items.flatMap(item=>item.branch?.agent?.taskHint?[item.branch.agent]:[]),[items])
+  useTitleQueue(titleCards)
+
   // Coordinate changes must not replace every card's icons and handlers.
   const actions = useRef({ frameArtifacts, selectBranch, openPeer, onWorkbench, onRelation, onHandoff, pickAgent })
   useLayoutEffect(() => {
@@ -536,7 +542,7 @@ function Canvas({
     const selectable = Boolean(branch || board)
     const label = item.parent === workbenchKey && branch
       ? [branch.space.branch, displayName(branch.space), branch.space.project].filter(Boolean).join(' · ')
-      : board?.name || agent?.canvasName || agent?.title || branch?.space.canvasName || branch?.space.name || 'Show more'
+      : board?.name || (agent&&cardName(agent)) || branch?.space.canvasName || branch?.space.name || 'Show more'
     const open = branch ? branchLimit(branch.key, expanded, path) > 0 : item.group?.open ?? false
     const count = !item.owners && artifactPeers.get(item.key)?.length
     return {
@@ -683,8 +689,21 @@ function Canvas({
   const edges = useMemo(() => [...structuralEdges, ...interactionEdges], [structuralEdges, interactionEdges])
   const endpoints = useMemo(() => pathKind && pathKind !== 'structure' && edges.length
     ? new Set(edges.flatMap(edge => [edge.source, edge.target])) : null, [pathKind, edges])
-  const displayNodes = useMemo(() => endpoints ? nodes.map(node => endpoints.has(node.id)
-    ? node : {...node, className:'path-context'}) : nodes, [nodes, endpoints])
+  const pickedKeys=batch?.selected
+  const displayNodes = useMemo(() => endpoints || pickedKeys?.size ? nodes.map(node => {
+    const a=node.data.branch?.agent
+    const picked=a && pickedKeys?.has(nameKey(a))
+    if(picked)return {...node,className:'batch-picked'}
+    return endpoints && !endpoints.has(node.id) ? {...node,className:'path-context'} : node
+  }) : nodes, [nodes, endpoints,pickedKeys])
+  const boxStart=useRef<{x:number;y:number}|undefined>(undefined)
+  const canBatch=!!batch && !overview && !pickAgent
+  function activate(event:{metaKey:boolean;ctrlKey:boolean;shiftKey:boolean},node?:CanvasNode){
+    const a=node?.data.branch?.agent
+    if(canBatch && a && (batch?.active||event.metaKey||event.ctrlKey||event.shiftKey)){
+      batch?.toggle(a)
+    }else if(node?.data.branch||node?.data.workbench)node.data.activate()
+  }
 
   // Count only the nodes that Fit would frame. A path filter can
   // intentionally leave unrelated context outside the viewport.
@@ -764,13 +783,16 @@ function Canvas({
       const agent=node?.data.branch?.agent
       const box=element.getBoundingClientRect()
       if(agent&&agentAction)setMenu({agent,element,x:box.left+box.width/2,y:box.top+box.height/2})
-    }else node?.data.activate()
+    }else activate(event,node)
   }
 
+  // Keep the paging card and first branch clear of the overview and selection controls.
+  const pagedWorkbench = !!workbench && workspaces.length > rootPage
   const fit = useCallback((ms = 200) => {
     void flow.fitView({ nodes: endpoints ? [...endpoints].map(id=>({id})) : undefined,
-      padding: fitPadding, duration: duration(ms), minZoom: 0.18, maxZoom: 1.06 })
-  }, [flow, fitPadding, endpoints])
+      padding: pagedWorkbench ? { x: fitPadding, top: '76px', bottom: '76px' } : fitPadding,
+      duration: duration(ms), minZoom: 0.18, maxZoom: 1.06 })
+  }, [flow, fitPadding, endpoints, pagedWorkbench])
 
   // Change framing once per explicit choice. Preserve drag offsets and the
   // pre-group camera within this view across refreshes and group changes.
@@ -947,6 +969,10 @@ function Canvas({
     <section ref={canvas} className={`agent-canvas${overview ? ' agent-canvas--overview' : ''}`}
       aria-label={overview ? 'Workspace traffic canvas' : 'Agent canvas'} data-view={viewKey}
       style={{ '--canvas-px': 1 / initialViewport.zoom + 'px' } as CSSProperties}
+      onPointerDownCapture={event=>{
+        boxStart.current=canBatch && event.button===0 && (event.target as Element).classList.contains('react-flow__pane')
+          ? flow.screenToFlowPosition({x:event.clientX,y:event.clientY}) : undefined
+      }}
       onKeyDownCapture={activateFromKeyboard}>
       <ReactFlow<CanvasNode, Edge>
         nodes={displayNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
@@ -966,7 +992,19 @@ function Canvas({
           const element=(event.target as Element).closest<HTMLElement>('.react-flow__node')
           if(element)setMenu({agent,element,x:event.clientX,y:event.clientY})
         }}
-        onNodeClick={(_, node) => (node.data.branch || node.data.workbench) && node.data.activate()}
+        onNodeClick={activate}
+        selectionKeyCode={canBatch?'Shift':null}
+        selectionOnDrag={canBatch&&batch?.active}
+        onSelectionEnd={event=>{
+          const start=boxStart.current
+          boxStart.current=undefined
+          if(!canBatch||!start)return
+          const end=flow.screenToFlowPosition({x:event.clientX,y:event.clientY})
+          const rect={x:Math.min(start.x,end.x),y:Math.min(start.y,end.y),
+            width:Math.abs(start.x-end.x),height:Math.abs(start.y-end.y)}
+          const inside=flow.getIntersectingNodes(rect,true)
+          batch?.box(inside.flatMap(n=>n.data.branch?.agent?[n.data.branch.agent]:[]))
+        }}
         onMoveStart={event => { if (event) { autoFrame.current = false; invalidateRepair() } }}
         onMove={(_, viewport) => {
           const area = canvas.current
@@ -976,7 +1014,7 @@ function Canvas({
         }}
         onMoveEnd={(_, viewport) => setSettledViewport(viewport)}
         defaultViewport={initialViewport} minZoom={0.18} maxZoom={1.8}
-        panOnDrag zoomOnScroll zoomOnPinch zoomOnDoubleClick={false}
+        panOnDrag={canBatch&&batch?.active?[1,2]:true} zoomOnScroll zoomOnPinch zoomOnDoubleClick={false}
         nodeDragThreshold={dragThreshold} nodeClickDistance={dragThreshold} selectNodesOnDrag={false}
         nodesConnectable={false} deleteKeyCode={null}
         colorMode="dark"
@@ -1016,6 +1054,7 @@ function Canvas({
           <button type="button" aria-label="Auto layout" title="Auto layout" onClick={reflow}>
             <LayoutGrid size={14} /><span>Layout</span>
           </button>
+          {!overview && batch?.controls}
           {!overview && <BranchSort order={order} apply={applyOrder} failed={orderError}/>}
           {canLocate && (
             <button type="button" aria-label="Locate selected node" title="Locate selected node" onClick={locateSelected}>

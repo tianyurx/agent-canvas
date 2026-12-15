@@ -1,0 +1,53 @@
+.batch-bar {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  background: #212130;
+  border-bottom: 1px solid #3f3a56;
+  font-size: 12px;
+}
+.batch-bar strong { color: #d0c6ff; margin-right: 5px; }
+.batch-bar span { color: var(--muted); }
+.batch-bar .toolbar-button { display: inline-flex; align-items: center; gap: 5px; }
+.batch-bar .icon-button { margin-left: auto; }
+.batch-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.batch-row div { flex: 1; min-width: 0; }
+.batch-row small { display: block; margin-top: 4px; color: var(--muted); }
+.batch-row > span { max-width: 50%; color: #c9c1ee; }
+.agent-canvas .canvas-controls button[aria-pressed=true] { background: #373254; color: #d9d0ff; }
+.agent-canvas .react-flow__nodesselection { display: none; }
+.agent-canvas .react-flow__selection { background: #8b7ff529; border: 1px solid var(--accent); }
+.agent-canvas .batch-picked .canvas-card {
+  border-color: var(--mint);
+  background: #183331;
+  box-shadow: 0 0 0 3px #69dfb135;
+}
+.batch-picked::after {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 20px;
+  height: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #102e27;
+  background: var(--mint);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.nh-sources { display: grid; gap: 6px; min-width: 0; max-height: 160px; overflow: auto; }
+.agent-canvas .canvas-controls { max-width: calc(100% - 30px); flex-wrap: wrap; }

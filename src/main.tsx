@@ -3,7 +3,9 @@ import { SidebarSpaces } from './SidebarSpaces'
 import { SessionUsage, UsagePanel } from './UsagePanel'
 import { Gauge } from 'lucide-react'
 import { NodeName, useNodeNames, withName } from './NodeName'
-import { displayName, nameHint, recentMessages } from './nodeNames'
+import { useAgentBatch } from './AgentBatch'
+import { useTaskTitles } from './TaskTitles'
+import { cardName, displayName, nameKey, nameHint, recentMessages } from './nodeNames'
 import { QuestionContext } from './QuestionShortcut'
 import { ReplyChoices } from './ReplyChoices.tsx'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -427,7 +429,7 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
           </span>
         </div>
         <div className="summary-title">
-          <h2 title={nameHint(agent)}>{displayName(agent)}</h2>
+          <h2 title={nameHint(agent)}>{cardName(agent)}</h2>
           <NodeName item={agent} context={recentMessages(current)}/>
           <button className="icon-button" title="Locate on canvas" aria-label="Locate on canvas" onClick={locate}><LocateFixed size={16} /></button>
         </div>
@@ -684,7 +686,7 @@ function App() {
   const viewedNode = inspectorOpen && !connections && !composer && !handoffView && !settings &&
     !usage && !schedules && !nextOpen && !fileOwner && !retry ? selected : null
   const names = useNodeNames()
-  const {spaces,availableAgents} = useMemo(() => {
+  const {spaces,availableAgents:originalAgents} = useMemo(() => {
     const folders=snapshot.spaces.filter(space => local || space.source.toLowerCase() === 'conductor')
     const visibleSpaces = new Set(folders.map((space) => space.id))
     const rows = snapshot.agents.filter(agent => visibleSpaces.has(agent.space) && (history || !agent.history))
@@ -692,6 +694,7 @@ function App() {
     const all=threads.some(a=>a.space===managedSpace.id)?[managedSpace,...folders]:folders
     return {spaces:all.map(item=>withName(item,names)),availableAgents:[...threads,...rows].map(item=>withName(item,names))}
   }, [snapshot.agents,snapshot.spaces,local,history,managed,names,placements])
+  const {agents:availableAgents,open:editTaskTitle,dialog:taskTitleDialog}=useTaskTitles(originalAgents)
   const visibleChat=viewedNode&&availableAgents.find(a=>a.parent&&agentKey(a.parent)===viewedNode&&placements.get(a.id)?.continuation)
   const viewing=visibleChat?agentKey(visibleChat.id):viewedNode
   const questions = useQuestions(native, availableAgents)
@@ -857,19 +860,25 @@ function App() {
     sourceTasks,
     fresh:freshDirectory, occupied:occupiedDraft,
     draft:(key,text)=>drafts.write(key,text),
-    startChild:(to,setup,text,source)=>openChild(to.agent,to.space,to.draftKey,setup,text,source),
+    startChild:(to,setup,text,source,others)=>openChild(to.agent,to.space,to.draftKey,setup,text,source,others),
     visit:key=>{setChatVisit(n=>n+1);visit(key)},
     recorded:(from,to)=>{
-      const source=from.key,target=to.key,at=Date.now()
+      const target=to.key,at=Date.now(),keys=new Set(from.map(a=>a.key))
       setSentLinks(rows=>{
-        const old=rows.find(r=>r.source===source&&r.target===target)
-        const timeline=[...old?.timeline??[],{at,state:to.agent.kind==='session'?'Posted':'Replied'}].slice(-50)
-        return [{source,target,at,count:(old?.count??0)+1,kind:'forward',timeline,
-          evidence:'Confirmed canvas handoff in this window. Delivery does not verify task completion.'},...rows.filter(r=>r!==old)].slice(0,100)
+        const links=from.map(({key:source}):Relation=>{
+          const old=rows.find(r=>r.source===source&&r.target===target)
+          const timeline=[...old?.timeline??[],{at,state:to.agent.kind==='session'?'Posted':'Replied'}].slice(-50)
+          return {source,target,at,count:(old?.count??0)+1,kind:'forward',timeline,
+            evidence:'Confirmed canvas handoff in this window. Delivery does not verify task completion.'}
+        })
+        return [...links,...rows.filter(r=>r.target!==target||!keys.has(r.source))].slice(0,100)
       })
       void refreshNow.current()
     },
   })
+  const batch=useAgentBatch({agents,picking:!!handoff.pick,handoff:handoff.beginMany,archived:keys=>{
+    if(selectedAgent && keys.has(nameKey(selectedAgent))){close();setSelected(null)}
+  }})
   function beginBranch(key:string){
     const from=endpoint(directory,key)
     handoff.cancel()
@@ -893,8 +902,8 @@ function App() {
     setFocusTick(tick=>tick+1)
     requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>('.inspector:has(.branch-snapshot) .runtime-composer textarea')?.focus())
   }
-  function openChild(agent:Agent,space:Space,key:string,setup:Setup,text:string,source?:string){
-    const id=startManagedChat({...setup,projects:[scopeRef(space)]},text,source)
+  function openChild(agent:Agent,space:Space,key:string,setup:Setup,text:string,source?:string,others?:string[]){
+    const id=startManagedChat({...setup,projects:[scopeRef(space)]},text,source,others)
     const placement:Placement={workspace:spaceIdentity(space),continuation:key,
       parent:{id:agent.id,sid:agent.sid,provider:agent.provider}}
     setPlacements(previous=>new Map(previous).set(id,placement))
@@ -934,14 +943,15 @@ function App() {
     const scopedSpaces = board ? spaces.filter(item => board.members.has(item.id)||item.id===managedSpace.id&&workers.size>0) : space ? [space] : spaces
     const scoped = board ? agents.filter(agent => board.members.has(agent.space)||workers.has(agentKey(agent.id)))
       : space ? agents.filter(agent => agent.space === space.id) : agents
-    const byId = new Map(scoped.map((agent) => [agent.id, agent]))
+    const unarchived = batch.hidden?.size ? scoped.filter(a=>!batch.hidden!.has(nameKey(a))) : scoped
+    const byId = new Map(unarchived.map((agent) => [agent.id, agent]))
     const bySpace = new Map(scopedSpaces.map((item) => [item.id, item]))
     const included = new Set<string>()
     let working = 0
     let waiting = 0
-    for (const agent of scoped) {
+    for (const agent of unarchived) {
       const agentSpace = bySpace.get(agent.space)
-      const fields = [agent.title, agent.canvasName, agent.previousTitle, agentSpace?.directoryName, agentSpace?.canvasName, agent.provider, agent.model, statusText[agent.status], agent.sid, agent.id, agentSpace?.name, agentSpace?.project, agentSpace?.branch, agentSpace?.repoLabel]
+      const fields = [agent.title, agent.taskTitle, agent.canvasName, agent.previousTitle, agentSpace?.directoryName, agentSpace?.canvasName, agent.provider, agent.model, statusText[agent.status], agent.sid, agent.id, agentSpace?.name, agentSpace?.project, agentSpace?.branch, agentSpace?.repoLabel]
       if (statusFilter && agent.status !== statusFilter) continue
       if (normalized && !fields.some((field) => field?.toLowerCase().includes(normalized))) continue
       if (agent.status === 'working') working++
@@ -952,14 +962,14 @@ function App() {
         ancestor = ancestor.parent ? byId.get(ancestor.parent) : undefined
       }
     }
-    const nodes = scoped.filter((agent) => included.has(agent.id))
+    const nodes = unarchived.filter((agent) => included.has(agent.id))
     const populated = new Set(nodes.map((agent) => agent.space))
     const matchedSpaces = filtering ? scopedSpaces.filter((item) => populated.has(item.id) || (
       normalized && !statusFilter &&
       [item.name, item.canvasName, item.directoryName, item.project, item.branch, item.repoLabel].some((field) => field?.toLowerCase().includes(normalized))
     )) : scopedSpaces
     return { nodes, spaces: matchedSpaces, working, waiting }
-  }, [agents, board, workers, filtering, missingLocal, normalized, space, spaces, statusFilter])
+  }, [agents, batch.hidden, board, workers, filtering, missingLocal, normalized, space, spaces, statusFilter])
 
   const streams=useWorkstreams({
     snapshot,boards,spaces:baseVisible.spaces,agents:baseVisible.nodes,relations:reviewRelations,handoffs:handoffs.records,allSpaces:spaces,
@@ -1417,13 +1427,14 @@ function App() {
         {warning && <div className="canvas-warning" role="status"><CircleAlert size={15} /><span>{warning}</span>
           <button className="ca-shortcut" onClick={()=>setSettings('assistant')}>Troubleshoot</button></div>}
         <StreamBar model={streams} open={()=>setSchedules('organize')} visit={visit}/>
+        {batch.bar}
         {handoff.banner}
         <div className="graph-shell">
           <GraphRecovery enabled={automatic.enabled} review={repairs.review} begin={()=>{
             const send=getAccount(!native).captureBug()
             return recovered=>{if(automatic.enabled)void send({v:1,build:version,issue:'render',action:'remount',outcome:recovered?'verified':'failed'})}
           }}>
-          <Graph agentAction={(key,action)=>action==='branch'?beginBranch(key):handoff.begin(key)}
+          <Graph batch={batch.graph} agentAction={(key,action)=>action==='title'?editTaskTitle(key):action==='branch'?beginBranch(key):handoff.begin(key)}
             pickAgent={handoff.pick} taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
             workbenches={allBoards}
             context={inspectorOpen && selectedAgent && !overview && !connections && !handoffView ? {
@@ -1505,6 +1516,8 @@ function App() {
         } }}
         close={close} locate={() => selected && visit(selected)} />)}</DetailsPane>
     </div>
+    {taskTitleDialog}
+    {batch.dialog}
     {handoff.dialog}
     {branchFrom&&<NodeBranch directory={directory} from={branchFrom} zh={chatLanguage()} defaults={{device,checks}}
       tasks={sourceTasks(branchFrom.chat.id)} artifacts={library.items} detail={readDetail}

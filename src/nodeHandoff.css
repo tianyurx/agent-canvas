@@ -15,8 +15,8 @@
 .nh-pair { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; color:#ada0ed; }
 .nh-card { display:flex; align-items:center; gap:9px; padding:9px; border:1px solid #49435f; background:#242133; border-radius:8px; }
 .nh-card b { display:grid; place-items:center; border-radius:6px; width:24px; height:24px; flex:none; background:#413766; color:#e3dfff; }
-.nh-card:last-child { background:#192c2d; border-color:#2e5552; }
-.nh-card:last-child b { background:#24534f; color:#99efde; }
+.nh-pair > .nh-card:last-child { background:#192c2d; border-color:#2e5552; }
+.nh-pair > .nh-card:last-child b { background:#24534f; color:#99efde; }
 .nh-card div { min-width:0; }
 .nh-card strong { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; color:var(--text); }
 .nh-card small { display:block; color:#bdbccc; font-size:10px; margin-top:4px; overflow-wrap:anywhere; }

@@ -50,8 +50,8 @@ function checkedHarness(setup:Setup) {
 export function createManaged(setup: Setup, plan?:PlannedStart, source?:string) {
   return runtime.create(setup, checkedHarness(setup), plan, source)
 }
-export function startManagedChat(setup:Setup, message:string, from?:string) {
-  return runtime.createChat(setup,checkedHarness(setup),message,from)
+export function startManagedChat(setup:Setup, message:string, from?:string, others?:string[]) {
+  return runtime.createChat(setup,checkedHarness(setup),message,from,others)
 }
 
 // Canvas chat plans through the same pinned account, quota, effort and stop

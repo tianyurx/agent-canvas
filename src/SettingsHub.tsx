@@ -3,6 +3,7 @@ import { ArchiveRestore, ArrowUpRight, Bot, Boxes, Cable, CalendarClock, Chevron
   FolderKanban, GitBranch, Image, Keyboard, MonitorSmartphone, Palette, Search, Settings2, Sparkles,
   MessageSquare, UserRound, Wand2, X } from 'lucide-react'
 import { AlertPreference, type useAgentUpdates } from './AgentUpdates'
+import { TaskTitleSettings } from './TaskTitles'
 import { LibraryButton } from './AgentLibraryView'
 import { autoModel, builtIn, validDefault, type DeviceSettings, type DeviceValues } from './useDeviceSettings'
 import type { Workbenches } from './WorkbenchViews'
@@ -15,7 +16,7 @@ import './settingsHub.css'
 const entries = [
   ['Personal','general','General',Settings2,'notifications alerts telegram discord bot webhook 推送 电报 quiet badge automatic setup 通用 提醒 通知'],
   ['Personal','accounts','Accounts & usage',UserRound,'account usage quota login profile sign in sync billing tokens api privacy 登录 账户 账号 用量 额度 同步'],
-  ['Personal','appearance','Appearance',Palette,'grid contrast canvas background dots 外观 对比度 网格 背景 画布'],
+  ['Personal','appearance','Appearance',Palette,'grid contrast canvas background dots subagent titles tasks names 外观 子任务 标题 对比度 网格 背景 画布'],
   ['Personal','keys','Keyboard shortcuts',Keyboard,'keyboard hotkeys find search 键盘 快捷键 搜索'],
   ['Personal','models','Default models',Sparkles,'model reasoning effort auto codex claude ollama muse pi 默认模型 模型 思考 自动'],
   ['Agents & tools','agent','New agent',Bot,'agents connect harness inventory cli library planner 自动规划 创建 智能体 代理'],
@@ -200,6 +201,7 @@ export function HubPane({section,hub,setup,go,harness,preview}:{section:Settings
         <label key={k} className="hub-row">{label}<input type="checkbox" disabled={d.busy||!!d.error}
           checked={k==='hideGrid'?!d.values[k]:d.values[k]} onChange={()=>void d.save({...d.values,[k]:!d.values[k]})}/></label>)}
       <DeviceNotice device={d}/>
+      <TaskTitleSettings/>
     </>}
     {section==='keys'&&<>
       <h3>Keyboard shortcuts</h3>

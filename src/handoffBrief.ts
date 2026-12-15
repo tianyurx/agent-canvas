@@ -60,8 +60,8 @@ export function contextFor(detail:Detail,zh:boolean) {
   return {latest:turn(events,zh,4900)}
 }
 
-export function handoffText(from:Endpoint,context:string,instruction:string,zh:boolean){
-  const title=clip(displayName(from.agent).replace(/[\r\n]+/g,' '),96)
+export function handoffText(from:Endpoint,context:string,instruction:string,zh:boolean,count?:number){
+  const title=count?count+(zh?' 个 Agent':' agents'):clip(displayName(from.agent).replace(/[\r\n]+/g,' '),96)
   const quoted=context.trim().split(/\r?\n/).map(line=>'> '+line).join('\n')
   return [
     (zh?'交接来源 · ':'Handoff from · ')+title,

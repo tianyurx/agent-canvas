@@ -32,6 +32,41 @@ fn only(f: &Fixture, node: &str, text: &str) {
 }
 
 #[test]
+fn child_assignment_is_distinct_from_the_native_nickname_and_respects_renames() {
+    let mut f = Fixture::new();
+    let parent = codex(&f, "parent", OTHER_CID, None);
+    let child = codex(&f, "child", CHILD, Some(OTHER_CID));
+    let meta = json!({"type":"session_meta","payload":{"id":CHILD,"source":{"subagent":{"thread_spawn":{"parent_thread_id":OTHER_CID,"agent_nickname":"Hume the 2nd"}}}}});
+    fs::write(&child, format!("{meta}\n")).unwrap();
+    let find = |f: &mut Fixture| {
+        f.e.scan(false, true)
+            .agents
+            .into_iter()
+            .find(|a| a.sid == CHILD)
+            .unwrap()
+    };
+    assert!(find(&mut f).task_hint.is_none());
+    let spawn = json!({"type":"event_msg","payload":{"type":"collab_agent_spawn_end","new_thread_id":CHILD,"prompt":"检查安装包。不要包含其余信息"}});
+    let content = format!("{}{spawn}\n", fs::read_to_string(&parent).unwrap());
+    fs::write(&parent, &content).unwrap();
+    let found = find(&mut f);
+    assert_eq!(found.title, "Hume the 2nd");
+    let api = serde_json::to_value(&found).unwrap();
+    assert_eq!(api["taskHint"], "检查安装包");
+    assert!(!api.to_string().contains("其余信息"));
+    fs::write(
+        f.base.join(".codex/session_index.jsonl"),
+        json!({"id":CHILD,"thread_name":"Personal"}).to_string(),
+    )
+    .unwrap();
+    let named = find(&mut f);
+    assert_eq!(named.title, "Personal");
+    assert!(named.task_hint.is_none());
+    assert_eq!(fs::read_to_string(&parent).unwrap(), content);
+    assert_eq!(fs::read_to_string(&child).unwrap(), format!("{meta}\n"));
+}
+
+#[test]
 fn standalone_ids_are_stable_across_provider_arrival_and_removal() {
     let mut f = Fixture::new();
     claude(&f, "-demo", CHILD);

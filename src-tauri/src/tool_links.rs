@@ -1,3 +1,4 @@
+mod task_hints;
 use crate::{
     discovery::{millis, Agent},
     relations::Relation,
@@ -49,6 +50,7 @@ struct Tally {
 
 #[derive(Default)]
 struct Log {
+    assignments: task_hints::Assignments,
     identity: Option<(u64, u64)>,
     modified: Option<SystemTime>,
     inspected_size: Option<u64>,
@@ -278,16 +280,25 @@ impl Log {
             b"mcp__conductor__CancelSessions",
             b"send_message",
             b"wait_agent",
+            b"spawn_agent",
+            b"collab_agent_spawn_end",
+            b"Agent",
+            b"Task",
         ];
         if !line
             .split(|byte| *byte == b'"')
-            .any(|token| NEEDLES.contains(&token))
+            .any(|token| {
+                NEEDLES.contains(&token)
+                    || (self.assignments.pending()
+                        && (token == b"function_call_output" || token == b"toolUseResult"))
+            })
         {
             return;
         }
         let Ok(record) = serde_json::from_slice::<Value>(line) else {
             return;
         };
+        self.assignments.observe(&record);
         let at = record["timestamp"].as_str().map_or(0, millis);
         match record["type"].as_str() {
             Some("assistant") => {

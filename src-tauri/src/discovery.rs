@@ -45,6 +45,8 @@ pub struct Agent {
     pub title: String,
     #[serde(rename = "previousTitle", skip_serializing_if = "Option::is_none")]
     pub previous_title: Option<String>,
+    #[serde(rename = "taskHint", skip_serializing_if = "Option::is_none")]
+    pub task_hint: Option<String>,
     pub status: String,
     pub model: String,
     pub updated: i64,
@@ -406,6 +408,7 @@ impl Engine {
                 history: hidden,
                 route_revision: Some(crate::handoff::route_revision(r, 17)?),
                 previous_title: None,
+                task_hint: None,
                 title: names::clean(&title).unwrap_or_default(),
                 model: get(10),
                 created: created_at(&get(19)),
@@ -857,6 +860,8 @@ impl Engine {
         }
         out.relations
             .extend(self.tool_index.collect(&self.files, &out.agents));
+        self.tool_index
+            .apply_task_hints(&self.files, &mut out.agents);
         if local {
             let home = self
                 .codex_home

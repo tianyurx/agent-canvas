@@ -3,12 +3,14 @@ import type { Agent, Detail, Space } from './types.ts'
 type Subject = Agent | Space
 export const originalName = (item: Subject) => 'title' in item ? item.title : item.name
 export const displayName = (item: Subject) => item.canvasName || originalName(item)
+// UI-only. Keep task excerpts out of prompts, exports and original-session routing.
+export const cardName = (agent:Agent) => agent.canvasName || agent.taskDisplay || agent.title
 export const nameKey = (item: Subject) => JSON.stringify('title' in item
   ? ['agent', item.provider, item.space, item.id, item.sid]
   : ['space', item.source, item.id, item.repository])
 export function nameHint(item: Subject) {
   const previous = 'title' in item ? item.previousTitle : item.directoryName
-  return [...new Set([item.canvasName, originalName(item), previous].filter(Boolean))].join(' · ')
+  return [...new Set([item.canvasName, 'title' in item && item.taskTitle, originalName(item), previous].filter(Boolean))].join(' · ')
 }
 
 export function validName(text: unknown): text is string {
