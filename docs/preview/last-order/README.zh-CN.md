@@ -2,7 +2,7 @@
 
 [English](README.md) · [使用指南](../../USER_GUIDE.zh-CN.md) · [全部案例](../../USE_CASES.zh-CN.md)
 
-**0.42.10 · 抢先体验版 1** · 下图均使用模拟数据。0.42.10 EA1 已提供这些功能。Conductor 集成限 Mac。
+**0.42.11 · 抢先体验版 1** · 下图均使用模拟数据。0.42.11 EA1 已提供这些功能。Conductor 集成限 Mac。
 
 Claude Code 导出两笔订单，Codex 查到两行。即使顺序反了，行数也对。最后一行该是哪笔订单？
 

@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Try both views](https://canvas.playrill.app/#workbenches) · [Install](../../../INSTALL.md)
 
-**0.42.10 EA1** · The two screenshots show simulated sessions in the desktop app. No account or real conversation appears here.
+**0.42.11 EA1** · The two screenshots show simulated sessions in the desktop app. No account or real conversation appears here.
 
 ## Find a workspace without losing the project
 

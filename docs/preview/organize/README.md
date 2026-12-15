@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [User guide](../../USER_GUIDE.md) · [Downloads](https://canvas.playrill.app/#downloads)
 
-0.42.10 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+0.42.11 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 Desktop 0.41.0 · Early Access · Simulated sessions and clients. The Conductor examples require a Mac with Conductor installed locally.
 

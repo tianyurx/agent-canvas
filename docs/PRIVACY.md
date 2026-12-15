@@ -1,6 +1,6 @@
 # Before first launch · 首次启动前
 
-- In 0.42.10, **Auto-link outputs** can read a bounded portion of earlier local session history when you select a session. File references can appear in Artifacts. Check a link before opening it. Optional Mac Accessibility access lets Universal Agent Canvas control other apps. You can use drafts without granting it.
+- In 0.42.11, **Auto-link outputs** can read a bounded portion of earlier local session history when you select a session. File references can appear in Artifacts. Check a link before opening it. Optional Mac Accessibility access lets Universal Agent Canvas control other apps. You can use drafts without granting it.
 - The desktop app can read local session history, project paths, agent settings, scheduled tasks and extension declarations. Titles, messages and file references can appear on screen. Local preferences, recent model samples and optional receipts can remain on disk under your OS account. Use a separate OS profile for shared devices.
 - Automatic setup checks start enabled in 0.41.0. They can run installed Codex and Claude Code status commands and query Ollama on loopback while the window is visible. Those clients may contact their providers. Choose **Turn off** in the setup message to stop these checks. Closing the message alone leaves them enabled. This setting is separate from session discovery. Check it again after upgrading from 0.16.0.
 - Standard builds have no Canvas cloud service configured. Imports can copy a transcript. Sending a task can share a prompt, context or files through the selected client, using its own tools, account, network, billing and retention policies. Review the destination, branch, access and contents first. Check uncertain results before retrying.
@@ -14,7 +14,7 @@ Submitting a message in Canvas chat or its dock can send that message and a fixe
 
 ## 简体中文
 
-- 在 0.42.10 中，启用 **Auto-link outputs** 后，选中会话可回查有限范围内的较早本地记录。文件引用可能显示在 Artifacts，打开前请核对链接。Mac 辅助功能权限允许 Universal Agent Canvas 控制其他应用。你可以不授权，继续使用草稿。
+- 在 0.42.11 中，启用 **Auto-link outputs** 后，选中会话可回查有限范围内的较早本地记录。文件引用可能显示在 Artifacts，打开前请核对链接。Mac 辅助功能权限允许 Universal Agent Canvas 控制其他应用。你可以不授权，继续使用草稿。
 - 桌面版可以读取本机会话、项目路径、Agent 配置、排期和扩展声明，窗口可能显示标题、消息和文件引用。偏好、近期模型样本及可选回执可保存在系统账号下。共用设备建议使用独立系统账号。
 - 0.41.0 默认开启自动设置检查。窗口可见时，程序可能定期调用已安装的 Codex 和 Claude Code 状态命令及本机 Ollama。客户端可能联系服务商。在首次提示中选择 **Turn off** 可关闭这类检查，直接关闭提示会保留检查。本地会话发现另行控制。从 0.16.0 升级后请再次确认。
 - 标准版未配置 Canvas 云服务。导入可能复制完整对话，派发任务可能通过目标客户端共享提示、上下文或文件。工具权限、计费与留存由该客户端和服务商决定。操作前请核对目标、分支、权限和内容。结果不明确时先检查再重试。
@@ -55,7 +55,7 @@ The selected node can show longer replies and links from local records. Chat can
 
 选中节点后可以查看更多本地回复正文和关联链接。遇到整页工具记录时，Chat 最多会向前再查 3 页。Markdown 图片以链接显示，不会自动加载。复制会把回复原文放入系统剪贴板，粘贴前请检查敏感内容和文件路径。转交仍沿用原来的摘录限制。
 
-## Workbenches and message review · 0.42.10
+## Workbenches and message review · 0.42.11
 
 - **Sort nodes** remembers explicit opens on this device by default. It stores scoped identifiers and timestamps for up to 4,096 opens over seven days. Identifiers can include repository and session IDs. Expired entries can remain on disk while Canvas is closed. Turn off **Remember opens for 7 days** to clear that history. Pins, manual positions, sort order and local aliases are separate preferences.
 - **Edit canvas name** can display titles from Conductor, the Codex name index and Claude session metadata. A title could contain sensitive text. Review it before sharing your screen. **Use original** removes a local alias. **Suggest with local AI** looks up Ollama models on loopback. Selecting **Suggest name** submits the shown excerpts to the selected model. Review the excerpts and model configuration first.
@@ -63,7 +63,7 @@ The selected node can show longer replies and links from local records. Chat can
 - **Direct send** is experimental on Mac. Only grant macOS Accessibility to an app you trust. Granting permission alone sends nothing. On eligible idle local Conductor main chats, an authorized app defaults to clicking **Send**. An existing Enter preference can still apply. Choose **Use drafts only** to disable direct sending and revoke system access under **Privacy & Security → Accessibility** if no longer needed.
 - When you send, Canvas verifies the signed Conductor app, checks the target and editor, enters plain text and asks Conductor to send. It may change the selected tab in the background. If Conductor takes focus, Canvas may request a return. To avoid interrupting you, it compares temporary counts of key presses, clicks and scrolling. It reads no key values or click locations and saves no counts. It checks the local event log for a matching new user message. Your provider may receive and retain the message and charge for usage. An interrupted action can leave a draft or an unconfirmed delivery. Check the target before retrying. Manual copy replaces your clipboard.
 
-## 工作台与消息核对 · 0.42.10
+## 工作台与消息核对 · 0.42.11
 
 - **Sort nodes** 默认将主动打开节点的时间和标识保存在本机，统计最近七天内最多 4,096 次打开。标识可能含仓库和会话编号。应用关闭期间，过期记录可能仍在磁盘上。关闭 **Remember opens for 7 days** 可清除打开记录。固定位置、手动布局、排序和本地别名分别保存。
 - **Edit canvas name** 可显示 Conductor、Codex 名称索引和 Claude 会话元数据中的标题。共享屏幕前请检查敏感信息。选 **Use original** 可移除别名。展开 **Suggest with local AI** 会查询本机 Ollama 模型列表。点击 **Suggest name** 会将显示的摘录交给所选模型，请先核对内容和模型配置。

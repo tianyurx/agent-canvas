@@ -2,7 +2,7 @@
 
 [English](README.md) · [交互对照](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#reports) · [使用指南](../../USER_GUIDE.zh-CN.md) · [源码构建](../../BUILD.md)
 
-**0.42.10 EA1** · 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。两张图均截自 macOS 预览版，使用 Conductor 模拟会话。官网只切换示例截图，不读取你的本机会话。
+**0.42.11 EA1** · 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。两张图均截自 macOS 预览版，使用 Conductor 模拟会话。官网只切换示例截图，不读取你的本机会话。
 
 ## 1. 查看母 Agent 做了什么
 

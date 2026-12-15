@@ -2,7 +2,7 @@
 
 [Agent Canvas tutorials](README.md) · [简体中文](claude-to-codex.zh-CN.md) · [Discuss](https://github.com/tianyurx/agent-canvas/discussions)
 
-0.42.10 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+0.42.11 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 *0.17.0 sample screens · [0.40.0 walkthrough](../preview/README.md) · [Downloads by platform](../../README.md#download)*
 
@@ -14,7 +14,7 @@ Claude Code stopped midway through a release checklist. Codex needs to review wh
 
 **Forward a single question** · Select the latest request and its matching reply. Check the draft again if the local source changes. From the live receipt you can withdraw one queued message or request a local stop for a submitted turn. Remote work may continue. [See both receipts](../preview/forwarding/README.md)
 
-Available in 0.42.10 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+Available in 0.42.11 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 ## Decide what travels
 

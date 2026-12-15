@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-> Simulated conversations. Available in 0.42.10 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Live controls appear only for eligible forwards managed by Canvas in the current window.
+> Simulated conversations. Available in 0.42.11 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Live controls appear only for eligible forwards managed by Canvas in the current window.
 
 A teammate asks whether an expired sign-up link shows a warning on a phone. The previous discussion was about billing. Pass the link question to a second agent, then check what actually happened.
 

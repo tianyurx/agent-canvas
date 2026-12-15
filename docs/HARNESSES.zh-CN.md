@@ -4,7 +4,7 @@
 
 **抢先体验版** 收录 **35 个启动配置**。Harness 是运行 Agent 的客户端或适配器。同一个 Agent 可以有多种接入方式，例如 Codex 既能通过命令行直连，也有单独的 ACP 适配器。使用前请自行安装所需客户端，并按客户端要求登录。
 
-0.42.10 EA1 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。0.41.0 可在 Canvas 中审核兼容 ACP 客户端发来的一次性权限请求。批准前请检查工具和操作范围。
+0.42.11 EA1 · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。0.41.0 可在 Canvas 中审核兼容 ACP 客户端发来的一次性权限请求。批准前请检查工具和操作范围。
 
 ## 按任务选择接入方式
 
@@ -68,6 +68,6 @@ Agent Client Protocol（ACP）让 Canvas 可以通过统一协议启动不同客
 
 **此前有 10 个配置在 Mac 上通过初始化检查。** OpenClaw 需要可连接的 Gateway。使用腾讯 CodeBuddy 2.191.0 时，请选 **Tencent CodeBuddy CLI**。该版本的另一个入口 `codebuddy-acp-server` 拒绝了初始化。
 
-托管回合会从独立目录开始。分享代码前请核对客户端的账号、权限和网络设置，使用社区适配器前请先检查来源。[桌面端测试](https://github.com/tianyurx/agent-canvas/actions/runs/49406888320)在 Windows 和 Ubuntu 上验证了六组模拟会话的读取和交互，未逐一用所有 Harness 执行真实模型任务。
+托管回合会从独立目录开始。分享代码前请核对客户端的账号、权限和网络设置，使用社区适配器前请先检查来源。[桌面端测试](https://github.com/tianyurx/agent-canvas/actions/runs/49438864342)在 Windows 和 Ubuntu 上验证了六组模拟会话的读取和交互，未逐一用所有 Harness 执行真实模型任务。
 
 [启动实现](../src-tauri/src/runtime.rs) · [ACP 实现](../src-tauri/src/managed_acp.rs) · [接入界面测试](../tests/profiles.spec.ts) · [隐私说明](PRIVACY.md)

@@ -1,4 +1,4 @@
-name: Check 0.42.10 signatures and packaging
+name: Check 0.42.11 signatures and packaging
 on:
   workflow_dispatch:
     inputs:
@@ -42,6 +42,6 @@ jobs:
         if: runner.os == 'Linux' && !inputs.channel
         with:
           name: noble-candidate
-          path: universal-agent-canvas_0.42.10-1_amd64.deb
+          path: universal-agent-canvas_0.42.11-1_amd64.deb
           if-no-files-found: error
           retention-days: 1

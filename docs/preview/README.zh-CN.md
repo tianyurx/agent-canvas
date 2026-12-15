@@ -2,21 +2,21 @@
 
 [English](README.md) · [体验任务交接](https://canvas.playrill.app/zh.html#demo) · [下载当前公开版](https://canvas.playrill.app/zh.html#downloads)
 
-**0.42.10 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](last-order/README.zh-CN.md)**
+**0.42.11 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](last-order/README.zh-CN.md)**
 
-六张界面截图均使用模拟会话。 0.42.10 EA1 已提供这些功能。Conductor 集成限 Mac。
+六张界面截图均使用模拟会话。 0.42.11 EA1 已提供这些功能。Conductor 集成限 Mac。
 
 **[所有工作区，按项目归组](workbenches/README.zh-CN.md)** · 哪个工作区还在等回复？沿「日常」找到旅行安排分支，再看看独立的 Codex 入口。 [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
 
-**0.42.10 EA1** · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。画布和任务总览截自 0.40.0 的生产构建，本页其他画面来自同一开发快照。均使用模拟数据。
+**0.42.11 EA1** · 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。画布和任务总览截自 0.40.0 的生产构建，本页其他画面来自同一开发快照。均使用模拟数据。
 
 [按步骤体验 12 个案例](../USE_CASES.zh-CN.md) · [使用指南](../USER_GUIDE.zh-CN.md)
 
 一次发布卡在 CSV 检查上。三个 Agent 都接触过同一张截图。早报又碰上两个构建任务。下面用这些例子看看如何判断下一步该做什么。
 
-**[0.42.10 · 抢先体验 · 导出结果是谁核对的？](reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 0.42.10 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+**[0.42.11 · 抢先体验 · 导出结果是谁核对的？](reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 0.42.11 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
-**0.42.10 · Apple 芯片 Mac、Windows 和 Ubuntu** · [只传本轮问题，跟踪转交进度，撤回排队消息或请求在本机停止](forwarding/README.zh-CN.md)
+**0.42.11 · Apple 芯片 Mac、Windows 和 Ubuntu** · [只传本轮问题，跟踪转交进度，撤回排队消息或请求在本机停止](forwarding/README.zh-CN.md)
 
 ## 看谁动过同一份文件
 

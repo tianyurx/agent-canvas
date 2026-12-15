@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-**Early Access** · Open Settings → Feedback in 0.42.10 EA1. The screenshots show a sample draft.
+**Early Access** · Open Settings → Feedback in 0.42.11 EA1. The screenshots show a sample draft.
 
 Open **Settings → Feedback** or choose **Feedback** in **General**. You can also search for **feedback** or **反馈**. Choose the channel that fits.
 

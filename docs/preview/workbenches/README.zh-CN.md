@@ -2,7 +2,7 @@
 
 [English](README.md) · [在官网切换两种视图](https://canvas.playrill.app/zh.html#workbenches) · [安装指南](../../INSTALL.zh-CN.md)
 
-**0.42.10 EA1** · 以下两张图来自桌面端的模拟会话，未使用真实账号或对话。
+**0.42.11 EA1** · 以下两张图来自桌面端的模拟会话，未使用真实账号或对话。
 
 ## 从总览找到具体分支
 
