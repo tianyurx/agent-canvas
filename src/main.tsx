@@ -31,6 +31,8 @@ import { indexLinks, indexNodes, linkKey, touches } from './relations'
 import Graph from './Graph'
 import { BoardBar, TaskDialog, TaskList, useWorkbenches, type Workbenches } from './WorkbenchViews'
 import { TaskHome, ProjectStrip, ProjectChat } from './TaskProjects'
+import { ScopeSummary } from './ScopeSummary'
+import type { Scope as CollaborationScope } from './collaboration'
 import { TaskHistory } from './TaskHistory'
 import type { Task, Workbench } from './workbenches'
 import { demoDetail, demoSnapshot } from './demo'
@@ -994,6 +996,15 @@ function App() {
       (!filtering && outputKeys.has(spaceKey(item.id))) || (item.id === selectedArtifact?.id && !filtering && !space && !board))
     return [...visible.spaces, ...roots]
   }, [matchingRoutes, missingLocal, visible, overview, artifacts, selectedArtifact, filtering, space, board, outputKeys])
+  const summarySpace = !selectedArtifact && inspectorOpen && selectedNode?.kind==='workspace'
+    ? selectedNode.space : space
+  const summaryScope = useMemo<CollaborationScope | undefined>(() => {
+    if (task) {
+      const project = projects.find(p=>p.task.id===task.id)
+      return project && {kind:'task',project,workers,workspace:summarySpace?.id}
+    }
+    if (summarySpace) return {kind:'workspace',id:summarySpace.id}
+  }, [task,projects,workers,summarySpace])
   const atHome = boards.home && !board && !workspace && !selected && !connections && !handoffView && !streams.focused
   const taskRoot = !!task && !filtering && !overview && (!task.refs.length || graphSpaces.length>0)
   const allBoards = !board && !space && !overview && !streams.focused ? boards.boards : undefined
@@ -1398,6 +1409,11 @@ function App() {
         {task && <ProjectStrip repeat={()=>setSchedules({book:'',goal:task.goal||task.name})} plan={()=>openNext(task.id)} model={boards} task={task} bookmarks={library.bookmarks} home={taskHome}
           chat={()=>mainAgent?showMainAgent(task,mainAgent):boards.edit({task,refs:task.refs,chat:{message:'',zh:chatLanguage()}})}
           link={()=>library.edit({taskId:task.id})} visit={id=>visit(spaceKey(id))}/>}
+        {summaryScope && !streams.focused && <ScopeSummary
+          key={JSON.stringify([task?.id,summarySpace?.id])}
+          scope={summaryScope} title={summarySpace ? displayName(summarySpace) : task?.name ?? ''}
+          nodes={nodes} questions={questionNodes} relations={snapshot.relations} sent={sentLinks}
+          handoffs={handoffs.records} journal={journal.records} visit={visit} openLink={openLink} openHandoff={showHandoffs}/>}
         {warning && <div className="canvas-warning" role="status"><CircleAlert size={15} /><span>{warning}</span>
           <button className="ca-shortcut" onClick={()=>setSettings('assistant')}>Troubleshoot</button></div>}
         <StreamBar model={streams} open={()=>setSchedules('organize')} visit={visit}/>
