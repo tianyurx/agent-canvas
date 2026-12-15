@@ -47,6 +47,8 @@ pub struct Agent {
     pub previous_title: Option<String>,
     #[serde(rename = "taskHint", skip_serializing_if = "Option::is_none")]
     pub task_hint: Option<String>,
+    #[serde(rename = "spawnName", skip_serializing_if = "Option::is_none")]
+    pub spawn_name: Option<String>,
     pub status: String,
     pub model: String,
     pub updated: i64,
@@ -203,9 +205,47 @@ struct Header {
     parent: String,
     root: String,
     title: String,
+    spawn_name: Option<String>,
     project: String,
     child: bool,
 }
+// Paginated Codex logs can omit the originating tool call. Use only the
+// named worker's own route segment, never inherited messages or file paths.
+fn spawn_name(meta: &Value, sub: &Value) -> Option<String> {
+    let path = sub
+        .get("agent_path")
+        .or_else(|| meta.get("agent_path"))?
+        .as_str()?;
+    if !sub.is_object() || meta.get("agent_path").is_some_and(|v| v != path) {
+        return None;
+    }
+    let parts = path.strip_prefix("/root/")?;
+    if parts.len() > 512
+        || !parts.split('/').all(|s| {
+            !s.is_empty()
+                && s.chars()
+                    .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+        })
+    {
+        return None;
+    }
+    let leaf = parts.rsplit('/').next()?;
+    let lower = leaf.to_ascii_lowercase();
+    if !(2..=60).contains(&leaf.chars().count())
+        || !leaf.chars().any(char::is_alphabetic)
+        || uuid(leaf)
+        || [
+            "password", "secret", "token", "api_key", "apikey", "api-key", "sk-", "ghp_", "密钥",
+            "密码", "令牌",
+        ]
+        .iter()
+        .any(|k| lower.contains(k))
+    {
+        return None;
+    }
+    Some(leaf.into())
+}
+
 fn header(file: &fs::File) -> Option<Header> {
     let v = line_header(file)?;
     if v["type"] != "session_meta" {
@@ -237,6 +277,7 @@ fn header(file: &fs::File) -> Option<Header> {
         id,
         parent,
         root: string(m, "session_id"),
+        spawn_name: spawn_name(m, sub),
         title: sub["agent_nickname"]
             .as_str()
             .or(m["agent_nickname"].as_str())
@@ -409,6 +450,7 @@ impl Engine {
                 route_revision: Some(crate::handoff::route_revision(r, 17)?),
                 previous_title: None,
                 task_hint: None,
+                spawn_name: None,
                 title: names::clean(&title).unwrap_or_default(),
                 model: get(10),
                 created: created_at(&get(19)),
@@ -782,6 +824,7 @@ impl Engine {
                     sid: h.id.clone(),
                     created: h.created,
                     parent: Some(parent),
+                    spawn_name: h.spawn_name.clone(),
                     title: if h.title.is_empty() {
                         "Codex · Subagent".into()
                     } else {

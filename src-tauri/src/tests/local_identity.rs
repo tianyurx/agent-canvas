@@ -36,7 +36,7 @@ fn child_assignment_is_distinct_from_the_native_nickname_and_respects_renames() 
     let mut f = Fixture::new();
     let parent = codex(&f, "parent", OTHER_CID, None);
     let child = codex(&f, "child", CHILD, Some(OTHER_CID));
-    let meta = json!({"type":"session_meta","payload":{"id":CHILD,"source":{"subagent":{"thread_spawn":{"parent_thread_id":OTHER_CID,"agent_nickname":"Hume the 2nd"}}}}});
+    let meta = json!({"type":"session_meta","payload":{"id":CHILD,"source":{"subagent":{"thread_spawn":{"parent_thread_id":OTHER_CID,"agent_nickname":"Hume the 2nd","agent_path":"/root/check_release"}}}}});
     fs::write(&child, format!("{meta}\n")).unwrap();
     let find = |f: &mut Fixture| {
         f.e.scan(false, true)
@@ -45,7 +45,10 @@ fn child_assignment_is_distinct_from_the_native_nickname_and_respects_renames() 
             .find(|a| a.sid == CHILD)
             .unwrap()
     };
-    assert!(find(&mut f).task_hint.is_none());
+    let worker = find(&mut f);
+    assert!(worker.task_hint.is_none());
+    assert_eq!(worker.spawn_name.as_deref(), Some("check_release"));
+    assert_eq!(serde_json::to_value(worker).unwrap()["spawnName"], "check_release");
     let spawn = json!({"type":"event_msg","payload":{"type":"collab_agent_spawn_end","new_thread_id":CHILD,"prompt":"检查安装包。不要包含其余信息"}});
     let content = format!("{}{spawn}\n", fs::read_to_string(&parent).unwrap());
     fs::write(&parent, &content).unwrap();

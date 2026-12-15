@@ -77,3 +77,14 @@ test('settings reject malformed cache records, controls and remote-looking model
     assert.throws(()=>parseTitles(JSON.stringify({...defaults,entries:[{key:'demo',label,model:''}]})))
   }
 })
+
+test('paginated Codex metadata supplies a local fallback without a chat or model request',()=>{
+  const a={...agent,taskHint:undefined,spawnName:'check_release'}
+  const lookup=patch=>titleFor({...a,...patch},new Map(),'local')
+  assert.deepEqual(lookup({}),{label:'Check release'})
+  assert.deepEqual(lookup({spawnName:'test_ui42'}),{label:'Test UI 42'})
+  assert.equal(lookup({taskHint:'Inspect installer'}).label,'Inspect installer')
+  for(const patch of [{title:'A clear title'},{canvasName:'Custom'},{previousTitle:'Alias'},{provider:'claude'},
+    {spawnName:'invalid/path'},{spawnName:'db_password'},{spawnName:'abc0123f'},{spawnName:'worker_3'}])
+    assert.equal(lookup(patch),undefined)
+})

@@ -4,7 +4,7 @@ import { newIdentifier } from './identifier'
 import { titlePrompt } from './nodeNames'
 import { refsFor, routeProblem } from './projectPolicy'
 import { useLanguage, WorkspaceDialog } from './WorkspaceNotes'
-import { assignment, canTitle, defaults, localModel, parseTitles, safeTitle, saveTitle, taskDisplay, taskKey, titleFor, titleStore,
+import { assignment, canTitle, defaults, localModel, parseTitles, safeTitle, saveTitle, spawnLabel, taskDisplay, taskKey, titleFor, titleStore,
   type TitleMode, type Titles } from './taskTitleRules'
 import type { Agent } from './types'
 
@@ -147,7 +147,8 @@ export function TaskTitleSettings(){
 function TitleEditor({agent:a,close}:{agent:Agent;close:()=>void}){
   const prefs=useTitles(),l=useLanguage()
   const hint=assignment(a)
-  const [draft,change]=useState(a.taskTitle??hint?.label??'')
+  const workerName=spawnLabel(a)
+  const [draft,change]=useState(a.taskTitle||hint?.label||hint?.fallback||workerName)
   const [model,choose]=useState(prefs.model)
   const [error,warn]=useState('')
   const [busy,wait]=useState(false)
@@ -181,6 +182,7 @@ function TitleEditor({agent:a,close}:{agent:Agent;close:()=>void}){
       taskDisplay({...a,taskDisplay:undefined},draft.trim(),prefs.mode).taskDisplay||a.title}</p>
     <small>{l('Use up to 8 words or 20 Chinese characters. Saved on this device only.','不超过 8 个单词或 20 个汉字，仅保存在本机。')}</small>
     {draft.trim()&&!safeTitle(draft.trim())&&<p role="alert">{l('Use a short, specific title without file paths, credentials or IDs.','请使用简短、具体的标题，去掉文件路径、凭据和编号。')}</p>}
+    {!hint&&workerName&&<p>{l('The automatic title uses the task name recorded by Codex.','自动标题取自 Codex 创建子 Agent 时记录的任务名。')}</p>}
     {hint&&isTauri()&&<>
       <p>{l('Only this excerpt will go to the selected local model.','仅向所选本地模型提供这段分派摘录。')}</p>
       <blockquote>{hint.text}</blockquote>

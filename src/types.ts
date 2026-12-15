@@ -2,7 +2,7 @@ export type Space = { id: string; created?: number; name: string; directoryName?
 export type Agent = {
   sideOf?: string
   canvasBranch?: boolean
-  taskHint?: string; taskTitle?: string; taskDisplay?: string
+  spawnName?: string; taskHint?: string; taskTitle?: string; taskDisplay?: string
   id: string; space: string; parent: string | null; provider: string; title: string; previousTitle?: string; canvasName?: string
   status: string; model: string; created?: number; updated: number; sid: string; kind: 'session' | 'local' | 'child'
   total: number | null; context: number | null; linked: boolean; history: boolean; routeRevision?: string

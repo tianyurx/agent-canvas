@@ -104,10 +104,14 @@ function LocalChecks({fix,zh,back}:{fix:FixResult;zh:boolean;back:()=>void}){
 function Receipt({fix,zh,repairs,disabled}:{fix:FixResult;zh:boolean;repairs:Repairs;disabled:boolean}){
   const l=lang(zh)
   const [delivery,setDelivery]=useState<Delivery>(fix.delivery?'pending':'local')
-  const [undone,setUndone]=useState('')
+  // A quick undo can happen before the mount effect runs. Bind the message
+  // to this repair so neither that effect nor a recycled turn can erase or reuse it.
+  const [undoResult,setUndoResult]=useState<{id:symbol;ok:boolean}>()
+  const undone=undoResult && undoResult.id===fix.undo
+    ? undoResult.ok ? l('Repair undone.','已撤销修复。') : l('View changed. Latest edits kept.','视图有变动，保留最新编辑。')
+    : ''
   useEffect(()=>{
     let live=true
-    setUndone('')
     setDelivery(fix.delivery?'pending':'local')
     void fix.delivery?.then(value=>{if(live)setDelivery(value)})
     return ()=>{live=false}
@@ -121,7 +125,7 @@ function Receipt({fix,zh,repairs,disabled}:{fix:FixResult;zh:boolean;repairs:Rep
     <div>
       {b.action!=='none' && <button disabled={disabled} onClick={repairs.view}>{l('View canvas','查看画布')}</button>}
       {fix.undo && repairs.current===fix.undo && !undone && <button disabled={disabled} onClick={()=>{
-        setUndone(repairs.undo?.(fix.undo!)?l('Repair undone.','已撤销修复。'):l('View changed. Latest edits kept.','视图有变动，保留最新编辑。'))
+        if(fix.undo)setUndoResult({id:fix.undo,ok:!!repairs.undo?.(fix.undo)})
       }}>{l('Undo repair','撤销修复')}</button>}
       {b.outcome!=='verified' && <button disabled={disabled} onClick={repairs.review}>{l('Review diagnostics','打开诊断')}</button>}
     </div>

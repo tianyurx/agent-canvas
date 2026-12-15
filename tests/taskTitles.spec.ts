@@ -9,10 +9,10 @@ async function open(p:Page,zh=false){
     const spaces=[{id:'studio',name:'Canvas Studio',project:'Desktop',source:'conductor',branch:'release'}]
     const agents=[
       ['main','Desktop release',''],['one','Hume the 2nd','请检查安装包。不要上传。'],
-      ['two','Turing','验证多选归档'],['three','Cicero the 2nd','核对交接回执'],['four','Review settings','Some other work'],
+      ['two','Turing','验证多选归档'],['three','Cicero the 2nd',''],['four','Review settings','Some other work'],
       ['five','Agent 12','You are the reviewer for accessibility in the navigation and onboarding workflows'],
     ].map(([id,title,taskHint],i)=>({
-      id,sid:id,title,taskHint,space:'studio',provider:i===4?'claude':'codex',linked:true,kind:i?'child':'session',
+      id,sid:id,title,taskHint,spawnName:id==='three'?'check_release':undefined,space:'studio',provider:i===4?'claude':'codex',linked:true,kind:i?'child':'session',
       parent:i?'main':null,status:i===1?'working':'idle',model:'',history:false,updated:Date.now()-10000*i,context:null,total:null
     }))
     Object.assign(w,{isTauri:true,calls:[],__TAURI_INTERNALS__:{
@@ -51,6 +51,7 @@ test('smart titles default to task plus native nickname, search both, preserve n
   await open(p)
   await expect(node(p,'one')).toContainText('（检查安装包）Hume the 2nd')
   await expect(node(p,'two')).toContainText('（验证多选归档）Turing')
+  await expect(node(p,'three')).toContainText('（Check release）Cicero the 2nd')
   await expect(node(p,'four')).toContainText('Review settings')
   await expect(node(p,'four')).not.toContainText('Some other work')
   await expect(node(p,'five')).not.toContainText('You are')

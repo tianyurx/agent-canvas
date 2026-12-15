@@ -27,6 +27,17 @@ export function safeTitle(s:unknown):s is string{
     Array.from(s).length<=(/\p{Script=Han}/u.test(s)?20:60)&&s.trim().split(/\s+/).length<=8
 }
 
+// This is the task_name supplied at spawn, not a guess from a conversation.
+export function spawnLabel(a:Agent){
+  const raw=a.spawnName
+  if(!raw||a.provider!=='codex'||!canTitle(a)||!opaque(a)||raw.length>60||
+    !/^[\p{L}\d_-]+$/u.test(raw)||!/\p{L}/u.test(raw)||unsafe.test(raw)||/^[a-f\d-]{8,}$/i.test(raw))return ''
+  const human=raw.replace(/[_-]+/g,' ').trim().replace(/([a-z])(\d{2,})$/,'$1 $2')
+    .replace(/\b(ui|ux|api|qa|ro|cli|css|html|pdf|sdk|ai)\b/gi,w=>w.toUpperCase())
+    .replace(/^[a-z]/,w=>w.toUpperCase())
+  return safeTitle(human)&&human.toLowerCase()!==a.title.trim().toLowerCase()?human:''
+}
+
 export function assignment(a:Agent){
   const text=a.taskHint?.trim()
   if(!canTitle(a)||!opaque(a)||!text||text.length>240||unsafe.test(text)||/[\p{Cc}\p{Cf}]/u.test(text))return
@@ -73,9 +84,12 @@ export function titleFor(a:Agent,cache:Map<string,SavedTitle>,model:string){
   const manual=cache.get(taskKey(a))
   if(manual)return {label:manual.label}
   const hint=assignment(a)
-  if(!hint)return
+  if(!hint){
+    const label=spawnLabel(a)
+    return label?{label}:undefined
+  }
   const key=taskKey(a,hint.text)
   const previous=cache.get(key)
   if(previous?.model===model)return {label:previous.label}
-  return {label:hint.label||hint.fallback,generate:!hint.label&&model?{key,text:hint.text}:undefined}
+  return {label:hint.label||hint.fallback||spawnLabel(a),generate:!hint.label&&model?{key,text:hint.text}:undefined}
 }

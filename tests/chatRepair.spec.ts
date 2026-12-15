@@ -97,3 +97,24 @@ test('opt-in bug reports are independent of sync and simulated in preview, inclu
   await expect(page.getByText('Automatic bug reports · Off')).toBeVisible()
   expect(rpc).toEqual([])
 })
+
+test('an immediate undo keeps its receipt after the first paint',async({page})=>{
+  await page.goto('/')
+  await page.locator('.canvas-card').first().waitFor()
+  await search(page).fill('no-matches-for-fast-undo')
+  await expect(page.locator('.canvas-card')).toHaveCount(0)
+  await button(page,'Canvas chat').click()
+  await page.evaluate(()=>{
+    const observer=new MutationObserver(()=>{
+      const undo=Array.from(document.querySelectorAll<HTMLButtonElement>('.chat-receipt button:enabled'))
+        .find(el=>el.textContent==='Undo repair')
+      if(undo){observer.disconnect();undo.click()}
+    })
+    observer.observe(document.body,{subtree:true,childList:true,attributes:true})
+  })
+  const row=await ask(page,'Canvas is blank','verified')
+  await expect(search(page)).toHaveValue('no-matches-for-fast-undo')
+  await expect(page.locator('.canvas-card')).toHaveCount(0)
+  await expect(row.getByRole('status')).toHaveText('Repair undone.')
+  await expect(button(page,'Undo repair')).toHaveCount(0)
+})
