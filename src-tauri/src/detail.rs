@@ -510,11 +510,11 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
             "invalid log file",
         ));
     }
-    if let LogFormat::Standard(Some(sid)) = format {
-        if !crate::discovery::matches_rollout(&file, sid) {
-            return Err(io::Error::other("Codex session changed. Refresh sessions."));
-        }
-    }
+    let side_of = if let LogFormat::Standard(Some(sid)) = format {
+        crate::discovery::checked_rollout(&file, sid)?
+    } else {
+        None
+    };
     let end = before.unwrap_or(metadata.len()).min(metadata.len());
     let start = end.saturating_sub(FILE_WINDOW);
     let read_start = start.saturating_sub(1);
@@ -568,7 +568,14 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
                 LogFormat::Standard(_) => match value["type"].as_str() {
                     Some("response_item" | "event_msg" | "session_meta" | "turn_context") => {
                         source = "codex";
-                        codex_events(&value, at, &mut page)
+                        if side_of
+                            .as_deref()
+                            .is_some_and(|id| side_boundary(&value, id))
+                        {
+                            Vec::new()
+                        } else {
+                            codex_events(&value, at, &mut page)
+                        }
                     }
                     _ => {
                         if value["type"] == "assistant" {
@@ -765,6 +772,31 @@ fn claude_content(value: &Value, at: i64, include_user_text: bool) -> Vec<Activi
         })
         .take(RECORD_EVENTS)
         .collect()
+}
+
+// Only filter the injected envelope in an attached rollout. A user quoting
+// the same words, or an ordinary fork, must keep their original message.
+fn side_boundary(row: &Value, parent: &str) -> bool {
+    let p = &row["payload"];
+    if row["type"] != "response_item"
+        || p["type"] != "message"
+        || p["role"] != "user"
+        || !p["content"]
+            .as_array()
+            .is_some_and(|parts| parts.len() == 1)
+        || p["internal_chat_message_metadata_passthrough"]["content_item_kinds"][0] != "unknown"
+    {
+        return false;
+    }
+    let Some(text) = p["content"][0]["text"].as_str() else {
+        return false;
+    };
+    text.starts_with("Side conversation boundary.\n\nEverything before this boundary")
+        && text
+            .lines()
+            .find_map(|line| line.strip_prefix("Parent chat: "))
+            .and_then(|s| serde_json::from_str::<Value>(s).ok())
+            .is_some_and(|v| v["threadId"] == parent)
 }
 
 fn codex_events(value: &Value, at: i64, page: &mut Page) -> Vec<Activity> {

@@ -36,6 +36,7 @@ fn resolve_target(engine: &mut Engine, id: &str, updated: i64, indexed: &Path) -
     if agent.kind != "local"
         || !agent.linked
         || agent.parent.is_some()
+        || agent.side_of.is_some()
         || agent.history
         || !matches!(agent.status.as_str(), "quiet" | "recent")
         || !discovery::uuid(sid)

@@ -26,7 +26,7 @@ function publish(id: string, result?: Result) {
 }
 
 export function sessionCandidate(agent:Agent){
-  return isTauri() && Object.hasOwn(clients,agent.provider) && !agent.history && agent.status!=='archived' &&
+  return isTauri() && Object.hasOwn(clients,agent.provider) && !agent.sideOf && !agent.history && agent.status!=='archived' &&
     agent.kind==='local' && agent.linked && !agent.parent && agent.id.startsWith('l:'+agent.provider+':') && !!agent.sid
 }
 export function sessionActive(agent:Agent, detail:Detail|null){
@@ -85,6 +85,7 @@ export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refres
   const enabled = direct && !!draft.trim() && !busy && !uncertain && !changed && !active && ready
   const acp = provider !== 'codex' && provider !== 'claude'
   const hint = archived ? 'Archived chat. A new agent starts with just your draft.'
+    : agent.sideOf ? 'Use Open in Codex to continue this side chat. A new agent receives only your draft.'
     : !candidate ? 'Original chat unavailable. Copy your message or start a new agent with just your draft.'
     : installed === undefined ? 'Checking for the local client…'
     : !installed ? client + ' CLI unavailable. Copy your message or choose a new agent.'

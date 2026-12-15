@@ -13,7 +13,7 @@ You can also use Agent Canvas without Conductor. Bring coding agents and editor 
 <!-- workspace-preview -->
 **Development preview · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 
-Group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
 
 **0.42.11 EA1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 

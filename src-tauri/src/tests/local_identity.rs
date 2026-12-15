@@ -569,3 +569,283 @@ fn codex_status_looks_past_large_outputs_and_requires_thread_bound_progress() {
     );
     assert_eq!(activity_status(&mut f, SID), "recent");
 }
+#[test]
+fn attached_codex_chat_keeps_its_own_history_and_excludes_only_the_internal_envelope() {
+    let mut f = Fixture::new();
+    let path = codex(&f, "attached", CHILD, None);
+    let main = codex(&f, "main", SID, None);
+    let meta = json!({"type":"session_meta","payload":{"id":CHILD,"attached_thread":true,"forked_from_id":SID,"history_base":{"thread_id":"11111111-1111-4111-8111-111111111111"}}});
+    fs::write(&path, format!("{meta}\n")).unwrap();
+    let text=format!("Side conversation boundary.\n\nEverything before this boundary is inherited.\nParent chat: {{\"threadId\":\"{SID}\",\"hostId\":\"local\"}}");
+    let marker = json!({"type":"message","role":"user","internal_chat_message_metadata_passthrough":{"content_item_kinds":["unknown"]},"content":[{"type":"input_text","text":text}]});
+    activity(&path, "response_item", marker.clone(), 5);
+    activity(&main, "response_item", marker.clone(), 5);
+    let snap = f.e.scan(false, true);
+    let side = snap
+        .agents
+        .iter()
+        .find(|a| a.sid == CHILD && a.provider == "codex")
+        .unwrap();
+    let root = snap
+        .agents
+        .iter()
+        .find(|a| a.sid == SID && a.provider == "codex")
+        .unwrap();
+    assert_eq!(side.side_of.as_deref(), Some(SID));
+    assert!(side.parent.is_none() && root.side_of.is_none());
+    assert!(f.e.detail(&side.id, None).unwrap().events.is_empty());
+    assert_eq!(
+        f.e.detail(&root.id, None)
+            .unwrap()
+            .events
+            .last()
+            .unwrap()
+            .text,
+        text
+    );
+    let mut genuine = marker;
+    genuine["internal_chat_message_metadata_passthrough"]["content_item_kinds"] = json!(["text"]);
+    activity(&path, "response_item", genuine, 4);
+    activity(
+        &path,
+        "response_item",
+        json!({"type":"message","role":"assistant","content":[{"type":"output_text","text":"From side chat"}]}),
+        2,
+    );
+    let events = f.e.detail(&side.id, None).unwrap().events;
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[0].text, text);
+    assert_eq!(events[1].text, "From side chat");
+    let mut bad = meta;
+    bad["payload"]["forked_from_id"] = json!(CHILD);
+    fs::write(&path, format!("{bad}\n")).unwrap();
+    assert!(f
+        .e
+        .scan(false, true)
+        .agents
+        .iter()
+        .find(|a| a.id == side.id)
+        .unwrap()
+        .side_of
+        .is_none());
+}
+
+#[test]
+fn quiet_gap_needs_matching_codex_turn_and_current_history_offset() {
+    let mut f = Fixture::new();
+    f.e.home = f.base.canonicalize().unwrap();
+    let p = codex(&f, "pause", SID, None);
+    activity(
+        &p,
+        "event_msg",
+        json!({"type":"task_started","turn_id":"long"}),
+        110,
+    );
+    assert_eq!(activity_status(&mut f, SID), "recent");
+    let db = Connection::open(f.base.join(".codex/thread_history_1.sqlite")).unwrap();
+    db.execute_batch("CREATE TABLE thread_turns(thread_id TEXT, turn_id TEXT, status TEXT, completed_at INTEGER, rollout_end_byte_offset INTEGER, rollout_ordinal INTEGER);
+        CREATE TABLE thread_history_projection_state(thread_id TEXT,next_rollout_byte_offset INTEGER);").unwrap();
+    db.execute(
+        "INSERT INTO thread_turns VALUES(?1,'long','inProgress',NULL,NULL,3)",
+        [SID],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO thread_history_projection_state VALUES(?1,?2)",
+        params![SID, p.metadata().unwrap().len()],
+    )
+    .unwrap();
+    assert_eq!(activity_status(&mut f, SID), "working");
+    db.execute("UPDATE thread_turns SET turn_id='wrong'", [])
+        .unwrap();
+    assert_eq!(activity_status(&mut f, SID), "recent");
+    db.execute(
+        "UPDATE thread_turns SET turn_id='long',status='completed'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(activity_status(&mut f, SID), "recent");
+    db.execute("UPDATE thread_turns SET status='inProgress'", [])
+        .unwrap();
+    activity(&p, "event_msg", json!({"type":"token_count"}), 1);
+    assert_eq!(activity_status(&mut f, SID), "recent");
+    let project = || {
+        db.execute(
+            "UPDATE thread_history_projection_state SET next_rollout_byte_offset=?1",
+            [p.metadata().unwrap().len()],
+        )
+        .unwrap()
+    };
+    project();
+    assert_eq!(activity_status(&mut f, SID), "working");
+    activity(
+        &p,
+        "event_msg",
+        json!({"type":"turn_aborted","turn_id":"long"}),
+        0,
+    );
+    project();
+    assert_eq!(activity_status(&mut f, SID), "recent");
+    activity(
+        &p,
+        "event_msg",
+        json!({"type":"task_started","turn_id":"long"}),
+        305,
+    );
+    project();
+    assert_eq!(activity_status(&mut f, SID), "recent");
+}
+
+#[test]
+fn standalone_claude_work_needs_one_recent_unparked_busy_session() {
+    let mut f = Fixture::new();
+    f.e.home = f.base.canonicalize().unwrap();
+    claude(&f, "demo", CHILD);
+    let dir = f.base.join(".claude/sessions");
+    fs::create_dir_all(&dir).unwrap();
+    let status = |f: &mut Fixture| {
+        f.e.scan(false, true)
+            .agents
+            .into_iter()
+            .find(|a| a.sid == CHILD && a.provider == "claude")
+            .unwrap()
+            .status
+    };
+    let now = chrono::Utc::now().timestamp_millis();
+    let mut row =
+        json!({"pid":112,"sessionId":CHILD,"status":"busy","statusUpdatedAt":now,"updatedAt":now});
+    let write = |r: &serde_json::Value| fs::write(dir.join("112.json"), r.to_string()).unwrap();
+    write(&row);
+    assert_eq!(status(&mut f), "working");
+    let mut other = row.clone();
+    other["pid"] = json!(113);
+    fs::write(dir.join("113.json"), other.to_string()).unwrap();
+    assert_eq!(status(&mut f), "recent");
+    fs::remove_file(dir.join("113.json")).unwrap();
+    row["parkedJobId"] = json!("parked");
+    write(&row);
+    assert_eq!(status(&mut f), "recent");
+    row["parkedJobId"] = json!(null);
+    row["status"] = json!("idle");
+    write(&row);
+    assert_eq!(status(&mut f), "recent");
+    row["status"] = json!("busy");
+    row["updatedAt"] = json!(now - 100_000);
+    row["statusUpdatedAt"] = json!(now - 100_000);
+    write(&row);
+    assert_eq!(status(&mut f), "recent");
+}
+
+#[test]
+fn local_client_tail_follows_exact_sessions_and_terminal_rows() {
+    let mut f = Fixture::new();
+    f.e.home = f.base.canonicalize().unwrap();
+    let ant = f.e.home.join(format!(
+        ".gemini/antigravity/brain/{SID}/.system_generated/logs/transcript.jsonl"
+    ));
+    let cop =
+        f.e.home
+            .join(format!(".copilot/session-state/{SID}/events.jsonl"));
+    for file in [&ant, &cop] {
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+    }
+    let stamp = chrono::Utc::now().to_rfc3339();
+    let planner = |status: &str| json!({"type":"PLANNER_RESPONSE","created_at":stamp,"source":"MODEL","status":status});
+    let header = json!({"type":"session.start","id":CHILD,"data":{"producer":"copilot-agent","version":1,"sessionId":SID}});
+    let tool =
+        |kind: &str| json!({"type":kind,"id":SID,"timestamp":stamp,"data":{"toolName":"list"}});
+    let start = tool("tool.execution_start");
+    let done = tool("tool.execution_complete");
+    let running = planner("RUNNING");
+    let completed = planner("DONE");
+    let check = |f: &mut Fixture, a: &str, c: &str| {
+        let snap = f.e.scan(false, true);
+        for (client, status) in [("antigravity", a), ("copilot", c)] {
+            assert_eq!(
+                snap.agents
+                    .iter()
+                    .find(|item| item.sid == SID && item.provider == client)
+                    .unwrap()
+                    .status,
+                status,
+                "{client}"
+            );
+        }
+    };
+    fs::write(&ant, format!("{running}\n")).unwrap();
+    fs::write(&cop, format!("{header}\n{start}\n")).unwrap();
+    check(&mut f, "working", "working");
+    fs::write(&ant, format!("{running}\n{completed}\n")).unwrap();
+    check(&mut f, "recent", "working");
+    fs::write(&cop, format!("{header}\n{start}\n{done}\n")).unwrap();
+    check(&mut f, "recent", "recent");
+    fs::write(&ant, format!("{running}\n{{")).unwrap();
+    fs::write(&cop, format!("{header}\n{start}\n{{")).unwrap();
+    check(&mut f, "recent", "recent");
+}
+
+#[test]
+fn codex_pages_require_one_registered_tip_and_a_single_chain() {
+    let mut f = Fixture::new();
+    f.e.home = f.base.canonicalize().unwrap();
+    let first = codex(&f, &format!("initial-{SID}"), SID, None)
+        .canonicalize()
+        .unwrap();
+    let tip = codex(&f, &format!("next-{SID}_{CHILD}"), SID, None)
+        .canonicalize()
+        .unwrap();
+    let page = |file: &std::path::Path, base: Option<&str>, body: &str| {
+        let meta = json!({"type":"session_meta","payload":{"id":SID,"session_id":SID,"history_mode":"paginated","history_base":{"thread_id":base}}});
+        let event = json!({"type":"response_item","payload":{"role":"user","type":"message","content":[{"type":"input_text","text":body}]}});
+        fs::write(file, format!("{meta}\n{event}\n")).unwrap();
+    };
+    page(&tip, Some(SID), "Latest");
+    activity(
+        &tip,
+        "event_msg",
+        json!({"type":"task_started","turn_id":"live"}),
+        2,
+    );
+    page(&first, None, "Old");
+    let blocked = |f: &mut Fixture| {
+        let snap = f.e.scan(false, true);
+        assert_eq!(snap.ambiguous_logs, Some(1));
+        assert!(!snap.agents.iter().any(|a| a.provider == "codex"));
+    };
+    blocked(&mut f);
+    let db = Connection::open(f.base.join(".codex/state_5.sqlite")).unwrap();
+    db.execute_batch("CREATE TABLE threads(id TEXT, rollout_path TEXT, archived INTEGER);")
+        .unwrap();
+    db.execute(
+        "INSERT INTO threads VALUES (?1,?2,0)",
+        params![SID, first.to_str()],
+    )
+    .unwrap();
+    blocked(&mut f);
+    db.execute("UPDATE threads SET rollout_path=?1", [tip.to_str()])
+        .unwrap();
+    let snap = f.e.scan(false, true);
+    assert!(snap.ambiguous_logs.is_none());
+    let all: Vec<_> = snap
+        .agents
+        .iter()
+        .filter(|a| a.provider == "codex")
+        .collect();
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].status, "working");
+    assert_eq!(f.e.files[&all[0].id], tip);
+    only(&f, &all[0].id, "Latest");
+    db.execute("UPDATE threads SET archived=1", []).unwrap();
+    blocked(&mut f);
+    db.execute("UPDATE threads SET archived=0", []).unwrap();
+    page(&first, Some(CHILD), "Cycle");
+    blocked(&mut f);
+    page(&first, None, "Old");
+    let copy = codex(&f, &format!("copy-{SID}_{CHILD}"), SID, None);
+    page(&copy, Some(SID), "Copy");
+    blocked(&mut f);
+    fs::remove_file(copy).unwrap();
+    let fork = codex(&f, &format!("fork-{SID}_{CID}"), SID, None);
+    page(&fork, Some(SID), "Other tip");
+    blocked(&mut f);
+}

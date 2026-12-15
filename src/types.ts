@@ -1,5 +1,6 @@
 export type Space = { id: string; created?: number; name: string; directoryName?: string; canvasName?: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
 export type Agent = {
+  sideOf?: string
   id: string; space: string; parent: string | null; provider: string; title: string; previousTitle?: string; canvasName?: string
   status: string; model: string; created?: number; updated: number; sid: string; kind: 'session' | 'local' | 'child'
   total: number | null; context: number | null; linked: boolean; history: boolean; routeRevision?: string

@@ -1,4 +1,6 @@
+mod client_activity;
 mod codex_activity;
+mod codex_index;
 mod names;
 use chrono::{DateTime, Utc};
 use rusqlite::{Connection, OpenFlags};
@@ -36,6 +38,9 @@ pub struct Agent {
     pub created: Option<i64>,
     pub space: String,
     pub parent: Option<String>,
+    // Attached chats have independent histories and are not delegated agents.
+    #[serde(rename = "sideOf", skip_serializing_if = "Option::is_none")]
+    pub side_of: Option<String>,
     pub provider: String,
     pub title: String,
     #[serde(rename = "previousTitle", skip_serializing_if = "Option::is_none")]
@@ -187,7 +192,10 @@ pub(crate) fn line_header(file: &fs::File) -> Option<Value> {
 #[derive(Clone, Default)]
 struct Header {
     // Bound to the same file identity, size and modification time as this header.
-    activity: std::sync::OnceLock<Option<i64>>,
+    activity: std::sync::OnceLock<Option<(String, i64)>>,
+    paginated: bool,
+    history_base: Option<String>,
+    side_of: Option<String>,
     id: String,
     created: Option<i64>,
     parent: String,
@@ -214,6 +222,14 @@ fn header(file: &fs::File) -> Option<Header> {
         .into();
     Some(Header {
         activity: Default::default(),
+        paginated: m["history_mode"] == "paginated",
+        history_base: m["history_base"]["thread_id"].as_str().map(str::to_owned),
+        // history_base can point to a different ancestor after a fork.
+        // The attached chat belongs to the direct fork source.
+        side_of: m["forked_from_id"]
+            .as_str()
+            .filter(|p| m["attached_thread"] == true && uuid(p) && **p != id)
+            .map(str::to_owned),
         created: created_at(&string(m, "timestamp"))
             .or_else(|| created_at(&string(&v, "timestamp"))),
         id,
@@ -230,7 +246,14 @@ fn header(file: &fs::File) -> Option<Header> {
 }
 
 pub(crate) fn matches_rollout(file: &fs::File, sid: &str) -> bool {
-    header(file).is_some_and(|h| h.id == sid)
+    checked_rollout(file, sid).is_ok()
+}
+
+pub(crate) fn checked_rollout(file: &fs::File, sid: &str) -> std::io::Result<Option<String>> {
+    header(file)
+        .filter(|h| h.id == sid)
+        .map(|h| h.side_of)
+        .ok_or_else(|| std::io::Error::other("Codex session changed. Refresh sessions."))
 }
 
 impl Engine {
@@ -375,6 +398,7 @@ impl Engine {
             let title = get(9);
             out.agents.push(Agent {
                 id: format!("s:{cid}"),
+                side_of: None,
                 space,
                 provider: get(7).to_ascii_lowercase(),
                 kind: "session".into(),
@@ -564,6 +588,7 @@ impl Engine {
             .unwrap_or_else(|| self.home.join(".codex"))
             .join("sessions");
         let mut previous = std::mem::take(&mut self.headers);
+        let mut rollouts = std::collections::BTreeMap::<String, Vec<PathBuf>>::new();
         for f in entries(&codex)
             .flat_map(|p| entries(&p))
             .flat_map(|p| entries(&p))
@@ -601,20 +626,32 @@ impl Engine {
                     h
                 }
             };
-            self.headers.insert(f.clone(), (stamp, h.clone()));
-            let date = modified
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis() as i64;
-            let key = standalone_id("codex", &h.id);
-            unique(&mut index, key.clone(), f);
+            rollouts.entry(h.id.clone()).or_default().push(f.clone());
+            self.headers.insert(f, (stamp, h));
+        }
+        let state_db = std::cell::OnceCell::new();
+        for (sid, paths) in rollouts {
+            let key = standalone_id("codex", &sid);
+            let chosen = match paths.as_slice() {
+                [only] => Some(only),
+                _ => state_db
+                    .get_or_init(|| codex_index::open(&codex.parent()?.join("state_5.sqlite")))
+                    .as_ref()
+                    .and_then(|db| codex_index::current_segment(db, &sid, &paths, &self.headers)),
+            };
+            index.insert(key.clone(), chosen.cloned());
+            let Some((stamp, h)) = chosen.and_then(|p| self.headers.get(p)) else {
+                continue;
+            };
+            let date = stamp.millis().unwrap_or_default();
             if h.child {
                 if !seen.contains(&key) {
-                    codex_children.push((h, date));
+                    codex_children.push((h.clone(), date));
                 }
             } else if local && !seen.contains(&key) && date >= since {
                 let mut agent = standalone_agent("codex", &h.id, &h.project, date, now);
                 agent.created = h.created;
+                agent.side_of.clone_from(&h.side_of);
                 standalone.push(agent);
             }
         }
@@ -773,10 +810,14 @@ impl Engine {
         out.agents.extend(children);
         // Only inspect linked, unambiguous logs after parent resolution. Conductor
         // owns the status of its own sessions, even when a local log also exists.
+        if local {
+            client_activity::apply(&self.home, &self.files, &mut out.agents, now);
+        }
+        let history_db = std::cell::OnceCell::new();
         for agent in &mut out.agents {
             if agent.provider != "codex"
                 || agent.history
-                || agent.status != "recent"
+                || !(0..codex_activity::MAX_AGE).contains(&(now - agent.updated))
                 || !matches!(agent.kind.as_str(), "local" | "child")
             {
                 continue;
@@ -787,10 +828,22 @@ impl Engine {
             let Some((stamp, header)) = self.headers.get(file) else {
                 continue;
             };
-            let at = header
+            let work = header
                 .activity
                 .get_or_init(|| codex_activity::latest(file, stamp, &header.id));
-            if at.is_some_and(|at| (0..RECENT_MS).contains(&(now - at))) {
+            let Some((turn, at)) = work else { continue };
+            let age = now - at;
+            if (0..RECENT_MS).contains(&age)
+                || ((RECENT_MS..codex_activity::MAX_AGE).contains(&age)
+                    && history_db
+                        .get_or_init(|| {
+                            codex_index::open(&codex.parent()?.join("thread_history_1.sqlite"))
+                        })
+                        .as_ref()
+                        .is_some_and(|db| {
+                            codex_activity::still_open(db, &header.id, turn, stamp.length)
+                        }))
+            {
                 agent.status = "working".into();
             }
         }

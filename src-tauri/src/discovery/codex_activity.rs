@@ -7,6 +7,21 @@ use std::{
 };
 
 const WINDOW: u64 = 256 * 1024;
+pub(super) const MAX_AGE: i64 = 300_000;
+
+// The history projection can lag the log or retain abandoned turns. It may
+// extend a recent open signal only for the exact turn at the same file end.
+pub(super) fn still_open(db: &rusqlite::Connection, sid: &str, turn: &str, len: u64) -> bool {
+    db.query_row(
+        "SELECT t.turn_id=?2 AND t.status='inProgress' AND t.completed_at IS NULL
+            AND t.rollout_end_byte_offset IS NULL AND p.next_rollout_byte_offset=?3
+            FROM thread_turns t JOIN thread_history_projection_state p USING(thread_id)
+            WHERE t.thread_id=?1 ORDER BY t.rollout_ordinal DESC LIMIT 1",
+        rusqlite::params![sid, turn, len],
+        |row| row.get::<_, bool>(0),
+    )
+    .unwrap_or(false)
+}
 
 #[derive(Deserialize)]
 struct Row<'a> {
@@ -34,7 +49,7 @@ struct Item<'a> {
     phase: Option<&'a str>,
 }
 
-pub(super) fn latest(path: &Path, stamp: &Stamp, sid: &str) -> Option<i64> {
+pub(super) fn latest(path: &Path, stamp: &Stamp, sid: &str) -> Option<(String, i64)> {
     let mut file = crate::detail::open_log(path).ok()?;
     let metadata = file.metadata().ok()?;
     if !metadata.is_file()
@@ -52,7 +67,7 @@ pub(super) fn latest(path: &Path, stamp: &Stamp, sid: &str) -> Option<i64> {
         let mut bytes = vec![0; (stamp.length - start) as usize];
         file.read_exact(&mut bytes).ok()?;
         match last_work(&bytes, sid, start > 0) {
-            Turn::Running(_, at) => return Some(at),
+            Turn::Running(id, at) => return Some((id.to_owned(), at)),
             Turn::Stopped => return None,
             Turn::Unknown => continue,
         }

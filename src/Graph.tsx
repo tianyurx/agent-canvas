@@ -158,7 +158,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
     : member ? GitBranch : root ? Workflow : provider.icon
   const scope = member ? [displayName(space), space.project].filter(Boolean).join(' · ') : artifact ? (parent===workbenchKey?'Deliverable':space.branch==='Source code'?'Source code':'Artifact') : overview
     ? `${sessionCount.toLocaleString()} ${sessionCount === 1 ? 'session' : 'sessions'}`
-    : root ? ['Workspace', space.directoryName].filter(Boolean).join(' · ') : branch.kind === 'subagent' ? 'Subagent' : provider.name
+    : root ? ['Workspace', space.directoryName].filter(Boolean).join(' · ') : agent.sideOf ? 'Side chat' : branch.kind === 'subagent' ? 'Subagent' : provider.name
   const origin = data.related ? [displayName(space), space.branch].filter(Boolean).join(' · ') : ''
   const detail = member ? space.branch : root ? [space.project, space.branch].filter(Boolean).join(' · ') : ''
   const activeWorkspaceStatus = branch.priority === 0 ? 'working' : branch.priority === 1 ? 'waiting' : null
@@ -181,7 +181,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
         <div className="canvas-card__title">{title}</div>
         <div className="canvas-card__meta">
           {data.related && <GitBranch size={12} aria-label="Related agent" />}
-          <span className="canvas-card__scope" title={[origin, detail, scope].filter(Boolean).join(' · ')}>{origin || scope || 'Workspace'}</span>
+          <span className="canvas-card__scope" title={[origin, detail, scope].filter(Boolean).join(' · ')}>{agent?.sideOf ? scope : origin || scope || 'Workspace'}</span>
           {status && (
             <span className="canvas-card__status" data-status={scopeState} title={status}>
               <span className="canvas-card__status-dot" />{!member && status}

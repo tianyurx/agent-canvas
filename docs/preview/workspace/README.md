@@ -39,3 +39,20 @@ Check the destination and remove sensitive details from the text as well as the 
 Direct sends to eligible local Conductor chats require macOS, Accessibility permission and confirmation. If a draft is the only option, review it in the destination.
 
 ![Preview of the project handoff and its next question](preview.png)
+
+<!-- side-chat -->
+## 6. Three chats have the same name. Which one is working?
+
+Select the Codex side chat, then choose **View main chat**. Canvas follows the parent link and keeps each draft separate. If the parent is missing, it won’t guess from the title.
+
+Simulated data. The app header shows the 0.42.11 base version. This feature requires the development source.
+
+**01 · Side chat**
+
+![Three Codex nodes named Demo · Release, with the side chat selected](side-chat.png)
+
+**02 · Main chat**
+
+![The linked main chat shows the latest reply and a Working status](main-chat.png)
+
+For a split Codex log, Canvas reads the current segment only when the local index and the sequence of files agree. For earlier segments open Codex. Quiet means there is no recent activity signal. Check the original chat before starting another run.

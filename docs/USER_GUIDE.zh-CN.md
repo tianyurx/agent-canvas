@@ -3,7 +3,7 @@
 <!-- workspace-preview -->
 **开发预览 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
 
-给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。这些功能已进入公开源码，0.42.11 EA1 安装包和网页演示尚未包含。示例使用模拟数据。
+区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。这些功能已进入公开源码，0.42.11 EA1 安装包和网页演示尚未包含。示例使用模拟数据。
 
 **0.42.11 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
@@ -86,6 +86,16 @@ Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat �
 - 打开 **Settings → Accounts & usage → Canvas account → Preferences & local history** 查看本机偏好。本版偏好保存在当前设备，模型表现记录由 **Canvas assistant** 中的独立选项控制。
 
 想先看看启动提示，可以在[本地演示服务器](README.zh-CN.md#本地演示)打开 `/#welcome`。演示不会扫描你的设备。
+
+## 找到 Codex 主对话
+
+> 开发预览 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
+
+两个 Codex 节点可能同名。标有 **Side chat** 的节点是单独的侧对话。选中后，点击 Chat 页签上方的 **View main chat**，就能在画布中定位对应的主对话。按钮同时显示主对话状态。两边的消息和草稿各自保留。如果缺少主对话或无法唯一确定，检查 **Standalone sessions** 筛选或回到原客户端查看。Canvas 不会按同名猜测。
+
+空的侧对话还没有自己的消息。选 **Open in Codex** 可回原客户端继续聊。**New agent** 会带着草稿另开对话。
+
+Codex 可能把长会话分成多个文件。如果这些文件属于同一条分段链，且本机索引确认了当前文件，Canvas 只显示一个会话并读取当前文件。更早的分段可回 Codex 查看。无法核实的重复记录继续隐藏。
 
 ## 查看不同平台的用量
 
@@ -176,7 +186,11 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49438864342)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
 
-顶部 **Working** 统计当前视图中的执行中 Agent，包含折叠分支。独立 Codex 会话和原生子 Agent 依据近 90 秒内的轮次开始或执行记录判断。检测到完成、最终回复或中断时会退出计数。**Recent** 只表示日志近期更新。长时间没有新记录或最近的日志片段缺少执行证据时，仍在运行的任务也可能暂时不计入，重试前请核对原会话。
+> 开发预览 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
+
+顶部 **Working** 统计当前视图中的执行中 Agent，包含折叠分支。Conductor 提供自己的状态。独立 Codex 会话和原生子 Agent 依据近 90 秒的回合开始或执行记录判断。如果本机历史与日志末尾一致，并且同一回合仍在进行，静默时最多保留到最后一次执行记录后 5 分钟。完成、最终回复或中断会清除运行标记。
+
+独立 Claude Code 会话需有唯一、有效的忙碌记录。Antigravity 需在日志末尾报告规划仍在运行，Copilot CLI 则需报告工具启动。这些信号在 90 秒后过期。**Recent** 和 **Quiet** 只说明日志新旧，不能推断任务完成。长时间没有新记录或客户端缺少运行信号时可能漏报，重试前请核对原会话。
 
 ## 跟进一次发布
 

@@ -3,7 +3,7 @@
 <!-- workspace-preview -->
 **Development preview · [Which workspace needs you first?](preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 
-Group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. These changes are in the source code. The 0.42.11 EA1 downloads and the browser demo do not include them. All examples use simulated data.
 
 **0.42.11 EA1 · [Find a screenshot from an agent reply](preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
@@ -86,6 +86,16 @@ The desktop app starts automatic setup by default. It can run status checks for 
 - Open **Settings → Accounts & usage → Canvas account → Preferences & local history** to review local defaults. This release keeps them on this device. Model performance history has its own control under **Canvas assistant**.
 
 To try the first-run message without scanning your device, use `/#welcome` on the [local demo server](../README.md#run-the-demo).
+
+## Find the main Codex chat
+
+> Development preview · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
+
+Two Codex nodes can have the same title. **Side chat** marks a separate conversation. Select it and choose **View main chat** above the Chat tab to open its exact parent in Canvas. The button shows the parent's own status. Canvas keeps messages and drafts separate. If the parent is missing or ambiguous, check **Standalone sessions** and open the original client. Canvas never guesses from a title.
+
+An empty side chat has no messages of its own. To continue it use **Open in Codex**. **New agent** starts a separate conversation with your draft.
+
+Codex may split a long thread into several files. When those files form a single chain and the local index confirms its current file, Canvas shows the conversation once and reads that file. Use Codex for earlier segments. Unresolved copies stay hidden.
 
 ## Check usage by platform
 
@@ -176,7 +186,11 @@ Use **⌘K** on Mac or **Ctrl K** on Windows and Linux. Expand a workspace, then
 
 Standalone history includes supported records from Claude Code, Codex, Antigravity, Muse, VS Code Chat and Copilot CLI. A recent timestamp cannot tell you whether a process is still running. The [Windows and Ubuntu installation check](https://github.com/tianyurx/agent-canvas/actions/runs/49438864342) uses six synthetic sessions. External client versions and local formats vary.
 
-**Working** counts agents in the current view, including collapsed branches. For standalone Codex sessions and native Codex subagents, Canvas looks for a turn start or execution activity within the last 90 seconds. A completion, final answer or interruption clears that signal. Only recent, unambiguous logs qualify. When a long operation goes silent or its activity falls outside the read window, a running agent may drop out of the count. Check the original session before starting a second run.
+> Development preview · [Three chats have the same name. Which one is working?](preview/workspace/README.md)
+
+**Working** counts agents in the current view, including collapsed branches. Conductor supplies its own status. For standalone Codex chats and native Codex subagents, Canvas looks for a turn start or execution in the last 90 seconds. During a pause, local Codex history can extend this to five minutes from the last work record if the same turn is still open and history matches the log end. Completion, a final answer or interruption clears the signal.
+
+Canvas also checks for a recent unambiguous Claude Code busy record, a running Antigravity planner or a Copilot CLI tool start at the end of a local log. These signals expire after 90 seconds. **Recent** and **Quiet** describe log age. Neither proves completion. Long silent runs and clients without activity records can be missed. Check the original session before retrying.
 
 ## Follow a release
 

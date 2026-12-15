@@ -228,6 +228,9 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
 }) {
   const id = agent?.id
   const conductor: boolean = canHandoff(agent)
+  const parents = agent?.sideOf ? agents.filter(a => a.provider==='codex' && a.sid===agent.sideOf &&
+    a.id!==id && a.linked && !a.history && !a.id.startsWith('managed:')) : []
+  const sideParent = parents.length===1 ? parents[0] : undefined
   const draft = useSyncExternalStore(drafts.subscribe, () => draftKey ? drafts.read()[draftKey] ?? '' : '')
   const linked=child?.thread
   const runner=managed??linked
@@ -400,7 +403,8 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
           <span className="agent-status" title={agent.status==='recent'
             ? 'The log changed recently. There is no clear sign of a running turn.'
             : agent.status==='working' && agent.provider==='codex' && (agent.kind==='local'||agent.kind==='child')
-              ? 'Codex recorded work on an open turn within the last 90 seconds.' : undefined}>
+              ? 'Codex recorded work within 90 seconds, or its local history confirms the same open turn for up to five minutes.'
+            : agent.status==='working' && agent.kind==='local' ? 'The local client reported recent activity on this session.' : undefined}>
             <StatusDot status={agent.status} />{statusText[agent.status] ?? agent.status}
           </span>
         </div>
@@ -412,7 +416,7 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
         <div className="summary-meta">
           {space && <button className="workspace-jump" title={nameHint(space)} onClick={() => visit(spaceKey(space.id))}><Folder size={12} />{displayName(space)}</button>}
           {agent.model && <span title={agent.model}>{agent.model}</span>}
-          <span>{managed ? 'Canvas' : agent.kind === 'child' ? 'Subagent' : agent.kind === 'local' ? 'Standalone' : 'Conductor'}</span>
+          <span>{managed ? 'Canvas' : agent.sideOf ? 'Side chat' : agent.kind === 'child' ? 'Subagent' : agent.kind === 'local' ? 'Standalone' : 'Conductor'}</span>
         </div>
         {!!agent.updated && <time className="session-time" dateTime={new Date(agent.updated).toISOString()}>Updated {date.format(agent.updated)}</time>}
         <SessionUsage agent={agent} detail={current} open={showUsage}/>
@@ -435,6 +439,14 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
             targets={recipients.filter(target => target.id !== agent.id)} onDraft={forward} preview={!native} />
         </div>
       </div>
+      {agent.sideOf && <div className="side-origin">
+        <span>Side chat · {agent.sid.slice(-6)}</span>
+        {sideParent ? <button className="toolbar-button" title={displayName(sideParent)+' · '+sideParent.sid.slice(-6)}
+          onClick={()=>visit(agentKey(sideParent.id))}>
+          <StatusDot status={sideParent.status}/>View main chat · {statusText[sideParent.status]??sideParent.status}
+          <ArrowUpRight size={13}/>
+        </button> : <span>Main chat unavailable in this view</span>}
+      </div>}
       <div className="inspector-tabs report-tabs" aria-label="Activity type">
         <button className={tab === 'chat' ? 'is-current' : ''} aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}>Chat</button>
         <button className={tab === 'artifacts' ? 'is-current' : ''} aria-pressed={tab === 'artifacts'} onClick={() => setTab('artifacts')}>Artifacts{!!files.length && <span> {files.length}</span>}</button>
@@ -459,6 +471,7 @@ function Inspector({ showUsage, handoff, agents, child,draftKey,respond, proceed
             <Archive size={13} />{loadingOlder ? 'Loading…' : 'Load earlier'}
           </button>}
           {latest && events.length === 0 && <p className="inspector-hint">{tab === 'activity' && toolsOnly ? 'No tool activity' :
+            agent.sideOf && before == null && !latest.warning ? 'No messages in this side chat yet. Earlier messages are in the main chat.' :
             tab==='chat'&&managed&&!managed.started&&draft ? (/[\u3400-\u9fff]/.test(draft)?
               '草稿还未发送。可以继续补充要求，点击 Start 开始对话。':'Your draft is ready. Edit it below and choose Start to send.') : 'No messages yet'}</p>}
           {managed?.note && tab==='chat' && <RunNote note={managed.note} />}
