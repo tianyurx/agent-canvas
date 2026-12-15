@@ -2,7 +2,7 @@
 
 ## Quick start
 
-**[Open the seven-step guide in your browser](https://canvas.playrill.app/quick-start.html)** · [简体中文](https://canvas.playrill.app/quick-start-zh.html)
+[See all seven full-size screenshots](quick-start/README.md) · **[Open the seven-step guide in your browser](https://canvas.playrill.app/quick-start.html)** · [简体中文](https://canvas.playrill.app/quick-start-zh.html)
 
 A team is checking 12 CSV files before a release. The files passed, but the default export format is still undecided. Tap the illustration on each page to see what happens. Use **Next**, **Back**, the dots or the arrow keys to move between steps. Switch languages at any point. **Skip** and **Finish** both lead to **Replay guide**.
 

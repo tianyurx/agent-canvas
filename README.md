@@ -1,20 +1,26 @@
 # Universal Agent Canvas
 
-**See how your AI agents work together.**
+**Claude Code and Codex are both working. Who’s waiting on whom, and what needs your attention?**
 
-Use Conductor on your Mac as usual. In Agent Canvas, group branches across workspaces, trace messages between Claude Code and Codex, and see who changed a shared file.
+Agent Canvas is an open-source desktop app that puts coding tasks on one map. Click a card to read the reply and inspect linked files. Follow an arrow to see why a task had to wait. Before handing work to another agent, review exactly what it will receive.
 
-You can also use Agent Canvas without Conductor. Bring coding agents and editor chats onto the same desktop canvas, or ask a local Ollama model to review a brief.
+[简体中文](docs/README.zh-CN.md) · **[Try the seven-step guide](https://canvas.playrill.app/quick-start.html)** · [Full-size screenshots](docs/quick-start/README.md) · [Download](#download) · [User guide](docs/USER_GUIDE.md)
 
-[简体中文](docs/README.zh-CN.md) · [Quick start](https://canvas.playrill.app/quick-start.html) · [Download](#download) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [User guide](docs/USER_GUIDE.md) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
+## Quick start
 
-**[Quick start · Try seven interactive steps](https://canvas.playrill.app/quick-start.html)** · [Illustrated guide](docs/USER_GUIDE.md#quick-start)
+Have Codex check 12 CSV files and Claude Code review the results. Use **Message** to ask Codex a question. Use **Canvas chat** to plan work for both agents.
 
-Follow Claude Code and Codex through a check of 12 CSV files. Open a session, trace a wait and see why an unrelated logo change stays out of the handoff. Try it on your phone or computer without installing or signing in. The examples use sample data, send no messages and use no model quota.
+[![Seven steps with sample data. Open a session, ask a question, divide work, check decisions and waits, review a handoff and compare schedules.](docs/quick-start/overview-en.png)](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#quick-start)
 
-The in-app tour is a development preview. It is not included in the 0.42.11 EA1 downloads.
+[Choose a step on the website](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#quick-start) · [Jump to the handoff](https://canvas.playrill.app/quick-start.html#step-6) · [Step-by-step instructions](docs/USER_GUIDE.md#quick-start)
 
-**[Try the separate handoff demo](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo)** · No install or sign-in. Use sample data to choose what Codex receives from Claude Code. The browser demo runs no agents.
+Try it on a phone or computer without signing in. The walkthrough uses sample data, sends no messages and uses no model quota. The in-app tour is a development preview and is not included in the 0.42.11 EA1 downloads.
+
+Use Conductor on your Mac as usual and follow branches, messages and file changes across workspaces. You can also use standalone sessions, bring in editor chats or ask a local Ollama model to review a brief. See the [35 harness profiles](docs/HARNESSES.md) for what each tool supports.
+
+[Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
+
+## Release notes and development previews
 
 <!-- workspace-preview -->
 **Development preview · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)

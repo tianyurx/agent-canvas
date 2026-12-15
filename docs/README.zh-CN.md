@@ -1,20 +1,26 @@
 # Universal Agent Canvas
 
-**一张图看清 AI Agent 如何协作。**
+**Claude Code 和 Codex 同时工作，谁在等谁？下一步该交给谁？**
 
-在 Mac 上照常使用 Conductor。打开 Agent Canvas，把不同工作区的分支归到同一任务下，追踪 Claude Code 和 Codex 之间的消息，看谁在等谁、谁改过同一份文件。
+Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放在一张图上。点卡片看回复和文件，沿箭头查等待原因。需要换人时，先看清对方会收到什么，再确认交接。
 
-不使用 Conductor 也能用 Agent Canvas。你可以在同一张桌面画布上查看编程 Agent 和编辑器对话，或让本地 Ollama 模型审阅简报。
+[English](../README.md) · **[体验七步指引](https://canvas.playrill.app/quick-start-zh.html)** · [逐张看大图](quick-start/README.zh-CN.md) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md)
 
-[English](../README.md) · [新手指引](https://canvas.playrill.app/quick-start-zh.html) · [下载](#下载) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [使用指南](USER_GUIDE.zh-CN.md) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
+## 用七步检查一次文件导出
 
-**[新手指引 · 7 步互动演示](https://canvas.playrill.app/quick-start-zh.html)** · [逐步图解](USER_GUIDE.zh-CN.md#新手指引)
+让 Codex 核对 12 份 CSV 文件，再请 Claude Code 复核。只想追问 Codex，就用 **Message**。需要两个助手一起做，就用 **Canvas chat** 预览分工。
 
-跟着 Claude Code 和 Codex 检查 12 份 CSV 文件。点开会话、核实等待关系，看看交给 Codex 的内容里为什么要删去一条改图标的要求。手机和电脑都能用，免安装、免登录。演示只用模拟数据，不发送消息，不消耗模型额度。
+[![新手指引七步图解。查看会话、追问、分工、处理待办、核实等待、交接任务和检查排期。示例使用模拟数据。](quick-start/overview-zh.png)](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#quick-start)
 
-应用内新手指引仍在开发预览中，0.42.11 EA1 安装包尚未包含。
+[打开图解，点任一步练习](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#quick-start) · [直接试试交接](https://canvas.playrill.app/quick-start-zh.html#step-6) · [在使用指南里按步骤查找](USER_GUIDE.zh-CN.md#新手指引)
 
-**[单独练习一次交接](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)** · 无需安装或登录。用模拟数据选择从 Claude Code 交给 Codex 的内容，网页不会运行真实 Agent。
+手机和电脑都能试。无需登录。示例使用模拟数据，不发送消息，不消耗模型额度。应用内指引仍在开发预览中，0.42.11 EA1 安装包尚未包含。
+
+在 Mac 上可以照常用 Conductor，跨工作区查看分支、消息和改过的文件。不用 Conductor 也能查看独立会话和编辑器对话，或让本地 Ollama 模型审阅简报。查看 [35 个 Harness 启动配置](HARNESSES.zh-CN.md)，了解每种工具的支持范围。
+
+[Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
+
+## 版本更新和开发预览
 
 <!-- workspace-preview -->
 **开发预览 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)

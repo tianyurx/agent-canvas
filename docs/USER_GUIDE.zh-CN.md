@@ -2,7 +2,7 @@
 
 ## 新手指引
 
-**[在浏览器中体验七步指引](https://canvas.playrill.app/quick-start-zh.html)** · [English](https://canvas.playrill.app/quick-start.html)
+[逐张查看七张完整截图](quick-start/README.zh-CN.md) · **[在浏览器中体验七步指引](https://canvas.playrill.app/quick-start-zh.html)** · [English](https://canvas.playrill.app/quick-start.html)
 
 发布前，团队要核对 12 份 CSV 文件。文件都通过了检查，但默认导出格式还没定。点每页的示意图查看结果，用「下一步」「上一步」、圆点或方向键翻页，随时可以切换中英文。点「跳过」或「完成」后都可以重新体验。
 
