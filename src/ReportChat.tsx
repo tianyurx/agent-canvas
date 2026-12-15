@@ -1,7 +1,10 @@
 import { createContext, createElement, Fragment, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { compiler, RuleType } from 'markdown-to-jsx/react'
-import { ArrowUpRight, BookOpen, Bot, Check, ChevronRight, Copy, FileText, Paperclip, Quote, Terminal } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Bot, Check, ChevronRight, Copy, FileText, Globe, Paperclip, Quote, Terminal } from 'lucide-react'
 import { citationSlot, markdownLimit, replyCitations, type ReplyFile } from './replyCitations'
+import { browserUpdate, isProgress } from './codexMessages'
+import { chatLanguage } from './CanvasComposer'
+import { groupThinking, ThinkingGroup } from './ThinkingGroup'
 import { conductorAttachments } from './userBubble'
 import { addressOf, codeAddress, type Artifact } from './artifacts'
 import { agentKey, spaceKey } from './nodes'
@@ -15,7 +18,7 @@ type Resources = { library: Library; files: Artifact[]; visit: (key: string) => 
 export const ReportResources = createContext<Resources | null>(null)
 const native = isTauri()
 const time = new Intl.DateTimeFormat('en-US', { hour:'2-digit', minute:'2-digit', hour12:false })
-const labels = { assistant:'Agent', user:'You', system:'System', tool:'Tool call', result:'Tool result' }
+const labels = { thinking:'Thinking', assistant:'Agent', user:'You', system:'System', tool:'Tool call', result:'Tool result' }
 
 function ReportLink({ href, children }: { href?: string; children?: ReactNode }) {
   const resources = useContext(ReportResources)
@@ -94,8 +97,8 @@ function CopyMessage({ text, label }: { text:string; label:string }) {
     <span aria-live="polite">{state === 'ok' ? 'Copied' : state === 'error' ? 'Select text to copy' : 'Copy'}</span></button>
 }
 
-export function ActivityEvent({ event, chat = false, latest = false, conductor = false }: {
-  event:Activity; chat?:boolean; latest?:boolean; conductor?:boolean
+export function ActivityEvent({ event, chat = false, latest = false, conductor = false, source = '' }: {
+  event:Activity; chat?:boolean; latest?:boolean; conductor?:boolean; source?:string
 }) {
   const reply = event.kind === 'assistant'
   const user = chat && event.kind === 'user'
@@ -104,12 +107,20 @@ export function ActivityEvent({ event, chat = false, latest = false, conductor =
     [user,conductor,original,event.text])
   const raw = reply ? event.report ?? event.text : event.text
   const citations = useMemo(()=>chat && reply ? replyCitations(raw) : null,[chat,reply,raw])
+  if (event.kind==='thinking') return null
+  const browser = chat && browserUpdate(source,event)
+  if (browser) return <details className="browser-update">
+    <summary><Globe size={13}/><span>{browser}</span>
+      {!!event.at && <time dateTime={new Date(event.at).toISOString()}>{time.format(event.at)}</time>}
+      <ChevronRight size={13}/></summary>
+    <div className="event-body">{raw}</div>
+  </details>
   const text = original ? raw : citations?.copy ?? attached?.body ?? raw
   const message = chat && (reply || user)
   return <article className={'event event-' + event.kind + (event.error ? ' event-error' : '')} data-latest-reply={latest || undefined}>
     <div className="event-heading">
       {reply ? <Bot size={14}/> : isTool(event) ? <Terminal size={13}/> : null}
-      <strong>{latest ? 'Latest reply' : labels[event.kind]}</strong>
+      <strong>{latest ? 'Latest reply' : chat && isProgress(source,event) ? (chatLanguage()?'进度':'Progress') : labels[event.kind]}</strong>
       {event.name && <span className="event-name">{event.name}</span>}
       {event.error && <span className="event-error-label">Failed</span>}
       {!!event.at && <time dateTime={new Date(event.at).toISOString()} title={new Date(event.at).toLocaleString()}>{time.format(event.at)}</time>}
@@ -162,7 +173,7 @@ export function WorkGroup({ rows }: {rows:Activity[]}) {
 
 // Keep each user turn and its last reply visible, including replies followed by
 // late tool results. Earlier progress with tool activity can be expanded in place.
-export function ChatTranscript({ events, conductor }: { events:Activity[]; conductor:boolean }) {
+export function ChatTranscript({ events, conductor, source = '' }: { events:Activity[]; conductor:boolean; source?:string }) {
   const blocks: ReactNode[] = []
   let work: Activity[] = []
   function flush(index:number) {
@@ -172,23 +183,33 @@ export function ChatTranscript({ events, conductor }: { events:Activity[]; condu
   let last = -1
   for (let i = events.length-1; i >= 0; i--) {
     if (events[i].kind === 'user' && !technical(events[i])) break
-    if (events[i].kind === 'assistant' && events[i].text.trim()) { last = i; break }
+    if (events[i].kind === 'assistant' && !isProgress(source,events[i]) && events[i].text.trim()) { last = i; break }
   }
   let nextReply = false
   const progress = new Set<number>()
   for (let i=events.length-1; i>=0; i--) {
     const row=events[i]
     if (row.kind==='user' || row.kind==='system') nextReply=false
-    if (row.kind==='assistant') {
-      if (!row.error && nextReply && isTool(events[i+1])) progress.add(i)
+    if (row.kind==='assistant' && !browserUpdate(source,row)) {
+      if (!row.error && nextReply && (isTool(events[i+1]) || isProgress(source,row))) progress.add(i)
       nextReply=true
     }
   }
+  const {groups,moved} = groupThinking(events,source,progress)
+  function showThinking(index:number) {
+    const turn = groups.get(index)
+    if (!turn) return
+    flush(index)
+    blocks.push(<ThinkingGroup key={'thinking-'+turn.key} turn={turn}/>)
+  }
   events.forEach((event,index) => {
+    showThinking(index)
+    if (event.kind==='thinking' || moved.has(index)) return
     if (technical(event) || progress.has(index)) {work.push(event);return}
     flush(index)
-    blocks.push(<ActivityEvent key={identity(event,index)} event={event} chat conductor={conductor} latest={index===last}/>)
+    blocks.push(<ActivityEvent key={identity(event,index)} event={event} chat source={source} conductor={conductor} latest={index===last}/>)
   })
+  showThinking(events.length)
   flush(events.length)
   if (last < 0 && events.length && !events.some(e=>e.kind==='assistant')) blocks.push(<p key="empty" className="inspector-hint">No agent reply in these records yet.</p>)
   return blocks

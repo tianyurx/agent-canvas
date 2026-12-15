@@ -102,9 +102,16 @@ async fn detail(
     id: String,
     before: Option<u64>,
     handoff: Option<bool>,
+    inspector: Option<bool>,
 ) -> Result<detail::handoff::PageResponse, String> {
     blocking(&state, move |e| {
-        detail::handoff::page(e, &id, before, handoff.unwrap_or(false))
+        detail::handoff::page(
+            e,
+            &id,
+            before,
+            handoff.unwrap_or(false),
+            inspector.unwrap_or(false),
+        )
     })
     .await
 }

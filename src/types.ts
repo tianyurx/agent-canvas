@@ -23,7 +23,8 @@ export type Handoff = {
 }
 export type Snapshot = { artifactDiscovery?: boolean; ambiguousLogs?: number; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
 export type Activity = {
-  kind: 'user' | 'assistant' | 'tool' | 'result' | 'system'
+  codexPhase?: 'commentary' | 'final_answer'
+  kind: 'user' | 'assistant' | 'tool' | 'result' | 'system' | 'thinking'
   at: number; text: string; report?: string; name: string; error: boolean; usage?: import('./routing.ts').Evidence
 }
 export type TokenMeter = { total:number|null; input:number|null; output:number|null; cached:number|null }

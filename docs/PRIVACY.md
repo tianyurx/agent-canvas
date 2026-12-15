@@ -65,6 +65,12 @@ The selected node can show longer replies and links from local records. Chat can
 
 选中节点后可以查看更多本地回复正文和关联链接。遇到整页工具记录时，Chat 最多会向前再查 3 页。Markdown 图片以链接显示，不会自动加载。复制会把回复原文放入系统剪贴板，粘贴前请检查敏感内容和文件路径。转交仍沿用原来的摘录限制。
 
+## Chat summaries · Source preview · 思考摘要源码预览
+
+The desktop inspector can read supported display summaries from local session records. It renders them as plain text in Chat. Summary rows stay out of Activity, copied replies and automatically prepared handoff excerpts. Canvas does not decrypt hidden text or request a new summary from a model. A summary can mention files or private work. Review it before sharing a screenshot.
+
+桌面详情面板可读取本机会话记录中受支持的摘要，在 Chat 中以纯文本显示。摘要行不进入 Activity、答复复制内容或自动生成的交接摘录。Canvas 不解密隐藏内容，也不请求模型生成新摘要。截图前请确认摘要中的文件名或工作内容是否适合分享。
+
 ## Workbenches and message review · 0.42.11
 
 - **Sort nodes** remembers explicit opens on this device by default. It stores scoped identifiers and timestamps for up to 4,096 opens over seven days. Identifiers can include repository and session IDs. Expired entries can remain on disk while Canvas is closed. Turn off **Remember opens for 7 days** to clear that history. Pins, manual positions, sort order and local aliases are separate preferences.

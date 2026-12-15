@@ -1,5 +1,9 @@
 # Agent Canvas user guide
 
+**Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.
+
+Select an agent or subagent and open **Chat** on the right. Expand **Reasoning summary** above the reply to see the mobile and tablet checks alongside a progress update. Open **1 tool call** separately to see which file the agent read. [Compare the five Chat views](preview/steps/README.md)
+
 **0.42.18 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](multi-select/README.md)
 
 **0.42.18 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](collaboration/README.md)

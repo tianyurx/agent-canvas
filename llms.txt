@@ -1,5 +1,8 @@
 # Agent Canvas · 0.42.18 EA1 · macOS / Windows / Ubuntu
 
+- Chat summaries and progress · source preview only, outside the 0.42.18 EA1 installers https://canvas.playrill.app/#steps
+- 思考摘要和进度更新 · 源码预览，0.42.18 EA1 安装包尚未包含 https://canvas.playrill.app/zh.html#steps
+
 - Find subagents by task and review one combined handoff https://canvas.playrill.app/#multi-select
 - 任务标题、多选、归档与合并交接 https://canvas.playrill.app/zh.html#multi-select
 - Task summary and collaboration history https://canvas.playrill.app/#collaboration

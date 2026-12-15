@@ -6,6 +6,18 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 
 [English](../README.md) · **[体验七步指引](https://canvas.playrill.app/quick-start-zh.html)** · [逐张看大图](quick-start/README.zh-CN.md) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md)
 
+## Agent 说「可以验收了」，它检查了什么？
+
+**源码预览** · 当前 0.42.18 EA1 安装包尚未包含新的思考摘要和进度折叠功能。
+
+选中一个 Agent 或子 Agent，打开右侧 **Chat**。展开答复上方的「思考摘要」，查看手机和平板布局检查，以及中间的一条进度。再单独展开 **1 tool call**，看看它读了哪个文件。
+
+有思考记录却没有可读摘要时，Canvas 会显示「无可读摘要」（No summary），不会自行补写。
+
+<img src="preview/steps/open-zh.png" width="365" alt="模拟会话 · 答复上方的两条 Codex 摘要和一条进度">
+
+模拟会话 · [切换五种对话示例](https://canvas.playrill.app/zh.html#steps) · [查看图文指南](preview/steps/README.zh-CN.md)
+
 ## 两个 Agent 的结果，合成一条交接消息
 
 **0.42.18 EA1** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接」合并摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)

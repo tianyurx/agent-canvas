@@ -108,8 +108,9 @@ pub(crate) fn page(
     id: &str,
     before: Option<u64>,
     review: bool,
+    inspector: bool,
 ) -> Result<PageResponse, String> {
-    let detail = engine.detail(id, before)?;
+    let detail = engine.detail_view(id, before, inspector && !review)?;
     let root = if review && (before.is_none() || detail.source == "conductor") {
         source_root(engine, id)
     } else {

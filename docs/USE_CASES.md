@@ -1,5 +1,9 @@
 # 12 ways to use Agent Canvas
 
+**Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.
+
+**Review a page preview** · The agent says it is ready. Check which layouts it mentioned and which file it opened, then test the page on both screens. [Inspect the sample turn](preview/steps/README.md)
+
 Web and Testing both have a “Release checklist”. Select the two cards and give Design one brief to review. **0.42.18 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](multi-select/README.md)
 
 **Review a checkout release** · **0.42.18 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](collaboration/README.md)

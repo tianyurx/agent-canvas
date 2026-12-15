@@ -90,6 +90,7 @@ import { ForwardDialog, ForwardMessage } from './ForwardMessage'
 import { asAgent, forwardLinks, managedSpace, type Setup } from './runtime'
 import './app.css'
 import './handoffPanel.css'
+import { isProgress } from './codexMessages'
 import { ActivityEvent, ChatTranscript, Deliverables, ReportResources } from './ReportChat'
 import './reportChat.css'
 import { ConductorComposer } from './ConductorComposer'
@@ -120,12 +121,23 @@ function readDetail(id: string, before: number | null, handoff = false) {
   return native ? invoke<Detail>('detail', { id, before, ...(handoff?{handoff}:{}) }) : Promise.resolve(demoDetail(id, before))
 }
 
+// Summaries are display-only. Do not request them on handoff, naming, or
+// routing reads. Keep the inspector's copy out of all message composers.
+function readTranscript(id:string, before:number|null) {
+  return native ? invoke<Detail>('detail', {id,before,inspector:true}) : readDetail(id,before)
+}
+
+function withoutThinking(page:Detail) {
+  return page.events.some(e=>e.kind==='thinking')
+    ? {...page,events:page.events.filter(e=>e.kind!=='thinking')} : page
+}
+
 function formatError(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
 
 function eventKey(event: Activity) {
-  return JSON.stringify([event.at, event.kind, event.name, event.report ?? event.text, event.error])
+  return JSON.stringify([event.at, event.kind, event.name, event.report ?? event.text, event.error, event.codexPhase])
 }
 
 function StatusDot({ status }: { status: string }) {
@@ -258,7 +270,7 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
   const [error, setError] = useState<string | null>(null)
   const [earlierError, setEarlierError] = useState<string | null>(null)
   // Cached messages can stay visible after a failed poll but cannot supply a new excerpt.
-  const current = latest && !error && !latest.warning ? latest : null
+  const current = useMemo(()=>latest && !error && !latest.warning ? withoutThinking(latest) : null,[latest,error])
   const exchange = useMemo(() => current ? latestExchange(current.events, current.source) : undefined, [current])
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [tab, setTab] = useState<'chat' | 'artifacts' | 'activity'>('chat')
@@ -290,7 +302,7 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
       const read = ++generation
       pending = true
       try {
-        const result = await readDetail(id, null)
+        const result = await readTranscript(id, null)
         if (live && generation === read) {
           setActivity((previous) => {
             const prior = previous.latest
@@ -302,7 +314,7 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
             return { ...previous, latest: result, retained: [...previous.retained, ...displaced] }
           })
           setError(null)
-          return result
+          return withoutThinking(result)
         }
       } catch (cause) {
         if (live && generation === read) setError(formatError(cause))
@@ -331,19 +343,22 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
     }
     const reply = region.querySelector<HTMLElement>(linked?'.child-followup [data-latest-reply]':'[data-latest-reply]')
     const replyTime = reply?.querySelector('time')?.dateTime ?? ''
-    if (changed || (reply && openedReply.current !== replyTime && !anchor && followLatest.current)) {
+    const reading = !!region.querySelector('.report-thinking button[aria-expanded="true"]')
+    if (changed || (reply && openedReply.current !== replyTime && !anchor && followLatest.current && !reading)) {
       // Start long reports at their heading. For short replies keep the work
       // summary and the linked deliverables together in the viewport.
       if (reply) {
         const top = region.scrollTop + reply.getBoundingClientRect().top - region.getBoundingClientRect().top
-        region.scrollTop = Math.max(0, top - 10)
+        const disclosure = reply.previousElementSibling
+        const extra = disclosure?.matches('.report-thinking') ? Math.min(40,disclosure.clientHeight) : 0
+        region.scrollTop = Math.max(0, top - 10 - extra)
         openedReply.current = replyTime
       } else region.scrollTop = region.scrollHeight
       loadAnchor.current = null
     } else if (anchor) {
       region.scrollTop = anchor.top + region.scrollHeight - anchor.height
       loadAnchor.current = null
-    } else if (followLatest.current) {
+    } else if (followLatest.current && !reading) {
       region.scrollTop = region.scrollHeight
     }
     followLatest.current = region.scrollHeight - region.scrollTop - region.clientHeight < 16
@@ -356,7 +371,7 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
     if (!id || before == null || loadingOlder) return
     setLoadingOlder(true)
     try {
-      const page = await readDetail(id, before)
+      const page = await readTranscript(id, before)
       if (!alive.current) return
       if (!automatic && scroll.current) loadAnchor.current = { height: scroll.current.scrollHeight, top: scroll.current.scrollTop }
       setActivity((previous) => {
@@ -383,7 +398,7 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
         before == null || searched.current.has(before) || searched.current.size >= 3 ||
         retained.length || older.length !== searched.current.size) return
     if (![latest, ...older].every(page => !page.warning && page.events.length &&
-        page.events.every(e => e.kind === 'tool' || e.kind === 'result'))) return
+        page.events.every(e => e.kind === 'thinking' || e.kind === 'tool' || e.kind === 'result' || isProgress(page.source,e)))) return
     searched.current.add(before)
     void loadEarlier(true)
   }, [tab, latest, older, retained, before, loadingOlder, earlierError, error, managed])
@@ -392,6 +407,7 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
     const seen = new Set<string>()
     return [...older.flatMap((page) => page.events), ...retained, ...(latest?.events ?? [])].filter((event) => {
       const key = eventKey(event)
+      if (event.kind === 'thinking' && tab !== 'chat') return false
       if (seen.has(key)) return false
       seen.add(key)
       return tab !== 'activity' || !toolsOnly || event.kind === 'tool' || event.kind === 'result'
@@ -515,14 +531,14 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
             {sideParent && current?.source==='codex' && !events.length && before==null && !earlierError && !older.some(p=>p.warning) &&
               <MainChatPreview key={sideParent.id} id={sideParent.id} read={readDetail} interval={refreshMs}
                 open={()=>visit(agentKey(sideParent.id))}/>}
-            <ChatTranscript events={transcript} conductor={space?.source==='conductor' || latest?.source==='conductor'}/>
+            <ChatTranscript events={transcript} source={latest?.source} conductor={space?.source==='conductor' || latest?.source==='conductor'}/>
             <Deliverables owner={agent.id} more={()=>setTab('artifacts')}/>
             {linked&&<section className="child-followup" aria-label="Canvas chat">
               <button type="button" className="child-thread" onClick={()=>visit(agentKey(linked.id))}>
                 Canvas chat · {linked.name} · {linked.model||'Default'} <ArrowUpRight size={14}/>
               </button>
               <ReportResources.Provider value={{library,visit,files:library.items.filter(f=>f.links.some(l=>l.key===agentKey(linked.id)))}}>
-                <ChatTranscript events={linked.detail.events} conductor={false}/>
+                <ChatTranscript events={linked.detail.events} source={linked.detail.source} conductor={false}/>
               </ReportResources.Provider>
             </section>}
           </> : events.map((event, index) => <ActivityEvent key={`${event.at}-${event.kind}-${index}`} event={event} />)}

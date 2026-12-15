@@ -6,6 +6,18 @@ Agent Canvas is an open-source desktop app that puts coding tasks on one map. Cl
 
 [简体中文](docs/README.zh-CN.md) · **[Try the seven-step guide](https://canvas.playrill.app/quick-start.html)** · [Full-size screenshots](docs/quick-start/README.md) · [Download](#download) · [User guide](docs/USER_GUIDE.md)
 
+## What did the agent check before saying “Ready for review”?
+
+**Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.
+
+Select an agent or subagent and open **Chat** on the right. Expand **Reasoning summary** above the reply to see the mobile and tablet checks alongside a progress update. Open **1 tool call** separately to see which file the agent read.
+
+If the session records thinking without a readable summary, Canvas shows **No summary**. It never fills in missing text.
+
+<img src="docs/preview/steps/open.png" width="365" alt="Simulated session · Two Codex summaries and one update above the reply">
+
+Simulated session · [Compare five Chat views](https://canvas.playrill.app/#steps) · [Read the guide](docs/preview/steps/README.md)
+
 ## Two agents, one handoff
 
 **0.42.18 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](docs/multi-select/README.md)

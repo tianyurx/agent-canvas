@@ -1,4 +1,5 @@
 pub(crate) mod handoff;
+mod summaries;
 pub(crate) mod tokens;
 use crate::{discovery::Engine, extensions::identifier};
 use rusqlite::params;
@@ -29,6 +30,8 @@ pub struct Activity {
     // use the bounded excerpt. Never expand a tool payload or a user message.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub report: Option<String>,
+    #[serde(rename = "codexPhase", skip_serializing_if = "Option::is_none")]
+    pub codex_phase: Option<&'static str>,
     pub name: String,
     pub error: bool,
     // Evidence for local projection only. A tool named "File Change" is
@@ -90,7 +93,7 @@ pub(crate) fn recent_usage(engine: &Engine, id: &str) -> Result<(Vec<Usage>, boo
         let mut before = None;
         let mut calls = Vec::new();
         for _ in 0..3 {
-            let page = Engine::query_database_detail(&tx, session, before)?;
+            let page = Engine::query_database_detail(&tx, session, before, false)?;
             calls.extend(
                 page.events
                     .into_iter()
@@ -123,19 +126,29 @@ struct Page {
     tokens: tokens::Counter,
     batches: Vec<Vec<Activity>>,
     event_count: usize,
+    thinking_count: usize,
     total_output: Option<u64>,
     claude_usage: HashMap<String, u64>,
     separate_output: Option<u64>,
 }
 
 impl Page {
-    fn push(&mut self, mut batch: Vec<Activity>) -> bool {
+    fn full(&self) -> bool {
+        self.event_count >= PAGE_EVENTS || self.thinking_count >= PAGE_EVENTS * 2
+    }
+
+    fn push(&mut self, mut batch: Vec<Activity>, summary: Option<Activity>) -> bool {
         batch.truncate(RECORD_EVENTS);
         self.event_count += batch.len();
+        // Preserve the normal message window even for turns with many summaries.
+        if let Some(summary) = summary {
+            self.thinking_count += 1;
+            batch.insert(0, summary);
+        }
         if !batch.is_empty() {
             self.batches.push(batch);
         }
-        self.event_count >= PAGE_EVENTS
+        self.full()
     }
 
     fn claude_usage(&mut self, value: &Value) {
@@ -193,6 +206,15 @@ pub(crate) struct ArtifactActivity {
 
 impl Engine {
     pub fn detail(&self, id: &str, before: Option<u64>) -> Result<Detail, String> {
+        self.detail_view(id, before, false)
+    }
+
+    fn detail_view(
+        &self,
+        id: &str,
+        before: Option<u64>,
+        inspector: bool,
+    ) -> Result<Detail, String> {
         let file = self.files.get(id);
         let session = self.sessions.get(id);
         if file.is_none() && session.is_none() {
@@ -204,7 +226,7 @@ impl Engine {
             if index >= DATABASE_CURSOR {
                 return Err("The record position is invalid.".into());
             }
-            return self.database_detail(session, Some(index as i64));
+            return self.database_detail(session, Some(index as i64), inspector);
         }
         if let Some(path) = file {
             if id.starts_with("l:vscode:") {
@@ -228,13 +250,13 @@ impl Engine {
             } else {
                 LogFormat::Standard(self.rollout_id(path))
             };
-            if let Ok(detail) = read_log(path, before, format) {
+            if let Ok(detail) = read_log(path, before, format, inspector) {
                 return Ok(detail);
             }
         }
         if before.is_none() {
             if let Some(session) = session {
-                return self.database_detail(session, None);
+                return self.database_detail(session, None, inspector);
             }
         }
         Err("Could not read local records for this node.".into())
@@ -313,9 +335,14 @@ impl Engine {
         read().ok().or_else(fallback)
     }
 
-    fn database_detail(&self, session: &str, before: Option<i64>) -> Result<Detail, String> {
+    fn database_detail(
+        &self,
+        session: &str,
+        before: Option<i64>,
+        inspector: bool,
+    ) -> Result<Detail, String> {
         self.db()
-            .and_then(|db| Self::query_database_detail(&db, session, before))
+            .and_then(|db| Self::query_database_detail(&db, session, before, inspector))
             .map_err(|_| "Could not read this Conductor session.".into())
     }
 
@@ -323,6 +350,7 @@ impl Engine {
         connection: &rusqlite::Connection,
         session: &str,
         before: Option<i64>,
+        inspector: bool,
     ) -> rusqlite::Result<Detail> {
         let mut statement = connection.prepare(
             "SELECT session_index, received_at,
@@ -345,7 +373,7 @@ impl Engine {
         let mut skipped = false;
         while let Some(row) = rows.next()? {
             let index = row.get::<_, u64>(0)?;
-            if seen >= DB_ROWS || page.event_count >= PAGE_EVENTS {
+            if seen >= DB_ROWS || page.full() {
                 next = last_index.map(|index| DATABASE_CURSOR + index);
                 break;
             }
@@ -365,7 +393,12 @@ impl Engine {
             {
                 let at = received_time(row, 1)?;
                 let events = conductor_events(&value, at, &mut page);
-                page.push(events);
+                let summary = if inspector {
+                    summaries::conductor(&value, at)
+                } else {
+                    None
+                };
+                page.push(events, summary);
             }
             last_index = Some(index);
             seen += 1;
@@ -387,7 +420,7 @@ enum LogFormat<'a> {
 
 #[cfg(test)]
 fn file_detail(path: &Path, before: Option<u64>) -> io::Result<Detail> {
-    read_log(path, before, LogFormat::Standard(None))
+    read_log(path, before, LogFormat::Standard(None), false)
 }
 
 // Logs are paged newest first. A relative patch stays unresolved until the
@@ -493,7 +526,12 @@ pub(crate) fn open_log(path: &Path) -> io::Result<fs::File> {
     options.open(path)
 }
 
-fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Result<Detail> {
+fn read_log(
+    path: &Path,
+    before: Option<u64>,
+    format: LogFormat<'_>,
+    inspector: bool,
+) -> io::Result<Detail> {
     let mut file = if let LogFormat::Copilot(sid) = format {
         let mut file = crate::text_io::open_read(path).map_err(io::Error::other)?;
         if !crate::copilot::validate_file(&mut file, sid) {
@@ -593,7 +631,12 @@ fn read_log(path: &Path, before: Option<u64>, format: LogFormat<'_>) -> io::Resu
                 }
                 patches.observe(&value, offset, sid, &mut page);
             }
-            if page.push(events) {
+            let summary = if inspector && matches!(format, LogFormat::Standard(_)) {
+                summaries::local(&value, at)
+            } else {
+                None
+            };
+            if page.push(events, summary) {
                 next = (offset > 0).then_some(offset);
                 break;
             }
@@ -654,6 +697,7 @@ pub(crate) fn activity(
         report: (kind == "assistant" && text.chars().nth(MAX_TEXT).is_some())
             .then(|| text.to_owned()),
         text: truncate(text, MAX_TEXT),
+        codex_phase: None,
         name: truncate(name, 160),
         error,
         written: Vec::new(),
@@ -862,7 +906,17 @@ fn codex_response(payload: &Value, at: i64) -> Vec<Activity> {
                                 || text.starts_with("# AGENTS.md instructions for ")))
                 })
                 .take(RECORD_EVENTS)
-                .map(|text| activity(kind, at, text, "", false))
+                .map(|text| {
+                    let mut row = activity(kind, at, text, "", false);
+                    // Only the enclosing assistant record can identify progress.
+                    // Preserve the original text and role for Activity and audit.
+                    row.codex_phase = match (kind, payload["phase"].as_str()) {
+                        ("assistant", Some("commentary")) => Some("commentary"),
+                        ("assistant", Some("final_answer")) => Some("final_answer"),
+                        _ => None,
+                    };
+                    row
+                })
                 .collect();
         }
         Some("function_call" | "custom_tool_call") => {
@@ -941,7 +995,15 @@ fn codex_sdk_item(item: &Value, at: i64) -> Vec<Activity> {
         Some("agent_message") => item["text"]
             .as_str()
             .filter(|text| !text.trim().is_empty())
-            .map(|text| activity("assistant", at, text, "", failed))
+            .map(|text| {
+                let mut row = activity("assistant", at, text, "", failed);
+                row.codex_phase = match item["phase"].as_str() {
+                    Some("commentary") => Some("commentary"),
+                    Some("final_answer") => Some("final_answer"),
+                    _ => None,
+                };
+                row
+            })
             .into_iter()
             .collect(),
         Some("command_execution") => vec![
@@ -1087,6 +1149,68 @@ mod tests {
         assert_eq!(detail.events[2].name, "Read");
         assert_eq!(detail.events[3].text, "Missing");
         assert!(detail.events[3].error);
+    }
+
+    #[test]
+    fn codex_progress_requires_the_assistant_phase_and_preserves_the_text() {
+        for (role, phase, expected) in [
+            ("assistant", "commentary", Some("commentary")),
+            ("assistant", "final_answer", Some("final_answer")),
+            ("assistant", "unknown", None),
+            ("user", "commentary", None),
+        ] {
+            let text = r#"::browser-complete{title="Checked the sample"}"#;
+            let value = json!({"type":"response_item","payload":{"type":"message",
+                "role":role,"phase":phase,"content":[{"type":"text","text":text}]}});
+            let event = codex_response(&value["payload"], 1).pop().unwrap();
+            assert_eq!(event.kind, role);
+            assert_eq!(event.text, text);
+            let wire = serde_json::to_value(&event).unwrap();
+            assert_eq!(wire.get("codexPhase").and_then(Value::as_str), expected);
+        }
+    }
+
+    #[test]
+    fn completed_sdk_progress_stays_distinct_from_the_final_reply() {
+        for phase in ["commentary", "final_answer"] {
+            let item = json!({"type":"agent_message","phase":phase,"text":"Display text"});
+            let rows = codex_sdk_item(&item, 1);
+            assert_eq!(rows[0].codex_phase, Some(phase));
+        }
+    }
+
+    #[test]
+    fn only_inspector_reads_summaries_without_displacing_messages_or_tools() {
+        let fixture = Fixture::new();
+        let path = fixture.0.join("rollout-steps.jsonl");
+        let mut rows = vec![
+            json!({"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Review"}]}}),
+        ];
+        for _ in 0..65 {
+            rows.push(json!({"type":"response_item","payload":{"type":"reasoning","summary":[{"type":"summary_text","text":"Review progress"}]}}));
+        }
+        rows.push(json!({"type":"response_item","payload":{"type":"function_call","name":"inspect","arguments":"{}"}}));
+        rows.push(json!({"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Done"}]}}));
+        std::fs::write(
+            &path,
+            rows.iter()
+                .map(Value::to_string)
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+        .unwrap();
+        let ordinary = file_detail(&path, None).unwrap();
+        let inspector = read_log(&path, None, LogFormat::Standard(None), true).unwrap();
+        assert_eq!(inspector.before, None);
+        assert_eq!(inspector.events.len(), 68);
+        assert_eq!(inspector.events[0].kind, "user");
+        assert_eq!(inspector.events[1].text, "Review progress");
+        assert_eq!(inspector.events[66].kind, "tool");
+        assert_eq!(inspector.events[67].text, "Done");
+        assert_eq!(ordinary.events.len(), 3);
+        assert!(!serde_json::to_string(&ordinary)
+            .unwrap()
+            .contains("Review progress"));
     }
 
     #[test]
@@ -1434,13 +1558,14 @@ mod tests {
             )
             .unwrap();
         }
-        let page = Engine::query_database_detail(&db, "s", None).unwrap();
+        let page = Engine::query_database_detail(&db, "s", None, false).unwrap();
         assert_eq!(page.events.len(), 1);
         assert_eq!(page.events[0].report.as_deref(), Some(body.as_str()));
         let older = Engine::query_database_detail(
             &db,
             "s",
             Some((page.before.unwrap() - DATABASE_CURSOR) as i64),
+            false,
         )
         .unwrap();
         assert_eq!(older.events[0].report.as_deref(), Some(body.as_str()));
@@ -1487,6 +1612,29 @@ mod tests {
                 [raw.to_string()],
             )
             .unwrap();
+        let summary = json!({"type":"agent","rawPayload":{"event":{"type":"item.completed",
+            "item":{"type":"reasoning","text":"Local summary only"}}}});
+        connection
+            .execute(
+                "INSERT INTO session_events VALUES
+            ('fixture',67,'2026-01-01T00:00:00Z',?1,NULL),
+            ('fixture',68,'2026-01-01T00:00:00Z',?1,'reverted'),
+            ('other',69,'2026-01-01T00:00:00Z',?1,NULL)",
+                [summary.to_string()],
+            )
+            .unwrap();
+        let view = handoff::page(&engine, "s:fixture", None, false, true).unwrap();
+        assert_eq!(
+            serde_json::to_string(&view)
+                .unwrap()
+                .matches("Local summary only")
+                .count(),
+            1
+        );
+        let review = handoff::page(&engine, "s:fixture", None, true, true).unwrap();
+        assert!(!serde_json::to_string(&review)
+            .unwrap()
+            .contains("Local summary only"));
         let newest = engine.detail("s:fixture", None).unwrap();
         assert_eq!(newest.source, "conductor");
         assert_eq!(newest.events.len(), PAGE_EVENTS);
