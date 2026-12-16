@@ -68,6 +68,7 @@ import { StreamBar } from './Workstreams'
 import { RemoteTasks } from './RemoteTasks'
 import type { RemoteDraft } from './dispatch'
 import { usePlaybooks } from './usePlaybooks'
+import { CloudSessions } from './CloudSessions'
 import { CanvasDock, CanvasDraftProvider, chatLanguage } from './CanvasComposer'
 import { SchedulePanel } from './SchedulePanel'
 import { RunNote } from './TaskPlanPanel'
@@ -147,7 +148,8 @@ function StatusDot({ status }: { status: string }) {
   return <span className={`status-dot status-${status}`} aria-hidden="true" />
 }
 
-function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, chat, next, crowded }: {
+function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, chat, next, crowded, visit }: {
+  visit:(key:string)=>void
   home: () => void
   crowded:boolean
   next:ReactNode
@@ -160,6 +162,7 @@ function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, cha
     <button type="button" className="canvas-chat-link" aria-label="Canvas chat" title={crowded ? "Canvas chat · Review a grouping suggestion for your agents" : "Canvas chat · Troubleshoot the view and organize work"} onClick={chat}><MessageCircle size={16}/>Canvas chat{crowded && <i className="stream-dot" aria-hidden="true"/>}</button>
     {next}
     <nav className="sidebar-nav">
+      <CloudSessions agents={agents} visit={visit}/>
       <TaskList model={model} open={open} home={home} />
       <SidebarSpaces spaces={spaces} agents={agents} model={model} active={active} choose={choose} open={open}/>
     </nav>
@@ -1373,11 +1376,14 @@ function App() {
           {filterOpen && <div className="filter-menu">
             <label><ActivityIcon size={15} /> Working only <input type="checkbox" checked={statusFilter==='working'} onChange={event => filterStatus(event.target.checked ? 'working' : '')} /></label>
             <label title="Current waiting status, including ancestors for context"><Hourglass size={15} /> Waiting only <input type="checkbox" checked={statusFilter==='waiting'} onChange={event => filterStatus(event.target.checked ? 'waiting' : '')} /></label>
-            <label><Monitor size={15} /> Standalone sessions <input type="checkbox" checked={local} onChange={(event) => {
+            <label><Monitor size={15} /> Standalone sessions <input type="checkbox" aria-describedby="standalone-scope" checked={local} onChange={(event) => {
               setLocal(event.target.checked)
               if (!event.target.checked) setOlderChats(false)
               if (!event.target.checked && workspace?.startsWith('local:')) chooseSpace(null)
             }} /></label>
+            <small id="standalone-scope">{chatLanguage()
+              ? '最近 48 小时的本机会话，最多 60 个主会话。要查看云端会话，请从左侧打开「云端会话」并启用对应来源。'
+              : 'Up to 60 local chats from the last 48 hours. For cloud threads, open Cloud sessions in the sidebar and enable a source.'}</small>
             {local && <label title="Also include up to 60 older local VS Code and Copilot CLI chats"><Archive size={15} /> Older VS Code &amp; Copilot <input type="checkbox" checked={olderChats} onChange={event => setOlderChats(event.target.checked)} /></label>}
             <label><Archive size={15} /> Archived sessions <input type="checkbox" checked={history} onChange={(event) => setHistory(event.target.checked)} /></label>
           </div>}
@@ -1415,7 +1421,7 @@ function App() {
         turnOff={toggleSetup} dismiss={preference.dismissWelcome} plan={()=>{preference.dismissWelcome();setSettings('planner')}}/>
     </div>}
     <div className={`app-body ${sidebarOpen ? '' : 'without-sidebar'} ${inspectorOpen ? 'with-inspector' : ''}`}>
-      <Sidebar home={taskHome} crowded={streams.suggest} next={<NextShortcut projects={projects} rows={activeSuggestions} open={()=>showNext()}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
+      <Sidebar home={taskHome} visit={visit} crowded={streams.suggest} next={<NextShortcut projects={projects} rows={activeSuggestions} open={()=>showNext()}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
         shelf={<><ArtifactShelf library={library} change={kind=>{
           if(library.filter===kind)return
           if(highlighted?.kind==='artifact' || (selectedArtifact && kind!=='All' && codeAddress(selectedArtifact.address)!==(kind==='Code'))){
@@ -1708,8 +1714,8 @@ function App() {
           setPendingForward(null)
           return
         }
-        boards.select(null)
-        setWorkspace(managedSpace.id)
+        // A new agent is already visible in All workspaces, even if the local scan is still running.
+        chooseSpace(workspace || board ? managedSpace.id : null)
         setStatusFilter('')
         setQuery('')
         selectNode(agentKey(id))

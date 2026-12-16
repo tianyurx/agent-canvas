@@ -1,0 +1,65 @@
+.cs-open { margin: 5px 0; }
+dialog.cs-window {
+  width:min(962px,96vw); height:min(710px,94vh); max-width:96vw; max-height:94vh;
+  margin:auto; padding:0; border-radius:15px; border:1px solid #424251;
+  background:#191a21; color:var(--text); font-size:13px; line-height:1.5;
+  box-shadow:0 28px 110px #0009; overflow:hidden; overflow-wrap:anywhere;
+}
+.cs-window[open] { display:flex; flex-direction:column }
+.cs-window::backdrop {background:#08080dc4;backdrop-filter:blur(4px)}
+.cs-window header,.cs-window button,.cs-actions,.cs-window h4,.cs-window .cs-choice,.cs-feed {
+  display:flex; align-items:center; gap:8px
+}
+.cs-window header { padding:15px 18px; border-bottom:1px solid var(--line); color:#c5baff }
+.cs-window h2,.cs-window h3,.cs-window h4,.cs-window p { margin:0 }
+.cs-window h2 { font-size:16px; font-weight:600; margin-right:auto; color:var(--text) }
+.cs-window h3 { font-size:19px; line-height:1.3; font-weight:620 }
+.cs-window h4 { font-size:13px; font-weight:600 }
+.cs-window button { background:#24252e; color:#d5d6e6; border:1px solid #3b3c4b; font-size:12px;
+  padding:6px 10px; border-radius:7px; min-height:32px; max-width:100%; justify-content:center; }
+.cs-window button:enabled:hover { border-color:#b6a6ff; background:#39354a }
+.cs-window button:disabled { opacity:.55 }
+.cs-window button[aria-pressed=true] { background:#302943; border-color:#655995; color:#d9d1ff }
+.cs-window .cs-primary:enabled { background:#b7a9ff; color:#201c37; font-weight:600 }
+.cs-window .cs-primary:enabled:hover { background:#c6bcff }
+.cs-window input:not([type=checkbox]),.cs-window textarea,.cs-window select {
+  display:block; border:1px solid #383944; border-radius:7px; background:#101116; width:100%;
+  min-width:0; padding:8px; font-size:13px; color:var(--text)
+}
+.cs-window textarea {resize:vertical}
+.cs-window input[type=checkbox]{accent-color:#b7a9ff}
+.cs-actions {flex-wrap:wrap}
+.cs-actions input {flex:1 1 100px}
+.cs-grid {flex:1; min-height:0; display:grid; grid-template-columns:minmax(288px,40%) minmax(0,1fr)}
+.cs-index {min-height:0; display:flex; flex-direction:column; background:#15161c; border-right:1px solid var(--line); padding:16px 14px 0; gap:8px; overflow:auto}
+.cs-feed {font-size:12px; flex-wrap:wrap; justify-content:space-between; padding:2px 5px; color:var(--muted)}
+.cs-feed strong {font-weight:500}
+.cs-tree {min-height:108px; overflow:auto; padding:3px 0 18px; flex:1}
+.cs-tree h4 {padding:12px 5px 8px; color:#d4d0ee}
+.cs-tree ul {list-style:none;padding:0;margin:0}
+.cs-tree li {margin-bottom:4px; position:relative}
+.cs-tree li ul {margin:4px 0 0 15px; border-left:1px solid #444357; padding-left:13px}
+.cs-tree li li:before {content:'';position:absolute;left:-13px;top:24px;width:13px;border-top:1px solid #444357}
+.cs-tree li button {padding:8px 10px; text-align:left; justify-content:flex-start; width:100%; border-color:transparent; font-size:13px; background:#1e1f28}
+.cs-window svg {flex:none}
+.cs-tree button svg,.cs-tree h4 svg {color:#b6abfa}
+.cs-window small {display:block; color:#aaabbf;font-size:11.5px}
+.cs-window p {color:#b4b5c9}
+.cs-index .cs-tree p {padding:8px}
+.cs-panel {min-height:0; overflow:auto; padding:24px; display:flex; flex-direction:column; gap:14px}
+.cs-panel article,.cs-detail,.cs-import,.cs-reply {display:flex; flex-direction:column; gap:12px; align-items:flex-start}
+.cs-panel article,.cs-reply {background:#1f2029;border:1px solid #323440;padding:15px 16px;border-radius:10px;width:100%}
+.cs-detail>small:first-child,.cs-window [role=status] {color:var(--mint)}
+.cs-window [role=alert] {color:#ffb8ad}
+.cs-panel code {display:block; color:#bdb2fa; font-size:12px; user-select:all}
+.cs-import label,.cs-picks {width:100%}
+.cs-import label input,.cs-import label select {margin-top:5px}
+.cs-picks {max-height:180px;overflow:auto;border-block:1px solid #363743;padding:6px}
+.cs-choice {padding:4px;cursor:pointer}
+.cs-choice:hover {background:#302e40}
+@media(max-width:720px){
+ .cs-grid {grid-template-columns:1fr; grid-template-rows:minmax(142px,38%) 1fr}
+ .cs-window header {padding:10px; flex-wrap:wrap}
+ .cs-panel {padding:14px}
+ .cs-index {padding:10px; border-bottom:1px solid var(--line)}
+}

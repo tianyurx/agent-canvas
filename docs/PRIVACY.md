@@ -6,6 +6,20 @@
 - Standard builds have no Canvas cloud service configured. Imports can copy a transcript. Sending a task can share a prompt, context or files through the selected client, using its own tools, account, network, billing and retention policies. Review the destination, branch, access and contents first. Check uncertain results before retrying.
 - Share only synthetic data in feedback. Discord, GitHub, email and external tools are separate services. Never publish tokens, identifying screenshots or unredacted logs.
 
+## Cloud sessions · 云端会话
+
+Cloud sources start off. Connecting a source can contact its provider immediately and when you open the panel again. Codex uses the default CLI account. Claude Managed Agents uses the API key from the app environment. Disconnect a source to clear its live results from memory. Check the account before connecting or replying.
+
+Canvas parses selected export files on your device. It saves directory information such as session IDs, titles, projects and parent links in local app storage. It does not save message bodies from the export. Use **Remove from this device** to remove a saved entry. This leaves the provider's copy in place. Opening an original link sends its address to the provider through your browser.
+
+A confirmed reply can send your text through Claude Code or the Managed Agents API and may incur provider charges. If delivery is uncertain, check the original session before trying again. Importing an entry alone sends no reply.
+
+云端来源默认关闭。启用时和再次打开面板时，应用可能联系对应服务商。Codex 使用默认命令行账号，Claude Managed Agents 使用应用环境中的 API 密钥。断开来源会清除内存中的实时结果。连接及回复前请核对账号。
+
+应用在本机解析所选导出文件，在本机应用存储中保存会话编号、标题、项目与父子关系等目录信息，不保存导出文件中的消息正文。选择「从本机目录移除」可删除本机条目，服务商处的原记录保留。打开原链接会通过浏览器向服务商发送该地址。
+
+确认回复后，文本可经 Claude Code 或 Managed Agents API 发出，可能产生服务商费用。如果结果不明，请先到原会话核实再决定是否重试。单独导入条目不会发送回复。
+
 ## Local workspace controls · 本机工作区设置
 
 Workspace notes are plain text in this app profile's local storage. Clearing site or app data removes them, the model lists and the duplicate-delivery records. Notes do not enter Git or model prompts automatically. Sharing a checked section includes its text in the reviewed handoff, which can then appear in the receiving client's history. Loading a plan reads only the selected workspace's root plan.md. Sending shares the displayed text. Canvas keeps a per-recipient digest and delivery state for duplicate checks. Other applications may keep their own records.
@@ -65,7 +79,7 @@ The selected node can show longer replies and links from local records. Chat can
 
 选中节点后可以查看更多本地回复正文和关联链接。遇到整页工具记录时，Chat 最多会向前再查 3 页。Markdown 图片以链接显示，不会自动加载。复制会把回复原文放入系统剪贴板，粘贴前请检查敏感内容和文件路径。转交仍沿用原来的摘录限制。
 
-## Chat summaries · Source preview · 思考摘要源码预览
+## Chat summaries · 思考摘要
 
 The desktop inspector can read supported display summaries from local session records. It renders them as plain text in Chat. Summary rows stay out of Activity, copied replies and automatically prepared handoff excerpts. Canvas does not decrypt hidden text or request a new summary from a model. A summary can mention files or private work. Review it before sharing a screenshot.
 

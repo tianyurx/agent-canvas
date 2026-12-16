@@ -5,8 +5,8 @@ const calls = (page: Page): Promise<string[]> => page.evaluate(() => (window as 
 const checks = ['runtime_detect', 'schedule_inventory', 'extension_inventory', 'ollama_models',
   'connector_status:codex', 'connector_status:claude']
 
-async function startDesktop(page: Page, scenario: 'ready' | 'task' | 'schedule' | 'delayed' | 'slow-scan') {
-  await page.addInitScript(mode => {
+async function startDesktop(page: Page, scenario: 'ready' | 'task' | 'schedule' | 'delayed' | 'slow-scan', provider: 'codex' | 'claude' = 'codex') {
+  await page.addInitScript(({mode, provider}) => {
     Object.defineProperty(navigator, 'userAgent', { value: 'Macintosh' })
     const w = window as any
     w.isTauri = true
@@ -14,9 +14,9 @@ async function startDesktop(page: Page, scenario: 'ready' | 'task' | 'schedule' 
       calls: [] as string[], active: false, fail: false, signedIn: false,
       finish: null as null | (() => void),
     }
-    const space = { id: 'local:codex', name: 'Codex', project: 'Fixture', branch: '', source: 'codex' }
+    const space = { id: 'local:' + provider, name: provider === 'claude' ? 'Claude Code' : 'Codex', project: 'Fixture', branch: '', source: provider }
     const agent = { id: 'a1', sid: 's1', space: space.id, title: 'Local fixture', parent: null,
-      status: 'working', provider: 'codex', model: '', kind: 'local', history: false,
+      status: 'working', provider, model: '', kind: 'local', history: false,
       total: null, context: null, linked: true, updated: Date.now() }
     w.__TAURI_INTERNALS__ = { async invoke(name: string, args: any) {
       if (name === 'pending_questions') return []
@@ -59,7 +59,7 @@ async function startDesktop(page: Page, scenario: 'ready' | 'task' | 'schedule' 
       }
       throw Error('Unexpected IPC')
     } }
-  }, scenario)
+  }, {mode: scenario, provider})
   await page.goto('/')
 }
 
@@ -193,6 +193,41 @@ test('first launch explains automatic checks without opening a dialog or startin
   await button(page,'Automatic setup').click()
   await expect(page.locator('.auto-panel')).toContainText('Subscription')
 })
+
+for (const scan of ['ready', 'slow-scan'] as const) {
+  test('All workspaces keeps local Claude visible after creating Codex · ' + scan, async ({page}) => {
+    await startDesktop(page, scan, 'claude')
+    const local = page.locator('.react-flow__node[data-id="space:local:claude"]')
+    const all = page.locator('.all-spaces')
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
+    if (scan === 'ready') await expect(local).toBeVisible()
+    else await expect.poll(() => page.evaluate(() => !!(window as any).setup.finish)).toBe(true)
+    await button(page, 'Settings').click()
+    await page.getByLabel('Harness', {exact:true}).selectOption('codex')
+    await button(page, 'Create managed agent').click()
+    await expect(page.getByLabel('Managed agent message')).toBeVisible()
+    await expect(page.locator('h1')).toHaveText('All workspaces')
+    if (scan === 'slow-scan') await page.evaluate(() => (window as any).setup.finish())
+    await expect(local).toBeVisible()
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.react-flow__node[data-id="space:managed"]')).toBeVisible()
+    await expect(page.locator('.summary-title h2')).toContainText('Codex')
+    await page.locator('.filter-button').click()
+    await expect(page.getByLabel('Standalone sessions')).toBeChecked()
+    await expect(page.getByLabel('Standalone sessions')).toHaveAccessibleDescription(/48 hours.*cloud threads/)
+    await page.keyboard.press('Escape')
+    await page.locator('.ss-row').filter({hasText:'My agents'}).click()
+    await expect(page.locator('h1')).toHaveText('My agents')
+    const scans = (await calls(page)).filter(c => c === 'local').length
+    await button(page, 'Refresh').click()
+    await expect.poll(async () => (await calls(page)).filter(c => c === 'local').length).toBeGreaterThan(scans)
+    await expect(page.locator('h1')).toHaveText('My agents')
+    await expect(local).toHaveCount(0)
+    await all.click()
+    await expect(local).toBeVisible()
+    expect((await calls(page)).some(c => /runtime_turn|provider_login/.test(c))).toBe(false)
+  })
+}
 
 test('late first task scan uses the inventory already read at startup',async({page})=>{
   await startDesktop(page,'slow-scan')

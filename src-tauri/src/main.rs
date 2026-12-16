@@ -7,6 +7,7 @@ mod artifact_sources;
 #[cfg(target_os = "macos")]
 mod background_check;
 mod canvas_auth;
+mod cloud_sessions;
 mod code_editor;
 mod code_history;
 mod codex_import;
@@ -939,6 +940,9 @@ fn main() {
             #[cfg(target_os = "macos")]
             artifact::view_artifact,
             artifact::reply_artifacts,
+            cloud_sessions::cloud_sessions_list,
+            cloud_sessions::cloud_sessions_send,
+            cloud_sessions::cloud_code_queue,
             open_artifact,
             code_editor::code_editors,
             code_editor::edit_source,
