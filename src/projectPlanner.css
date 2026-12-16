@@ -87,3 +87,25 @@
 .pp-proof{display:block;margin:6px 0;font-variant-numeric:tabular-nums;color:#b5b7cb}
 .pp-planner-note{padding:8px 11px;background:#29253c;border-radius:8px;line-height:1.5}
 .pp-verdict{border-left:3px solid #aa97fb}
+.pp-roster{padding:8px 10px;background:rgba(110,215,195,.07);border:1px solid rgba(110,215,195,.24);border-radius:8px}
+.pp-roster .pp-line span{color:#86dec9;font-size:12px}
+.pp-roster .team-map{margin-top:8px;height:148px}
+.pp-roster .team-map .react-flow__node-default{cursor:pointer;width:163px}
+.pp-roster .team-map .react-flow__node-default:is(:hover,:focus-visible){border-color:#86dec9;background:#223439}
+
+.next-dialog.pp-team-dialog {width:min(580px,94vw);height:fit-content;max-height:min(800px,92vh)}
+.pp-team-dialog .nu-head {flex:none}
+.pp-team-dialog .pp-detail>h2 {font-size:17px;margin:5px 0 14px;line-height:1.35}
+.pp-team-dialog .pp-detail progress {width:100%;accent-color:var(--mint);height:7px}
+.pp-team-dialog .pp-detail .pp-consent {padding:12px 0 5px}
+.pp-team-dialog .pp-consent .pp-line {margin-top:9px}
+.pp-team-dialog .pp-consent .pp-primary {flex:1}
+.pp-team-dialog .pp-transfer .pp-rest {display:grid;gap:6px;padding:9px;border:1px solid #655498;border-radius:9px}
+.pp-team-dialog .pp-rest p {margin:0}
+.pp-team-dialog .pp-rest small {display:block}
+
+.pp-node-approval,.pp-armed {display:flex;gap:9px;align-items:center;line-height:1.45}
+.pp-node-approval {margin-top:9px}
+.pp-node-approval button {flex:none}
+.pp-armed {color:#a4ead8;background:#182e2b;border-block:1px solid #31574e;padding:7px 15px;font-size:12px}
+.pp-armed button {margin-left:auto;color:inherit;border:1px solid #487769;border-radius:6px;background:#213f3a;padding:5px 9px;cursor:pointer}

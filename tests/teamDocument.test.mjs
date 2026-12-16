@@ -17,7 +17,7 @@ const json=doc=>JSON.stringify(doc)
 const custom={publisher:'work-shop',name:'team_42',version:1,category:'research',goal:'Example',description:'Team',language:'en'}
 for(const language of ['en','zh-CN'])test('shipped files and reviewed copies match the shared format · '+language,async()=>{
   const docs=builtIns(files,language)
-  assert.equal(docs.length,8)
+  assert.equal(docs.length,9)
   const other=builtIns(files,language==='en'?'zh-CN':'en')
   for(const [i,d] of docs.entries()){
     assert.equal(d.language,language)
@@ -114,4 +114,28 @@ test('export whitelists reviewed text and preserves dependencies after removing 
   assert.throws(()=>exportDocument(t,{...custom,category:'trading'}))
   assert.deepEqual(out.permissions,[])
   assert.equal(editable(out).reviewSharing,true)
+})
+
+for(const lang of ['en','zh-CN'])test('recompute the GOOGL case from role inputs · '+lang,()=>{
+  const doc=builtIns(files,lang)[0]
+  const [lead,growth,valuation,editor]=doc.parts
+  assert.equal(doc.name,'google-equity')
+  assert.match(doc.goal,/GOOGL.*2025.*10-K/)
+  assert.deepEqual(doc.parts.map(p=>p.after),[[],['p1'],['p1'],['p2','p3']])
+  const pairs=p=>p.instruction.match(/\d{2,3},\d{3}/g).map(v=>Number(v.replace(',','')))
+  const [sales,now,op,opNow,capex,capexNow]=pairs(lead)
+  const [,,search,searchNow,cloud,cloudNow]=pairs(growth)
+  assert.deepEqual(pairs(growth),[sales,now,198084,224532,43229,58705])
+  assert.deepEqual(pairs(lead),[350018,402836,125299,164713,52535,91447])
+  // English says "subtract capex from cash flow", Chinese lists cash flow first.
+  assert.deepEqual(pairs(valuation),lang==='en'?[capex,capexNow,op,opNow,sales,now]:[op,opNow,capex,capexNow,sales,now])
+  const pct=(a,b)=>Number(((b/a-1)*100).toFixed(1))
+  assert.deepEqual([pct(sales,now),pct(search,searchNow),pct(cloud,cloudNow)],[15.1,13.4,35.8])
+  assert.deepEqual([searchNow-search,cloudNow-cloud,opNow-op,capexNow-capex],[26448,15476,39414,38912])
+  const fcf=op-capex,fcfNow=opNow-capexNow
+  assert.deepEqual([fcf,fcfNow,pct(fcf,fcfNow)],[72764,73266,0.7])
+  assert.match(valuation.instruction,/10\.81.*20.*25.*30/)
+  assert.deepEqual([20,25,30].map(x=>(10.81*x).toFixed(2)),['216.20','270.25','324.30'])
+  assert.match(editor.instruction,/GOOGL/)
+  assert.doesNotMatch(documentText(doc),/324\.30|270\.25|216\.20|73,266|72,764|0\.7%|35\.8%/)
 })

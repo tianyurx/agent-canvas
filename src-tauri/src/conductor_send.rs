@@ -23,12 +23,18 @@ pub fn access(prompt: bool) -> bool {
     }
 }
 
-pub fn send(shared: &crate::Shared, id: &str, revision: &str, text: &str) -> Outcome {
+pub fn send(
+    shared: &crate::Shared,
+    id: &str,
+    revision: &str,
+    text: &str,
+    model: Option<&str>,
+) -> Outcome {
     #[cfg(target_os = "macos")]
-    let result = local::submit(shared, id, revision, text);
+    let result = local::submit(shared, id, revision, text, model);
     #[cfg(not(target_os = "macos"))]
     let result: Result<Outcome, String> = {
-        let _ = (shared, id, revision, text);
+        let _ = (shared, id, revision, text, model);
         Err("Direct Conductor messages require macOS.".into())
     };
     result.unwrap_or_else(|reason| Outcome::Blocked { reason })
@@ -48,6 +54,8 @@ pub(crate) mod local {
         pub project: String,
         pub workspace: String,
         pub session: String,
+        pub provider: String,
+        pub model: String,
         cursor: i64,
     }
 
@@ -70,7 +78,8 @@ pub(crate) mod local {
         let (_, route) = route_sql(db);
         let sql = format!(
             "SELECT w.project_id,w.id,s.status,{route},
-            COALESCE((SELECT max(session_index) FROM session_events WHERE session_id=s.id),-1)
+            COALESCE((SELECT max(session_index) FROM session_events WHERE session_id=s.id),-1),
+            lower(s.agent_type),coalesce(s.model,'')
             {OPEN_CHAT}"
         );
         let (target, status, current) = db
@@ -81,6 +90,8 @@ pub(crate) mod local {
                         workspace: r.get(1)?,
                         session: session.to_owned(),
                         cursor: r.get(4)?,
+                        provider: r.get(5)?,
+                        model: r.get(6)?,
                     },
                     r.get::<_, String>(2)?,
                     route_revision(r, 3)?,
@@ -148,17 +159,131 @@ pub(crate) mod local {
         Ok(Outcome::Unconfirmed)
     }
 
+    // The host picker can contain settings and account-specific values. Only
+    // recognized same-provider model keys leave this bounded reader.
+    pub(crate) fn model_id(provider: &str, id: &str) -> bool {
+        let prefixes: &[&str] = match provider {
+            "claude" => &["claude-", "sonnet-", "opus-", "haiku-", "fable-"],
+            "codex" => &["gpt-", "codex-"],
+            _ => return false,
+        };
+        id.len() <= 96
+            && id
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b".-".contains(&c))
+            && prefixes
+                .iter()
+                .any(|p| id.strip_prefix(p).is_some_and(|s| !s.is_empty()))
+    }
+
+    pub(crate) fn picker_models(home: &std::path::Path, provider: &str) -> Vec<String> {
+        use std::{collections::BTreeMap, io::Read};
+        let path = home.join("Library/Application Support/com.conductor.app/local-storage.subsystem.model-picker-configs-v1.json");
+        let Ok(file) = crate::text_io::open_read(&path) else {
+            return vec![];
+        };
+        let Ok(meta) = file.metadata() else {
+            return vec![];
+        };
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if meta.nlink() != 1 || meta.mode() & 0o7111 != 0 {
+                return vec![];
+            }
+        }
+        let mut raw = String::new();
+        if !meta.is_file()
+            || meta.len() > 65536
+            || file.take(65537).read_to_string(&mut raw).is_err()
+            || raw.len() > 65536
+        {
+            return vec![];
+        }
+        serde_json::from_str::<BTreeMap<String, serde::de::IgnoredAny>>(&raw)
+            .unwrap_or_default()
+            .into_keys()
+            .filter(|id| model_id(provider, id))
+            .take(64)
+            .collect()
+    }
+
+    pub(crate) fn require_model(t: &Target, model: Option<&str>) -> Result<(), String> {
+        if model.is_some_and(|id| id.is_empty() || id != t.model) {
+            return Err("Model changed. Check the selected Conductor chat.".into());
+        }
+        Ok(())
+    }
+
+    // Compute the only acceptable next revision before invoking the host. The
+    // fifth component of uac-route-v1 is the model. SQL is read only.
+    pub(crate) fn model_revision(
+        db: &Connection,
+        t: &Target,
+        revision: &str,
+        model: &str,
+    ) -> Result<String, String> {
+        if !model_id(&t.provider, model) || !model_id(&t.provider, &t.model) || t.model == model {
+            return Err("Use the model picker in Conductor.".into());
+        }
+        let (_, route) = route_sql(db);
+        let sql = format!("SELECT {route},json_set({route},'$[4]',?2) {OPEN_CHAT}");
+        let (current, next) = db
+            .query_row(&sql, params![t.session, model], |r| {
+                Ok((route_revision(r, 0)?, route_revision(r, 1)?))
+            })
+            .map_err(|_| "Check the original chat.")?;
+        if current != revision || target(db, &t.session, revision).as_ref() != Ok(t) {
+            return Err("The destination changed.".into());
+        }
+        Ok(next)
+    }
+
+    #[cfg(target_os = "macos")]
+    static ACTIVE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn select_model(
+        shared: &crate::Shared,
+        id: &str,
+        revision: &str,
+        model: &str,
+    ) -> Result<String, String> {
+        let _busy = ACTIVE.try_lock().map_err(|_| "Conductor is busy.")?;
+        if crate::ui_smoke() || !super::access(false) {
+            return Err("Choose the model in Conductor.".into());
+        }
+        let (db, t) = {
+            let e = shared.lock().map_err(|_| "Session index unavailable.")?;
+            resolve(&e, id, revision)?
+        };
+        let next = model_revision(&db, &t, revision, model)?;
+        let control = super::mac::Control::prepare_model(&t, model)?;
+        if target(&db, &t.session, revision).as_ref() != Ok(&t) || !control.select() {
+            return Err("Choose the model in Conductor.".into());
+        }
+        for _ in 0..16 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            if let Ok(updated) = target(&db, &t.session, &next) {
+                if updated.cursor == t.cursor && updated.model == model {
+                    return Ok(next);
+                }
+                break;
+            }
+        }
+        Err("Refresh and verify the Conductor model.".into())
+    }
+
     #[cfg(target_os = "macos")]
     pub(super) fn submit(
         shared: &crate::Shared,
         id: &str,
         revision: &str,
         text: &str,
+        model: Option<&str>,
     ) -> Result<Outcome, String> {
-        use std::sync::Mutex;
         // One visible composer for all windows. No delayed queue and no lock
         // on discovery while waiting for the UI or the local event log.
-        static ACTIVE: Mutex<()> = Mutex::new(());
         let _busy = ACTIVE
             .try_lock()
             .map_err(|_| "Another Conductor message is pending.")?;
@@ -170,6 +295,7 @@ pub(crate) mod local {
             let e = shared.lock().map_err(|_| "Session index unavailable.")?;
             resolve(&e, id, revision)?
         };
+        require_model(&target, model)?;
         let control = super::mac::Control::prepare(&target, text)?;
         finish(&db, &target, revision, text, || control.press(), 32)
     }
@@ -201,12 +327,46 @@ mod mac {
             text: *const c_char,
             reason: *mut i32,
         ) -> *mut c_void;
+        fn canvas_prepare_model(
+            project: *const c_char,
+            workspace: *const c_char,
+            session: *const c_char,
+            current: *const c_char,
+            model: *const c_char,
+        ) -> *mut c_void;
+        fn canvas_press_model(handle: *mut c_void) -> bool;
         fn canvas_press_message(handle: *mut c_void) -> bool;
         fn canvas_release_message(handle: *mut c_void);
     }
 
     pub struct Control(*mut c_void);
     impl Control {
+        pub fn prepare_model(t: &super::local::Target, model: &str) -> Result<Self, String> {
+            let [project, workspace, session, current, model] = [
+                t.project.as_str(),
+                &t.workspace,
+                &t.session,
+                &t.model,
+                model,
+            ]
+            .map(|s| CString::new(s).expect("validated IDs"));
+            let ptr = unsafe {
+                canvas_prepare_model(
+                    project.as_ptr(),
+                    workspace.as_ptr(),
+                    session.as_ptr(),
+                    current.as_ptr(),
+                    model.as_ptr(),
+                )
+            };
+            if ptr.is_null() {
+                return Err("Choose the model in Conductor.".into());
+            }
+            Ok(Self(ptr))
+        }
+        pub fn select(&self) -> bool {
+            unsafe { canvas_press_model(self.0) }
+        }
         pub fn prepare(t: &super::local::Target, text: &str) -> Result<Self, String> {
             let [project, workspace, session, text] =
                 [t.project.as_str(), &t.workspace, &t.session, text]

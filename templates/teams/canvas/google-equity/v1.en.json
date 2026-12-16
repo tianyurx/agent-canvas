@@ -1,0 +1,53 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "google-equity",
+  "version": 1,
+  "language": "en",
+  "category": "research",
+  "title": "Google (GOOGL) · Equity research",
+  "description": "Search and Cloud grew. Did Alphabet turn that growth into free cash flow? Compare three valuation scenarios using its 2025 annual report.",
+  "goal": "Write a one-page memo on Alphabet (Google, GOOGL Class A). Did free cash flow keep pace with sales? Use only the supplied FY2024–25 figures from the FY2025 Form 10-K, Items 7–8. Separate facts, calculations and assumptions. No live quotes or trades.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Research lead",
+      "kind": "analysis",
+      "instruction": "Frame the GOOGL question. From Alphabet FY2025 10-K, FY24 to FY25 in USD millions, sales 350,018 to 402,836, operating cash flow 125,299 to 164,713 and capex 52,535 to 91,447. Define FCF and the comparison.",
+      "acceptance": "Pass on dates, units and cash inputs. Flag gaps.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Growth analyst",
+      "kind": "analysis",
+      "instruction": "Alphabet FY24 to FY25, USD millions. Sales 350,018 to 402,836, Google Search & other 198,084 to 224,532, Cloud 43,229 to 58,705. Compare growth rates and dollar increases.",
+      "acceptance": "Which grew faster? Which added more sales? Show both.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Valuation",
+      "kind": "analysis",
+      "instruction": "Alphabet FY24 to FY25, USD millions. Subtract capex 52,535 to 91,447 from operating cash 125,299 to 164,713. Compare FCF growth with sales of 350,018 and 402,836. Multiply FY25 consolidated diluted EPS of $10.81 by 20x, 25x and 30x.",
+      "acceptance": "Explain capex. Label scenarios as hypothetical USD per share.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Memo editor",
+      "kind": "writing",
+      "instruction": "Reconcile both reports for GOOGL. Lead with the answer, compare Search and Cloud, explain the cash gap and show three P/E scenarios. Give a counterargument and a metric to watch.",
+      "acceptance": "Flag missing evidence. No price targets or trade calls.",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}

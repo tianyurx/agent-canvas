@@ -1,5 +1,7 @@
 # Agent Canvas user guide
 
+**[Run a team and schedule a repeat](team-runs/README.md)** · Follow four roles through an Alphabet research memo and check what each role will receive before it starts.
+
 **[Cloud sessions →](cloud-sessions/README.md)** Save Claude and Codex links by project, connect a follow-up to its parent and reopen the original conversation.
 
 **[Team template library](https://canvas.playrill.app/templates.html)** · Pick a sample, review the roles and paste the brief into **Next up → Projects**. [Try a release review](https://canvas.playrill.app/templates.html#canvas/release-check) or [share your own template by PR](../templates/README.md). [Opus Planner + Astra Workers](https://canvas.playrill.app/templates.html#canvas/opus-astra) (manual model selection).
@@ -238,7 +240,7 @@ Drafts, plans and Canvas children last for this window. An existing draft is nev
 
 Select an agent and type in **Message** at the bottom of **Session details**. Drafts stay with each node in this window. Enter adds a line. **Send** or Command/Ctrl + Enter requests one turn in the selected conversation using the local CLI's default account. The client may send context to its service and incur model charges. Check the account before sending.
 
-- **Codex** checks the exact thread, account and workspace through its app server and requests a read-only sandbox. **Claude Code** checks the original project folder and session ID and requests a text reply with tools disabled.
+- **0.42.20 source** · Check the model, account and tool mode before sending. Eligible Codex and Claude Code chats default to Agent. Codex can edit and run commands in the project sandbox. Claude Code can request approval. Choose Read only to inspect files or Chat in Claude Code to disable file tools. In 0.42.19 original sessions still use the read-only Codex sandbox or Claude Code with tools off.
 - **Antigravity**, **Muse Code** and **Copilot CLI** require an installed command with ACP session loading. Canvas checks the session before releasing the draft. Antigravity App and IDE records also require the CLI to replay the matching last user message. Some clients cannot resume these records. Client-configured tools may run.
 - **Copy draft** lets you paste into the original client, including VS Code Chat. **New agent** opens a separate setup with just your draft. Check the harness and account before starting. **Message parent** opens the parent for review and leaves existing drafts intact.
 

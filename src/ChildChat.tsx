@@ -8,6 +8,7 @@ import { displayName } from './nodeNames'
 import { replyCitations } from './replyCitations'
 import type { Agent, Detail } from './types'
 import type { Setup } from './runtime'
+import { useNodeMode } from './AgentModeControl'
 import './childChat.css'
 
 type Props = {
@@ -20,12 +21,15 @@ export function ChildChat({agent,detail,defaults,draft,setDraft,start,parent}:Pr
   const zh=useSyncExternalStore(profiles.subscribe,chatLanguage)
   const l=(en:string,cn:string)=>zh?cn:en
   const model=useMainAgent(true,zh,defaults,undefined,'chat',agent.provider)
-  const setup=model.setup('Canvas chat · '+displayName(agent))
+  const {mode,control}=useNodeMode('child-draft:'+agent.id,model.harness,zh,true)
+  const setup={...model.setup('Canvas chat · '+displayName(agent)),initialMode:mode}
+  const different=model.harness&&model.harness!==agent.provider.toLowerCase()
   const [config,configure]=useState(false)
   const [error,warn]=useState('')
   const input=useRef<HTMLTextAreaElement>(null)
   const last=detail?.events.slice().reverse().find(e=>e.kind==='user'||e.kind==='assistant'||e.error)
-  const canQuote=last?.kind==='assistant'&&!last.error&&!!(last.report??last.text).trim()
+  const taskOnly=last?.kind==='user'&&!/^\s*</.test(last.text)
+  const canQuote=(last?.kind==='assistant'||taskOnly)&&!last.error&&!!(last.report??last.text).trim()
   const ready=model.ready&&!!draft.trim()&&draft.length<=8000
   const run=(fn:()=>void)=>{
     warn('')
@@ -57,6 +61,8 @@ export function ChildChat({agent,detail,defaults,draft,setDraft,start,parent}:Pr
         onClick={()=>configure(!config)}><span>{model.route}</span><ChevronDown size={13}/></button>
     </div>
     {(config||!model.ready)&&<div className="scope-settings">{model.fields}</div>}
+    {different&&<p className="child-route-notice">{l('Different client','不同客户端')} · {agent.provider} → {model.client}</p>}
+    {model.harness&&control}
     <textarea id="child-message" ref={input} maxLength={8000} value={draft}
       className={draft.split('\n',3).length>2?'child-multiline':undefined}
       placeholder={l('Ask this subagent a follow-up…','继续询问这个子 Agent…')}
@@ -68,14 +74,14 @@ export function ChildChat({agent,detail,defaults,draft,setDraft,start,parent}:Pr
       }}/>
     <div className="conductor-row">
       <div className="child-options">
-        {canQuote&&<button type="button" onClick={quote}><Quote size={12}/>{l('Quote reply','引用回复')}</button>}
+        {canQuote&&<button type="button" onClick={quote}><Quote size={12}/>{taskOnly?l('Quote task','引用任务'):l('Quote reply','引用回复')}</button>}
         {parent&&<button type="button" onClick={()=>run(parent)}><CornerUpLeft size={13}/>{l('Message parent','转到父对话')}</button>}
       </div>
       <button type="button" className="handoff-button" aria-keyshortcuts="Meta+Enter Control+Enter"
         disabled={!ready} onClick={()=>run(()=>start(setup))}><Send size={13}/>{l('Send','发送')}</button>
     </div>
-    <p className="conductor-help">{l('First send opens a separate chat in this window. Only the draft is shared.',
-      '首次发送会在本窗口创建独立对话。仅发送输入框中的内容。')}{' '}
+    <p className="conductor-help">{l('New chat. Only the draft is sent. The original subagent and its history stay separate.',
+      '这里会新开对话。仅发送草稿，不会自动带上原子节点的历史。')}{' '}
       {!isTauri()?l('Demo only.','仅演示。'):setup.harness==='ollama'?l('Local model.','本机模型。'):l('Uses your model quota.','消耗你的模型额度。')}</p>
     {error&&<p role="alert" className="conductor-login">{error}</p>}
   </form>

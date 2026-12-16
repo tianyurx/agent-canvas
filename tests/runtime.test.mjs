@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { makeRuntime, forwardLinks } from '../src/runtime.ts'
+import { nodeMode, setNodeMode } from '../src/agentMode.ts'
+import { readFileSync } from 'node:fs'
 const tick = () => new Promise(resolve => setImmediate(resolve))
 function fixture() {
   const requests = [], stops = []
@@ -12,6 +14,37 @@ function fixture() {
     {id:'codex',name:'Codex',installed:true,model:'optional',supported:true})
   return {requests,stops,runtime,add}
 }
+
+test('all enabled clients prefer Agent, and explicit restrictions cannot be upgraded',()=>{
+  const clients=JSON.parse(readFileSync(new URL('../src/harnesses.json',import.meta.url),'utf8'))
+  for(const {id} of clients.filter(c=>c.supported)){
+    assert.equal(nodeMode('new',id),'agent',id)
+  }
+  assert.throws(()=>setNodeMode('new','ollama','agent',true))
+  assert.throws(()=>setNodeMode('review','codex','agent',true))
+  assert.equal(nodeMode('review','claude',true),'chat')
+})
+test('managed mode is captured per queued item, per node, and cannot upgrade a reviewer',async()=>{
+  const {runtime,requests,add}=fixture()
+  const id=add()
+  runtime.act(id,'pause')
+  runtime.act(id,'send','first')
+  setNodeMode(id,'codex','read')
+  runtime.act(id,'send','second')
+  setNodeMode(id,'codex','agent')
+  runtime.act(id,'resume')
+  assert.equal(requests[0].req.mode,'agent')
+  requests[0].resolve('done')
+  await tick()
+  assert.equal(requests[1].req.mode,'read')
+  requests[1].resolve('done')
+  const reviewer=runtime.create({title:'review',harness:'codex',model:'',restricted:true},
+    {id:'codex',name:'Codex',installed:true,model:'optional',supported:true})
+  runtime.act(reviewer,'send','review')
+  assert.equal(requests[2].req.mode,'read')
+  requests[2].resolve('done')
+  await tick()
+})
 
 test('same-name conversations cannot exchange context, stops or results', async () => {
   const { requests, stops, runtime, add } = fixture()

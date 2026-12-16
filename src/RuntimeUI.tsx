@@ -1,3 +1,4 @@
+import { chatLanguage } from './CanvasComposer'
 import { CliInstall, cliTools, useCliRevision } from './CliInstall'
 import { clientModels, modelClient, suggestModel, type ClientModels, type ModelSelection } from './clientModels'
 import { accountPool } from './accountPool'
@@ -15,6 +16,7 @@ import { getSnapshot, recommend, routable, subscribeSnapshot, type Evidence, typ
 import { useSyncExternalStore, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowUpRight, Eraser, MessageSquare, Pause, Play, RefreshCw, Search, Send, Square, X } from 'lucide-react'
 import type { Action, Harness, Runner, Setup } from './runtime'
+import { useNodeMode } from './AgentModeControl'
 import { invoke } from '@tauri-apps/api/core'
 import './runtimeUI.css'
 import { SettingsNav, settingsLabel, HubPane, type HubContext, type SettingsSection } from './SettingsHub'
@@ -451,6 +453,8 @@ function runnerState(runner: Runner): { text: string; tone: Tone; tooltip?: stri
 }
 
 export function RuntimeComposer({ prefix='',proceed,runner, draft, setDraft, act, preview, context, label }: ComposerProps) {
+  const zh=chatLanguage()
+  const {control}=useNodeMode(runner.id,runner.harness,zh,true,runner.restricted)
   const [override, setOverride] = useState<Override>('auto')
   const [modelOverride,pickModel]=useState('')
   const selection=runner.choices && modelOverride ? {model:modelOverride} : override
@@ -458,7 +462,7 @@ export function RuntimeComposer({ prefix='',proceed,runner, draft, setDraft, act
   const binding=usePinnedAccount(runner)
   const info=runner.account?binding.info:snapshot
   const routeProblem=useRouteHold(!!runner.auto,runner.harness,runner.route,info)
-  const hold=binding.hold||routeProblem
+  const hold=runner.role&&!runner.harness?(zh?'请在 Next up 核对模型后再发送。':'Check models in Next up to enable this chat.'):binding.hold||routeProblem
   const choice = runner.route ?? (draft.trim() && !hold ?
     runner.choices ? suggestModel(runner.choices,draft,selection) :
     runner.auto ? recommend(runner.harness,draft,override,info) : null : null)
@@ -493,6 +497,9 @@ export function RuntimeComposer({ prefix='',proceed,runner, draft, setDraft, act
         {runner.queued > 0 && <span className="runtime-queue-count">{runner.queued} queued</span>}
       </span>
     </div>
+    {runner.harness&&control}
+    {runner.role&&!runner.harness&&<small>{hold}</small>}
+    {runner.lastChatOnly&&<small>{zh?'上轮仅聊天。此模型未声明支持工具。':'Last turn used Chat. The selected model did not report tool support.'}</small>}
     {routable(runner.harness)&&<div className="account-binding">
       <span>{runner.account?.label??'Default CLI'}{runner.account?.budgetCents?' · $'+(runner.account.budgetCents/100).toFixed(2)+' estimated stop per turn':''}
         {runner.effort&&' · '+runner.effort+' effort'}</span>

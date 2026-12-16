@@ -106,3 +106,86 @@ test('independent work receives only the reviewed protocol, final review awaits 
   await tick()
   assert.equal(read().phase,'review')
 })
+
+async function canvasRun({manual=true,check=async()=>true}={}){
+  const runs=createProjectRuns(),jobs=[]
+  const read=()=>runs.read().get(source)
+  const plan=build(false)
+  plan.reviewSharing=manual
+  plan.steps.forEach(s=>{s.roleNode='role-'+s.piece.id})
+  runs.launch(plan,{verify:check,start(step,request){
+    const {promise,resolve}=Promise.withResolvers()
+    const reply=text=>resolve({state:'replied',text})
+    jobs.push({id:step.roleNode,text:request.prompt,reply})
+    return {id:step.roleNode,token:'test-'+step.piece.id,done:promise,stop:()=>resolve({state:'stopped',text:''})}
+  }})
+  await tick()
+  return {read,jobs,control:runs.control(source)}
+}
+
+test('continuation honors prior redaction and stale approvals never release a later handoff',async()=>{
+  const checks=[]
+  const {read,jobs,control}=await canvasRun({check:async(_steps,_back,automatic)=>{checks.push(automatic);return true}})
+  jobs[0].reply('PRIVATE_ORIGINAL')
+  await tick()
+  const before=read()
+  control.summarize(before,0,'REVIEWED_EXCERPT')
+  control.share(before,true)
+  await tick()
+  assert.equal(jobs.length,1)
+  const after=read()
+  control.share(after,true)
+  control.share(after,true)
+  await tick()
+  assert.equal(jobs.length,3)
+  assert.ok(jobs.slice(1).every(s=>s.text.includes('REVIEWED_EXCERPT')&&!s.text.includes('PRIVATE_ORIGINAL')))
+  jobs[1].reply('Backtest')
+  jobs[2].reply('Audit')
+  await tick()
+  assert.deepEqual(checks,[false,true,true])
+  assert.equal(jobs.length,4)
+  jobs[3].reply('Review')
+  await tick()
+  assert.equal(read().phase,'review')
+  assert.ok(read().steps.every(s=>s.receipt&&!s.rating))
+})
+
+test('pausing during preflight consumes approval to run the remaining roles',async()=>{
+  const pending=Promise.withResolvers()
+  const {read,jobs,control}=await canvasRun({check:async(_s,_r,automatic)=>automatic?pending.promise:true})
+  jobs[0].reply('Lead')
+  await tick()
+  control.share(read(),true)
+  control.pause()
+  pending.resolve(true)
+  await tick()
+  assert.equal(read().phase,'paused')
+  control.resume()
+  await tick()
+  assert.equal(read().phase,'sharing')
+  assert.equal(jobs.length,1)
+  control.stop()
+  assert.equal(read().phase,'interrupted')
+})
+
+test('sensitive output stops automatic dispatch until reviewed and replaced',async()=>{
+  const {read,jobs,control}=await canvasRun({manual:false})
+  jobs[0].reply('See /Users/example/private.txt')
+  await tick()
+  assert.equal(read().phase,'sharing')
+  control.share(read(),true)
+  control.share(read())
+  await tick()
+  assert.equal(jobs.length,1)
+  control.summarize(read(),0,'Approved')
+  control.share(read())
+  await tick()
+  assert.equal(jobs.length,3)
+  for(const job of jobs.slice(1)){
+    assert.doesNotMatch(job.text,/private.txt/)
+    job.reply('Done')
+  }
+  await tick()
+  assert.equal(read().phase,'sharing')
+  control.stop()
+})

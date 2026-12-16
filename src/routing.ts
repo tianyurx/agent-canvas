@@ -112,6 +112,7 @@ export function recommend(harness: string, prompt: string, override: Override = 
 }
 
 export type Reply = {
+  chatOnly?: boolean
   text: string; input: number | null; output: number | null; cached: number | null; cacheWrite: number | null
   costUsd: number | null; model: string | null; effort: string | null
 }

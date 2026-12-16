@@ -1,5 +1,18 @@
 .conductor-compose { grid-template-columns:minmax(0,1fr); max-height:62%; overflow:auto; }
 .conductor-compose textarea { width:100%; }
+.message-model, .message-model label { display:flex; align-items:center; min-width:0; gap:6px; color:var(--muted); font-size:11.5px; }
+.message-model label { flex:1; }
+.message-model svg, .message-model button { flex:none; }
+.message-model select, .message-model-id {
+  min-width:0; border:1px solid #48415f; border-radius:6px; background:#242131;
+  color:#d5ccff; font:inherit; padding:4px 7px; text-overflow:ellipsis;
+}
+.message-model select { cursor:pointer; flex:1; width:0; }
+.message-model select:disabled { cursor:default; opacity:.65; }
+.message-model-id { width:100%; box-sizing:border-box; font-size:12px; }
+.message-model select:focus-visible, .message-model-id:focus-visible { outline:2px solid #b7a6ff; outline-offset:1px; }
+.model-switch button+button { margin-left:12px; }
+.message-model small { color:#77e2c4; font-size:11px; }
 .conductor-compose button:disabled { cursor:default; opacity:.54; }
 .conductor-actions, .conductor-row, .conductor-review, .parent-message { display:flex; align-items:center; gap:8px; }
 .conductor-compose .draft-caption { gap:5px; flex-wrap:wrap; }

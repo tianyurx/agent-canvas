@@ -2,10 +2,11 @@
 
 [Open the library](https://canvas.playrill.app/templates.html) · [简体中文](README.zh-CN.md) · [Create a template](https://canvas.playrill.app/templates.html#authors) · [File format](FORMAT.md)
 
-A web template gives a team one goal, up to four roles, a handoff order and a way to check each result. Try the examples with sample data. The web page runs no agents and uploads no files.
+A web template gives a team one goal, up to four roles, a handoff order and a way to check each result. Google research uses historical filings. Other exercises use sample data. The web page runs no agents and uploads no files.
 
 | Open an example | What to check | JSON |
 | --- | --- | --- |
+| [Google equity research](teams/canvas/google-equity/v1.en.json) | Which grew faster and which added more sales, Search or Cloud? [Four-role walkthrough](../docs/team-runs/README.md) | [en](teams/canvas/google-equity/v1.en.json) |
 | [AI equity research](https://canvas.playrill.app/templates.html#canvas/equity-lab) | Have a backtester and an auditor independently verify three simulated trades. Does the result hold up after costs? | [en](teams/canvas/equity-lab/v1.en.json) |
 | [Release readiness](https://canvas.playrill.app/templates.html#canvas/release-check) | Can the reviewer reproduce a missing CSV row and confirm the fix? | [en](teams/canvas/release-check/v1.en.json) |
 | [60-second explainer](https://canvas.playrill.app/templates.html#canvas/short-video) | Do the shots support the claims in the script? | [en](teams/canvas/short-video/v1.en.json) |

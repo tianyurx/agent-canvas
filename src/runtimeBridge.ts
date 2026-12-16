@@ -62,7 +62,7 @@ export function analyzeScope(setup:Setup, prompt:string) {
     begin:insights.begin,
     finish:(proof,row)=>insights.finish(proof,{...row,category:'assistant'}),
   },()=>accountPool.read().rows, policy)
-  const id=planner.create(setup,checkedHarness(setup))
+  const id=planner.create({...setup,restricted:true},checkedHarness(setup))
   const done=new Promise<import('./types').Activity>((resolve,reject)=>{
     const unsubscribe=planner.subscribe(()=>{
       const thread=planner.read()[0]

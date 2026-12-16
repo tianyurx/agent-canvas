@@ -5,7 +5,7 @@ import type { BookView } from './PlaybookPanel'
 import { remoteDraft, type RemoteDraft } from './dispatch'
 import { WorkstreamReview } from './Workstreams'
 import type { Workstreams } from './useWorkstreams'
-import { nextMessage, taskDraft, type ChatTaskDraft, type TaskDraft } from './taskChat'
+import { nextMessage, goalDraft, taskDraft, type ChatTaskDraft, type TaskDraft } from './taskChat'
 import { useChatIntent } from './useChatIntent'
 import type { ChatIntent } from './chatIntent'
 import { asksToOrganize } from './workstreamReview'
@@ -155,6 +155,7 @@ export function ScheduleChat({teamContext,submitOnOpen,repeat,onMergeReview,remo
       return
     }
     teams.hide()
+    if(taskDraft(raw)?.name||goalDraft(raw)){request(raw);return}
     reader.submit(raw)
   }
   const [options,showOptions]=useState(false)
@@ -255,6 +256,8 @@ export function ScheduleChat({teamContext,submitOnOpen,repeat,onMergeReview,remo
     }
     showReview(false)
     const issue=direct?null:repairIntent(raw)
+    const goal=!intent&&goalDraft(raw)
+    if(goal&&!issue){newTask(raw,goal);return}
     if(issue){
       const chinese=/[\u3400-\u9fff]/.test(raw)?true:/[a-z]{3,}/i.test(raw)?false:zh
       setZh(chinese)

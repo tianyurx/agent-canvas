@@ -18,6 +18,10 @@ async function setup(page:Page,mode='posted',opted=true){
       status:i===2?'done':mode==='busy'?'working':'idle',updated:Date.now()-1000,linked:true,history:false,
       routeRevision:i===2?undefined:(i?'b':'a').repeat(64)
     }))
+    if(mode.startsWith('models')) {
+      agents[0].model='fable-5-2'
+      agents[1].model='sonnet-5'
+    }
     let allowed=mode!=='locked' && mode!=='no-name'
     if(mode==='unverified')agents[0].routeRevision=undefined
     const requests:unknown[]=[]
@@ -34,7 +38,21 @@ async function setup(page:Page,mode='posted',opted=true){
         }
         if(command==='conductor_access') {if(args.prompt)requests.push('prompt');return allowed}
         if(command==='handoff') {requests.push(['handoff',args.id,args.text]);return 'Draft copied'}
+        if(command==='conductor_models')return ['opus-5-5','--bad','sk-invalid']
+        if(command==='conductor_select_model'){
+          requests.push([command,args])
+          if(mode==='models-denied')throw Error('No verified picker')
+          if(mode==='models'){
+            agents[0].model=String(args.model)
+            agents[0].routeRevision='c'.repeat(64)
+          }
+          return 'c'.repeat(64)
+        }
         if(command==='conductor_send'){
+          if(mode.startsWith('models')){
+            requests.push([command,args])
+            return {state:'posted'}
+          }
           requests.push([args.id,args.revision,args.text])
           if(mode==='slow')return new Promise(resolve=>Object.assign(window,{finish:()=>resolve({state:'posted'})}))
           if(mode==='offline')throw Error('lost connection')
@@ -49,6 +67,71 @@ async function setup(page:Page,mode='posted',opted=true){
   await card(page,a).click()
   await expect(input(page)).toBeVisible()
 }
+test('model changes use a separate action, recheck the original route and leave sending to the user',async({page:p},info)=>{
+  await setup(p,'models')
+  const model=p.getByRole('combobox',{name:'Message model'})
+  await expect(model.locator('option:checked')).toContainText('fable-5-2')
+  await expect(model.locator('option')).toHaveCount(4)
+  await input(p).fill('Review the outline')
+  await p.locator('.conductor-compose').screenshot({path:info.outputPath('message-current.png')})
+  await model.selectOption('opus-5-5')
+  await input(p).press('Enter')
+  await expect(button(p,'Send')).toBeDisabled()
+  await expect(button(p,'Open chat')).toBeVisible()
+  expect(await sent(p)).toEqual([])
+  await card(p,b).click()
+  await expect(model).toHaveValue('')
+  await card(p,a).click()
+  await expect(model).toHaveValue('opus-5-5')
+  await button(p,'Apply in Conductor').click()
+  const apply=['conductor_select_model',{id:a,revision:'a'.repeat(64),model:'opus-5-5'}]
+  await expect(button(p,'Send')).toBeEnabled()
+  expect(await sent(p)).toEqual([apply])
+  await expect(input(p)).toHaveValue('Review the outline')
+  await button(p,'Send').click()
+  await expect(input(p)).toHaveValue('')
+  expect(await sent(p)).toEqual([apply,['conductor_send',{id:a,revision:'c'.repeat(64),model:'opus-5-5',text:'Review the outline'}]])
+})
+test('an unverified switch does not copy, send or lose the draft and manual changes require review',async({page:p},info)=>{
+  await p.addInitScript(()=>localStorage.setItem('canvas.profile.v1',JSON.stringify({enabled:true,assignments:0,hidden:0,data:{v:1,language:'zh',axis:'topic',priority:'balanced',byTask:{}}})))
+  await setup(p,'models-denied')
+  await input(p).fill('核对测试结果')
+  await p.getByLabel('消息模型').selectOption('sonnet-5')
+  await button(p,'在 Conductor 中切换').click()
+  await expect(p.locator('.model-switch')).toContainText('切换未核实')
+  await p.locator('.conductor-compose').screenshot({path:info.outputPath('message-verify-zh.png')})
+  await button(p,'Open chat').click()
+  await input(p).press('Enter')
+  expect(await sent(p)).toEqual([['conductor_select_model',{id:a,revision:'a'.repeat(64),model:'sonnet-5'}],['handoff',a,'']])
+  await p.evaluate(()=>{Object.assign((window as any).agents[0],{model:'sonnet-5',routeRevision:'e'.repeat(64)})})
+  await button(p,'核对模型').click()
+  await expect(button(p,'Send')).toBeDisabled()
+  await button(p,'Use this chat').click()
+  await expect(button(p,'Send')).toBeEnabled()
+  await expect(input(p)).toHaveValue('核对测试结果')
+  expect(await sent(p)).toHaveLength(2)
+})
+test('a project rule blocks switching before the host is touched',async({page:p})=>{
+  await setup(p,'models')
+  await input(p).fill('Keep draft')
+  await p.getByLabel('Message model').selectOption('sonnet-5')
+  await p.evaluate(()=>localStorage.setItem('canvas.project-models.v1','invalid'))
+  await button(p,'Apply in Conductor').click()
+  await expect(p.locator('.conductor-compose .is-error')).toBeVisible()
+  await expect(input(p)).toHaveValue('Keep draft')
+  expect(await sent(p)).toEqual([])
+})
+test('a host action without matching refreshed metadata cannot send the message',async({page:p})=>{
+  await setup(p,'models-stale')
+  await input(p).fill('Stay here')
+  await p.getByLabel('Message model').selectOption('sonnet-5')
+  await button(p,'Apply in Conductor').click()
+  await expect(button(p,'Check model')).toBeEnabled()
+  await input(p).press('Enter')
+  await expect(button(p,'Send')).toBeDisabled()
+  await expect(input(p)).toHaveValue('Stay here')
+  expect(await sent(p)).toHaveLength(1)
+})
 test('a permission request and returning to the app cannot send a draft', async ({page})=>{
   await setup(page,'locked',false)
   await input(page).fill('check this')

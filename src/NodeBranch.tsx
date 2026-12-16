@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { modeExplanation } from './agentMode'
 import { GitBranch, X } from 'lucide-react'
 import { useMainAgent, type AgentDefaults } from './MainAgent'
 import { displayName } from './nodeNames'
@@ -83,6 +84,7 @@ export function NodeBranch(props:Props){
       </div>
       <p>{l('Creates a separate chat for this Canvas window. The original stays unchanged.','在当前 Canvas 窗口中新建独立对话。原会话保持不变。')}</p>
       {agent.fields}
+      {agent.harness&&<p>{agent.route} · Agent · {modeExplanation(agent.harness,'agent',zh,true)}</p>}
       <label className="branch-history">{l('Starting context','继承的背景')}
         <textarea rows={7} disabled={!loaded} value={body} onChange={e=>edit(e.target.value)}
           placeholder={!loaded?l('Reading conversation…','正在读取对话…'):l('Start without history or add context.','可留空或手动添加背景。')}/>

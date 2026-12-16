@@ -8,7 +8,7 @@ Thank you to everyone who maintains these packages, including the libraries our 
 
 Regenerate with Python 3.11+ · 重新生成 `python3 scripts/credits.py` · Check · 检查 `python3 scripts/credits.py --check`
 
-## App packages · 应用依赖 (16)
+## App packages · 应用依赖 (17)
 
 | Package · 依赖 | Locked versions · 锁定版本 |
 | --- | --- |
@@ -28,6 +28,7 @@ Regenerate with Python 3.11+ · 重新生成 `python3 scripts/credits.py` · Che
 | [react](https://www.npmjs.com/package/react) | 19.3.1 |
 | [react-dom](https://www.npmjs.com/package/react-dom) | 19.3.1 |
 | [rrule](https://www.npmjs.com/package/rrule) | 2.8.1 |
+| [yaml](https://www.npmjs.com/package/yaml) | 2.9.1 |
 
 ## Development and testing · 开发与测试 (9)
 

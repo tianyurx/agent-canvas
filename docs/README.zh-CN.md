@@ -6,6 +6,8 @@
 
 **一张图看清谁在等谁。** 把 Claude Code、Codex 等编程助手放在同一张画布上。沿着箭头找出卡点，核对谁改了文件，再选择要交接的内容。桌面版免费开源。
 
+**0.42.20 源码预览** · [让四个 Agent 合写一份研究报告](team-runs/README.zh-CN.md)。先看分工，再核对模型和交接内容，满意后锁定版本定时重跑。下方下载仍为 0.42.19。
+
 <a href="https://canvas.playrill.app/zh.html?utm_source=github&amp;utm_campaign=repo#conductor"><img src="overview/wait-zh.png" alt="模拟发布评审。主分支的 Claude Code 曾等待导出分支的 Codex。点击打开交互示例。" width="534"></a>
 
 Claude Code 曾暂停评审，等 Codex 给出导出方案。[打开互动示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#conductor)，切换查看等待、消息和共享文件。

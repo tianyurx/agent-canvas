@@ -5,7 +5,7 @@
     "command": "codex",
     "protocol": "CLI",
     "model": "optional",
-    "description": "Uses Codex sign-in. Ephemeral turns run with the read-only sandbox and user configuration disabled.",
+    "description": "Uses Codex sign-in. Agent can edit files and run commands in a Canvas workspace sandbox. Read only is also available.",
     "supported": true
   },
   {
@@ -14,7 +14,7 @@
     "command": "claude",
     "protocol": "CLI",
     "model": "optional",
-    "description": "Uses Claude Code sign-in. Supports questions in Canvas. Only AskUserQuestion is requested. MCP, slash commands and session storage are disabled.",
+    "description": "Uses Claude Code sign-in. Agent supports file tools and one-time command approvals in Canvas. Read only and Chat are also available. MCP, slash commands and session storage are disabled.",
     "supported": true
   },
   {
@@ -23,7 +23,7 @@
     "command": "ollama",
     "protocol": "Local API",
     "model": "required",
-    "description": "Choose an installed local chat model. Canvas checks tags on port 11434 using system curl. It does not download models.",
+    "description": "Choose an installed local chat model. Agent uses private node notes if the selected local model supports tools. Otherwise it uses Chat. No downloads.",
     "supported": true
   },
   {
@@ -74,7 +74,7 @@
     "command": "pi",
     "protocol": "CLI",
     "model": "optional",
-    "description": "Print mode with tools and extensions disabled. Uses the installed client’s own provider and credentials.",
+    "description": "Agent can read and search local files with Pi permissions. Shell, writes, extensions and MCP are disabled. Chat is also available.",
     "supported": true
   },
   {

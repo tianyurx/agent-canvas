@@ -2,6 +2,7 @@ use super::*;
 
 fn fixture() -> Request {
     Request {
+        mode: ToolMode::Legacy,
         node: format!("managed:{}", "a".repeat(32)),
         token: "b".repeat(32),
         harness: "codex".into(),
@@ -13,6 +14,49 @@ fn fixture() -> Request {
         parse_intent: false,
         history: vec![],
         account: None,
+    }
+}
+#[test]
+fn agent_args_match_the_selected_client_and_cannot_enable_internal_tools() {
+    let mut r = fixture();
+    let mut pi = fixture();
+    pi.harness = "pi".into();
+    pi.mode = ToolMode::Agent;
+    let a = validate(&pi).unwrap();
+    let cmd = command(&a, Path::new("fixture"), &pi, &env::temp_dir()).unwrap();
+    let args: Vec<_> = cmd.get_args().map(|s| s.to_str().unwrap()).collect();
+    assert!(args.contains(&"--no-mcp"));
+    assert!(args
+        .windows(2)
+        .any(|a| a == ["--tools", "read,grep,find,ls"]));
+    for mode in [ToolMode::Agent, ToolMode::Read, ToolMode::Legacy] {
+        r.mode = mode;
+        let a = validate(&r).unwrap();
+        let cmd = command(&a, Path::new("fixture"), &r, &env::temp_dir()).unwrap();
+        let args: Vec<_> = cmd.get_args().map(|s| s.to_str().unwrap()).collect();
+        let sandbox = if mode == ToolMode::Agent {
+            "workspace-write"
+        } else {
+            "read-only"
+        };
+        assert!(args.windows(2).any(|a| a == ["--sandbox", sandbox]));
+        assert!(!args.iter().any(|arg| arg.contains("bypass")));
+    }
+    r.mode = ToolMode::Agent;
+    r.parse_intent = true;
+    assert!(validate(&r).is_err());
+    r.parse_intent = false;
+    r.harness = "claude".into();
+    for mode in [ToolMode::Chat, ToolMode::Read, ToolMode::Agent] {
+        r.mode = mode;
+        let a = validate(&r).unwrap();
+        let cmd = command(&a, Path::new("fixture"), &r, &env::temp_dir()).unwrap();
+        let args: Vec<_> = cmd.get_args().map(|s| s.to_str().unwrap()).collect();
+        let tools = args[args.iter().position(|arg| *arg == "--tools").unwrap() + 1];
+        assert_eq!(tools.contains("Read"), mode != ToolMode::Chat);
+        assert_eq!(tools.contains("Bash"), mode == ToolMode::Agent);
+        assert!(args.contains(&"--strict-mcp-config"));
+        assert!(!args.contains(&"--dangerously-skip-permissions"));
     }
 }
 #[test]
@@ -1065,6 +1109,7 @@ fn qwen_model_fixture() {
         Arc::new(AtomicBool::new(false)),
         &r.node,
         Some((r.model_config_id.unwrap(), r.model)),
+        ToolMode::Legacy,
     );
     let _ = fs::remove_dir_all(&dir);
     assert!(reply.unwrap().text.contains("fixture verified"));

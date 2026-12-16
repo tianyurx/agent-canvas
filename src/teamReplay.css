@@ -1,0 +1,28 @@
+.tr-dialog {width:min(700px,94vw);max-height:90vh;background:var(--surface);color:var(--text);font-size:13px;border:1px solid #45435d;border-radius:14px;padding:0;box-shadow:0 18px 62px #0009}
+.tr-dialog[open] {display:flex;flex-direction:column}
+.tr-dialog::backdrop {background:#06070bab;backdrop-filter:blur(3px)}
+.tr-dialog .nu-head {flex:none}
+.tr-body {overflow:auto;padding:18px 22px;overscroll-behavior:contain}
+.tr-body fieldset,.tr-list,.tr-approval,.tr-body label {display:grid;gap:10px;min-width:0;border:0;margin:0;padding:0;grid-template-columns:minmax(0,1fr)}
+.tr-body label {gap:6px}
+.tr-body .tr-check,.tr-line {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.tr-body .tr-check {flex-wrap:nowrap;cursor:pointer}
+.tr-body input[type=checkbox] {accent-color:var(--accent)}
+.tr-body .tr-line [aria-pressed=true] {background:#3b3459;border-color:#7965bc;color:#dfd5ff}
+.tr-body input:not([type=checkbox]) {color-scheme:dark;background:#101116;border:1px solid #434457;padding:7px 10px;color:inherit;font:inherit;border-radius:7px}
+.tr-body input[type=time] {margin-left:auto}
+.tr-body details,.tr-approval,.tr-list>button {background:#1f202c;border-radius:8px;border:1px solid #393948;padding:10px 12px;overflow-wrap:anywhere}
+.tr-body summary {cursor:pointer;color:#d6cef9}
+.tr-body summary+*,.tr-body label+label {margin-top:8px}
+.tr-body pre {padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0;background:#13141d;color:#dedfe9;font:12px/1.5 system-ui;border-radius:6px;user-select:text}
+.tr-body .tr-list>button {display:grid;justify-content:start;text-align:left;gap:5px;white-space:normal;height:auto;padding:12px}
+.tr-body .tr-roles {display:grid;gap:6px}
+.tr-body small,.tr-body p {margin:0;color:#bdbdd0;line-height:1.55;font-size:12px;overflow-wrap:anywhere}
+.tr-body b {color:var(--mint)}
+.tr-body strong {font-size:15px;overflow-wrap:anywhere}
+.tr-body [role=alert],.tr-error {color:#ffc2aa}
+.tr-error {margin:0;padding:12px 18px;background:#362727}
+.tr-body textarea {box-sizing:border-box}
+.pp-detail button.tr-open {color:#d6caff;border-color:#544776}
+.tr-body .pp-primary {justify-self:end}
+.tr-body button.tr-sample {margin-top:8px;white-space:normal;height:auto}

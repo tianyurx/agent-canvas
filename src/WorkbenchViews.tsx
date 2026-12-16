@@ -7,6 +7,7 @@ import type { Space } from './types'
 import { exampleTasks } from './demoTasks'
 import { archiveTask, recordTask } from './TaskHistory'
 import type { Artifact } from './artifacts'
+import { chatLanguage } from './CanvasComposer'
 import type { ChatTaskDraft, TaskDraft } from './taskChat'
 import type { Setup } from './runtime'
 import { useMainAgent, type AgentDefaults } from './MainAgent'
@@ -141,7 +142,7 @@ export function TaskList({ model, open, home }: Props & { home: () => void }) {
   </section>
 }
 
-export function BoardBar({ model, open }: Props) {
+export function BoardBar({ model, open, run }: Props & {run?:()=>void}) {
   const board = model.active!
   const task = board.kind === 'task'
   const done = model.tasks.find(t=>t.id===board.id)?.done
@@ -151,6 +152,7 @@ export function BoardBar({ model, open }: Props) {
     <span>{board.refs.length} {board.refs.length === 1 ? 'branch' : 'branches'}</span>
     {board.missing > 0 && <strong role="status">{board.missing} unavailable locally</strong>}
     <button type="button" className="toolbar-button" title="Cloud branches" aria-label="View repository branches" onClick={()=>model.showCloud(true)}><Cloud size={14}/>Branches</button>
+    {task&&run&&<button className="toolbar-button" onClick={run}>{chatLanguage()?'自动执行':'Auto Run'}</button>}
     <button className="toolbar-button" disabled={!!model.issue || (!task && !board.refs.length)} onClick={() => model.configure(board)}>
       {task ? <Pencil size={12} /> : <Plus size={13} />}{task ? 'Edit task' : 'Create task'}
     </button>
@@ -158,11 +160,12 @@ export function BoardBar({ model, open }: Props) {
   </div>
 }
 
-export function TaskDialog({ model, open, editing, bookmarks, defaults, startChat }: Props & {
+export function TaskDialog({ model, open, editing, bookmarks, defaults, startChat, run }: Props & {
+  run:(task:Task)=>void
   editing: Editing; bookmarks: Artifact[]; defaults:AgentDefaults; startChat:(task:Task,setup:Setup)=>void
 }) {
   const { task,chat } = editing
-  const zh=chat?.zh
+  const zh=chat?.zh??chatLanguage()
   const l=(en:string,cn:string)=>zh?cn:en
   const agent=useMainAgent(!!chat,!!zh,defaults,chat?.model)
   const connect=!!task&&!!chat
@@ -189,9 +192,10 @@ export function TaskDialog({ model, open, editing, bookmarks, defaults, startCha
   }
   const visible = [...options].filter(([, item]) => [item.label, item.branch, ...item.spaces.map(s => s.name)]
     .some(field => field.toLowerCase().includes(query.trim().toLowerCase())))
-  async function submit(withChat:boolean) {
+  async function submit(withChat:boolean,autoRun=false) {
     if (busy || (withChat&&!agent.ready)) return
-    if (!name.trim()) return fail(l('Enter a task name.','请给主任务起个名字。'))
+    const taskName=name.trim()||(!task?goal.trim().replace(/\s+/g,' ').slice(0,64).replace(/[\ud800-\udbff]$/,'').trim():'')
+    if (!taskName) return fail(l('Enter a task name or a goal.','请填写任务名称或目标。'))
     if (connect) {
       const current=model.tasks.find(t=>t.id===task.id)
       if(!current||current.name!==task.name||current.goal!==task.goal||current.done)return fail(l('Task changed. Reopen it to continue.','任务已变化，请重新打开。'))
@@ -199,7 +203,7 @@ export function TaskDialog({ model, open, editing, bookmarks, defaults, startCha
       return
     }
     if (name.trim().length > 80 || goal.trim().length > 500) return fail('Shorten the task name to 80 characters and the goal to 500.')
-    if (model.tasks.some(t => t.id !== task?.id && t.name.toLowerCase() === name.trim().toLowerCase())) {
+    if (model.tasks.some(t => t.id !== task?.id && t.name.toLowerCase() === taskName.toLowerCase())) {
       return fail('A task already uses this name. Choose a different name.')
     }
     const refs = [...selected.values()].map(({ repository, branch, origin }) => ({ repository, branch, ...(origin?{origin}:{}) }))
@@ -209,11 +213,12 @@ export function TaskDialog({ model, open, editing, bookmarks, defaults, startCha
     try {
       setBusy(true)
       fail('')
-      const next = { id, name: name.trim(), refs, goal: goal.trim(),
+      const next = { id, name: taskName, refs, goal: goal.trim(),
         ...(done ? { done } : {}), ...(outputs.length ? { outputs } : {}) }
       if (task) await model.update(next)
       else await model.save([...model.tasks, next])
-      if(withChat)startChat(next,agent.setup(next.name))
+      if(autoRun)run(next)
+      else if(withChat)startChat(next,agent.setup(next.name))
       else open(next)
     } catch (e) { fail((e as Error).message) }
     finally { setBusy(false) }
@@ -230,7 +235,7 @@ export function TaskDialog({ model, open, editing, bookmarks, defaults, startCha
   }
   const title = connect ? 'Main agent' : removing ? 'Remove main task' : task ? 'Edit main task' : 'New main task'
   return <dialog className="artifact-dialog task-dialog" aria-label={title} ref={dialog} onCancel={e => { e.preventDefault(); close() }}>
-    <form inert={busy} aria-busy={busy} onSubmit={e => { e.preventDefault(); if (!removing) void submit(!!chat) }}>
+    <form inert={busy} aria-busy={busy} onSubmit={e => { e.preventDefault(); if (!removing) void submit(connect,!task) }}>
       <header><Target size={18} />{chat?connect?l('Main agent','主 Agent'):l('New main task','新建主任务'):title}
         <button type="button" className="icon-button" aria-label="Close" onClick={close}><X size={16} /></button>
       </header>
@@ -282,11 +287,16 @@ export function TaskDialog({ model, open, editing, bookmarks, defaults, startCha
           macHistory ? 'Task details and links are versioned in private local Git history, even after removal. Project repositories are untouched.' :
           'Saved locally. Task Git history is currently available on Mac.'}</p>
       </>}
-      {chat&&<>
+      {!task&&<div className="task-chat-intro">
+        <strong>{l('Auto Run','自动执行')}</strong>
+        <p>{l('Describe the goal. Canvas saves the task, then shows steps and checks before sending anything.','只需描述目标。画布会先保存任务并列出步骤与验收条件，确认后才会发送。')}</p>
+      </div>}
+      {chat&&(connect?agent.fields:<details open={!editing.draft?.name||!!chat.model}>
+        <summary>{l('Create & chat settings','创建并对话设置')} · {agent.route}</summary>
         {agent.fields}
         <p>{l('The first message is a draft. Only Start sends it. Chat lasts for this window.',
           '首条消息会先放入草稿，点击 Start 才发送。对话仅保留在本次窗口中。')}</p>
-      </>}
+      </details>)}
       {(model.issue || error || editing.error) && <p role="alert">{model.issue || error || editing.error}</p>}
       <footer>
         {task && !connect && !removing && <button type="button" className="icon-button" aria-label="Remove main task" title="Remove main task" onClick={() => { fail(''); confirm(true) }}><Trash2 size={14} /></button>}
@@ -294,10 +304,13 @@ export function TaskDialog({ model, open, editing, bookmarks, defaults, startCha
         <button type="button" className="toolbar-button" aria-label="Cancel" onClick={() => removing ? confirm(false) : close()}>{l('Cancel','取消')}</button>
         {chat?<>
           {!connect&&<button type="button" className="toolbar-button" aria-label="Save task" disabled={busy||!!model.issue} onClick={()=>void submit(false)}>{l('Save task','仅保存任务')}</button>}
-          <button type="submit" className="toolbar-button artifact-primary" disabled={busy||!!model.issue||!agent.ready}>
-            {busy?l('Saving…','保存中…'):connect?l('Open chat','打开对话'):l('Create & chat','创建并对话')}
+          {!connect&&<button type="button" className="toolbar-button" disabled={busy||!!model.issue||!agent.ready} onClick={()=>void submit(true)}>{l('Create & chat','创建并对话')}</button>}
+          <button type="submit" className="toolbar-button artifact-primary" disabled={busy||!!model.issue||(connect&&!agent.ready)}>
+            {busy?l('Saving…','保存中…'):connect?l('Open chat','打开对话'):l('Review Auto Run','预览自动执行')}
           </button>
-        </>:removing ? <button type="button" className="toolbar-button" disabled={busy} onClick={remove}>{busy ? 'Removing…' : 'Remove task'}</button>
+        </>:!task?<><button type="button" className="toolbar-button" disabled={busy||!!model.issue} onClick={()=>void submit(false)}>Save task</button>
+          <button type="submit" className="toolbar-button artifact-primary" disabled={busy||!!model.issue}>{l('Review Auto Run','预览自动执行')}</button></>
+        :removing ? <button type="button" className="toolbar-button" disabled={busy} onClick={remove}>{busy ? 'Removing…' : 'Remove task'}</button>
           : <button type="submit" className="toolbar-button artifact-primary" disabled={busy || !!model.issue}>{busy ? 'Saving…' : 'Save task'}</button>}
       </footer>
     </form>

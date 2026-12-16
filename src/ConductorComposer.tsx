@@ -1,3 +1,5 @@
+import { useMessageModel } from './MessageModel'
+import { useLanguage } from './teamLanguage'
 import { requireExternal } from './projectPolicy'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { getName } from '@tauri-apps/api/app'
@@ -8,7 +10,7 @@ import type { Agent, Detail } from './types'
 import './conductorComposer.css'
 
 type Props = {
-  agent: Agent; detail:Detail|null; draft:string; setDraft:(value:string)=>void; allowDirect:boolean
+  agents:Agent[]; rescan:()=>void; agent: Agent; detail:Detail|null; draft:string; setDraft:(value:string)=>void; allowDirect:boolean
   currentDraft:()=>string; refresh:()=>void; compose:()=>void
 }
 type Status = { kind:'opening'|'pending'|'posted'|'manual'|'blocked'|'unknown'; text:string }
@@ -55,13 +57,13 @@ export async function conductorReady(agent:Agent){
   return conductorCandidate(agent)&&readMode()!=='off'&&
     await invoke<boolean>('conductor_access',{prompt:false}).catch(()=>false)===true
 }
-export function postConductor(agent:Agent,text:string){
+export function postConductor(agent:Agent,text:string,model?:string){
   const {id}=agent
   requireExternal(id)
-  if(conductorHeld(id)||!conductorCandidate(agent)||agent.status!=='idle'||text.trimStart().startsWith('/')||readMode()==='off')
+  if((model!==undefined&&model!==agent.model)||conductorHeld(id)||!conductorCandidate(agent)||agent.status!=='idle'||text.trimStart().startsWith('/')||readMode()==='off')
     throw Error('Review this Conductor chat before sending.')
   publish(id,{kind:'pending',text:'Checking the Conductor tab and waiting for a receipt…'})
-  return invoke<Receipt>('conductor_send',{id,revision:revision(agent,false),text:text.trim()}).then(receipt=>{
+  return invoke<Receipt>('conductor_send',{id,revision:revision(agent,false),text:text.trim(),...(model===undefined?{}:{model})}).then(receipt=>{
     if(receipt?.state==='posted'){
       publish(id,{kind:'posted',text:'Sent · Recorded in this Conductor chat'})
       return 'sent' as const
@@ -75,11 +77,22 @@ export function postConductor(agent:Agent,text:string){
   }).catch(()=>{publish(id,uncertain);return 'unknown' as const})
 }
 
-export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,currentDraft,refresh,compose}:Props) {
+export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,setDraft,currentDraft,refresh,compose}:Props) {
   const id=agent.id
-  const result=useSyncExternalStore(subscribe,()=>status.get(id))
+  const l=useLanguage()
   const route=revision(agent,false)
   const available=allowDirect && conductorCandidate(agent)
+  const selection=useMessageModel(agent,agents,true,available)
+  const [failedModel,setFailedModel]=useState<string>()
+  const rescanRef=useRef(rescan)
+  rescanRef.current=rescan
+  useEffect(()=>{
+    if(selection.matches)return
+    const checkHost=()=>rescanRef.current()
+    window.addEventListener('focus',checkHost)
+    return ()=>window.removeEventListener('focus',checkHost)
+  },[selection.matches])
+  const result=useSyncExternalStore(subscribe,()=>status.get(id))
   const [mode,setMode]=useState(readMode)
   const choose=(value:Mode)=>{
     try { localStorage.setItem(preference,value) } catch { /* window only */ }
@@ -107,7 +120,7 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
   const busy=held(result)
   const hasText=!!draft.trim()
   const slash=draft.trimStart().startsWith('/')
-  const canSend=direct && !changed && hasText && !busy && !slash
+  const canSend=selection.matches && direct && !changed && hasText && !busy && !slash
   const check=useCallback(async (prompt=false)=>{
     const n=++generation.current
     if(prompt) setAsked(true)
@@ -138,10 +151,27 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
     return ()=>{current=false}
   },[setup,appName])
 
+  // Apply has no message parameter. Only an exact model-only revision change
+  // can rebind an existing draft. Other route changes still need review.
+  async function applyModel(){
+    const model=selection.model
+    if(!direct||!model||!selection.valid||selection.matches||settings||held(status.get(id)))return
+    if(readMode()==='off')return
+    try{requireExternal(id)}
+    catch(e){publish(id,{kind:'blocked',text:e instanceof Error?e.message:l('Check the project policy.','请检查项目规则。')});return}
+    publish(id,{kind:'opening',text:l('Checking the Conductor model…','正在核对 Conductor 模型…')})
+    try{
+      const next=await invoke<string>('conductor_select_model',{id,revision:route,model})
+      if(!/^[0-9a-f]{64}$/.test(next)||next===route)throw Error()
+      if(!changed&&draft&&draftRoutes.get(id)===route&&currentDraft()===draft)setRouteAtEdit(next)
+      setFailedModel(undefined)
+    }catch{setFailedModel(model)}
+    finally{publish(id);rescan()}
+  }
   async function send() {
     if (settings || !canSend || held(status.get(id)) || currentDraft()!==draft) return
     try {
-      if(await postConductor(agent,draft)==='sent'){
+      if(await postConductor(agent,draft,selection.model)==='sent'){
         if(currentDraft()===draft) {draftRoutes.delete(id);setDraft('')}
         refresh()
       }
@@ -149,7 +179,7 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
   }
   async function manual(review=false) {
     if (held(status.get(id)) && !review) return
-    const text=review || !hasText ? '' : draft
+    const text=review || !selection.matches || !hasText ? '' : draft
     if (!review) publish(id,{kind:'opening',text:'Opening Conductor…'})
     try {
       if(text)requireExternal(id)
@@ -161,9 +191,10 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
       else publish(id,{...uncertain,text:'Could not open the chat. Check it manually in Conductor.'})
     }
   }
-  const manualName=hasText?'Copy draft and open Conductor':'Open chat in Conductor'
+  const copyDraft=hasText&&selection.matches
+  const manualName=copyDraft?'Copy draft and open Conductor':'Open chat in Conductor'
   const openChat=<button type="button" disabled={busy} onClick={()=>void manual()} title={manualName}>
-    {hasText?'Copy & open':'Open chat'}<ArrowUpRight size={12}/></button>
+    {copyDraft?'Copy & open':'Open chat'}<ArrowUpRight size={12}/></button>
   return <form className="draft conductor-compose" onSubmit={event=>event.preventDefault()}>
     <div className="draft-caption">
       <label htmlFor="draft-text"><TextCursorInput size={13}/>{direct||setup?'Message':'Message · draft'}</label>
@@ -174,6 +205,15 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
           disabled={busy} onClick={compose}><Route size={13}/>Hand off</button>
       </div>
     </div>
+    {available&&selection.control(busy||settings)}
+    {available&&selection.valid&&!selection.matches&&<div className="conductor-option model-switch">
+      <p role="status">{failedModel===selection.model
+        ?l('Switch unverified. Choose this model in Conductor, then refresh.','切换未核实。请在 Conductor 选择该模型后刷新。')
+        :direct?l('Changes this chat’s model in Conductor. Your draft stays here.','将更改这条 Conductor 会话的模型，草稿留在这里。')
+          :l('Select the model in Conductor, then refresh.','请在 Conductor 中选择模型后刷新。')}</p>
+      {direct&&<button type="button" disabled={busy||settings} onClick={()=>void applyModel()}>{l('Apply in Conductor','在 Conductor 中切换')}</button>}
+      <button type="button" disabled={busy} onClick={()=>rescan()}>{l('Check model','核对模型')}</button>
+    </div>}
     {settings && available && <div className="conductor-option">
       <p>Canvas checks this chat and sends in the background when possible. Conductor may briefly come forward. Normal model charges apply.</p>
       {mode==='off'?<button type="button" onClick={()=>{choose('click');setSettings(false)}}>Enable direct send</button>:<>
@@ -217,14 +257,14 @@ export function ConductorComposer({agent,detail,allowDirect,draft,setDraft,curre
         {asked ? 'Return here to send.' : 'This allows control of other apps. It won’t send your draft.'}
       </p>
     </> : direct ? <>
-      {changed && <div className="conductor-option">The destination changed. Review the selected chat. <button type="button" onClick={()=>setRouteAtEdit(route)}>Use this chat</button></div>}
+      {changed && selection.matches && <div className="conductor-option">The destination changed. Review the selected chat. <button type="button" onClick={()=>setRouteAtEdit(route)}>Use this chat</button></div>}
       <div className="conductor-row">
         {openChat}
         <button className="handoff-button" type="button" disabled={!canSend||settings}
           title={enterSends?'Send to this Conductor chat (Enter)':'Send to this Conductor chat'} onClick={()=>void send()}>
           <Send size={13}/>{result?.kind==='pending'?'Sending…':'Send'}</button>
       </div>
-      {!result && <p className="conductor-help">{slash?'Use Copy & open for slash commands.':
+      {!result && selection.matches && <p className="conductor-help">{slash?'Use Copy & open for slash commands.':
         'Sends through Conductor. Normal model charges apply.'}</p>}
     </> : <>
       <button className="handoff-button" disabled={busy} type="button" onClick={()=>void manual()}>

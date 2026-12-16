@@ -18,6 +18,21 @@
 .ss-row{gap:6px}
 .ss-row>span:nth-child(2){min-width:0}
 .ss-row>.space-count{flex:none}
+.ss-entry{display:flex;align-items:center;min-width:0}
+.ss-entry>.space-button{flex:1;min-width:0;padding-left:4px}
+.ss-chevron,.ss-indent{width:18px;flex:none}
+.ss-chevron,.ss-agent{display:flex;align-items:center;background:none;border:0;cursor:pointer;border-radius:5px}
+.ss-chevron{justify-content:center;padding:0;height:26px;color:#9494aa}
+.ss-chevron:hover{background:#32313f;color:var(--text)}
+.ss-child{position:relative;min-height:29px}
+.ss-child::before{content:"";position:absolute;left:8px;inset-block:0;width:1px;background:var(--line)}
+.ss-child:last-child{margin-bottom:4px}
+.ss-agent{color:#b9b9c7;flex:1;min-width:0;text-align:left;padding:5px 8px 5px 5px;gap:7px;font-size:12px;line-height:18px}
+.ss-agent-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-agent:hover{background:#22232b;color:var(--text)}
+.ss-agent[aria-current]{color:#e0d9ff;background:#302942;box-shadow:inset 2px 0 var(--accent)}
+.ss-count{flex:none;margin-left:auto;font-variant-numeric:tabular-nums;font-size:11px;color:#aaa8bf}
+.ss-agent:focus-visible,.ss-chevron:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .so-dialog{padding:0;width:min(630px,calc(100vw - 30px));max-height:calc(100vh - 48px);border:1px solid #423b54;border-radius:13px;background:#191a20;box-shadow:0 20px 70px #0009;color:var(--text);font-size:12px}
 .so-dialog::backdrop{background:#08080db8;backdrop-filter:blur(3px)}
 .so-dialog[open]{display:flex;flex-direction:column}

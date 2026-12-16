@@ -1,4 +1,6 @@
+.task-dialog form>footer{flex-wrap:wrap}
 .agent-actions {
+  max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;
   position:fixed; z-index:1200; width:min(210px,calc(100vw - 16px)); padding:5px;
   border:1px solid #434254; border-radius:11px; background:#20212b; color:#edeef9;
   box-shadow:0 12px 32px #0006,0 2px 6px #0004;
@@ -13,6 +15,7 @@
 }
 .agent-actions button:hover,.agent-actions button:focus-visible { background:#38334f; outline:0; }
 .agent-actions button svg,.branch-review header > svg,.branch-path svg { color:#bcadff; flex:none; }
+.agent-actions button.run-entry {margin-top:4px;box-shadow:0 -1px #383947;color:#c7bcff}
 .agent-actions button:last-child svg { color:#8ccaff; }
 .node-tools .branch-trigger {
   display:inline-flex; align-items:center; gap:5px; color:#c5baff; background:#a992ff17;

@@ -15,7 +15,10 @@ export type AgentDefaults = { device:DeviceSettings; checks:Pick<SetupChecks,'pr
 // does not call a provider or run a plan.
 export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDefaults,parser?:string,mode:'main'|'planning'|'chat'|'branch'='main',provider?:string) {
   const planning=mode==='planning'
-  const scoped=mode==='planning'||mode==='chat'
+  const followup=mode==='chat'
+  const source=provider?.toLowerCase()
+  const scoped=mode==='planning'||followup
+  const creating=mode==='branch'
   const [rows,setRows]=useState<Harness[]>()
   const [attempt,retry]=useState(0)
   const [chosen,choose]=useState('')
@@ -26,17 +29,20 @@ export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDef
     let live=true
     setRows(undefined)
     void detect().then(found=>{
-      if(live)setRows(found.filter(h=>h.installed&&h.supported&&(!scoped||routable(h.id)||h.id==='ollama')))
+      if(live)setRows(found.filter(h=>h.installed&&h.supported&&(!scoped||routable(h.id)||h.id==='ollama'||(followup&&h.id===source))))
     },()=>{if(live)setRows([])})
     return ()=>{live=false}
-  },[enabled,attempt,scoped])
+  },[enabled,attempt,scoped,followup,source])
   // A periodic setup refresh must not switch the displayed account under
   // a user who is reviewing the draft.
   const [initial]=useState(()=>checks.preset)
   const [localModel]=useState(()=>parser||intentModel(checks.result?.tags??[]))
   const localOnly=profiles.read().data.priority==='local'
-  const preferred=localOnly?'ollama':mode==='branch'?provider:initial?.id??provider?.toLowerCase()
-  const selected=rows?.find(h=>h.id===(chosen||preferred))??(!chosen&&!localOnly&&mode!=='branch'?rows?.[0]:undefined)
+  // A report is a follow-up to one known client. A device preset or the
+  // first detected CLI must never silently receive another client's draft.
+  const preferred=followup?(localOnly&&source!=='ollama'?undefined:source)
+    :localOnly?'ollama':creating?provider:initial?.id??source
+  const selected=rows?.find(h=>h.id===(chosen||preferred))??(!chosen&&!localOnly&&!creating&&!followup?rows?.[0]:undefined)
   const id=selected?.id??''
   const saved=device.values.models[id] || (id==='ollama'?localModel:'') || ''
   const value=selected?.model==='default'?'':(manual??saved).trim()
@@ -61,6 +67,11 @@ export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDef
           {rows.map(h=><option value={h.id} key={h.id}>{h.name}</option>)}
         </select>}
     </div>
+    {followup&&!!rows?.length&&!selected&&<p role="status">
+      {localOnly?l('Local preference is on. Choose the client for this follow-up.','已开启本地优先，请选择追问使用的客户端。')
+        :l('Source client unavailable. Choose another client to continue.','来源客户端不可用，请明确选择其他客户端。')}
+      <button type="button" className="toolbar-button" onClick={()=>retry(n=>n+1)}>{l('Check again','重新检测')}</button>
+    </p>}
     {rows&&!rows.length&&<p role="status">{mode==='branch'?l('Connect a supported CLI in Settings to create a branch.','请先在设置中连接支持的命令行工具。'):scoped?l('Connect Codex, Claude Code or Ollama in Settings.','请在设置中连接 Codex、Claude Code 或 Ollama。'):l('No available agent. Save the task and connect a supported CLI in Settings, then open Main agent.',
       '暂时没有可用的 Agent。可以先保存任务，在设置中连接受支持的命令行工具，再打开主 Agent。')}</p>}
     {selected&&(scoped||mode==='branch'||selected.model==='required'||saved||manual!==undefined)&&selected.model!=='default'&&
@@ -71,5 +82,5 @@ export function useMainAgent(enabled:boolean,zh:boolean,{device,checks}:AgentDef
   </div>
   const route=[selected?.name,auto?'Auto':model||l('Default','默认模型'),
     account.pin?.label||(id==='ollama'?l('Local','本机'):l('CLI account','CLI 账户'))]
-  return {ready,setup,fields,client:selected?.name,route:selected?route.join(' · '):l('Choose a model','选择模型')}
+  return {ready,setup,fields,harness:id,client:selected?.name,route:selected?route.join(' · '):l('Choose a model','选择模型')}
 }

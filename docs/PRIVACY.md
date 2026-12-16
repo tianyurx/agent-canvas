@@ -6,6 +6,16 @@
 - Standard builds have no Canvas cloud service configured. Imports can copy a transcript. Sending a task can share a prompt, context or files through the selected client, using its own tools, account, network, billing and retention policies. Review the destination, branch, access and contents first. Check uncertain results before retrying.
 - Share only synthetic data in feedback. Discord, GitHub, email and external tools are separate services. Never publish tokens, identifying screenshots or unredacted logs.
 
+## Team runs and tool access · 团队运行与工具权限
+
+In 0.42.20, check **Tool mode** before sending. Eligible Codex and Claude Code chats start in **Agent** mode. Codex can edit files and run commands in its workspace sandbox. Claude Code can request permission to edit or run a command. Select **Read only** for inspection, or **Chat** where offered. A managed branch uses a separate Canvas folder.
+
+A locked team can store the brief, prompts, model choices and any examples you select on this device. A scheduled run can send them to the selected providers, share reply excerpts between roles and incur charges. Confirm the destinations before enabling. Restarting Canvas requires a new approval. Pausing prevents future starts while current work continues. Exported plans and examples can contain private text. Review them before sharing.
+
+0.42.20 中，发送前请核对「执行模式」。支持的 Codex 和 Claude Code 对话默认使用 Agent 模式。Codex 可在工作区沙箱内修改文件和执行命令。Claude Code 可申请修改文件或运行命令。仅需检查文件时请选择「只读」，也可在支持的客户端选择「聊天」。托管分支使用独立 Canvas 目录。
+
+锁定团队会在本机保存任务说明、提示词、模型选择和你勾选的范例。定时运行可能把这些内容发给选定的模型服务商，并在角色间共享回复摘录，可能产生费用。启用前请核对接收方。重启后需重新授权，暂停定时不会终止已经开始的工作。分享导出方案和范例前，请检查是否包含隐私信息。
+
 ## Cloud sessions · 云端会话
 
 Cloud sources start off. Connecting a source can contact its provider immediately and when you open the panel again. Codex uses the default CLI account. Claude Managed Agents uses the API key from the app environment. Disconnect a source to clear its live results from memory. Check the account before connecting or replying.

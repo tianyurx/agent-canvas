@@ -50,6 +50,8 @@ test('connection details and model validation are usable at the minimum window s
   const composer = page.getByRole('form', { name: 'Canvas-managed agent controls' })
   await expect(composer.getByRole('button', { name: 'Start', exact: true })).toBeDisabled()
   await expect(page.locator('.summary-title h2')).toContainText('Local fixture')
+  await expect(composer.getByRole('combobox',{name:'Tool mode'})).toHaveValue('agent')
+  await expect(composer).toContainText('Node notes')
 })
 
 test('keyboard send, queue pause and resume, and stopping apply only to the new agent', async ({ page }) => {
@@ -59,6 +61,8 @@ test('keyboard send, queue pause and resume, and stopping apply only to the new 
   const paused = composer.getByRole('button', { name: 'Pause queue' })
   const resume = composer.getByRole('button', { name: 'Resume queue' })
   const status = composer.getByRole('status')
+  await expect(composer.getByRole('combobox',{name:'Tool mode'})).toHaveValue('agent')
+  await expect(composer).toContainText('Private Canvas folder')
   await input.fill('first runtime task')
   await input.press('Control+Enter')
   await expect(input).toHaveValue('')

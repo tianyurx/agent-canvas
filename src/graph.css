@@ -159,6 +159,22 @@
   white-space: nowrap;
 }
 
+.canvas-card__team {
+  display:inline-flex;align-items:center;gap:4px;min-width:0;min-height:24px;max-width:100%;
+  padding:2px 7px;border:1px solid #367369;border-radius:6px;background:#1c3936;color:#8eedcf;
+  font-size:11.5px;font-weight:600;white-space:nowrap;cursor:pointer;
+}
+.canvas-card__team span {font-variant-numeric:tabular-nums}
+.canvas-card__team:hover {background:#24544a;border-color:#6ae3c4;color:white}
+.canvas-card__team:focus-visible {outline:2px solid #86eed3;outline-offset:2px}
+.canvas-card__body:has(.canvas-card__team) {
+  display:flex;align-self:stretch;flex-direction:column;justify-content:space-between;margin-block:-2px;
+}
+.canvas-card__body:has(.canvas-card__team) .canvas-card__title {margin-block:auto}
+.canvas-card__body .canvas-card__meta:has(.canvas-card__team) {margin-top:1px;padding-right:14px}
+.canvas-card__meta:has(.canvas-card__team) .canvas-card__status {min-width:0;overflow:hidden}
+.canvas-card__meta:has(.canvas-card__team) .canvas-card__status-dot {flex:none}
+
 .canvas-card__scope {
   overflow: hidden;
   text-overflow: ellipsis;

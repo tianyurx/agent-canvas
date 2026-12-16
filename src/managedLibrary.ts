@@ -20,7 +20,7 @@ export function findManaged<T extends Runner>(source:string, task:TaskKind, runn
   const candidates:{runner:T;reason:string;rank:number}[]=[]
   if(!hold)for(const t of runners){
     const id='agent:'+t.id
-    if((t.choices && !t.route) || id===source || t.busy || t.queued || t.paused || t.stopping || t.error ||
+    if(t.role || (t.choices && !t.route) || id===source || t.busy || t.queued || t.paused || t.stopping || t.error ||
       drafts[id]?.trim() || assignmentHold(records,source,id))continue
     const prior=records.find(row=>row.target===id)
     const same=prior?.source===source && prior.steps.at(-1)?.state==='Replied'

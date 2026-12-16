@@ -31,6 +31,10 @@ async function setup(page:Page, providers:string[], clients = providers.map(s=>s
           {kind:'user',text:'Check the release notes',at:now-120000},
           {kind:'assistant',text:'Reviewed the changes and tests.',at:now-100000},
         ]}
+        if(command==='codex_routing_info'){
+          if(w.readFailed) throw Error('read unavailable')
+          return {models:[{id:'model-a'},{id:'model-b'}],windows:[]}
+        }
         if(command==='session_message'){
           w.sent.push(args)
           if(w.hold)return new Promise(resolve=>{w.done=resolve})
@@ -49,6 +53,88 @@ async function setup(page:Page, providers:string[], clients = providers.map(s=>s
   await card(page,providers[0]).click()
   await expect(input(page)).toBeVisible()
 }
+
+test('Message choices stay with the original node, preserve draft and mode, and never post on selection',async({page:p},info)=>{
+  await setup(p,['claude','codex'])
+  const model=composer(p).getByLabel('Message model')
+  await input(p).fill('Local fixture')
+  await model.selectOption('sonnet')
+  await card(p,'codex').click()
+  await expect(model).toHaveValue('')
+  await button(p,'Read models from Codex').click()
+  await model.selectOption('model-a')
+  await input(p).fill('Check the outline')
+  await p.evaluate(()=>{(window as any).readFailed=true})
+  await button(p,'Read models from Codex').click()
+  await expect(composer(p)).toContainText('Selection kept')
+  await expect(model).toHaveValue('model-a')
+  expect(await calls(p)).toEqual([])
+  await input(p).press('Control+Enter')
+  await expect(input(p)).toHaveValue('')
+  await card(p,'claude').click()
+  await expect(model).toHaveValue('sonnet')
+  await expect(input(p)).toHaveValue('Local fixture')
+  await composer(p).getByLabel('Tool mode').selectOption('read')
+  await composer(p).screenshot({path:info.outputPath('message-claude.png')})
+  await button(p,'Send').click()
+  await expect.poll(()=>calls(p)).toMatchObject([{id:node('codex'),model:'model-a',mode:'agent'},{id:node('claude'),model:'sonnet',mode:'read'}])
+})
+test('custom models are validated, blocked sends preserve the pick, and ACP has no model override',async({page:p})=>{
+  await setup(p,['claude','copilot'])
+  await input(p).fill('Check only')
+  await composer(p).getByLabel('Message model').selectOption('*')
+  for(const id of ['--help','gpt-fixture','sk-secret','claude-a b']){
+    await composer(p).getByLabel('Model ID').fill(id)
+    await expect(button(p,'Send')).toBeDisabled()
+    await input(p).press('Control+Enter')
+  }
+  expect(await calls(p)).toEqual([])
+  await composer(p).getByLabel('Model ID').fill('claude-fixture')
+  await p.evaluate(()=>{(window as any).fail={delivery:'not_sent',message:'Unsupported model.'}})
+  await button(p,'Send').click()
+  await expect(composer(p)).toContainText('Unsupported model')
+  await expect(composer(p).getByLabel('Model ID')).toHaveValue('claude-fixture')
+  await expect(input(p)).toHaveValue('Check only')
+  expect(await calls(p)).toHaveLength(1)
+  await card(p,'copilot').click()
+  await expect(composer(p).getByLabel('Message model')).toHaveCount(0)
+})
+test('a busy original chat pins its selected model and cannot resend',async({page:p})=>{
+  await setup(p,['codex'])
+  const model=composer(p).getByLabel('Message model')
+  await model.selectOption('*')
+  await input(p).fill('Review the last change')
+  await expect(button(p,'Send')).toBeDisabled()
+  await composer(p).getByLabel('Model ID').fill('model-x')
+  await p.evaluate(()=>{(window as any).hold=true})
+  await button(p,'Send').click()
+  await expect(model).toBeDisabled()
+  await expect(composer(p).getByLabel('Model ID')).toBeDisabled()
+  await input(p).press('Control+Enter')
+  expect(await calls(p)).toMatchObject([{model:'model-x'}])
+  await p.evaluate(()=>{const w=window as any;w.hold=false;w.done('Done')})
+  await expect(input(p)).toHaveValue('')
+  await expect(model).toBeEnabled()
+})
+test('tool choices belong to one original thread and reach the bridge',async({page:p},info)=>{
+  await setup(p,['claude','codex'])
+  const mode=composer(p).getByRole('combobox',{name:'Tool mode'})
+  await expect(mode).toHaveValue('agent')
+  await expect(composer(p)).toContainText('Original project')
+  await composer(p).screenshot({path:info.outputPath('claude-mode.png')})
+  await mode.selectOption('chat')
+  await card(p,'codex').click()
+  await expect(mode).toHaveValue('agent')
+  await mode.selectOption('read')
+  await input(p).fill('Inspect')
+  await button(p,'Send').click()
+  await expect(input(p)).toHaveValue('')
+  await card(p,'claude').click()
+  await expect(mode).toHaveValue('chat')
+  await input(p).fill('Chat')
+  await button(p,'Send').click()
+  await expect.poll(()=>calls(p)).toMatchObject([{id:node('codex'),mode:'read'},{id:node('claude'),mode:'chat'}])
+})
 
 test('same ID in two clients keeps separate drafts and suppresses duplicate dispatch across selection',async({page})=>{
   await setup(page,['codex','claude'])
@@ -73,7 +159,7 @@ test('same ID in two clients keeps separate drafts and suppresses duplicate disp
   await expect(composer(page)).toContainText('Confirmed test reply')
   const sent = await calls(page)
   expect(sent).toEqual(['codex','claude'].map((provider,i)=>({
-    id:node(provider),text:i?'second':'first\n',updated:expect.any(Number),token:expect.stringMatching(/^[a-f0-9]{32}$/),
+    id:node(provider),mode:'agent',text:i?'second':'first\n',updated:expect.any(Number),token:expect.stringMatching(/^[a-f0-9]{32}$/),
   })))
   expect(sent[0].token).not.toBe(sent[1].token)
 })

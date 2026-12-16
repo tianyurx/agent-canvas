@@ -14,7 +14,7 @@ async function open(p:Page,id:string){
 
 async function desktop(p:Page,mode='normal'){
   await p.addInitScript(mode=>{
-    localStorage.setItem('canvas.auto-setup.v1','off')
+    localStorage.setItem('canvas.auto-setup.v1',mode==='report'?'on':'off')
     const w=window as any
     const spaces=[{id:'studio',source:'conductor',name:'Website',project:'Studio',repository:'project:studio',branch:'feat/design'}]
     const agents=['root','one','two'].map((id,i)=>({id,space:'studio',kind:i?'child':'session',provider:'claude',
@@ -25,6 +25,14 @@ async function desktop(p:Page,mode='normal'){
         if(command==='snapshot')return {spaces,agents:structuredClone(agents),relations:[],scanned:Date.now(),warning:null}
         if(command==='pending_questions'||command==='artifact_sources')return []
         if(command==='runtime_detect')return w.clients
+        if(command==='connector_status'&&mode==='report'){
+          if(args.harness==='codex')w.codexChecked=true
+          return {state:'signed-in',method:args.harness==='codex'?'account':'subscription'}
+        }
+        if(command==='detail'&&mode==='report')return {source:'history',before:null,warning:null,events:[
+          {kind:'user',at:800,text:'Inspect the fixture'},
+          {kind:'tool',at:900,text:'Private trace'}
+        ]}
         if(command==='detail')return {source:'history',before:null,warning:null,events:args.id==='two'?[]:[
           {kind:'user',at:800,text:'Private assignment'},
           {kind:'tool',at:900,text:'Private trace'},
@@ -34,6 +42,7 @@ async function desktop(p:Page,mode='normal'){
           const r=args.request
           w.turns.push(r)
           if(mode==='late')await new Promise<void>(resolve=>{w.finish=resolve})
+          if(mode==='blocked'&&r.harness==='codex')throw {delivery:'not_sent',message:'Codex could not verify the selected model.'}
           if(mode==='fail')throw {delivery:'unconfirmed',message:'Check delivery first.'}
           return {text:'Canvas answer '+w.turns.length,input:30,output:18}
         }
@@ -44,6 +53,12 @@ async function desktop(p:Page,mode='normal'){
   },mode)
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.goto('/')
+  if(mode==='report'){
+    // Both clients are connected. Automatic setup picks Codex for general
+    // tasks, but a Claude report must remain on Claude.
+    await p.waitForFunction(()=>(window as any).codexChecked)
+    await open(p,'root')
+  }
   await open(p,'one')
   await expect(input(p)).toBeEditable()
 }
@@ -130,11 +145,52 @@ test('offline keeps the draft and never falls back to the parent',async({page:p}
   expect(await p.evaluate(()=>(window as any).otherCalls)).toEqual([])
   await p.evaluate(()=>{(window as any).clients=['codex']})
   await first(p).getByText('Check again').click()
+  await expect(first(p)).toContainText('Source client unavailable')
+  await expect(send(p)).toBeDisabled()
+  await expect(input(p)).toHaveValue('Ask later')
+  expect(await calls(p)).toEqual([])
+  await first(p).getByLabel('Chat model',{exact:true}).selectOption('codex')
+  await expect(first(p)).toContainText('Different client')
   await send(p).click()
   await expect(p.locator('.child-followup')).toContainText('Canvas answer 1')
   expect(await calls(p)).toHaveLength(1)
 })
 
+test('completed Claude report separates the assignment from the missing reply and requires explicit quoting',async({page:p})=>{
+  await desktop(p,'report')
+  await expect(p.locator('.report-chat')).toContainText('Subagent finished')
+  await expect(input(p)).toBeEmpty()
+  await first(p).getByText('Quote task').click()
+  await expect(input(p)).toHaveValue('> Inspect the fixture\n\n')
+  await expect(first(p).getByLabel('Tool mode')).toHaveValue('agent')
+  await send(p).click()
+  await expect(p.locator('.child-followup')).toContainText('Canvas answer 1')
+  expect(await calls(p)).toMatchObject([{harness:'claude',mode:'agent',history:[]}])
+  expect(JSON.stringify(await calls(p))).not.toContain('Private trace')
+})
+test('a blocked first send can be restored to the source client, without dispatching twice',async({page:p},info)=>{
+  await desktop(p,'blocked')
+  await expect(first(p)).toContainText('Claude Code')
+  await first(p).locator('.scope-route').click()
+  await first(p).getByLabel('Chat model',{exact:true}).selectOption('codex')
+  await input(p).fill('What changed?')
+  await send(p).click()
+  const restore=p.getByRole('button',{name:'Restore draft and choose client'})
+  await expect(restore).toBeVisible()
+  await p.screenshot({path:info.outputPath('child-not-sent.png')})
+  await restore.click()
+  await expect(input(p)).toHaveValue('What changed?')
+  await expect(first(p)).toContainText('Claude Code')
+  expect(await calls(p)).toHaveLength(1)
+  await expect(first(p).getByLabel('Tool mode')).toHaveValue('agent')
+  await first(p).screenshot({path:info.outputPath('child-claude.png')})
+  await first(p).getByLabel('Tool mode').selectOption('read')
+  await send(p).click()
+  await expect(p.locator('.child-followup')).toContainText('Canvas answer 2')
+  await expect(p.locator('.runtime-composer').getByLabel('Tool mode')).toHaveValue('read')
+  expect(await calls(p)).toMatchObject([{harness:'codex',mode:'agent'},
+    {harness:'claude',mode:'read',prompt:'What changed?',history:[]}])
+})
 test('unconfirmed response stays visible with the first message and is never auto-replayed',async({page:p})=>{
   await desktop(p,'fail')
   await input(p).fill('Check the labels')
@@ -144,6 +200,7 @@ test('unconfirmed response stays visible with the first message and is never aut
   await open(p,'one')
   await expect(p.locator('.child-followup')).toContainText('Check the labels')
   await expect(p.locator('.runtime-error')).toBeVisible()
+  await expect(p.getByRole('button',{name:'Restore draft and choose client'})).toHaveCount(0)
   expect(await calls(p)).toHaveLength(1)
   expect(await p.evaluate(()=>(window as any).otherCalls)).toEqual([])
 })

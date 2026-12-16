@@ -1,4 +1,7 @@
 .child-chat { font-size:12px }
+.child-route-notice { margin:0; color:#ffc48b; font-size:12px }
+.child-recover { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:5px 0 8px; font-size:12px; color:var(--muted) }
+.child-recover .toolbar-button { white-space:normal; }
 .child-chat textarea.child-multiline { height:clamp(68px,12vh,120px) }
 .child-chat .scope-route { max-width:100%; margin-left:auto; min-width:0 }
 .child-chat .scope-settings { min-height:0; max-height:26vh; overflow-wrap:anywhere }

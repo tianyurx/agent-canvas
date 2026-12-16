@@ -35,6 +35,16 @@ export function taskDraft(text: string): TaskDraft | null {
   }
 }
 
+// Direct, unscheduled goals are local drafts. The caller gives explicit
+// commands, team planning and schedule intents precedence.
+export function goalDraft(text:string):TaskDraft|null {
+  const raw=text.trim()
+  if(raw.length>500||/[?？]/.test(raw)||recurrence.test(raw))return null
+  if(!/^(?:(?:请你?|麻烦)?(?:帮我|给我|为我)?(?:开发|设计|编写|撰写|起草|搭建|制作|实现|生成|优化|翻译|分析|写一)\s*\S+|(?:please )?(?:build|draft|design|write|implement|develop|translate|analy[sz]e)\s+\S+)/i.test(raw))return null
+  const name=raw.replace(/\s+/g,' ').slice(0,64).replace(/[\ud800-\udbff]$/,'').trim()
+  return {name,goal:raw}
+}
+
 // A fixed vocabulary keeps private schedule and agent text out of the input.
 export function nextMessage(context: {
   zh: boolean; project?: boolean; selected: boolean; grouped: boolean; reviewing: boolean

@@ -524,25 +524,27 @@ tslib 2.9.1 [npm, frontend-bundled] — 0BSD
   Text 148 — LICENSE.txt
 use-sync-external-store 1.7.0 [npm, frontend-bundled] — MIT
   Text 146 — LICENSE
-zustand 4.5.7 [npm, frontend-bundled] — MIT
+yaml 2.9.1 [npm, frontend-bundled] — ISC
   Text 149 — LICENSE
+zustand 4.5.7 [npm, frontend-bundled] — MIT
+  Text 150 — LICENSE
 Models.dev 6844fe3e2066f5402010e808dd5398a5d82bddc4 [Vendored data, frontend-bundled] — MIT
   Upstream — https://github.com/anomalyco/models.dev/tree/6844fe3e2066f5402010e808dd5398a5d82bddc4
-  Text 150 — MODELS_DEV_LICENSE.txt
+  Text 151 — MODELS_DEV_LICENSE.txt
 Vercel skills paths 1.10.1 [Vendored data, native-data] — MIT
   Upstream — https://www.npmjs.com/package/skills/v/1.10.1
-  Text 151 — LICENSE
+  Text 152 — LICENSE
 Switchboard 0b899acb6b7c7b0d716127e1f6b162646dae7363 [Vendored source, frontend-bundled] — Apache-2.0
   Upstream — https://github.com/ruban-24/switchboard/tree/0b899acb6b7c7b0d716127e1f6b162646dae7363/src/core
   Text 42 — LICENSE
-  Text 152 — NOTICE
+  Text 153 — NOTICE
 
 rustc 1.97.1 (8bab26f4f 2026-07-14) — See RUST_STANDARD_LIBRARY_NOTICES.html for Rust Standard Library attributions.
-  Text 153 — Apache-2.0.txt
-  Text 154 — MIT.txt
-  Text 155 — Unicode-3.0.txt
-  Text 156 — LLVM-exception.txt
-  Text 157 — NCSA.txt
+  Text 154 — Apache-2.0.txt
+  Text 155 — MIT.txt
+  Text 156 — Unicode-3.0.txt
+  Text 157 — LLVM-exception.txt
+  Text 158 — NCSA.txt
 
 --- Text 1 ---
 Copyright (C) Jonas Schievink <jonasschievink@gmail.com>
@@ -9792,6 +9794,22 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 --- Text 149 ---
+Copyright Eemeli Aro <eemeli@gmail.com>
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+
+--- Text 150 ---
 MIT License
 
 Copyright (c) 2019 Paul Henschel
@@ -9815,7 +9833,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
---- Text 150 ---
+--- Text 151 ---
 MIT License
 
 Copyright (c) 2025 models.dev
@@ -9839,7 +9857,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
---- Text 151 ---
+--- Text 152 ---
 MIT License
 
 Copyright (c) 2026 Vercel, Inc.
@@ -9863,7 +9881,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
---- Text 152 ---
+--- Text 153 ---
 Switchboard
 Copyright 2026 Ruban
 
@@ -9875,7 +9893,7 @@ See THIRD_PARTY_NOTICES.md for dependency and font notices.
 This notice is informational and does not modify the license terms.
 
 
---- Text 153 ---
+--- Text 154 ---
 Apache License
 Version 2.0, January 2004
 http://www.apache.org/licenses/
@@ -9951,7 +9969,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
---- Text 154 ---
+--- Text 155 ---
 MIT License
 
 Copyright (c) <year> <copyright holders>
@@ -9963,7 +9981,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
---- Text 155 ---
+--- Text 156 ---
 UNICODE LICENSE V3
 
 COPYRIGHT AND PERMISSION NOTICE
@@ -10005,7 +10023,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 
---- Text 156 ---
+--- Text 157 ---
 ---- LLVM Exceptions to the Apache 2.0 License ----
 
    As an exception, if, as a result of your compiling your source code, portions
@@ -10023,7 +10041,7 @@ authorization of the copyright holder.
    Software.
 
 
---- Text 157 ---
+--- Text 158 ---
 Copyright (c) <YEAR> <OWNER ORGANIZATION NAME>.  All rights reserved.
 
 Developed by: <NAME OF DEVELOPMENT GROUP>

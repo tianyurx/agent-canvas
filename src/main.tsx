@@ -1,4 +1,8 @@
+import {TeamReplay} from './TeamReplayPanel'
 import { indexProjects, scopeRef, refsFor } from './projectPolicy'
+import { lazy, Suspense } from 'react'
+import { ownerFor,type Owner } from './executionClient'
+import type { RunTool } from './execution'
 import { SidebarSpaces } from './SidebarSpaces'
 import { SessionUsage, UsagePanel } from './UsagePanel'
 import { Gauge } from 'lucide-react'
@@ -32,7 +36,7 @@ import { agentKey, spaceKey } from './nodes'
 import { indexLinks, indexNodes, linkKey, touches } from './relations'
 import Graph from './Graph'
 import { BoardBar, TaskDialog, TaskList, useWorkbenches, type Workbenches } from './WorkbenchViews'
-import { TaskHome, ProjectStrip, ProjectChat } from './TaskProjects'
+import { TaskHome, ProjectStrip, ProjectChat, TemplateShortcut } from './TaskProjects'
 import { ScopeSummary } from './ScopeSummary'
 import type { Scope as CollaborationScope } from './collaboration'
 import { TaskHistory } from './TaskHistory'
@@ -54,9 +58,10 @@ import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
 import { DetailsPane } from './DetailsPane'
 import { AgentFiles } from './AgentFiles'
 import { LibraryDialog } from './AgentLibraryView'
+import { TeamRunDialog, useTeamActions } from './ProjectPlanner'
 import { NextShortcut, NextUp } from './NextUp'
 import { finished, projectRuns } from './projectRun'
-import { guardProjectSessions, projectNext, projectReceipts, projectWorkers, type ProjectNext } from './projectNext'
+import { guardProjectSessions, projectNext, projectReceipts, projectWorkers, projectSource, type ProjectNext } from './projectNext'
 import type { ForwardRecord } from './forwardJournal'
 import { parseTasks, repositoryBoard, taskKey, workbenches } from './workbenches'
 import { nextTasks, type NextTask } from './nextTasks'
@@ -100,6 +105,7 @@ import './reportChat.css'
 import { ConductorComposer } from './ConductorComposer'
 import { SessionComposer } from './SessionComposer'
 
+const RunPanel=lazy(()=>import('./RunPanel').then(m=>({default:m.RunPanel})))
 const native = isTauri()
 const taskPreview = !native && location.hash==='#tasks'
 const otherDesktop = native && /Windows|Linux/.test(navigator.userAgent)
@@ -148,9 +154,11 @@ function StatusDot({ status }: { status: string }) {
   return <span className={`status-dot status-${status}`} aria-hidden="true" />
 }
 
-function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, chat, next, crowded, visit }: {
+function Sidebar({ home, templates, spaces, agents, active, selected, hidden, choose, shelf, model, open, chat, next, crowded, visit }: {
   visit:(key:string)=>void
+  selected:string|null; hidden:ReadonlySet<string>|null
   home: () => void
+  templates: () => void
   crowded:boolean
   next:ReactNode
   model: Workbenches; open: (board: Workbench | Task | null) => void
@@ -161,10 +169,12 @@ function Sidebar({ home, spaces, agents, active, choose, shelf, model, open, cha
   return <aside id="workspace-sidebar" className="sidebar" aria-label="Workspaces">
     <button type="button" className="canvas-chat-link" aria-label="Canvas chat" title={crowded ? "Canvas chat · Review a grouping suggestion for your agents" : "Canvas chat · Troubleshoot the view and organize work"} onClick={chat}><MessageCircle size={16}/>Canvas chat{crowded && <i className="stream-dot" aria-hidden="true"/>}</button>
     {next}
+    <TemplateShortcut open={templates}/>
     <nav className="sidebar-nav">
       <CloudSessions agents={agents} visit={visit}/>
       <TaskList model={model} open={open} home={home} />
-      <SidebarSpaces spaces={spaces} agents={agents} model={model} active={active} choose={choose} open={open}/>
+      <SidebarSpaces spaces={spaces} agents={agents} model={model} active={active} choose={choose} open={open}
+        selected={selected} visit={visit} hidden={hidden}/>
     </nav>
     {shelf}
     <div className="sidebar-foot">
@@ -235,14 +245,16 @@ function sessionDrafts() {
 
 type Origin = { source: string; fresh: boolean }
 type Thread = ReturnType<typeof runtime.read>[number]
-function Inspector({ branch,beginReview,beginBranch,showUsage, handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
+function Inspector({ openTeam,rescan,branch,beginReview,beginBranch,showUsage, handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
+  rescan:()=>void
   showUsage:()=>void
+  openTeam:(source:string)=>void
   branch?:BranchSnapshot
   beginReview:(key:string)=>void
   beginBranch:(key:string)=>void
   handoff: Pick<ReturnType<typeof useNodeHandoff>,'begin'|'label'>
   agents: Agent[]
-  child?: {defaults:AgentDefaults; thread?:Thread; start:(setup:Setup)=>void; parent?:()=>void}
+  child?: {defaults:AgentDefaults; thread?:Thread; start:(setup:Setup)=>void; restore?:()=>void; parent?:()=>void}
   draftKey:string|null
   respond?: () => void
   recipients: ReturnType<typeof runtime.read>
@@ -267,7 +279,10 @@ function Inspector({ branch,beginReview,beginBranch,showUsage, handoff, agents, 
   const runner=managed??linked
   const pendingBranch=managed&&!managed.started&&!origin?branch:undefined
   const inherited=branch?branchPrefix(branch):''
-  const prefix=pendingBranch?inherited:''
+  const role=managed?.role
+  const roleIntro=role&&!managed.started&&!origin
+    ? [role.title,role.instruction,role.acceptance].join('\n')+'\n\n':''
+  const prefix=pendingBranch?inherited:roleIntro
   const original=branch&&agent?.parent ? agentKey(agent.parent) : undefined
   const [activity, setActivity] = useState<{ latest: Detail | null; older: Detail[]; retained: Activity[] }>({
     latest: null, older: [], retained: [],
@@ -488,6 +503,14 @@ function Inspector({ branch,beginReview,beginBranch,showUsage, handoff, agents, 
             targets={recipients.filter(target => target.id !== agent.id)} onDraft={forward} preview={!native} />
         </div>
       </div>
+      {role&&<details className="tm-origin" open={!managed.started}>
+        <summary>{role.title} · {role.assigned?(chatLanguage()?'已分派':'Assigned'):(chatLanguage()?'待分派':'Planned')}</summary>
+        <button type="button" className="toolbar-button" onClick={()=>openTeam(role.source)}>
+          {chatLanguage()?'查看分工和模型':'Team and models'} <ArrowUpRight size={12}/></button>
+        <p>{role.instruction}</p><p>{role.acceptance}</p>
+        {role.after.map(id=><button key={id} type="button" className="toolbar-button" onClick={()=>visit(agentKey(id))}>
+          {chatLanguage()?'依赖':'After'} · {agents.find(a=>a.id===id)?.title??'—'}</button>)}
+      </details>}
       {original&&<div className="side-origin branch-origin">
         <GitBranch size={14}/><span title={branch?.title}>{branch?.title}</span>
         <button type="button" className="toolbar-button" onClick={()=>visit(original)}>
@@ -541,12 +564,18 @@ function Inspector({ branch,beginReview,beginBranch,showUsage, handoff, agents, 
             {sideParent && current?.source==='codex' && !events.length && before==null && !earlierError && !older.some(p=>p.warning) &&
               <MainChatPreview key={sideParent.id} id={sideParent.id} read={readDetail} interval={refreshMs}
                 open={()=>visit(agentKey(sideParent.id))}/>}
-            <ChatTranscript events={transcript} source={latest?.source} conductor={space?.source==='conductor' || latest?.source==='conductor'}/>
+            <ChatTranscript events={transcript} completedReport={!!child&&agent.status==='done'} source={latest?.source} conductor={space?.source==='conductor' || latest?.source==='conductor'}/>
             <Deliverables owner={agent.id} more={()=>setTab('artifacts')}/>
             {linked&&<section className="child-followup" aria-label="Canvas chat">
               <button type="button" className="child-thread" onClick={()=>visit(agentKey(linked.id))}>
                 Canvas chat · {linked.name} · {linked.model||'Default'} <ArrowUpRight size={14}/>
               </button>
+              {child?.restore&&!draft&&<div className="child-recover">
+                <span>{chatLanguage()?'首次消息未发送。':'First message not sent.'}</span>
+                <button type="button" className="toolbar-button" onClick={child.restore}>
+                  {chatLanguage()?'恢复草稿并重选客户端':'Restore draft and choose client'}
+                </button>
+              </div>}
               <ReportResources.Provider value={{library,visit,files:library.items.filter(f=>f.links.some(l=>l.key===agentKey(linked.id)))}}>
                 <ChatTranscript events={linked.detail.events} source={linked.detail.source} conductor={false}/>
               </ReportResources.Provider>
@@ -565,19 +594,19 @@ function Inspector({ branch,beginReview,beginBranch,showUsage, handoff, agents, 
       {runner && !respond && !origin && tab === 'chat' && <ReplyChoices thread={runner} draft={draft} fill={setDraft}/>}
       {runner && <RuntimeComposer key={runner.id} prefix={prefix} proceed={linked?undefined:proceed} runner={runner} draft={draft} setDraft={setDraft}
         label={linked?'Canvas chat · '+linked.name:undefined}
-        context={prefix ? (chatLanguage()?'含分支背景 · ':'Including context · ')+(prefix.length+draft.length)+' / 8,000' :origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
+        context={roleIntro?(chatLanguage()?'首条消息会附上角色说明和验收要求。私聊不会推进分派。':'Includes role instructions and checks. Chat does not advance the plan.'):prefix ? (chatLanguage()?'含分支背景 · ':'Including context · ')+(prefix.length+draft.length)+' / 8,000' :origin ? origin.fresh ? 'Forward · draft only' : 'Forward · with recent turns' : undefined}
         act={(action, text, override) => {
           runtime.act(runner.id, action, text, origin?.source, override, origin?.fresh)
           if(action==='send'&&linked){followLatest.current=true;setTab('chat')}
         }} preview={!native} />}
-      {!managed && conductor && <ConductorComposer agent={agent} detail={current} draft={draft} setDraft={setDraft}
+      {!managed && conductor && <ConductorComposer agents={agents} rescan={rescan} agent={agent} detail={current} draft={draft} setDraft={setDraft}
         allowDirect={native && !otherDesktop && !respond && space?.source==='conductor'}
         currentDraft={()=>drafts.read()[agentKey(agent.id)]??''}
         refresh={()=>{ if (alive.current) void readForQuote.current() }}
         compose={()=>compose(agent.id, recentExcerpt(current?.events ?? []))}/>}
       {child&&!linked&&<ChildChat agent={agent} defaults={child.defaults} detail={current} draft={draft} setDraft={setDraft}
         parent={child.parent} start={setup=>{child.start(setup);setTab('chat')}}/>}
-      {!managed && !conductor && !child && <SessionComposer agent={agent} detail={current} draft={draft} setDraft={setDraft}
+      {!managed && !conductor && !child && <SessionComposer agents={agents} agent={agent} detail={current} draft={draft} setDraft={setDraft}
         currentDraft={()=>drafts.read()[agentKey(agent.id)]??''}
         refresh={()=>{ if (alive.current) void readForQuote.current() }}
         newAgent={()=>forward(null,draft,true)}/>}
@@ -609,7 +638,8 @@ function App() {
     !native && location.hash==='#profile' ? 'profile' : !native && ['#planner','#settings'].includes(location.hash))
   useEffect(()=>{if(!settings){setTransfer(undefined);setBranchDraft(undefined)}},[settings])
   const [libraryExample,showLibraryExample]=useState(!native && location.hash==='#library')
-  const [nextOpen,openNext]=useState<boolean|string>(!native && location.hash==='#next')
+  const [nextOpen,openNext]=useState<boolean|string|{templates:true}>(!native && location.hash==='#next')
+  const showTemplates=()=>openNext({templates:true})
   const [skipped,skip]=useState(new Map<string,string>())
   const [automatic,setAutomatic]=useState(readAutoRepair)
   const [fix, setFix] = useState<{id?:symbol; message:string; restoreKey?:string; undo?:()=>boolean} | null>(null)
@@ -750,8 +780,9 @@ function App() {
   const workers = useMemo(()=>{
     const ids=task?projectWorkers(task.id,journal.records):new Set<string>()
     if(mainAgent)ids.add(agentKey(mainAgent))
+    if(task)for(const r of managed)if(r.role?.source===projectSource(task.id))ids.add(agentKey(r.id))
     return ids
-  },[task,journal.records,mainAgent])
+  },[task,journal.records,mainAgent,managed])
   const historyTask = boards.tasks.find(t=>t.id===boards.historyId)
   const outputKeys = useMemo(()=>new Set(task?.outputs?.map(spaceKey)),[task])
   const space = spaces.find((item) => item.id === workspace)
@@ -804,6 +835,7 @@ function App() {
     return {...p,assignable:false,category:finished(run)?'review':'running',
       title:finished(run)?'Check the project plan':'Follow the assignment',reason:'Review the current plan and its receipts.'}
   }),[projectInput,journal.records,runs])
+  const teamRun=useTeamActions(managed,projects,runs,task&&!nextOpen&&!scanError?projectSource(task.id):undefined)
   const heldProjects=useMemo(()=>new Set(projects.filter(p=>{
     const run=runs.get(p.source)
     return run?(!finished(run)||run.phase==='interrupted'||run.steps.some(s=>s.rating!=='accepted')):
@@ -890,7 +922,7 @@ function App() {
   const occupiedDraft=(key:string)=>!!drafts.read()[key]||!!origins[key]
   const [branchFrom,setBranchFrom]=useState<Endpoint>()
   const directory={agents,spaces,placements}
-  const sourceTasks=(id:string)=>boards.tasks.filter(t=>boards.mainAgents.get(t.id)===id || projectWorkers(t.id,journal.records).has(agentKey(id)))
+  const sourceTasks=(id:string)=>boards.tasks.filter(t=>boards.mainAgents.get(t.id)===id || managed.some(r=>r.id===id&&r.role?.source===projectSource(t.id)) || projectWorkers(t.id,journal.records).has(agentKey(id)))
   const handoff=useNodeHandoff({agents,spaces,placements,defaults:{device,checks},artifacts:library.items,
     mac:native&&!otherDesktop,detail:readDetail,records:handoffs.records,
     sourceTasks,
@@ -912,10 +944,22 @@ function App() {
       void refreshNow.current()
     },
   })
+  const [teamFit,requestTeamFit]=useState(0)
   const batch=useAgentBatch({agents,picking:!!handoff.pick,handoff:handoff.beginMany,archived:keys=>{
     if(selectedAgent && keys.has(nameKey(selectedAgent))){close();setSelected(null)}
   }})
   const [reviewFrom,setReviewFrom]=useState<Endpoint>()
+  const [runView,showRun]=useState<{owner:Owner;tool:RunTool;key:string;viewId:string;docked?:'working'|'settled'}>()
+  function openRun(item:string|Task,tool:RunTool='run'){
+    const owner=ownerFor(item,directory,batch.hidden)
+    // A second entry point must never retarget or replace a live execution.
+    if(!owner)return
+    const viewId=newIdentifier()
+    showRun(prev=>prev?.docked==='working'
+      ? {...prev,docked:undefined}
+      : {owner,tool,viewId,key:typeof item==='string'?item:''})
+  }
+  const runItem=runView&&(runView.key||boards.tasks.find(t=>t.id===runView.owner.task?.id))
   function beginReview(key:string){
     const existing=[...reviews.values()].find(x=>x.pending&&agentKey(x.pending.target)===key||x.history.some(r=>agentKey(r.target)===key))
     const from=endpoint(directory,existing?.source??key)
@@ -924,7 +968,7 @@ function App() {
   function startReviewer(setup:Setup,text:string,source:string){
     if(!reviewFrom)throw Error('Select a source.')
     const {agent,space}=reviewFrom
-    const id=startManagedChat(setup,text,source)
+    const id=startManagedChat({...setup,restricted:true},text,source)
     setPlacements(rows=>new Map(rows).set(id,{workspace:spaceIdentity(space),
       parent:{id:agent.id,sid:agent.sid,provider:agent.provider}}))
     selectNode(agentKey(id));setFocusTick(n=>n+1)
@@ -964,8 +1008,23 @@ function App() {
   const questionId=child?.id??selectedAgent?.id
   const parent=child&&selectedAgent?.parent&&!selectedAgent.history
     ? agents.find(a=>a.id===selectedAgent.parent&&a.space===selectedAgent.space&&!a.history):undefined
+  const continuation=child?.id?managed.find(row=>row.id===child.id):undefined
   const childChat=child&&selectedAgent&&selectedSpace?{
-    defaults:{device,checks},thread:managed.find(row=>row.id===child.id),
+    defaults:{device,checks},thread:continuation,
+    restore:continuation?.unsentDraft&&continuation.error&&!continuation.busy&&!continuation.queued?()=>{
+      const row=runtime.read().find(r=>r.id===child.id)
+      if(!row?.unsentDraft||row!==continuation||row.busy||row.queued||!row.error||
+        drafts.read()[agentKey(row.id)]||drafts.read()[child.key]||placements.get(row.id)?.continuation!==child.key)return
+      // Keep the failed thread under My agents. A restored draft needs a new
+      // explicit Send and must never carry a previous account or tool grant.
+      drafts.write(child.key,row.unsentDraft)
+      setPlacements(previous=>{
+        if(previous.get(row.id)?.continuation!==child.key)return previous
+        const next=new Map(previous)
+        next.delete(row.id)
+        return next
+      })
+    }:undefined,
     start:(setup:Setup)=>{
       const draft=drafts.read()[child.key]
       if(child.id||!draft?.trim())throw Error('Check the selected subagent and message.')
@@ -1349,7 +1408,9 @@ function App() {
   }
 
   const canAddOutput = task && !task.done && (task.outputs?.length ?? 0)<100
-  return <QuestionContext.Provider value={questions}><div data-grid={device.values.hideGrid?'off':'on'} data-contrast={device.values.highContrast?'high':'normal'} className={otherDesktop ? 'app native-title' : 'app'}>
+  return <QuestionContext.Provider value={questions}><TeamReplay live={{projects:cleared,
+    gate:{verify:verifyProject,drafts:drafts.read},blocked:!!scanError||!snapshot.scanned||!!boards.issue}}
+    visit={id=>{teamRun.close();setSchedules(false);openNext(id)}}><div data-grid={device.values.hideGrid?'off':'on'} data-contrast={device.values.highContrast?'high':'normal'} className={otherDesktop ? 'app native-title' : 'app'}>
     <header className="titlebar" data-tauri-drag-region>
       {!native && <div className="traffic-lights" aria-hidden="true"><i /><i /><i /></div>}
       <div className="brand" data-tauri-drag-region>
@@ -1421,7 +1482,7 @@ function App() {
         turnOff={toggleSetup} dismiss={preference.dismissWelcome} plan={()=>{preference.dismissWelcome();setSettings('planner')}}/>
     </div>}
     <div className={`app-body ${sidebarOpen ? '' : 'without-sidebar'} ${inspectorOpen ? 'with-inspector' : ''}`}>
-      <Sidebar home={taskHome} visit={visit} crowded={streams.suggest} next={<NextShortcut projects={projects} rows={activeSuggestions} open={()=>showNext()}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
+      <Sidebar home={taskHome} templates={showTemplates} visit={visit} selected={selectedNode?.key??null} hidden={batch.hidden} crowded={streams.suggest} next={<NextShortcut projects={projects} rows={activeSuggestions} open={()=>showNext()}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
         shelf={<><ArtifactShelf library={library} change={kind=>{
           if(library.filter===kind)return
           if(highlighted?.kind==='artifact' || (selectedArtifact && kind!=='All' && codeAddress(selectedArtifact.address)!==(kind==='Code'))){
@@ -1433,7 +1494,16 @@ function App() {
           <SetupShortcut checks={checks} open={reviewSetup}/>
           <SyncOffer preview={!native} open={()=>setSettings('profile')}/></>} />
       <main className="canvas">
-        {atHome ? <TaskHome projects={projects} plan={openNext} model={boards} bookmarks={library.bookmarks} agents={agents} open={openWorkbench} chat={()=>setSchedules('chat')}/> : <>
+        {runView&&<Suspense fallback={<div role="status" className="ca-toast">{chatLanguage()?'正在加载执行面板…':'Loading Auto Run…'}</div>}>
+          <RunPanel key={runView.viewId} owner={runView.owner}
+            current={runItem?ownerFor(runItem,directory,batch.hidden):undefined}
+            zh={chatLanguage()} initial={runView.tool} defaults={{device,checks}} detail={readDetail}
+            docked={!!runView.docked} dock={()=>showRun({...runView,docked:'working'})}
+            reopen={()=>showRun({...runView,docked:undefined})}
+            settled={()=>showRun(view=>view?.docked==='working'?{...view,docked:'settled'}:view)}
+            close={()=>showRun(undefined)}/>
+        </Suspense>}
+        {atHome ? <TaskHome templates={showTemplates} projects={projects} plan={openNext} model={boards} bookmarks={library.bookmarks} agents={agents} open={openWorkbench} chat={()=>setSchedules('chat')}/> : <>
         <div className="canvas-heading">
           <div className="canvas-caption">
             {space ? <Folder size={17} /> : <Layers3 size={17} />}
@@ -1469,7 +1539,7 @@ function App() {
           <CircleAlert size={15} aria-hidden="true" /><span>{journal.issue}</span>
           {journal.enabled && <button className="ca-shortcut" onClick={runtime.journal.retrySave}>Retry save</button>}
         </div>}
-        {board && <BoardBar model={boards} open={openWorkbench} />}
+        {board && <BoardBar model={boards} open={openWorkbench} run={task?()=>openRun(task):undefined}/>}
         {task && <ProjectStrip repeat={()=>setSchedules({book:'',goal:task.goal||task.name})} plan={()=>openNext(task.id)} model={boards} task={task} bookmarks={library.bookmarks} home={taskHome}
           chat={()=>mainAgent?showMainAgent(task,mainAgent):boards.edit({task,refs:task.refs,chat:{message:'',zh:chatLanguage()}})}
           link={()=>library.edit({taskId:task.id})} visit={id=>visit(spaceKey(id))}/>}
@@ -1481,6 +1551,7 @@ function App() {
         {warning && <div className="canvas-warning" role="status"><CircleAlert size={15} /><span>{warning}</span>
           <button className="ca-shortcut" onClick={()=>setSettings('assistant')}>Troubleshoot</button></div>}
         <StreamBar model={streams} open={()=>setSchedules('organize')} visit={visit}/>
+        {teamRun.notice}
         {batch.bar}
         {handoff.banner}
         <div className="graph-shell">
@@ -1488,7 +1559,7 @@ function App() {
             const send=getAccount(!native).captureBug()
             return recovered=>{if(automatic.enabled)void send({v:1,build:version,issue:'render',action:'remount',outcome:recovered?'verified':'failed'})}
           }}>
-          <Graph batch={batch.graph} agentAction={(key,action)=>action==='reviewer'?beginReview(key):action==='title'?editTaskTitle(key):action==='branch'?beginBranch(key):handoff.begin(key)}
+          <Graph teamActions={handoff.pick||batch.graph?.active?undefined:teamRun.actions} batch={batch.graph} agentAction={(key,action)=>action==='reviewer'?beginReview(key):action==='title'?editTaskTitle(key):action==='branch'?beginBranch(key):action==='handoff'?handoff.begin(key):openRun(key,action)}
             pickAgent={handoff.pick} taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
             workbenches={allBoards}
             context={inspectorOpen && selectedAgent && !overview && !connections && !handoffView ? {
@@ -1511,7 +1582,7 @@ function App() {
             browsePaths={pathKind === 'handoff' ? () => showHandoffs() :
               !connections && scopedLinks.some(link => link.kind === pathKind) ? () => inspect('all') : undefined}
             overview={overview} relations={graphLinks} highlighted={highlighted} onRelation={openLink}
-            viewKey={JSON.stringify([space?.id, normalized, history, local, statusFilter, overview && linkFilters.query.trim(), overview && linkFilters.category, overview && highlight, board?.id, board?.kind === 'task' && board.refs])} focusTick={focusTick} />
+            viewKey={JSON.stringify([space?.id, normalized, history, local, statusFilter, overview && linkFilters.query.trim(), overview && linkFilters.category, overview && highlight, board?.id, board?.kind === 'task' && board.refs])} focusTick={focusTick} teamFit={teamFit} />
           </GraphRecovery>
           {!taskRoot && !graphSpaces.length && <div className="canvas-empty">
             <span><Layers3 size={25} /></span>
@@ -1548,7 +1619,7 @@ function App() {
         : selectedNode?.kind === 'workspace' ? <WorkspacePanel message={message}
           tools={<SharePlan space={selectedNode.space} index={{spaces,agents,placements}} fresh={freshDirectory} mac={native&&!otherDesktop} occupied={occupiedDraft}/>} artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
           visit={visit} count={related.length} inspect={() => inspect('node')} close={close} />
-        : <Inspector beginReview={beginReview} beginBranch={beginBranch} branch={selectedAgent?placements.get(selectedAgent.id)?.branch:undefined}
+        : <Inspector openTeam={source=>{const project=projects.find(t=>t.source===source); if(project)openNext(project.task.id)}} rescan={()=>refreshNow.current()} beginReview={beginReview} beginBranch={beginBranch} branch={selectedAgent?placements.get(selectedAgent.id)?.branch:undefined}
           showUsage={()=>showUsage(true)} handoff={handoff} agents={agents} library={library} child={childChat} draftKey={messageKey}
           respond={questionId && questionNodes.has(questionId) ? ()=>questions.show(questionId) : undefined}
           recipients={managed} proceed={()=>{
@@ -1593,6 +1664,7 @@ function App() {
     {historyTask && <TaskHistory task={historyTask} restore={boards.update}
       close={()=>boards.history(undefined)}/>}
     {boards.editing && <TaskDialog key={boards.editing.task?.id} bookmarks={library.bookmarks} model={boards} open={openWorkbench}
+      run={item=>{boards.edit(null);openWorkbench(item);openRun(item)}}
       editing={boards.editing} defaults={{device,checks}} startChat={(item,setup)=>{
         let id=boards.mainAgents.get(item.id)
         if(!id){
@@ -1614,16 +1686,25 @@ function App() {
         boards.edit(null)
         showMainAgent(item,id)
       }}/>}
-    {nextOpen && <NextUp
+    {teamRun.target&&<TeamRunDialog target={teamRun.target} projects={projects} cleared={cleared}
+      checks={checks} failed={!!scanError} scanned={snapshot.scanned} gate={{verify:verifyProject,drafts:drafts.read}}
+      visit={visit} edit={openNext} close={teamRun.close}/>}
+    {nextOpen && <NextUp key={typeof nextOpen==='string'?nextOpen:typeof nextOpen} initialTemplates={typeof nextOpen==='object'} approveNode={teamRun.approve}
       createTeamTask={async(name,goal)=>{
         if(boards.tasks.some(t=>t.name.toLowerCase()===name.toLowerCase()))throw Error('Duplicate task')
         const id=newIdentifier()
-        await boards.save([...boards.tasks,{id,name,goal,refs:[]}])
+        const item={id,name,goal,refs:[]}
+        await boards.save([...boards.tasks,item])
+        openWorkbench(item)
         return id
       }}
       library={library} projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
       gate={{verify:verifyProject,drafts:drafts.read}}
-      openProject={row=>{openNext(false);openWorkbench(row.task)}} spaces={spaces} rows={guardedSuggestions} boards={boards.boards} checks={checks}
+      showTeam={row=>openWorkbench(row.task)} openProject={row=>{
+        openNext(false)
+        openWorkbench(row.task)
+        if(managed.some(r=>r.role?.source===row.source))requestTeamFit(n=>n+1)
+      }} spaces={spaces} rows={guardedSuggestions} boards={boards.boards} checks={checks}
       skipped={skipped} skip={item=>{
         if(!item){skip(new Map());return}
         profiles.count('hidden')
@@ -1758,7 +1839,7 @@ function App() {
         setComposer(null)
         showHandoffs(record)
       }} />}
-  </div></QuestionContext.Provider>
+  </div></TeamReplay></QuestionContext.Provider>
 }
 
 createRoot(document.getElementById('root')!).render(<CanvasDraftProvider><App /></CanvasDraftProvider>)

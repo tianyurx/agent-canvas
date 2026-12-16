@@ -1,0 +1,6 @@
+.agent-mode-control {display:flex;gap:9px;align-items:center;min-width:0;color:var(--muted);font-size:11.5px;line-height:1.4}
+.agent-mode-control select,.agent-mode-control strong {flex:none; border-radius:6px; color:#c9bfff; padding:4px 7px; font:inherit; font-weight:600; background:#27233b; border:1px solid #4c416b}
+.agent-mode-control select {cursor:pointer}
+.agent-mode-control select:focus-visible {outline:2px solid #b7a6ff;outline-offset:2px}
+.agent-mode-control span {min-width:0; overflow-wrap:anywhere}
+.session-queue li .queue-mode {flex:none; color:#c9bfff}

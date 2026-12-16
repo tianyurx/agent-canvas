@@ -1,10 +1,11 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {get,update} from 'idb-keyval'
 import {ArrowLeft,BookOpen,ChevronRight,Clipboard,Download,FileJson,FolderOpen,Library,Trash2} from 'lucide-react'
 import {useLanguage} from './teamLanguage'
 import {teamLimit,type Team} from './agentTeam'
 import {builtIns,categories,documentText,exportDocument,family,importedKey,maxBytes,pathOf,readDocument,
   readImports,readTeamFile,updateImports,type Edition,type Publication,type TeamDocument} from './teamDocument'
+import {GoogleCase} from './GoogleCase'
 import './teamExchange.css'
 
 const files=import.meta.glob<string>('../templates/teams/canvas/*/v1.*.json',{query:'?raw',import:'default',eager:true})
@@ -13,7 +14,7 @@ const categoryNames:Record<Publication['category'],[string,string]>={
   commerce:['Commerce','电商'],operations:['Operations','运营'],other:['Other','其他']
 } as const
 export type ExchangeView='official'|'import'|'local'|'export'
-type Props={view:ExchangeView;draft?:Team;close:()=>void;open:(item:Edition)=>void;goal?:string;source?:Edition}
+type Props={navigation?:ReactNode;view:ExchangeView;draft?:Team;close:()=>void;open:(item:Edition)=>void;goal?:string;source?:Edition}
 
 export function SourceLabel({item}:{item:Edition}){
   const l=useLanguage()
@@ -24,7 +25,7 @@ export function SourceLabel({item}:{item:Edition}){
   </span>
 }
 
-function Review({doc}:{doc:TeamDocument}){
+function Review({doc,builtIn}:Edition){
   const l=useLanguage()
   return <div className="exchange-review">
     <strong><bdi>{doc.title}</bdi></strong>
@@ -32,6 +33,7 @@ function Review({doc}:{doc:TeamDocument}){
     <p dir="auto">{doc.description}</p>
     <b>{l('Goal','目标')}</b>
     <p dir="auto">{doc.goal}</p>
+    {builtIn&&doc.name==='google-equity'&&<GoogleCase zh={doc.language==='zh-CN'}/>}
     {doc.parts.map(p=><article key={p.id}>
       <small>{p.id} · {p.kind} · {p.after.length?l('After ','依赖 ')+p.after.join(' + '):l('Independent','独立执行')}</small>
       <strong><bdi>{p.title}</bdi></strong>
@@ -106,7 +108,7 @@ function PublishDraft({draft,source,goal}:Pick<Props,'draft'|'source'|'goal'>){
     <label>{l('Example goal','示例目标')}<textarea rows={2} maxLength={500} value={fields.goal} onChange={e=>patch({goal:e.target.value})}/></label>
     <button type="button" onClick={preview}>{l('Preview export','预览导出内容')}</button>
     {error&&<p role="alert">{error}</p>}
-    {out&&<><Review doc={out}/><Output doc={out}/></>}
+    {out&&<><Review doc={out} builtIn={false}/><Output doc={out}/></>}
   </>
 }
 
@@ -160,7 +162,7 @@ export function ExchangeActions({choose,copy=false}:{choose:(view:ExchangeView)=
   </div>
 }
 
-export function TeamExchange({view,draft,goal,source,close,open}:Props){
+export function TeamExchange({navigation,view,draft,goal,source,close,open}:Props){
   const l=useLanguage()
   const [cn,chinese]=useState(l('en','zh')==='zh')
   const [items,store]=useState<TeamDocument[]>()
@@ -183,7 +185,8 @@ export function TeamExchange({view,draft,goal,source,close,open}:Props){
   const importing=view==='import'
   function inspect(doc?:TeamDocument){
     select(doc?{doc,builtIn:official}:undefined)
-    check(false);confirm(false);note(false)
+    // Only bundled examples get the shortcut. Imported files can claim any publisher.
+    check(official&&!!doc);confirm(false);note(false)
   }
   async function write(remove:boolean){
     if(!items||!current||held.current||official||(!remove&&!checked))return
@@ -206,7 +209,8 @@ export function TeamExchange({view,draft,goal,source,close,open}:Props){
   const full=items&&items.length>=teamLimit
   let rows=items
   if(official){
-    try{rows=builtIns(files,cn?'zh-CN':'en')}
+    // The older backtest stays available in the editor and saved chat teams.
+    try{rows=builtIns(files,cn?'zh-CN':'en').filter(d=>d.name!=='equity-lab')}
     catch{return <section className="team-builder exchange">
       <button onClick={close}>{l('Back to editor','返回编辑器')}</button>
       <p role="alert">{l('Unable to verify the bundled examples.','无法核对内置示例。')}</p>
@@ -215,16 +219,16 @@ export function TeamExchange({view,draft,goal,source,close,open}:Props){
   const toolbar=<div className="pp-line" ref={top}>
     <button disabled={writing} onClick={current?()=>inspect():close}><ArrowLeft size={14}/>
       {current?l('Back','返回'):l('Back to editor','返回编辑器')}</button>
-    {current&&<button disabled={writing} onClick={close}>{l('Cancel','取消')}</button>}
+    {current&&!navigation&&<button disabled={writing} onClick={close}>{l('Cancel','取消')}</button>}
   </div>
-  return <section className="team-builder exchange">
-    {toolbar}
+  return <section className={navigation&&!current?'team-builder exchange template-gallery':'team-builder exchange'}>
+    {navigation&&!current?<div ref={top}>{navigation}</div>:toolbar}
     <fieldset disabled={writing}>
       {view==='export'?<PublishDraft draft={draft} source={source} goal={goal}/>:
       current&&doc?<><SourceLabel item={current}/>
         {!official&&<p className="exchange-caution">{l('Anyone can claim this publisher. Check every instruction, even if the name looks familiar. A model may follow unsafe text.',
           '任何人都能填写此作者标识。请逐项检查指令，即使名称看起来熟悉。模型可能执行不安全的文字指令。')}</p>}
-        <Review doc={doc}/>
+        <Review {...current}/>
         <small>{l('No model, account, schedule or approval will be imported. Handoffs require review by default. Opening a copy keeps your draft.',
           '不导入模型、账号、排期和授权。默认逐次确认交接，打开副本会保留当前草稿。')}</small>
         {importing&&!added&&exists&&<p role="alert">{l('This publisher, ID, version and language already exist. Nothing was replaced.','该作者、标识、版本和语言的组合已存在，未覆盖任何内容。')}</p>}
@@ -248,7 +252,7 @@ export function TeamExchange({view,draft,goal,source,close,open}:Props){
           </select>}</div>
         <small>{official?l('Preview a team before opening a copy. No model runs here.','先预览团队，再打开副本。此处不会调用模型。'):
           l('Publisher names are self-reported. Check the source and text each time.','作者信息未经核实，每次打开前请检查来源与内容。')}</small>
-        {rows?.length===0&&<p>{l('No imports yet. Choose Import JSON in the editor to add one.','尚无导入，请在编辑器中选择“导入 JSON”。')}</p>}
+        {rows?.length===0&&<p>{l('No imports yet. Choose Import JSON to add one.','尚无导入，请选择“导入 JSON”。')}</p>}
         <div className="exchange-grid">{rows?.map(item=><button key={pathOf(item)} onClick={()=>inspect(item)}>
           <small>{l(...categoryNames[item.category])} · {item.parts.length} {l('roles','个角色')}</small>
           <strong><bdi>{item.title}</bdi><ChevronRight size={15}/></strong>

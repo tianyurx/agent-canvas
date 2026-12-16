@@ -159,6 +159,16 @@ pub(crate) fn exchange_interactive(
 ) -> Result<String, String> {
     let mut peer = Peer::new(input, output);
     let session = start(&mut peer, cwd, prompt, &stop, pin.as_ref())?;
+    live_turn(peer, cwd, &session, stop, route)
+}
+
+fn live_turn(
+    peer: Peer<impl Write + Send + 'static, impl BufRead + Send + 'static>,
+    cwd: &str,
+    session: &str,
+    stop: Arc<AtomicBool>,
+    route: crate::questions::Route,
+) -> Result<String, String> {
     // The reader keeps the handshake's byte and frame counts. The supervisor
     // owns the child and closes its pipes when this turn exits.
     let tx = Peer::new(peer.input, std::io::empty());
@@ -169,7 +179,7 @@ pub(crate) fn exchange_interactive(
         bytes: peer.bytes,
     };
     let live = Live::new(rx, route, cwd)?;
-    turn(tx, &session, stop, Some(live))
+    turn(tx, session, stop, Some(live))
 }
 
 fn new_session(
@@ -247,6 +257,7 @@ fn send_prompt(
 
 // A standalone log is not a new-session grant. Require a load handshake
 // and a replay or explicit acknowledgement for this precise ID before text.
+#[cfg(test)]
 pub(crate) fn resume(
     input: impl Write,
     output: impl BufRead,
@@ -257,6 +268,36 @@ pub(crate) fn resume(
     ready: impl FnOnce(Option<&str>) -> bool,
 ) -> Result<String, String> {
     let mut peer = Peer::new(input, output);
+    load(&mut peer, cwd, sid, ready)?;
+    send_prompt(&mut peer, sid, text, &stop)?;
+    turn(peer, sid, stop, None)
+}
+
+pub(crate) fn resume_interactive(
+    input: impl Write + Send + 'static,
+    output: impl BufRead + Send + 'static,
+    cwd: &str,
+    sid: &str,
+    text: &str,
+    stop: Arc<AtomicBool>,
+    ready: impl FnOnce(Option<&str>) -> bool,
+    route: Option<crate::questions::Route>,
+) -> Result<String, String> {
+    let mut peer = Peer::new(input, output);
+    load(&mut peer, cwd, sid, ready)?;
+    send_prompt(&mut peer, sid, text, &stop)?;
+    let Some(route) = route else {
+        return turn(peer, sid, stop, None);
+    };
+    live_turn(peer, cwd, sid, stop, route)
+}
+
+fn load(
+    peer: &mut Peer<impl Write, impl BufRead>,
+    cwd: &str,
+    sid: &str,
+    ready: impl FnOnce(Option<&str>) -> bool,
+) -> Result<(), String> {
     let mut last_user = String::new();
     let mut load = || -> Result<bool, String> {
         peer.send(initialize_request())?;
@@ -294,8 +335,7 @@ pub(crate) fn resume(
     if load() != Ok(true) || !ready((!last_user.is_empty()).then_some(&last_user)) {
         return Err(NOT_SENT.into());
     }
-    send_prompt(&mut peer, sid, text, &stop)?;
-    turn(peer, sid, stop, None)
+    Ok(())
 }
 
 fn turn(

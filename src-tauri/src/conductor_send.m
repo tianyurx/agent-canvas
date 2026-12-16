@@ -1,4 +1,4 @@
-// Only an explicit Canvas send enters this code. No keystrokes, clipboard,
+// Only an explicit send or model change enters this code. No keystrokes, clipboard,
 // AppleScript or writes to Conductor's storage. Target the app's actual
 // composer via public macOS Accessibility actions on a verified window.
 #import <AppKit/AppKit.h>
@@ -130,10 +130,65 @@ static uint64_t interactionCount(void) {
     return count;
 }
 
+// Compare complete model labels only. Keep version components and suffixes
+// (e.g. 1m) distinct. Never infer an item from its position or a shortcut.
+static NSString *modelLabel(NSString *name) {
+    if (![name isKindOfClass:NSString.class] || name.length > 128) return @"";
+    return [[name.lowercaseString stringByReplacingOccurrencesOfString:@" " withString:@"-"]
+        stringByReplacingOccurrencesOfString:@"." withString:@"-"];
+}
+
+// Search only the known composer for the current picker, then a menu owned
+// by that picker. Never walk the surrounding page or select a free-form button.
+static id modelControl(id root, id window, NSString *model, BOOL menu) {
+    NSMutableArray *queue = [NSMutableArray arrayWithObject:root];
+    NSString *expected = modelLabel(model);
+    id result = nil;
+    NSTimeInterval end = NSProcessInfo.processInfo.systemUptime + 0.8;
+    for (NSUInteger i=0; i<queue.count; i++) {
+        if (queue.count > 120 || NSProcessInfo.processInfo.systemUptime > end) return nil;
+        id node = queue[i];
+        NSString *role = attr(node, @"AXRole");
+        if (!role) return nil;
+        if (!i || [role isEqual:@"AXGroup"] || [role isEqual:@"AXScrollArea"] ||
+            (menu && [role isEqual:@"AXMenu"])) {
+            [queue addObjectsFromArray:children(node)];
+            continue;
+        }
+        BOOL candidate = menu ? ([role isEqual:@"AXMenuItem"] || [role isEqual:@"AXRadioButton"] ||
+            [role isEqual:@"AXRow"] || [role isEqual:@"AXListBoxOption"]) :
+            ([role isEqual:@"AXPopUpButton"] || ([role isEqual:@"AXButton"] &&
+            ([attr(node, @"AXHasPopup") isEqual:@YES] || [attr(node, @"AXHasPopup") isEqual:@"menu"])));
+        if (!candidate) continue;
+        if (![modelLabel(label(node)) isEqual:expected] &&
+            (menu || ![modelLabel(attr(node, @"AXValue")) isEqual:expected])) continue;
+        if (result || ![attr(node, @"AXWindow") isEqual:window] ||
+            ![attr(node, @"AXEnabled") isEqual:@YES]) return nil;
+        result = node;
+    }
+    return result;
+}
+
+static id ownedMenu(id picker, id window) {
+    NSMutableArray *nodes = [children(picker) mutableCopy];
+    id links = attr(picker, @"AXLinkedUIElements");
+    if ([links isKindOfClass:NSArray.class]) [nodes addObjectsFromArray:links];
+    if (nodes.count > 32) return nil;
+    id result = nil;
+    for (id node in nodes) {
+        id role = attr(node, @"AXRole");
+        if (![role isEqual:@"AXMenu"] && ![role isEqual:@"AXList"] && ![role isEqual:@"AXListBox"]) continue;
+        if ((result && ![result isEqual:node]) || ![attr(node, @"AXWindow") isEqual:window]) return nil;
+        result = node;
+    }
+    return result;
+}
+
 @interface UACSendContext : NSObject
 @property(strong) NSRunningApplication *app;
 @property(strong) id application, window, page, composer, field, button;
-@property(copy) NSString *path, *session, *message;
+@property(copy) NSString *path, *session, *message, *requestedModel;
+@property(strong) id picker, modelOption;
 @property(weak) NSWindow *origin;
 @property uint64_t inputs;
 @property BOOL requestedUI;
@@ -274,6 +329,33 @@ static uint64_t interactionCount(void) {
         && exact(attr(self.field, @"AXValue"), self.message) && [self onTarget];
 }
 
+- (BOOL)emptyComposer {
+    return self.inputs == interactionCount() && [self onTarget] && [self bindControls]
+        && [attr(self.button, @"AXEnabled") isEqual:@NO] && blank(self.field);
+}
+
+- (BOOL)preparePicker:(NSURL *)link current:(NSString *)current model:(NSString *)model {
+    if (self.message || [modelLabel(current) isEqual:modelLabel(model)] ||
+        ![self selectChat:link before:NSProcessInfo.processInfo.systemUptime + 5] ||
+        ![self emptyComposer]) return NO;
+    self.picker = modelControl(self.composer, self.window, current, NO);
+    if (!self.picker || [self.picker isEqual:self.button] || ![self onTarget] ||
+        self.inputs != interactionCount() || ownedMenu(self.picker, self.window)) return NO;
+    self.requestedModel = model;
+    self.requestedUI = YES;
+    if (AXUIElementPerformAction((__bridge AXUIElementRef)self.picker,kAXPressAction) != kAXErrorSuccess) return NO;
+    for (int i=0; i<10; i++) {
+        [NSThread sleepForTimeInterval:0.08];
+        if (![self onTarget] || self.inputs != interactionCount()) return NO;
+        id menu = ownedMenu(self.picker, self.window);
+        if (menu) {
+            self.modelOption = modelControl(menu, self.window, model, YES);
+            return self.modelOption != nil;
+        }
+    }
+    return NO;
+}
+
 - (BOOL)prepareChat:(NSURL *)link reason:(int *)reason {
     *reason = 2;
     if (![self selectChat:link before:NSProcessInfo.processInfo.systemUptime + 5]) return NO;
@@ -300,26 +382,59 @@ static NSRunningApplication *conductor(void) {
     return apps.count == 1 && signedConductor(apps.firstObject) ? apps.firstObject : nil;
 }
 
+static UACSendContext *context(const char *project, const char *workspace, const char *session) {
+    if (!AXIsProcessTrusted()) return nil;
+    UACSendContext *ctx = [UACSendContext new];
+    // This command normally runs on a Tauri blocking worker.
+    void (^captureOrigin)(void) = ^{ ctx.origin = NSApp.keyWindow; };
+    if (NSThread.isMainThread) captureOrigin();
+    else dispatch_sync(dispatch_get_main_queue(), captureOrigin);
+    ctx.app = conductor();
+    if (!ctx.app) return nil;
+    ctx.session = @(session);
+    ctx.path = [NSString stringWithFormat:@"/project/%s/workspace/%s", project, workspace];
+    ctx.application = CFBridgingRelease(AXUIElementCreateApplication(ctx.app.processIdentifier));
+    if (!ctx.application) return nil;
+    AXUIElementRef application = (__bridge AXUIElementRef)ctx.application;
+    AXUIElementSetMessagingTimeout(application, 0.65);
+    AXUIElementSetAttributeValue(application, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
+    return ctx;
+}
+
+void *canvas_prepare_model(const char *project, const char *workspace, const char *session,
+                           const char *current, const char *model) {
+    @autoreleasepool {
+        UACSendContext *ctx = context(project, workspace, session);
+        NSString *link = [NSString stringWithFormat:@"conductor://workspace?id=%s&session=%s",workspace,session];
+        if (![ctx preparePicker:[NSURL URLWithString:link] current:@(current) model:@(model)]) {
+            [ctx restoreCanvasIfNeeded];
+            return NULL;
+        }
+        return (__bridge_retained void *)ctx;
+    }
+}
+
+bool canvas_press_model(void *handle) {
+    @autoreleasepool {
+        UACSendContext *ctx = (__bridge UACSendContext *)handle;
+        if (!ctx || ctx.attempted || ctx.message || !ctx.modelOption || ![ctx emptyComposer]) return false;
+        id menu = ownedMenu(ctx.picker, ctx.window);
+        if (!menu || ![ctx.modelOption isEqual:modelControl(menu, ctx.window, ctx.requestedModel, YES)]
+            || ![ctx onTarget] || ctx.inputs != interactionCount()) return false;
+        ctx.attempted = YES;
+        AXError status = AXUIElementPerformAction((__bridge AXUIElementRef)ctx.modelOption, kAXPressAction);
+        [ctx restoreCanvasIfNeeded];
+        return status == kAXErrorSuccess;
+    }
+}
+
 void *canvas_prepare_message(const char *project, const char *workspace, const char *session,
                              const char *text, int *reason) {
     @autoreleasepool {
         *reason = 1;
-        if (!AXIsProcessTrusted()) return NULL;
-        UACSendContext *ctx = [UACSendContext new];
-        // This command normally runs on a Tauri blocking worker.
-        void (^captureOrigin)(void) = ^{ ctx.origin = NSApp.keyWindow; };
-        if (NSThread.isMainThread) captureOrigin();
-        else dispatch_sync(dispatch_get_main_queue(), captureOrigin);
-        ctx.app = conductor();
-        if (!ctx.app) return NULL;
-        ctx.session = @(session);
-        ctx.path = [NSString stringWithFormat:@"/project/%s/workspace/%s", project, workspace];
+        UACSendContext *ctx = context(project, workspace, session);
+        if (!ctx) return NULL;
         ctx.message = @(text);
-        ctx.application = CFBridgingRelease(AXUIElementCreateApplication(ctx.app.processIdentifier));
-        if (!ctx.application) return NULL;
-        AXUIElementRef application = (__bridge AXUIElementRef)ctx.application;
-        AXUIElementSetMessagingTimeout(application, 0.65);
-        AXUIElementSetAttributeValue(application, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
         NSString *link = [NSString stringWithFormat:@"conductor://workspace?id=%s&session=%s",workspace,session];
         if (![ctx prepareChat:[NSURL URLWithString:link] reason:reason]) {
             [ctx restoreCanvasIfNeeded];

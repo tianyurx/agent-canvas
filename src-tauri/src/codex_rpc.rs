@@ -144,16 +144,45 @@ struct RoutingWindow {
 }
 
 impl RoutingInfo {
-    pub(crate) fn supports_turn(&self, model: &str, effort: &str, now: u64) -> bool {
-        self.windows.iter().all(|window| {
-            window.used_percent < 100 && window.resets_at.is_none_or(|reset| reset > now)
-        }) && self.models.iter().any(|entry| {
-            (if model.is_empty() {
-                entry.default
+    pub(crate) fn check_turn(
+        &self,
+        model: &str,
+        effort: &str,
+        now: u64,
+    ) -> Result<(), &'static str> {
+        if self
+            .windows
+            .iter()
+            .any(|w| w.resets_at.is_some_and(|at| at <= now))
+        {
+            return Err("Codex usage data is stale. Refresh Accounts & usage before sending.");
+        }
+        if self.windows.iter().any(|w| w.used_percent >= 100) {
+            return Err("A Codex usage window is at 100%. Check Accounts & usage before sending.");
+        }
+        let matches = |m: &RoutingModel| {
+            if model.is_empty() {
+                m.default
             } else {
-                entry.id == model
-            }) && (effort.is_empty() || entry.efforts.iter().any(|item| item == effort))
-        })
+                m.id == model
+            }
+        };
+        if !self.models.iter().any(matches) {
+            return Err("Codex could not verify the selected model. Choose an available model in Accounts & usage.");
+        }
+        if !effort.is_empty()
+            && !self
+                .models
+                .iter()
+                .any(|m| matches(m) && m.efforts.iter().any(|item| item == effort))
+        {
+            return Err("Codex did not list the selected reasoning effort for this model. Check Accounts & usage.");
+        }
+        Ok(())
+    }
+    #[cfg(test)]
+    fn supports_turn(&self, model: &str, effort: &str, now: u64) -> bool {
+        self.check_turn(model, effort, now).is_ok()
     }
 }
 
@@ -589,7 +618,14 @@ mod tests {
             windows: vec![],
         };
         assert!(info.supports_turn("", "", 100));
-        assert!(!info.supports_turn("other", "", 100));
+        assert!(info
+            .check_turn("other", "", 100)
+            .unwrap_err()
+            .contains("selected model"));
+        assert!(info
+            .check_turn("gpt-test", "high", 100)
+            .unwrap_err()
+            .contains("reasoning effort"));
         assert!(!info.supports_turn("gpt-test", "high", 100));
         info.windows.push(RoutingWindow {
             used_percent: 99,
@@ -597,13 +633,19 @@ mod tests {
             resets_at: Some(101),
         });
         assert!(info.supports_turn("gpt-test", "low", 100));
-        assert!(!info.supports_turn("gpt-test", "low", 101));
+        assert!(info
+            .check_turn("gpt-test", "low", 101)
+            .unwrap_err()
+            .contains("stale"));
         info.windows.push(RoutingWindow {
             used_percent: 100,
             duration_mins: None,
             resets_at: None,
         });
-        assert!(!info.supports_turn("gpt-test", "low", 100));
+        assert!(info
+            .check_turn("gpt-test", "low", 100)
+            .unwrap_err()
+            .contains("100%"));
     }
 
     #[test]

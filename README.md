@@ -6,6 +6,8 @@
 
 **See what’s blocking your AI agents.** Track Claude Code, Codex and other coding agents on one map. See who’s waiting, who changed a file and what to hand off next. Free and open source.
 
+**0.42.20 source preview** · [Turn one brief into a four-agent research memo](docs/team-runs/README.md). Check the handoffs, then save the team for another run. Downloads below are still 0.42.19.
+
 <a href="https://canvas.playrill.app/?utm_source=github&amp;utm_campaign=repo#conductor"><img src="docs/overview/wait-en.png" alt="Simulated release review. Claude Code on main waited for Codex on feat/export. Open the interactive map." width="534"></a>
 
 Claude Code was waiting for Codex. [Explore the example](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#conductor) to compare the wait, the messages and the shared file.

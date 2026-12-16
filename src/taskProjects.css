@@ -95,3 +95,12 @@
 .task-dialog .task-agent-choice select { min-width:0; width:60%; margin:0 0 0 auto; padding:6px; }
 .task-agent .agent-profile { min-width:0; }
 .task-dialog footer { flex-wrap:wrap; }
+
+.sidebar .template-shortcut {
+  display:flex;align-items:center;justify-content:flex-start;gap:9px;flex:none;
+  height:auto;margin:7px 9px 5px;padding:9px 10px;border-radius:8px;font-size:12.5px;font-weight:560;
+}
+.sidebar .template-shortcut,.task-home .template-shortcut {color:#ded7ff;background:#252335;border:1px solid #443d64}
+.template-shortcut svg {color:#baaaff}
+.sidebar .template-shortcut:hover,.task-home .template-shortcut:hover {background:#352e50;border-color:#8977c8}
+.template-shortcut:focus-visible {outline:2px solid var(--accent);outline-offset:2px}

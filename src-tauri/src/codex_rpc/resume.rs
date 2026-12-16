@@ -28,6 +28,7 @@ const WAIT: Duration = Duration::from_millis(50);
 const GRACE: Duration = Duration::from_secs(10);
 
 pub(crate) struct Prepared {
+    writable: bool,
     pub(crate) account: String,
     pub(crate) model: String,
     pub(crate) provider: String,
@@ -241,6 +242,30 @@ pub(crate) fn prepare(
     rollout: &Path,
     requested_model: Option<&str>,
 ) -> Result<Prepared, String> {
+    prepare_scoped(cmd, sid, cwd, rollout, requested_model, false)
+}
+
+fn valid_sandbox(sandbox: &Value, cwd: &str, writable: bool) -> bool {
+    if sandbox["networkAccess"] != false {
+        return false;
+    }
+    if !writable {
+        return sandbox["type"] == "readOnly";
+    }
+    sandbox["type"] == "workspaceWrite"
+        && sandbox["writableRoots"]
+            .as_array()
+            .is_some_and(|roots| roots.iter().all(|p| p == cwd))
+}
+
+pub(crate) fn prepare_scoped(
+    cmd: &mut Command,
+    sid: &str,
+    cwd: &Path,
+    rollout: &Path,
+    requested_model: Option<&str>,
+    writable: bool,
+) -> Result<Prepared, String> {
     if let Some(request) = requested_model {
         if super::routing_model(&json!({"model":request})).is_none() {
             return Err("Check the model ID in Codex.".into());
@@ -270,7 +295,7 @@ pub(crate) fn prepare(
         4,
         "thread/resume",
         json!({
-            "threadId":sid,"excludeTurns":true,"sandbox":"read-only","approvalPolicy":"never","model":requested_model,
+            "threadId":sid,"excludeTurns":true,"sandbox":if writable {"workspace-write"}else{"read-only"},"approvalPolicy":"never","model":requested_model,
             "config":{"web_search":"disabled","features.default_mode_request_user_input":true}
         }),
         deadline,
@@ -280,8 +305,7 @@ pub(crate) fn prepare(
     let provider = label(&resumed["modelProvider"])?;
     if requested_model.is_some_and(|id| id != model)
         || resumed["cwd"] != cwd
-        || resumed["sandbox"]["type"] != "readOnly"
-        || resumed["sandbox"]["networkAccess"] != false
+        || !valid_sandbox(&resumed["sandbox"], cwd, writable)
         || resumed["approvalPolicy"] != "never"
         || resumed["thread"]["modelProvider"] != provider
         || resumed["thread"]["model"] != model
@@ -289,6 +313,7 @@ pub(crate) fn prepare(
         return Err(CHANGED.into());
     }
     Ok(Prepared {
+        writable,
         account: identity_label(&identity, provider)?,
         identity,
         model: model.into(),
@@ -376,9 +401,15 @@ impl Prepared {
         {
             return Err(NotSent::AccountChanged);
         }
+        let sandbox = if self.writable {
+            json!({"type":"workspaceWrite","writableRoots":[self.cwd],"networkAccess":false,
+                "excludeTmpdirEnvVar":true,"excludeSlashTmp":true})
+        } else {
+            json!({"type":"readOnly","networkAccess":false})
+        };
         let start = json!({"id":START,"method":"turn/start","params":{
             "threadId":self.sid,"model":self.model,"input":[{"type":"text","text":message,"text_elements":[]}],
-            "approvalPolicy":"never","sandboxPolicy":{"type":"readOnly","networkAccess":false}
+            "approvalPolicy":"never","sandboxPolicy":sandbox
         }});
         if cancel.load(Ordering::Acquire) || !revalidate() || cancel.load(Ordering::Acquire) {
             return Err(NotSent::Other);

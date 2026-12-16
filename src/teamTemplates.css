@@ -41,3 +41,9 @@
 
 .team-case ~ .team-map .react-flow__node-default {width:164px}
 .team-library.nu-detail {padding-bottom:0}
+
+.team-builder.template-gallery {max-width:none;padding:0 0 16px;border:0;background:transparent}
+.template-browse {display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.template-browse select {min-width:0;max-width:min(235px,100%)}
+.template-browse button[aria-pressed=true] {color:#e2dbff;background:#3a315d;border-color:#7965bc}
+.template-browse button:nth-last-of-type(2) {margin-left:auto}

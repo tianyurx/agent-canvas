@@ -1,6 +1,54 @@
 use super::*;
 use crate::conductor_send::{local::*, Outcome};
 
+#[test]
+fn only_model_changes_can_rebind_a_draft() {
+    let (mut f, _, db, _) = setup();
+    f.writer
+        .execute("UPDATE sessions SET model='fable-5-2'", [])
+        .unwrap();
+    let rev = preview_revisions(&mut f).0;
+    let old = target(&db, CID, &rev).unwrap();
+    assert!(require_model(&old, None).is_ok());
+    assert!(require_model(&old, Some("opus-5-5")).is_err());
+    for invalid in ["", "fable-5-2", "gpt-6.3", "opus-1\n", "--arg"] {
+        assert!(model_revision(&db, &old, &rev, invalid).is_err());
+    }
+    let next = model_revision(&db, &old, &rev, "opus-5-5").unwrap();
+    assert!(target(&db, CID, &next).is_err());
+    f.writer
+        .execute("UPDATE sessions SET model='opus-5-5'", [])
+        .unwrap();
+    let changed = target(&db, CID, &next).unwrap();
+    assert_eq!(preview_revisions(&mut f).0, next);
+    assert!(require_model(&changed, Some("opus-5-5")).is_ok());
+    assert!(target(&db, CID, &rev).is_err());
+    assert!(model_revision(&db, &old, &rev, "sonnet-5").is_err());
+    f.writer
+        .execute("UPDATE workspaces SET branch='elsewhere'", [])
+        .unwrap();
+    assert!(target(&db, CID, &next).is_err());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn picker_returns_only_recognized_keys_and_rejects_links_or_oversize() {
+    let (f, _, _, _) = setup();
+    let home = f.base.canonicalize().unwrap();
+    let path = home.join("Library/Application Support/com.conductor.app/local-storage.subsystem.model-picker-configs-v1.json");
+    let sample = r#"{"opus-5-5":{"token":"mock"},"gpt-fixture":{},"unknown":"hidden","fable-5-2":0,"opus-/":false}"#;
+    fs::write(&path, sample).unwrap();
+    assert_eq!(picker_models(&home, "claude"), ["fable-5-2", "opus-5-5"]);
+    assert_eq!(picker_models(&home, "codex"), ["gpt-fixture"]);
+    assert!(picker_models(&home, "other").is_empty());
+    fs::write(&path, format!("{sample}{}", " ".repeat(65536))).unwrap();
+    assert!(picker_models(&home, "claude").is_empty());
+    fs::remove_file(&path).unwrap();
+    fs::write(home.join("other"), sample).unwrap();
+    std::os::unix::fs::symlink(home.join("other"), &path).unwrap();
+    assert!(picker_models(&home, "claude").is_empty());
+}
+
 fn setup() -> (Fixture, String, Connection, Target) {
     let mut f = handoff_fixture();
     f.writer

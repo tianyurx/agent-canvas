@@ -1,13 +1,15 @@
+import {ReplayButton} from './TeamReplayPanel'
 import {useEffect, useRef, useState} from 'react'
 import {Background, MarkerType, Position, ReactFlow, type Node} from '@xyflow/react'
 import {get,update} from 'idb-keyval'
-import {ChartNoAxesCombined, Check, Plus, RotateCcw, Save, Trash2, Users, X} from 'lucide-react'
+import {BookOpen, ChartNoAxesCombined, Check, FolderOpen, Library, Pencil, Plus, RotateCcw, Save, Trash2, Users, X} from 'lucide-react'
 import {useLanguage} from './teamLanguage'
 import {captureTeam, choiceKey, choiceText, layout, libraryKey, readTeams, replaceTeam, sampleTeam, validateTeam,
   type Team} from './agentTeam'
 import {priorityLabels,taskLabels} from './taskKinds'
 import type {ProjectPlan} from './projectRun'
 import type {Piece} from './projectSplit'
+import {GoogleCase,googleExample} from './GoogleCase'
 import {equityExample, equityReference} from './equityTeam'
 import {editable,type Edition} from './teamDocument'
 import {ExchangeActions,TeamExchange,SourceLabel,type ExchangeView} from './TeamExchange'
@@ -15,24 +17,28 @@ import { plannerTeam } from './plannerReview'
 import './teamTemplates.css'
 
 type Props={
+  gallery?:boolean
   plan?:ProjectPlan; applied?:Team; close:()=>void
   taskNames?:string[]
   create?:(team:Team,name:string,goal:string)=>Promise<void>
   preview?:(team:Team)=>ProjectPlan|undefined; use?:(team:Team)=>void
 }
 
-function TeamMap({team,select,active,move}:{team:Team;active:number;select:(i:number)=>void;move:(t:Team)=>void}){
+export function TeamMap<T extends Pick<Team,'parts'|'positions'>>({team,select,active,move}:{
+  team:T;active?:number;select:(i:number)=>void;move?:(t:T)=>void
+}){
   const nodes:Node[]=team.parts.map((p,i)=>({id:p.id,position:team.positions[i],className:i===active?'team-current':'',
-    sourcePosition:Position.Right,targetPosition:Position.Left,
+    sourcePosition:Position.Right,targetPosition:Position.Left,ariaLabel:p.title,
     data:{label:<span title={p.title}><b>{i+1}</b>{p.title||'…'}</span>}}))
   const edges=team.parts.flatMap(p=>p.after.map(source=>({id:source+'-'+p.id,source,target:p.id,
     markerEnd:{type:MarkerType.ArrowClosed,color:'#ac9cf4'},style:{stroke:'#9187cd',strokeWidth:1.6}})))
   return <div className="team-map">
     <ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{padding:0.14,maxZoom:1.1}}
       minZoom={0.15} maxZoom={1.6} nodeExtent={[[-1800,-1800],[1800,1800]]}
-      nodesConnectable={false} deleteKeyCode={null} zoomOnScroll={false} preventScrolling={false}
+      nodesDraggable={!!move} nodesConnectable={false} deleteKeyCode={null} zoomOnScroll={false} preventScrolling={false}
       onNodeClick={(_,node)=>select(nodes.findIndex(n=>n.id===node.id))}
       onNodesChange={changes=>{
+        if(!move)return
         const positions=team.positions.slice()
         let moved=false
         for(const c of changes)if(c.type==='position'&&c.position){
@@ -53,11 +59,14 @@ export function TeamTemplates(props:Props){
 function TeamEditor(props:Props & {source?:Edition;onLibrary?:(rows:Team[])=>void}){
   const {plan,applied,close,preview,use,create,taskNames=[],source}=props
   const [view,show]=useState<ExchangeView>()
+  const [browse,browseTo]=useState<Exclude<ExchangeView,'export'>|undefined>(
+    props.gallery&&!source?'official':undefined)
   const [copy,stage]=useState<Edition>()
   const top=useRef<HTMLDivElement>(null)
   useEffect(()=>{if(source||copy||view)top.current?.scrollIntoView({block:'nearest'})},[source,copy,view])
   const l=useLanguage()
   const [zh]=useState(()=>l('en','zh')==='zh')
+  const [google]=useState(()=>googleExample(zh))
   const [industry]=useState(()=>equityExample(zh))
   const [example]=useState(()=>sampleTeam(l('en','zh')==='zh'))
   const [initial]=useState(()=>source?editable(source.doc):applied??(plan?captureTeam(plan):example))
@@ -79,10 +88,11 @@ function TeamEditor(props:Props & {source?:Edition;onLibrary?:(rows:Team[])=>voi
   }
   const [custom,setCustom]=useState(()=>source?fresh(source.doc.title,source.doc.goal):{name:'',goal:''})
   const [demo,setDemo]=useState(()=>fresh(industry.team.name+' · DEMO',industry.goal))
-  // Keep the user's own brief separate when switching into and out of DEMO.
-  const [exercise,setExercise]=useState(false)
-  const {name:taskName,goal}=exercise?demo:custom
-  const setBrief=exercise?setDemo:setCustom
+  // Keep the user's own brief and both case studies independent.
+  const [stock,setStock]=useState(()=>fresh(google.team.name,google.goal))
+  const [exercise,setExercise]=useState<''|'equity'|'google'>('')
+  const {name:taskName,goal}=exercise==='google'?stock:exercise?demo:custom
+  const setBrief=exercise==='google'?setStock:exercise?setDemo:setCustom
   const [failed,fail]=useState(false)
   const busy=useRef(false)
   useEffect(()=>{
@@ -103,9 +113,9 @@ function TeamEditor(props:Props & {source?:Edition;onLibrary?:(rows:Team[])=>voi
     edit(t);say('');confirm(false)
   }
   function open(key:string){
-    const next=key==='initial'?initial:key==='sample'?example:key==='equity'?industry.team:library?.find(t=>'saved/'+t.name===key)
+    const next=key==='initial'?initial:key==='sample'?example:key==='google'?google.team:key==='equity'?industry.team:library?.find(t=>'saved/'+t.name===key)
     if(!next)return
-    setExercise(key==='equity');fail(false)
+    setExercise(key==='equity'||key==='google'?key:'');fail(false)
     change(next);choose(key);pick(0);reset(n=>n+1)
   }
   function shape(parts:Piece[],nextTargets:Team['targets']){
@@ -145,16 +155,32 @@ function TeamEditor(props:Props & {source?:Edition;onLibrary?:(rows:Team[])=>voi
   }
   // A separate editor keeps the original fields, unsaved layout, brief and
   // stale-write guard intact. A copy can export but cannot open a deeper copy.
-  if(copy)return <TeamEditor {...props} source={copy} close={()=>stage(undefined)} onLibrary={rows=>{
+  if(copy)return <TeamEditor {...props} gallery={!!browse} source={copy} close={()=>stage(undefined)} onLibrary={rows=>{
     // Never refresh the revision of a draft that is being edited in this window.
     if(selected&&JSON.stringify(rows.find(t=>t.name===selected.name))!==JSON.stringify(selected))warn(true)
     else setLibrary(rows)
   }}/>
+  if(browse)return <TeamExchange key={browse} view={browse} close={()=>browseTo(undefined)} open={stage}
+    navigation={<div className="template-browse">
+      <button aria-pressed={browse==='official'} onClick={()=>browseTo('official')}><BookOpen size={14}/>{l('Examples','官方示例')}</button>
+      <button aria-pressed={browse==='local'} onClick={()=>browseTo('local')}><Library size={14}/>{l('Imported','已导入')}</button>
+      <ReplayButton/>
+      {!!library?.length&&<select aria-label={l('Saved templates','已保存模板')} value="" onChange={e=>{
+        if(e.target.value){open(e.target.value);browseTo(undefined)}
+      }}>
+        <option disabled value="">{l('Saved templates','已保存模板')} · {library.length}</option>
+        {library.map(t=><option key={t.name} value={'saved/'+t.name}>{t.name}</option>)}
+      </select>}
+      <button aria-pressed={browse==='import'} onClick={()=>browseTo('import')}><FolderOpen size={14}/>{l('Import JSON','导入 JSON')}</button>
+      <button onClick={()=>browseTo(undefined)}><Pencil size={14}/>{l('Template editor','模板编辑器')}</button>
+      {issue&&<small role="alert">{l('Could not load saved templates.','无法加载已保存的模板。')}</small>}
+    </div>}/>
   if(view)return <TeamExchange view={view} draft={valid} source={source} goal={exercise||source?goal:undefined}
     close={()=>show(undefined)} open={item=>{show(undefined);stage(item)}}/>
   return <section className="team-builder" aria-label={l('Team templates','团队模板')}>
     <div className="pp-line" ref={top}><strong><Users size={16}/>{l('Team templates','团队模板')}</strong>
-      {source?<button disabled={writing} onClick={close}>{l('Back to my draft','返回我的草稿')}</button>:
+      {props.gallery?<button disabled={writing} onClick={source?close:()=>browseTo('official')}>{l('Back to templates','返回模板库')}</button>:
+        source?<button disabled={writing} onClick={close}>{l('Back to my draft','返回我的草稿')}</button>:
         <button disabled={writing} onClick={close} aria-label={l('Close templates','关闭模板')}><X size={15}/></button>}</div>
     <fieldset disabled={writing}>
       <ExchangeActions copy={!!source} choose={next=>{confirm(false);show(next)}}/>
@@ -163,26 +189,34 @@ function TeamEditor(props:Props & {source?:Edition;onLibrary?:(rows:Team[])=>voi
         <p>{l('Editable copy. The original stays unchanged. Saving a local template keeps roles, layout and model preferences. The sample goal stays in the original.',
           '正在编辑副本，原始文件保持不变。另存本机模板将保留角色、布局和模型偏好，示例目标保留在原文件中。')}</p>
         <p dir="auto">{source.doc.goal}</p>
+        {source.builtIn&&source.doc.name==='google-equity'&&<GoogleCase zh={source.doc.language==='zh-CN'}/>}
         {use&&<small>{l('Applying this copy keeps the current project brief. Check the inputs before assigning.',
           '套用副本会保留现有项目目标。分派前请核对所需输入。')}</small>}
       </div>}
-      {create&&!source&&!exercise&&<button type="button" className="team-industry" onClick={()=>open('equity')}>
-        <ChartNoAxesCombined size={16}/><span>{l('Guided exercise','带参考答案的练习')}</span>
-        <b>{industry.team.name}</b><small>{l('View 4 roles','查看 4 个角色')} →</small>
+      {create&&!source&&!exercise&&<button type="button" className="team-industry" onClick={()=>open('google')}>
+        <ChartNoAxesCombined size={16}/><span>{l('Stock case study','个股案例')}</span>
+        <b>{google.team.name}</b><small>{l('View 4 roles','查看 4 个角色')} →</small>
       </button>}
       <div className="team-fields">
         {!source&&<label>{l('Start from','模板来源')}
           <select className="team-source" value={origin} onChange={e=>open(e.target.value)}>
             <option value="initial">{plan||applied?l('Current plan','当前方案'):l('Example team','示例团队')}</option>
             {(plan||applied)&&<option value="sample">{l('Example team','示例团队')}</option>}
-            <option value="equity">{industry.team.name}</option>
-            {library?.map(t=><option key={t.name} value={'saved/'+t.name}>{t.name===industry.team.name?l('Saved · ','已保存 · '):''}{t.name}</option>)}
+            <option value="google">{google.team.name}</option>
+            <option value="equity">{l('Strategy backtest · DEMO','模拟策略回测 · DEMO')}</option>
+            {library?.map(t=><option key={t.name} value={'saved/'+t.name}>{t.name===industry.team.name||t.name===google.team.name?l('Saved · ','已保存 · '):''}{t.name}</option>)}
           </select>
         </label>}
         <label>{l('Template name','模板名称')}<input className="team-name" type="text" maxLength={64} value={draft.name}
           placeholder={l('Name your team','为团队命名')} onChange={e=>change({...draft,name:e.target.value})}/></label>
       </div>
-      {exercise&&<section className="team-case" aria-label={l('Synthetic example','合成案例')}>
+      {exercise==='google'&&<section className="team-case">
+        <strong><ChartNoAxesCombined size={16}/>{google.description}</strong>
+        <GoogleCase zh={zh}/>
+        {use&&<small>{l('The current project brief stays in place. Check the company and dates before applying.',
+          '保留当前项目目标。套用前请核对公司与报告期。')}</small>}
+      </section>}
+      {exercise==='equity'&&<section className="team-case" aria-label={l('Synthetic example','合成案例')}>
         <strong><ChartNoAxesCombined size={16}/>DEMO · {l('20 synthetic sessions','20 个合成交易日')}</strong>
         <p>{l('Freeze the rule, run two independent checks, then review both reports. No live data or trading.',
           '先锁定规则，再并行回测与独立复核，最后对账并提交人工验收。不连接真实行情，不交易。')}</p>

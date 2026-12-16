@@ -173,7 +173,7 @@ export function WorkGroup({ rows }: {rows:Activity[]}) {
 
 // Keep each user turn and its last reply visible, including replies followed by
 // late tool results. Earlier progress with tool activity can be expanded in place.
-export function ChatTranscript({ events, conductor, source = '' }: { events:Activity[]; conductor:boolean; source?:string }) {
+export function ChatTranscript({ events, conductor, source = '', completedReport }: { events:Activity[]; conductor:boolean; source?:string; completedReport?:boolean }) {
   const blocks: ReactNode[] = []
   let work: Activity[] = []
   function flush(index:number) {
@@ -211,7 +211,11 @@ export function ChatTranscript({ events, conductor, source = '' }: { events:Acti
   })
   showThinking(events.length)
   flush(events.length)
-  if (last < 0 && events.length && !events.some(e=>e.kind==='assistant')) blocks.push(<p key="empty" className="inspector-hint">No agent reply in these records yet.</p>)
+  if (last < 0 && events.length && !events.some(e=>e.kind==='assistant'||e.error)) {
+    blocks.push(<p key="empty" className="inspector-hint">{completedReport
+      ? chatLanguage()?'子节点已结束，这里没有记录最终回复。可查看父对话。':'Subagent finished. No final reply recorded here. Check the parent chat.'
+      : 'No agent reply in these records yet.'}</p>)
+  }
   return blocks
 }
 

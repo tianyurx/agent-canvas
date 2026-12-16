@@ -3,7 +3,7 @@ import {family,maxBytes,parseTeam,pathOf,type TeamDocument} from '../templates/t
 
 export {categories,family,maxBytes,pathOf,type TeamDocument} from '../templates/tools/team.mjs'
 export const importedKey='canvas.team-imports.v1'
-export const officialIds=['equity-lab','feedback-triage','pricing-study','release-check','short-video','store-listing','opus-astra','dual-review'] as const
+export const officialIds=['google-equity','feedback-triage','pricing-study','release-check','short-video','store-listing','opus-astra','dual-review','equity-lab'] as const
 export type Edition={doc:TeamDocument;builtIn:boolean}
 export type Publication=Pick<TeamDocument,'publisher'|'name'|'version'|'language'|'category'|'description'|'goal'>
 

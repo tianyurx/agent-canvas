@@ -33,7 +33,7 @@ test('a planned assignment sends exactly one new turn, links the source and reco
   const id=runtime.create(setup,harness,plan,source)
   assert.equal(calls.length,1)
   const first=calls[0].request
-  assert.deepEqual(first,{node:id,token:records()[0].token,harness:'claude',model:'sonnet',effort:'medium',prompt:plan.prompt,history:[]})
+  assert.deepEqual(first,{node:id,token:records()[0].token,mode:'agent',harness:'claude',model:'sonnet',effort:'medium',prompt:plan.prompt,history:[]})
   assert.deepEqual(records()[0].steps.map(s=>s.state),['Queued','Submitted'])
   calls[0].resolve({text:'Private answer',model:'claude-sonnet-4-6',effort:'medium',input:30,output:7,costUsd:0.01})
   await tick()

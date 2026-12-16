@@ -21,7 +21,7 @@ use tauri::Manager;
 const PROFILE: &str = "Check the selected account profile.";
 const STORAGE: &str = "The account profile folder is missing or unsafe.";
 const CHANGED: &str = "This profile's sign-in changed. Check Accounts & usage.";
-const LIMIT: &str = "Check this profile's Codex limits and model in Accounts & usage.";
+const UNVERIFIED: &str = "Codex account details could not be verified. Refresh Accounts & usage.";
 const DISALLOWED: &str = "This billing method is not approved for the requested turn.";
 
 fn validate_id(id: &str) -> Result<(), String> {
@@ -364,15 +364,13 @@ impl Account {
         if provider == Provider::Codex {
             let now = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
-                .map_err(|_| LIMIT)?
+                .map_err(|_| UNVERIFIED)?
                 .as_secs();
-            if !report
+            report
                 .info
                 .as_ref()
-                .is_some_and(|info| info.supports_turn(model, effort, now))
-            {
-                return Err(LIMIT.into());
-            }
+                .ok_or(UNVERIFIED)?
+                .check_turn(model, effort, now)?;
         }
         Ok(())
     }

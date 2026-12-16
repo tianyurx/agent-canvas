@@ -1,5 +1,7 @@
 export type Space = { id: string; created?: number; name: string; directoryName?: string; canvasName?: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
 export type Agent = {
+  templateGroup?:string; templatePosition?:{x:number;y:number}; templatePending?:boolean; templateUnbound?:boolean
+  teamWaits?: string[]
   sideOf?: string
   canvasBranch?: boolean
   spawnName?: string; taskHint?: string; taskTitle?: string; taskDisplay?: string
@@ -35,7 +37,9 @@ export type Detail = {
 export type ReceiptPage = {
   messages: { index: number; at: number; text: string }[]; before: number | null
 }
+export type TeamAction = {label:string; count?:string; open:()=>void}
 export type GraphProps = {
+  teamActions?:ReadonlyMap<string,TeamAction>
   batch?: ReturnType<typeof import('./AgentBatch').useAgentBatch>['graph']
   agentAction?: (key:string,action:import('./AgentMenu').AgentAction)=>void
   pickAgent?: (key:string)=>void
@@ -54,7 +58,7 @@ export type GraphProps = {
   workbench?: { id: string; kind: 'repository' | 'task'; name: string }
   workbenches?: ReadonlyMap<string, import('./workbenches.ts').Workbench>
   onWorkbench?: (id?: string) => void
-  overview?: boolean; viewKey: string; focusTick: number
+  overview?: boolean; viewKey: string; focusTick: number; teamFit?:number
 }
 // All timestamps are epoch milliseconds. Keys are opaque and scoped to each snapshot.
 // Source records are projected into workspace, session and subagent nodes in nodes.ts.

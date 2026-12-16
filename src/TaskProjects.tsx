@@ -1,16 +1,25 @@
 import type { ProjectNext } from './projectNext'
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, Bot, CheckCircle2, Circle, Files, GitBranch, History, Link2, Plus, Search, Target, Users } from 'lucide-react'
+import { ArrowUpRight, Bot, CheckCircle2, Circle, Files, GitBranch, History, LayoutTemplate, Link2, Plus, Search, Target, Users } from 'lucide-react'
 import type { Workbenches } from './WorkbenchViews'
 import type { Artifact } from './artifacts'
 import type { Agent } from './types'
 import type { Task } from './workbenches'
+import { useLanguage } from './teamLanguage'
 import { RemovedTasks } from './TaskHistory'
 import './taskProjects.css'
 
 type Props = { model: Workbenches; bookmarks: Artifact[] }
 
-export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan }: Props & {
+export function TemplateShortcut({open}:{open:()=>void}){
+  const l=useLanguage()
+  return <button type="button" className="toolbar-button template-shortcut" aria-haspopup="dialog" onClick={open}>
+    <LayoutTemplate size={16} aria-hidden="true"/>{l('Team templates','团队模板')}
+  </button>
+}
+
+export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan, templates }: Props & {
+  templates:()=>void
   projects:ProjectNext[]; plan:(id:string)=>void
   agents: Agent[]; open: (task: Task) => void; chat: () => void
 }) {
@@ -64,6 +73,7 @@ export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan 
         <History size={14}/>Recently removed
       </button>}
       <button className="toolbar-button" onClick={chat}>Ask Canvas</button>
+      <TemplateShortcut open={templates}/>
       <button className="toolbar-button artifact-primary" disabled={!!model.issue} onClick={() => model.configure()}>
         <Plus size={15}/>New task
       </button>

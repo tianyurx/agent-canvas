@@ -3,6 +3,7 @@ import { relatedAgents, relatedPageSize } from './relatedAgents'
 import { BranchSort } from './BranchSort'
 import { ranksFor, readOrder, recordOpen, storeOrder, type Order } from './branchOrder'
 import { useCardPositions } from './useCardPositions'
+import { chatLanguage } from './CanvasComposer'
 import { useTitleQueue } from './TaskTitles'
 import { cardName, displayName, nameHint, nameKey } from './nodeNames'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
@@ -12,13 +13,13 @@ import {
 } from '@xyflow/react'
 import {
   Bot, CodeXml, ChevronDown, ChevronRight, Focus, GitBranch, Globe, Image, LayoutGrid, Link, ListPlus, Minus, Paperclip,
-  Pin, Plus, Scan, Sparkle, Sun, Target, Terminal, Workflow,
+  Pin, Play, Plus, Scan, Sparkle, Sun, Target, Terminal, Workflow,
 } from 'lucide-react'
 import {
   agentKey, ancestorSet, buildForest, CARD_HEIGHT, CARD_WIDTH, COLUMN_STEP, initialExpansion, layoutArtifacts, layoutForest,
-  branchLimit, isGroup, layoutWorkbench, layoutWorkbenches, workspacePage, preservePositions, workbenchKey, type Branch, type Point,
+  branchLimit, isGroup, layoutTemplateRoles, layoutWorkbench, layoutWorkbenches, workspacePage, preservePositions, workbenchKey, type Branch, type Point,
 } from './layout'
-import type { GraphProps, Handoff, Relation } from './types'
+import type { GraphProps, Handoff, Relation, TeamAction } from './types'
 import { workspaceSummary } from './nodes'
 import { layoutTraffic } from './trafficLayout'
 import { handoffStage, newestHandoffs } from './handoffOverlay'
@@ -86,7 +87,16 @@ const shortcuts = {
   'node.a11yDescription.default': 'Press Enter to select a node and show its children. Use the arrow keys to move it.',
 }
 
+function TeamButton({action}:{action:TeamAction}){
+  return <button type="button" className="canvas-card__team nodrag nopan" aria-label={action.label} title={action.label}
+    onPointerDown={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}
+    onClick={e=>{e.stopPropagation();if(!e.shiftKey&&!e.metaKey&&!e.ctrlKey)action.open()}}>
+    {action.count?<span>{action.count}</span>:<Play size={11} fill="currentColor"/>}{action.label}
+  </button>
+}
+
 type CardData = {
+  team?:TeamAction
   branch: Branch | null
   related?: boolean
   workbench?: GraphProps['workbench']
@@ -128,7 +138,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
         <span className="canvas-card__icon" aria-hidden="true"><Icon size={17} strokeWidth={1.7} /></span>
         <div className="canvas-card__body">
           <div className="canvas-card__title">{workbench.name}</div>
-          <div className="canvas-card__meta">{task ? 'Main task' : 'Workbench'} <ChevronRight size={12} /></div>
+          <div className="canvas-card__meta">{data.team?<TeamButton action={data.team}/>:<>{task ? 'Main task' : 'Workbench'} <ChevronRight size={12} /></>}</div>
         </div>
         {count !== undefined && <button type="button" className="canvas-card__branch nodrag nopan"
           aria-label={action} aria-expanded={open} title={action}
@@ -165,7 +175,9 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
   const detail = member ? space.branch : root ? [space.project, space.branch].filter(Boolean).join(' · ') : ''
   const activeWorkspaceStatus = branch.priority === 0 ? 'working' : branch.priority === 1 ? 'waiting' : null
   const scopeState = artifact ? null : agent?.status ?? data.aggregate ?? activeWorkspaceStatus
-  const status = scopeState ? statusNames[scopeState] || 'Unknown' : null
+  const status = agent?.templatePending&&scopeState==='idle'&&!overview
+    ? agent.templateUnbound?(chatLanguage()?'待选模型':'Set model'):(chatLanguage()?'待分派':'Planned')
+    : scopeState ? statusNames[scopeState] || 'Unknown' : null
   const title = member ? space.branch || 'No branch' : root ? displayName(space) : cardName(agent) || 'Untitled session'
   const showLabel = data.artifacts && `Show ${data.artifacts.count} linked artifact${data.artifacts.count === 1 ? '' : 's'} for ${title}`
 
@@ -183,7 +195,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
         <div className="canvas-card__title">{title}</div>
         <div className="canvas-card__meta">
           {data.related && <GitBranch size={12} aria-label="Related agent" />}
-          <span className="canvas-card__scope" title={[origin, detail, scope].filter(Boolean).join(' · ')}>{agent?.sideOf ? scope : origin || scope || 'Workspace'}</span>
+          {data.team?<TeamButton action={data.team}/>:<span className="canvas-card__scope" title={[origin, detail, scope].filter(Boolean).join(' · ')}>{agent?.sideOf ? scope : origin || scope || 'Workspace'}</span>}
           {status && (
             <span className="canvas-card__status" data-status={scopeState} title={status}>
               <span className="canvas-card__status-dot" />{!member && status}
@@ -242,8 +254,8 @@ function relationPriority(relation: Relation, selected: string | null, highlight
 }
 
 function Canvas({
-  batch, context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths, pickAgent, agentAction,
-  spaces, agents, selected, onSelect, viewKey, focusTick, relations, onRelation, highlighted,
+  teamActions, batch, context, streamKey, pathKind, artifactRelations, clearPaths, browsePaths, pickAgent, agentAction,
+  spaces, agents, selected, onSelect, viewKey, focusTick, teamFit, relations, onRelation, highlighted,
   handoffs = noHandoffs, highlightedHandoff, onHandoff, overview = false, workbench, workbenches, taskRoot, outputs, onWorkbench, lastFocus,
 }: GraphProps & { lastFocus: RefObject<number> }) {
   const flow = useReactFlow<CanvasNode, Edge>()
@@ -269,7 +281,8 @@ function Canvas({
   const pendingLocate = useRef<string | null>(null)
   const lastRelation = useRef<string | null>(null)
   const fitOnOpen = overview || Boolean(workbench)
-  const fitted = useRef(false)
+  const fitted = useRef<{request:number;width:number;team:boolean}|null>(null)
+  const teamTask = workbench?.kind==='task' && agents.some(a=>a.templateGroup)
   const highlightKey = highlighted ? relationKey(highlighted) : null
   const activeHandoff = overview ? null : highlightedHandoff ?? null
   const handoffSource = activeHandoff ? agentKey(activeHandoff.source) : null
@@ -292,7 +305,25 @@ function Canvas({
     }
   }, [viewKey])
   const defaults = initial.current ?? initialExpansion(workspaces, expandMatches)
-  const expanded = useMemo(() => new Map([...defaults, ...overrides]), [defaults, overrides])
+  // Expand before the first layout pass. Otherwise the parent can take
+  // a different free offset from the children that arrive a render later.
+  const seenCopies=useRef(new Set<string>())
+  const opening=useMemo(()=>{
+    if(overview)return
+    const added=agents.filter(a=>a.templateGroup&&!seenCopies.current.has(a.id))
+    if(!added.length)return
+    const next=new Map(overrides)
+    for(const a of added)for(const key of ancestorSet(agentKey(a.id),parents)){
+      next.set(key,Math.max(next.get(key)??0,32))
+    }
+    return {added,next}
+  },[agents,parents,overview,overrides])
+  useLayoutEffect(()=>{
+    if(!opening)return
+    for(const a of opening.added)seenCopies.current.add(a.id)
+    setOverrides(opening.next)
+  },[opening])
+  const expanded = useMemo(() => new Map([...defaults, ...(opening?.next??overrides)]), [defaults, opening, overrides])
   const forcedPath = useMemo(() => ancestorSet(requestedPath, parents), [requestedPath, parents])
   // A transfer can start from a workspace outside the first page. Reveal its
   // latest pair while inspecting either end, respecting a deliberate collapse.
@@ -375,7 +406,7 @@ function Canvas({
     const roots = workbenches
       ? layoutWorkbenches(workspaces, expanded, rootLimit, path, workbenches)
       : layoutForest(workspaces, expanded, rootLimit, path)
-    const tree = workbench ? layoutWorkbench(roots,taskRoot) : roots
+    const tree = layoutTemplateRoles(workbench ? layoutWorkbench(roots,taskRoot) : roots)
     // Path visibility must not remove the ownership anchors or move a shared artifact.
     const laidOut = layoutArtifacts(tree, artifacts, artifactRelations, path, outputs)
     if (!selected || !pagePeers.length) return laidOut
@@ -557,6 +588,8 @@ function Canvas({
       // Paging cards move like any other card. Their button owns clicks and keyboard focus.
       draggable: true, selectable, focusable: selectable,
       data: {
+        team: activeHandoff||overview?undefined:agent?.templateGroup?teamActions?.get(agent.templateGroup)
+          : board?.kind==='task'?teamActions?.get('task:'+board.id):undefined,
         branch, related: peerKeys.has(item.key), workbench: board, workspaceCount: item.group?.count, parent: item.parent, remaining: item.remaining, open,
         sessionCount: branch ? summaries.get(branch.space.id)?.sessions.length ?? null : null,
         aggregate: branch ? summaries.get(branch.space.id)?.status ?? null : null,
@@ -576,7 +609,7 @@ function Canvas({
         },
       },
     }
-  }), [items, expanded, path, selected, showMore, toggle, toggleGroup, pin, ranks, overview, highlighted, summaries, activeHandoff, handoffSource, handoffTarget, workbench, artifactPeers, peerKeys])
+  }), [items, teamActions, expanded, path, selected, showMore, toggle, toggleGroup, pin, ranks, overview, highlighted, summaries, activeHandoff, handoffSource, handoffTarget, workbench, artifactPeers, peerKeys])
   const nodes = useMemo(() => templates.map(node => {
     const point = positions.get(node.id)!
     return node.position.x === point.x && node.position.y === point.y ? node : { ...node, position: point }
@@ -585,6 +618,8 @@ function Canvas({
   const selectionPath = useMemo(() => ancestorSet(selected ? selected : null, parents), [selected, parents])
   const structuralEdges = useMemo<Edge[]>(() => items.flatMap(item => {
     if (!item.parent) return []
+    const role=item.branch?.agent
+    if(role?.templateGroup&&role.teamWaits?.some(id=>positions.has(agentKey(id))))return []
     const deliverable = item.parent===workbenchKey && item.branch?.space.source==='artifact'
     if (pathKind && pathKind !== 'structure' && !(deliverable && pathKind==='artifact')) return []
     const membership = item.branch && (item.parent === workbenchKey || isGroup(item.parent))
@@ -686,7 +721,18 @@ function Canvas({
     }
     return result
   }, [admitted, cards, positions, settledViewport, viewportWidth, viewportHeight, highlightKey, activeHandoff])
-  const edges = useMemo(() => [...structuralEdges, ...interactionEdges], [structuralEdges, interactionEdges])
+  // Keep copied prerequisites separate from real messages and historical waits.
+  const planEdges=useMemo<Edge[]>(()=>{
+    if(overview||pathKind&&pathKind!=='structure')return []
+    const visible=new Set(items.map(item=>item.key))
+    return items.flatMap(item=>(item.branch?.agent?.teamWaits??[]).filter(id=>visible.has(agentKey(id))).map(id=>({
+      id:'team-wait:'+id+':'+item.key,source:agentKey(id),target:item.key,type:'smoothstep',
+      sourceHandle:'relation',targetHandle:item.branch?.agent?.templateGroup?null:'relation',className:'team-wait-link',
+      ...(item.branch?.agent?.templateGroup?{markerEnd:{type:MarkerType.ArrowClosed,color:'#57d6c2',width:15,height:15}}:{}),
+      style:{stroke:'#57d6c2',strokeDasharray:'3 5'},selectable:false,focusable:false,interactionWidth:0
+    })))
+  },[items,pathKind,overview])
+  const edges = useMemo(() => [...structuralEdges, ...planEdges, ...interactionEdges], [structuralEdges, planEdges, interactionEdges])
   const endpoints = useMemo(() => pathKind && pathKind !== 'structure' && edges.length
     ? new Set(edges.flatMap(edge => [edge.source, edge.target])) : null, [pathKind, edges])
   const pickedKeys=batch?.selected
@@ -829,10 +875,21 @@ function Canvas({
   }, [flow, flow.viewportInitialized, pathKind, fit, endpoints])
 
   useEffect(() => {
-    if (!fitOnOpen || !flow.viewportInitialized || !items.length || fitted.current) return
-    fitted.current = true
-    fit(0)
-  }, [fit, flow.viewportInitialized, items.length, fitOnOpen])
+    if (!fitOnOpen || !flow.viewportInitialized || !items.length || !viewportWidth) return
+    const request=teamFit??0
+    const previous=fitted.current
+    const resizeTeam=teamTask && autoFrame.current && !pathKind && !streamKey && !activeHandoff && !highlighted &&
+      (!previous?.team || previous.width!==viewportWidth)
+    if (previous?.request===request && !resizeTeam) return
+    // Opening a role takes space for the inspector. Fit this team again once
+    // the width changes, keeping manual pan, zoom and drag choices intact.
+    const frame=requestAnimationFrame(()=>{
+      if(previous && previous.request!==request)autoFrame.current=true
+      fitted.current={request,width:viewportWidth,team:teamTask}
+      fit(0)
+    })
+    return ()=>cancelAnimationFrame(frame)
+  }, [fit, flow.viewportInitialized, items.length, fitOnOpen, teamFit, teamTask, viewportWidth, pathKind, streamKey, activeHandoff, highlighted])
   // Adapt a pristine tree on open and resize. Never chase a poll or undo
   // a manual camera move, a focused relationship or a repair.
   useLayoutEffect(() => {
@@ -1063,7 +1120,7 @@ function Canvas({
           )}
         </Panel>
       </ReactFlow>
-      {menu&&agentAction&&<AgentMenu anchor={menu} close={closeMenu} choose={action=>{
+      {menu&&agentAction&&<AgentMenu team={menu.agent.templateGroup&&!activeHandoff?teamActions?.get(menu.agent.templateGroup):undefined} anchor={menu} close={closeMenu} choose={action=>{
         const {id,sid,provider,space}=menu.agent
         if(agents.some(a=>a.id===id && a.sid===sid && a.provider===provider && a.space===space))
           agentAction('agent:'+id,action)

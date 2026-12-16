@@ -2,10 +2,11 @@
 
 [打开模板库](https://canvas.playrill.app/templates-zh.html) · [English](README.md) · [创建和投稿](https://canvas.playrill.app/templates-zh.html#authors) · [文件格式](FORMAT.md)
 
-每份网页模板包含一个目标、最多四个角色、交接顺序和每一步的验收条件。示例均使用模拟数据。网页不会启动 Agent 或上传文件。
+每份网页模板包含一个目标、最多四个角色、交接顺序和每一步的验收条件。Google 研究案例使用年报数据，其余演示使用模拟数据。网页不会启动 Agent 或上传文件。
 
 | 打开案例 | 可以检查什么 | JSON |
 | --- | --- | --- |
+| [Google 美股研究](teams/canvas/google-equity/v1.zh-CN.json) | 搜索和云业务谁增速更快，谁贡献的增量更大？[四角色图解](../docs/team-runs/README.zh-CN.md) | [中文](teams/canvas/google-equity/v1.zh-CN.json) |
 | [AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) | 回测员和复核员独立计算三笔模拟交易，扣费后能否过关？ | [中文](teams/canvas/equity-lab/v1.zh-CN.json) |
 | [软件发布验收](https://canvas.playrill.app/templates-zh.html#canvas/release-check) | 能否复现 CSV 漏掉最后一行的问题，确认修复是否有效？ | [中文](teams/canvas/release-check/v1.zh-CN.json) |
 | [60 秒视频策划](https://canvas.playrill.app/templates-zh.html#canvas/short-video) | 哪个镜头能证明口播中的每一条结论？ | [中文](teams/canvas/short-video/v1.zh-CN.json) |

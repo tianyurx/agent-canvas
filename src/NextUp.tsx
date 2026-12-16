@@ -8,7 +8,7 @@ import { chatLanguage } from './CanvasComposer'
 import { ProjectPlanner, type ProjectProps } from './ProjectPlanner'
 import type { ProjectNext } from './projectNext'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Check, ChevronRight, CircleAlert, EyeOff, FilePlus2, ListChecks, RefreshCw, Search, Send, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, CircleAlert, EyeOff, FilePlus2, LayoutTemplate, ListChecks, RefreshCw, Search, Send, X } from 'lucide-react'
 import { isTauri } from '@tauri-apps/api/core'
 import { agentKey } from './nodes'
 import { recentExcerpt } from './handoffs'
@@ -29,6 +29,7 @@ const preview=!isTauri()
 type Category=NextTask['category']
 type Target=ReturnType<typeof runtime.read>[number]
 type Props=ProjectProps & {
+  initialTemplates?:boolean
   createTeamTask:(name:string,goal:string)=>Promise<string>
   library:ReturnType<typeof useArtifacts>; rows:NextTask[]; spaces:Space[]; boards:Map<string,Workbench>; checks:SetupChecks
   skipped:Map<string,string>; skip:(row:NextTask|null)=>void
@@ -174,7 +175,8 @@ export function NextUp(p:Props) {
   const dialog=useRef<HTMLDialogElement>(null),details=useRef<HTMLDivElement>(null)
   const [projectMode,showProjects]=useState(!!p.initialProject)
   const zh=chatLanguage()
-  const [teams,showTeams]=useState(false)
+  const [teams,showTeams]=useState(!!p.initialTemplates)
+  const direct=teams&&p.initialTemplates
   const [created,setCreated]=useState<{task:string;team:Team}>()
   const [filter,filterBy]=useState<Category|'all'>('all')
   const [scope,setScope]=useState('')
@@ -201,22 +203,25 @@ export function NextUp(p:Props) {
   useLayoutEffect(()=>{if(!review&&item)select(item)},[review,item])
   useLayoutEffect(()=>{if(details.current)details.current.scrollTop=0},[item?.key,item?.version])
   function reset(){select(undefined);setPage(60)}
-  return <dialog ref={dialog} className="next-dialog" aria-label="Next up" onCancel={e=>{if(busy)e.preventDefault();else p.close()}}>
+  const title=direct?(zh?'团队模板':'Team templates'):'Next up'
+  return <dialog ref={dialog} className="next-dialog" aria-label={title} onCancel={e=>{if(busy)e.preventDefault();else p.close()}}>
     <header className="nu-head">
-      <ListChecks size={19}/><h2>Next up</h2><small>{preview?'Demo · ':''}{projectMode?p.projects.length+(p.projects.length===1?' project':' projects'):p.rows.length+' detected · '+p.rows.filter(r=>r.assignable).length+' ready to assign'}</small>
+      {direct?<LayoutTemplate size={19}/>:<ListChecks size={19}/>}<h2>{title}</h2>
+      {direct?<div/>:<><small>{preview?'Demo · ':''}{projectMode?p.projects.length+(p.projects.length===1?' project':' projects'):p.rows.length+' detected · '+p.rows.filter(r=>r.assignable).length+' ready to assign'}</small>
       <div/>
       <QuestionShortcut/>
       <button disabled={busy} onClick={p.history}>Handoff history</button>
       <button className="icon-button" aria-label="Refresh tasks" title="Refresh tasks" disabled={busy||p.refreshing} onClick={p.refresh}><RefreshCw size={15} className={p.refreshing?'spin':''}/></button>
-      <button className="icon-button" aria-label="Close next up" disabled={busy} onClick={p.close}><X size={17}/></button>
+      </>}
+      <button className="icon-button" aria-label={direct?(zh?'关闭团队模板':'Close team templates'):'Close next up'} disabled={busy} onClick={p.close}><X size={17}/></button>
     </header>
-    {p.failed && <div className="nu-alert" role="alert">Discovery failed. Refresh before assigning from this list.</div>}
-    <div className="pp-switch">
+    {!direct&&p.failed && <div className="nu-alert" role="alert">Discovery failed. Refresh before assigning from this list.</div>}
+    {!direct&&<div className="pp-switch">
       {!!p.projects.length&&<button disabled={busy} aria-pressed={!teams&&projectMode} onClick={()=>{showTeams(false);showProjects(true)}}>Projects · {p.projects.length}</button>}
       <button disabled={busy} aria-pressed={!teams&&!projectMode} onClick={()=>{showTeams(false);showProjects(false)}}>Sessions · {p.rows.length}</button>
       <button disabled={busy} aria-pressed={teams} onClick={()=>showTeams(!teams)}>{zh?'团队模板库':'Team library'}</button>
-    </div>
-    {teams?<div className="nu-detail pp-detail team-library"><TeamTemplates close={()=>showTeams(false)}
+    </div>}
+    {teams?<div className="nu-detail pp-detail team-library"><TeamTemplates gallery={direct} close={direct?p.close:()=>showTeams(false)}
       taskNames={[...p.boards.values()].filter(b=>b.kind==='task').map(b=>b.name)}
       create={async(team,name,goal)=>{
         lock(true)

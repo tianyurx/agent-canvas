@@ -418,15 +418,56 @@ fn conductor_access(prompt: bool) -> bool {
 }
 
 #[tauri::command]
+async fn conductor_models(
+    state: State<'_, Shared>,
+    id: String,
+    revision: String,
+) -> Result<Vec<String>, String> {
+    #[cfg(target_os = "macos")]
+    return blocking(&state, move |e| {
+        let (_, t) = conductor_send::local::resolve(e, &id, &revision)?;
+        Ok(conductor_send::local::picker_models(&e.home, &t.provider))
+    })
+    .await;
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (state, id, revision);
+        Ok(vec![])
+    }
+}
+
+#[tauri::command]
+async fn conductor_select_model(
+    state: State<'_, Shared>,
+    id: String,
+    revision: String,
+    model: String,
+) -> Result<String, String> {
+    let shared = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "macos")]
+        return conductor_send::local::select_model(&shared, &id, &revision, &model);
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (shared, id, revision, model);
+            Err("Select the model in Conductor.".to_string())
+        }
+    })
+    .await
+    .map_err(|_| "Check the model in Conductor.".to_string())?
+}
+
+#[tauri::command]
 async fn conductor_send(
     state: State<'_, Shared>,
     id: String,
     revision: String,
     text: String,
+    model: Option<String>,
 ) -> Result<conductor_send::Outcome, String> {
     let shared = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        conductor_send::send(&shared, &id, &revision, &text)
+        conductor_send::send(&shared, &id, &revision, &text, model.as_deref())
     })
     .await
     .map_err(|_| "Delivery uncertain. Check Conductor before trying again.".to_string())
@@ -948,6 +989,8 @@ fn main() {
             code_editor::edit_source,
             handoff,
             conductor_access,
+            conductor_models,
+            conductor_select_model,
             conductor_send,
             prepare_handoff,
             handoff_status,

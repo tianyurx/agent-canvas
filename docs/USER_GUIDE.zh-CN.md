@@ -1,5 +1,7 @@
 # Agent Canvas 使用指南
 
+**[运行团队、锁定版本与定时重跑](team-runs/README.zh-CN.md)** · 用四个角色研究 Alphabet。查看每位助手会拿到哪些资料，确认后再运行。
+
 **[云端会话 →](cloud-sessions/README.zh-CN.md)** 把 Claude 或 Codex 的链接按项目放在一起，给追问选一个上级线程。需要回复时再打开原对话。
 
 **[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
@@ -238,7 +240,7 @@ Codex 可能把长会话分成多个文件。如果这些文件属于同一条�
 
 选中节点，在右侧 **Session details** 底部的 **Message** 输入消息。同一窗口内切换节点会保留各自的草稿。回车换行，点 **Send** 或按 Command/Ctrl + 回车向原会话发起一轮对话。使用本机命令行客户端的默认账号，可能将上下文发给服务商并产生费用，请先核对账号。
 
-- **Codex** 核对原线程、账号和工作目录后使用只读沙箱。**Claude Code** 核对原项目目录和会话 ID，本轮关闭工具。
+- **0.42.20 源码** · 发送前核对模型、账号和执行模式。支持的 Codex、Claude Code 对话默认使用 Agent。Codex 可在项目沙箱中改文件和执行命令，Claude Code 可请求单次授权。仅检查文件选「只读」。Claude Code 的「聊天」模式关闭文件工具。0.42.19 的原会话仍分别使用只读沙箱和禁用工具模式。
 - **Antigravity、Muse Code、Copilot CLI** 需要安装相应的命令行客户端，并支持通过 ACP 加载原会话。Antigravity App 和 IDE 还要核对客户端回放的最后一条用户消息。部分记录无法续接，已配置的工具可能运行。
 - **Copy draft** 方便把草稿粘贴回原客户端，适用于 VS Code Chat、归档记录或缺少命令行客户端的情况。**New agent** 只把草稿带到新的独立对话，启动前请核对客户端和账号。子 Agent 可点 **Message parent** 到父会话核对，已有的草稿不会被覆盖。
 

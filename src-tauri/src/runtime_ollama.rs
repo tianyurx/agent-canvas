@@ -116,13 +116,22 @@ fn supports_chat(row: &Value) -> bool {
             .is_some_and(|caps| caps.iter().any(|v| v == "completion"))
 }
 
-pub(super) fn check_model(tag: &str, stop: &AtomicBool) -> Result<(), String> {
-    if !installed(&metadata(None, stop)?)?.iter().any(|s| s == tag)
-        || !supports_chat(&metadata(Some(tag), stop)?)
-    {
+#[path = "runtime_ollama_agent.rs"]
+pub(super) mod agent;
+
+pub(super) fn check_model(tag: &str, stop: &AtomicBool) -> Result<bool, String> {
+    if !installed(&metadata(None, stop)?)?.iter().any(|s| s == tag) {
         return Err(UNSUITABLE.into());
     }
-    Ok(())
+    capabilities(&metadata(Some(tag), stop)?)
+}
+fn capabilities(row: &Value) -> Result<bool, String> {
+    if !supports_chat(row) {
+        return Err(UNSUITABLE.into());
+    }
+    Ok(row["capabilities"]
+        .as_array()
+        .is_some_and(|caps| caps.iter().any(|x| x == "tools")))
 }
 
 pub(super) fn http_body(output: &str) -> Result<&str, String> {

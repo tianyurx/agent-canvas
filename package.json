@@ -1,6 +1,6 @@
 {
   "name": "universal-agent-canvas",
-  "version": "0.42.19",
+  "version": "0.42.20",
   "private": true,
   "type": "module",
   "scripts": {
@@ -27,7 +27,8 @@
     "rbush": "4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "rrule": "2.8.1"
+    "rrule": "2.8.1",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

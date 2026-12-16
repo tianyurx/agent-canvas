@@ -14,8 +14,8 @@ const docs=builtIns(files,'en'),items=catalog(docs,[],[],[],false),base=items.fi
 const team={name:'Checkout',people:expandGroups(base.people,true)}
 const {steps}=compileTeam(team.people)
 for(const [i,[a,b]] of [
-  ['backtest stocks','回测美股'],['support tickets','整理工单'],['willingness to pay','调研付费意愿'],
-  ['launch readiness','上线前验收'],['storyboard','短片分镜'],['product page','应用商店文案'],['cross-check','优惠券'],['one builds, one reviews','让 B 检查 A 的结果'],
+  ['Google stock','分析谷歌股票'],['support tickets','整理工单'],['willingness to pay','调研付费意愿'],
+  ['launch readiness','上线前验收'],['storyboard','短片分镜'],['product page','应用商店文案'],['cross-check','优惠券'],['one builds, one reviews','让 B 检查 A 的结果'],['backtest stocks','回测美股'],
 ].entries())test('bilingual match with cross-language inputs · '+a,()=>{
   for(const lang of ['en','zh-CN'])for(const text of ['找模版 '+b,'Find a team for '+a]){
     assert.equal(teamIntent(text,false).kind,'pick')
@@ -130,5 +130,21 @@ test('role preferences contain one catalog ID, invalid role slots and tool grant
     const p={id:'p1',group:'p1',owner:'',waits:[]}
     for(const i of d.parts.keys())compileTeam([{...p,job:d.name+'.'+i}])
     assert.throws(()=>compileTeam([{...p,job:d.name+'.'+d.parts.length}]))
+  }
+})
+
+test('Google case matching distinguishes stock research from other apps and preserves old saved roles',()=>{
+  for(const q of ['GOOGL','分析 Google 这个股票','谷歌财报','研究 Alphabet','Google stock analysis']){
+    assert.equal(rankTeams(q,items)[0]?.item.match,'google-equity')
+  }
+  for(const q of ['Google Docs','分析 Google Ads','Google Sheets','Use Google Drive','复核谷歌广告','AAPL stock']){
+    assert.ok(!rankTeams(q,items).some(({item})=>item.match==='google-equity'))
+  }
+  for(const id of ['google-equity','equity-lab']){
+    const {name,people}=items.find(t=>t.match===id)
+    const [saved]=readPersonal(writePersonal(undefined,{name,people}).rows)
+    assert.deepEqual(saved.people.map(p=>p.job),[0,1,2,3].map(i=>id+'.'+i))
+    const [p1]=wavePieces(saved,docs,false,{},{})
+    assert.equal(p1.instruction.includes('GOOGL'),id==='google-equity')
   }
 })

@@ -22,7 +22,7 @@ const labels={all:t('All','全部'),research:t('Research','研究'),engineering:
   content:t('Content','内容'),commerce:t('Commerce','电商'),operations:t('Operations','运营'),
   other:t('Other','其他'),local:t('On this device','本机收藏')}
 const kindNames={analysis:'分析',design:'设计',code:'开发',writing:'撰写',debug:'排查',review:'审核',general:'通用'}
-const examples=['equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage','opus-astra','dual-review']
+const examples=['google-equity','equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage','opus-astra','dual-review']
 const order=v=>v.publisher==='canvas'?examples.indexOf(v.name):99
 const pretty=v=>JSON.stringify(v,null,2)+'\n'
 const localKey='canvas.team.v1/'
@@ -237,7 +237,7 @@ function detail(v,source){
   if(!isOfficial(v,source))body.append(el('p','caution',t('The file names its author. Check every instruction for unsafe requests before copying.','作者名由文件提供。复制前请逐条检查指令，拒绝索取隐私或要求越权的内容。')))
   if(isOfficial(v,source)&&v.name==='dual-review'&&v.version===1)body.append(reviewExercise())
   const brief=makeBrief(v)
-  const where=t('In 0.42.18, open Next up → Projects, select a saved project and paste into Project brief. Review the breakdown, accounts and permissions before assigning.','在 0.42.18 打开 Next up → Projects，选一个已保存的项目，把简报粘到 Project brief。分派前核对拆分结果、账号和权限。')
+  const where=t('In the desktop app, open Next up → Projects, select a saved project and paste into Project brief. Review the breakdown, accounts and permissions before assigning.','在桌面版打开 Next up → Projects，选一个已保存的项目，把简报粘到 Project brief。分派前核对拆分结果、账号和权限。')
   body.append(el('p','box',brief?where:t('This plan cannot be represented exactly as a brief. Use the full JSON or set up the roles manually.','这套分工无法完整转换成简报。请保留 JSON 或按下方分工手动设置。')),
     el('h3','',t('Starting information','任务与示例输入')),el('p','',v.goal),el('h3','',t('Who does what','角色与验收条件')))
   v.parts.forEach((part,i)=>{
@@ -263,7 +263,7 @@ function detail(v,source){
     actions.append(button(t('Copy project brief','复制项目简报'),()=>copy(d,notice,t('Copied. Paste into Project brief and check each step.','已复制。粘到 Project brief 后逐步核对。')),'primary','brief'))
   }
   const data=disclosure(t('Review JSON','查看 JSON 文件内容'),pretty(v))
-  body.append(data,el('p','',t('JSON is for the web editor and sharing. Desktop 0.42.18 does not import these files. Nothing runs here.','JSON 可用于网页编辑和分享。桌面版 0.42.18 还不能直接导入此文件。本页不会执行任务。')))
+  body.append(data,el('p','',t('Open Next up → Team library, then Import JSON in the editor. Review all instructions before running a team. This page runs no agents.','打开 Next up → 团队模板库，在编辑器中选「导入 JSON」。运行前审核所有指令。本页不会启动 Agent。')))
   actions.append(button(t('Download JSON','下载 JSON'),()=>download(v),'','download'),
     button(source==='draft'?t('Edit','继续编辑'):t('Customize','改成我的模板'),()=>edit(v,source),'','edit'))
   if(source==='library'){

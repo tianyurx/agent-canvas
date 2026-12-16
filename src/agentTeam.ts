@@ -14,7 +14,7 @@ export const choiceText=(t:ModelChoice)=>[providerNames[t.provider],t.model,t.ef
 export const teamLimit=40
 
 // Coordinates describe the template only. Never serialize a React Flow node or a live runner.
-export function layout(parts:Piece[]):Point[]{
+export function layout(parts:Piece[],columnStep=194,rowStep=80):Point[]{
   const depth=new Map<string,number>()
   const columns=parts.map(p=>{
     const n=Math.max(0,...p.after.map(id=>(depth.get(id)??0)+1))
@@ -24,7 +24,7 @@ export function layout(parts:Piece[]):Point[]{
   return columns.map((n,i)=>{
     const row=columns.slice(0,i).filter(d=>d===n).length
     const count=columns.filter(d=>d===n).length
-    return {x:n*194,y:(row-(count-1)/2)*80}
+    return {x:n*columnStep,y:(row-(count-1)/2)*rowStep}
   })
 }
 

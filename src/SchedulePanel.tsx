@@ -1,3 +1,4 @@
+import {ReplayButton} from './TeamReplayPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PlaybookPanel, type BookView } from './PlaybookPanel'
 import { addSchedules } from './playbooks'
@@ -296,6 +297,7 @@ export function SchedulePanel({teamContext,submitOnOpen,playbooks,initialBook,on
       <button className="toolbar-button sc-chat-toggle" aria-label={chat?'Browse schedules':'Open schedule chat'} disabled={saving} onClick={()=>{setChatMounted(true);setChat(!chat)}}>
         {chat?<><List size={15}/>Schedules</>:<><MessageCircle size={14}/>Canvas chat</>}
       </button>
+      {!chat&&<ReplayButton schedules disabled={saving}/>}
       {!chat && <button className="toolbar-button" disabled={saving} onClick={()=>viewBooks({book:'',zh:false})}>Playbooks{playbooks.books.length?' · '+playbooks.books.length:''}</button>}
       {!chat && <button className={'toolbar-button sc-check'+(trial?' is-active':'')} onClick={()=>choose('Check a time')}><Clock3 size={14}/>Check a time</button>}
       <button className="icon-button" aria-label="Refresh schedules" disabled={busy||saving} onClick={()=>setRevision(n=>n+1)}><RefreshCw size={15} className={busy?'spin':''}/></button>

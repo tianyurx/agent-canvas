@@ -64,6 +64,7 @@ export function setAuto(raw:unknown,expected:string,revision:string,change:boole
 }
 
 const terms:Record<string,RegExp>={
+  'google-equity':/\bgoogl\b|(?:google|alphabet|谷歌).{0,15}(?:股票|财报|估值|美股|研报|股价|stock|equity|valuation|earnings)|(?:分析|研究|估值|股票|财报|stock|equity|valu(?:e|ation)|analy[sz]e).{0,12}(?:谷歌|alphabet|google)(?!\s*(?:ads|drive|maps|sheets|docs|广告|地图|文档|表格))/i,
   'equity-lab':/美股|回测|股票|量化|策略研究|equities|stock[s]?|equity|backtest|portfolio/i,
   'feedback-triage':/用户反馈|归类反馈|客诉|工单|反馈分流|customer comments|user reviews|support tickets?|feedback|bug triage/i,
   'pricing-study':/定价|调价|价格调研|付费意愿|比价|price[s]?|pricing|willingness to pay/i,
@@ -81,7 +82,7 @@ export function catalog(docs:TeamDocument[],personal:Saved[],legacy:Team[],impor
   }
   return [
     ...personal.map(r=>({...r,origin:'personal' as const,match:r.name})),
-    ...docs.map(d=>({name:d.title,people:fromPieces(d.parts,d.name),origin:'example' as const,match:d.name,version:d.version})),
+    ...docs.map(d=>({name:d.name==='equity-lab'?(zh?'模拟策略回测':'Strategy backtest'):d.title,people:fromPieces(d.parts,d.name),origin:'example' as const,match:d.name,version:d.version})),
     ...legacy.map(t=>({name:t.name,people:fromPieces(t.parts),origin:'legacy' as const,match:t.name,parts:t.parts})),
     ...Array.from(editions.values(),d=>({name:d.title,people:fromPieces(d.parts),origin:'reviewed' as const,match:d.title,parts:d.parts,version:d.version})),
   ]
@@ -94,7 +95,7 @@ export function rankTeams(raw:string,items:Candidate[]){
     const explicit=q.includes(name)
     const domain=item.origin==='example'?terms[item.match]?.exec(q)?.[0]:''
     const role=item.parts?.find(p=>p.title.length>=3&&q.includes(p.title.toLowerCase()))?.title
-    const score=explicit?10:last&&item.origin==='personal'?8:domain?5:role?3:0
+    const score=explicit?10:last&&item.origin==='personal'?8:domain?(item.match==='google-equity'?6:5):role?3:0
     return score?[{item,score,why:explicit?item.name:domain||role||item.name}]:[]
   }).sort((a,b)=>b.score-a.score).slice(0,3)
 }

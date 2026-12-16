@@ -76,6 +76,9 @@ mod duplex {
     }
     impl Peer {
         fn new() -> Self {
+            Self::with_mode(ToolMode::Legacy)
+        }
+        fn with_mode(mode: ToolMode) -> Self {
             let (stop, route) = setup();
             let (server, client) = UnixStream::pair().unwrap();
             server
@@ -85,7 +88,16 @@ mod duplex {
             let r = route.clone();
             let interrupted = stop.clone();
             let task = thread::spawn(move || {
-                exchange(send, BufReader::new(client), "test", interrupted, r)
+                exchange_mode(
+                    send,
+                    BufReader::new(client),
+                    "test",
+                    interrupted,
+                    r,
+                    mode,
+                    None,
+                    "/fixture",
+                )
             });
             let mut peer = Self {
                 stream: BufReader::new(server),
@@ -136,6 +148,49 @@ mod duplex {
         Answer {
             cancel: true,
             fields: vec![],
+        }
+    }
+    #[test]
+    fn agent_tool_decisions_are_single_use_and_bound_to_original_input() {
+        let input = json!({"command":"printf fixture"});
+        let request = |id: &str| {
+            json!({"type":"control_request","request_id":id,
+            "request":{"subtype":"can_use_tool","tool_name":"Bash","input":input}})
+        };
+        let mut client = Peer::with_mode(ToolMode::Agent);
+        client.send(json!({"type":"system","subtype":"init","tools":["Read","Bash"]}));
+        client.send(request("cmd1"));
+        let view = client.pending();
+        assert!(view.prompt.permission && view.prompt.detail.contains("printf fixture"));
+        assert!(view.prompt.detail.contains("/fixture"));
+        testing::reply(
+            &client.route,
+            &view.id,
+            Answer {
+                cancel: false,
+                fields: vec![Response {
+                    picks: vec![1],
+                    text: String::new(),
+                }],
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            client.recv(),
+            response("cmd1", json!({"behavior":"allow","updatedInput":input}))
+        );
+        client.send(request("cmd2"));
+        let second = client.pending();
+        assert_ne!(view.id, second.id);
+        testing::reply(&client.route, &second.id, cancel()).unwrap();
+        assert_eq!(client.recv()["response"]["response"]["behavior"], "deny");
+        client.finish();
+        for mode in [ToolMode::Read, ToolMode::Chat] {
+            let mut client = Peer::with_mode(mode);
+            client.send(json!({"type":"system","subtype":"init","tools":[]}));
+            client.send(request("cmd3"));
+            assert_eq!(client.recv()["response"]["response"]["behavior"], "deny");
+            client.finish();
         }
     }
     #[test]

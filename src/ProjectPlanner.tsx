@@ -1,5 +1,7 @@
+import {ReplayButton} from './TeamReplayPanel'
+import { newIdentifier } from './identifier'
 import { useEffect, useLayoutEffect, useRef, useMemo, useState, useSyncExternalStore } from 'react'
-import { ArrowUpRight, Check, ChevronRight, CirclePause, ListChecks, Play, RefreshCw, Search, Square } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, CirclePause, ListChecks, Play, RefreshCw, Search, Square, X } from 'lucide-react'
 import type { SetupChecks } from './useAutoSetup'
 import type { NextTask } from './nextTasks'
 import { parsePieces, splitProject } from './projectSplit'
@@ -8,10 +10,10 @@ import type { ForwardRecord } from './forwardJournal'
 import { ProjectReceipts } from './ProjectReceipts'
 import { plannerTeam, accountVerified, unsafeTransfer } from './plannerReview'
 import { routeProblem, refsFor } from './projectPolicy'
-import { approvalKey, returning, canShare, finished, projectRuns, reportBlocked, sharingInput, summaryLimit, validSummary, type Batch, type Step } from './projectRun'
+import { approvalKey, returning, canShare, canRunRemaining, sensitiveHandoff, finished, projectRuns, reportBlocked, sharingInput, summaryLimit, validSummary, type Batch, type Step } from './projectRun'
 import { useLanguage } from './teamLanguage'
-import { TeamTemplates } from './TeamTemplates'
-import { choiceKey, choiceText, type Team } from './agentTeam'
+import { TeamMap, TeamTemplates } from './TeamTemplates'
+import { choiceKey, choiceText, layout, type Team } from './agentTeam'
 import { ReportPicker } from './ReportPicker'
 import { checkModels, dispatchProject, localPlan, preview, propose, type ProjectGate, type Request } from './projectDispatch'
 import { localModels } from './clientModels'
@@ -23,17 +25,37 @@ import { priorityLabels, providerNames, taskLabels, type PlanPriority } from './
 import { profiles } from './profileData'
 import { canvasMemory } from './canvasMemory'
 import { insights } from './canvasInsights'
-import type { Availability } from './taskPlanner'
+import { checkLifetime, type Availability } from './taskPlanner'
 import runtime from './runtimeBridge'
+import { chatLanguage } from './CanvasComposer'
+import type { TeamAction } from './types'
+import type { Runner } from './runtime'
 import './projectPlanner.css'
 
+type TeamTarget={group:string;source:string}
+type NodeApproval=TeamTarget & {revision:string;expires:number;start:()=>void}
 export type ProjectProps={
+  approveNode?:(value:NodeApproval)=>void
   projects:ProjectNext[]; cleared:ProjectNext[]; initialProject?:string; gate:ProjectGate
+  showTeam:(row:ProjectNext)=>void
   openProject:(row:ProjectNext)=>void
 }
 type Props=ProjectProps & {
   created?:{task:string;team:Team}
   checks:SetupChecks; rows:NextTask[]; failed:boolean; scanned:number; visit:(key:string)=>void; history:()=>void
+}
+function Roster({steps,visit,open}:{steps:Step[];visit:Props['visit'];open:()=>void}){
+  const l=useLanguage()
+  const parts=steps.map(s=>s.piece)
+  if(!steps.length||steps.some(s=>!s.roleNode))return null
+  return <section className="pp-roster">
+    <div className="pp-line">
+      <span>{l('Choose a role to chat','点角色单聊')} · {steps.length}</span>
+      <button onClick={open}>{l('View team','查看团队')} <ArrowUpRight size={13}/></button>
+    </div>
+    <TeamMap key={JSON.stringify(parts.map(p=>p.after))} team={{parts,positions:layout(parts)}}
+      select={i=>visit('agent:'+steps[i].roleNode)}/>
+  </section>
 }
 const states={queued:'Waiting',running:'Running',held:'Held',replied:'Reply received',
   notSent:'Not sent',stopped:'Stopped',unconfirmed:'Check delivery'}
@@ -54,19 +76,20 @@ function PieceRow({step,index,steps}:{step:Step;index:number;steps:Step[]}){
     <summary><b>{index+1}</b>
       <div><strong>{piece.title}</strong><span>{title(step)}</span>
         <small>{piece.after.length?l('After ','等待步骤 ')+piece.after.map(id=>steps.findIndex(s=>s.piece.id===id)+1).join(' + '):l('Independent','可独立开始')}
-        {' · '}{step.reuse?l('Reuse '+step.reuse.title+' with fresh context','使用新上下文复用 '+step.reuse.title):l('New agent','新建智能体')}</small></div><ChevronRight size={15}/>
+        {' · '}{step.roleNode?l('Team node','团队节点'):step.reuse?l('Reuse '+step.reuse.title+' with fresh context','使用新上下文复用 '+step.reuse.title):l('New agent','新建智能体')}</small></div><ChevronRight size={15}/>
     </summary>
     {step.decision?.accountSummary&&<p>Account · {step.decision.accountSummary}</p>}
     <p>{taskLabels[piece.kind]} · {step.decision?.basis||'No eligible model'}</p>
     <pre>{step.prompt}</pre>
   </details>
 }
-function SharingReview({run}:{run:Batch}){
+function SharingReview({run,quick}:{run:Batch;quick?:boolean}){
   const l=useLanguage()
   const back=returning(run)
   const [consent,approve]=useState<Batch>()
   const eligible=canShare(run)
-  const sensitive=run.plannerReview&&run.transfers.some(t=>unsafeTransfer(t.prompt))
+  const sensitive=sensitiveHandoff(run)
+  const remaining=quick&&!run.plannerReview&&run.steps.filter(s=>s.state==='queued').length>run.transfers.length
   const ref=useRef<HTMLElement>(null)
   useLayoutEffect(()=>{if(run.plannerReview)ref.current?.scrollIntoView({block:'nearest'})},[back,run.plannerReview])
   const changed=run.steps.filter((s,i)=>sharingInput(run,i)&&run.summaries.has(s.piece.id)).length
@@ -108,7 +131,7 @@ function SharingReview({run}:{run:Batch}){
       return <div key={index}>
         <small>{l(from.length===1?'From step ':'From steps ','来自步骤 ')}{from.join(' + ')} → {l('Step ','步骤 ')}{index+1}</small>
         <strong>{step.piece.title}</strong>
-        <span>{title(step)} · {back?l('Original planner','原规划者')+' · '+run.steps[0].runner?.slice(-8):step.reuse?l('Reuse ','复用 ')+step.reuse.title:l('New agent','新建智能体')}</span>
+        <span>{title(step)} · {back?l('Original planner','原规划者')+' · '+run.steps[0].runner?.slice(-8):step.roleNode?l('Team node','团队节点'):step.reuse?l('Reuse ','复用 ')+step.reuse.title:l('New agent','新建智能体')}</span>
         <details open={back}><summary>{l('Preview message to step '+(index+1),'预览发给步骤 '+(index+1)+' 的消息')}</summary><pre>{prompt}</pre></details>
       </div>
     })}
@@ -116,7 +139,14 @@ function SharingReview({run}:{run:Batch}){
       onChange={e=>approve(e.target.checked?run:undefined)}/>
       {l('I reviewed the messages, accounts and models. These calls may cost money.','我已核对消息、账号和模型，了解可能产生费用。')}</label>}
     {!eligible&&<p role="alert">{sensitive?l('Possible private text. Replace the affected reply with a safe summary before sharing.','内容可能包含私密信息，请先用安全摘要替换相关回复。'):invalid&&run.plannerReview?l('Enter a plain-text summary of up to 1,000 characters.','请填写不超过 1,000 字的纯文本摘要。'):invalid?l('Enter a plain-text summary of up to 1,000 characters or choose Withhold reply.','请输入不超过 1,000 字的纯文本摘要，或选择不共享回复。'):l('Check or clear the selected test reports before sharing.','共享前请检查或清除已选的测试报告。')}</p>}
-    <button className="pp-primary" disabled={!eligible||!!run.plannerReview&&consent!==run} onClick={()=>projectRuns.control(run.source)?.share(run)}>
+    {remaining&&<section className="pp-rest">
+      <p>{l('Run all remaining roles once. Later steps automatically receive reply excerpts across the listed accounts. Model calls may cost money.',
+        '按依赖运行全部剩余角色一次。后续步骤会在所列账号间自动共享回复摘录，模型调用可能产生费用。')}</p>
+      {run.steps.filter(s=>s.state==='queued').map(s=><small key={s.piece.id}>{s.piece.title} · {title(s)} · {l('After ','等待步骤 ')}{s.piece.after.map(id=>run.steps.findIndex(x=>x.piece.id===id)+1).join(' + ')}</small>)}
+      <button className="pp-primary" disabled={!canRunRemaining(run)||!preview&&run.steps.some(s=>!accountVerified(s))}
+        onClick={()=>projectRuns.control(run.source)?.share(run,true)}><Play size={13}/>{l('Run remaining team','一键运行剩余团队')}</button>
+    </section>}
+    <button className={remaining?'':'pp-primary'} disabled={!eligible||!!run.plannerReview&&consent!==run} onClick={()=>projectRuns.control(run.source)?.share(run)}>
       <Play size={13}/>{back?l('Send for planner review','交回规划者验收'):run.plannerReview?
         l('Dispatch '+run.transfers.length+' workers','分派给 '+run.transfers.length+' 位执行者'):l('Share replies and continue','确认共享并继续')}</button>
   </section>
@@ -135,7 +165,7 @@ function StepReport({run,index}:{run:Batch;index:number}){
   </details>
 }
 
-function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
+function Steps({run,visit,quick}:{run:Batch;quick?:boolean;visit:Props['visit']}){
   const [saving,save]=useState(false)
   const l=useLanguage()
   const controls=projectRuns.control(run.source)
@@ -149,12 +179,14 @@ function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
     if(reply)projectRuns.rate(run.source,i,reply,value,insights.rate)
   }
   return <section className="pp-run" aria-label="Project results">
+    {run.role==='work'&&run.phase==='review'&&run.taskRevision&&run.steps.every(s=>s.roleNode)&&<ReplayButton plan={run}/>}
     {run.role==='work'&&finished(run)&&(saving?
       <TeamTemplates plan={run} close={()=>save(false)}/>:
       <button onClick={()=>save(true)}>{l('Save as team template','保存为团队模板')}</button>)}
     <div className="pp-line"><strong role="status">{l(phases[run.phase],phaseZh[run.phase])}</strong>
       <span>{ready.length}/{run.steps.length}{l(' replies',' 条回复')}</span></div>
-    <p>{run.objective}</p>
+    {quick?<><progress value={ready.length} max={run.steps.length} aria-label={l('Replies received','已收到回复')}/>
+      <details><summary>{l('Project brief','项目目标')}</summary><pre>{run.objective}</pre></details></>:<p>{run.objective}</p>}
     {run.plannerReview&&<small className="pp-planner-note">{l('Plan → 3 drafts → review','规划 → 3 份草稿 → 复核')} · {l('Read-only. A reply is not test evidence.','只读。收到回复不代表测试通过。')}</small>}
     {controls && <div className="pp-line">
       {run.phase==='sharing'?<span>{l('Waiting for your approval','等待你确认交接')}</span>:run.phase==='paused'?<button onClick={controls.resume}><Play size={13}/>{l('Resume queue','继续队列')}</button>:
@@ -165,9 +197,10 @@ function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
       run.reason.startsWith('Stopped')?'计划已停止。请核对每次投递的回执。':
       run.reason.startsWith('The task')?'任务、账号、模型、权限或回执发生变化。后续发送已暂停，请重新核对。':
       '未能确认结果。请核对原节点和回执，不会自动重试。'):run.reason}</p>}
+    {quick&&run.phase==='sharing'&&<SharingReview run={run} quick/>}
     {run.steps.map((s,i)=><article key={s.piece.id} data-state={s.state}>
       <div className="pp-line"><strong>{i+1}. {s.piece.title}</strong>
-        {s.runner?<button onClick={()=>visit('agent:'+s.runner)}>{l(states[s.state],stateZh[s.state])} <ArrowUpRight size={13}/></button>:<span>{l(states[s.state],stateZh[s.state])}</span>}</div>
+        {(s.runner||s.roleNode)?<button onClick={()=>visit('agent:'+(s.runner||s.roleNode))}>{l(states[s.state],stateZh[s.state])} <ArrowUpRight size={13}/></button>:<span>{l(states[s.state],stateZh[s.state])}</span>}</div>
       <small>{title(s)}</small>
       {s.receipt&&<small className="pp-proof">{l('Attempt','回执')} {s.receipt.slice(0,8)} · {l('Node','节点')} {s.runner?.slice(-8)} · {s.reported||l('Version not reported','未报告实际版本')}</small>}
       <p>{s.piece.acceptance}</p>
@@ -179,7 +212,7 @@ function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
         {s.rating&&<small>{s.result?.sample&&saved.rows.includes(s.result.sample)?l('Rated locally','已在本机评分'):l('This review only','仅本次验收')}</small>}
       </div>}
     </article>)}
-    {run.phase==='sharing'&&<SharingReview run={run}/>}
+    {!quick&&run.phase==='sharing'&&<SharingReview run={run}/>}
     {run.assessment&&<article ref={review} className="pp-verdict" data-state={run.assessment.state}>
       <div className="pp-line"><strong>{l('Planner review','规划者复核')}</strong>
         <span>{l(states[run.assessment.state],stateZh[run.assessment.state])}</span></div>
@@ -200,23 +233,34 @@ function Steps({run,visit}:{run:Batch;visit:Props['visit']}){
 
 const goalOf=(row:ProjectNext)=>row.task.goal?.trim()||row.task.name
 type Proposal=Pick<Request,'scope'|'parts'|'objective'|'priority'|'reviewSharing'|'localModel'>
-function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial}:Pick<Props,'gate'|'checks'|'failed'|'scanned'>&{
+// Retain the reviewed layout and editor values when switching to a role chat.
+// No provider permission, consent, receipt or chat is restored on a new launch.
+type EditorDraft={group:string;revision:string;team:Team;brief:string;scope:string;localModel:string;scan?:Availability}
+const editors=new Map<string,EditorDraft>()
+function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial,openProject,showTeam,visit,quick,approveNode}:Pick<Props,'approveNode'|'gate'|'checks'|'failed'|'scanned'|'openProject'|'showTeam'|'visit'>&{
+  quick?:string
   initial?:Team
   checked:ForwardRecord[]
   row:ProjectNext;proposed?:Proposal
 }){
-  const [brief,setBrief]=useState(proposed?.objective??goalOf(row))
+  const [previous]=useState(()=>{
+    const saved=editors.get(row.source)
+    return !proposed&&saved?.revision===row.version?saved:undefined
+  })
+  const [group]=useState(()=>previous?.group??newIdentifier())
+  initial=previous?.team??initial
+  const [brief,setBrief]=useState(previous?.brief??proposed?.objective??goalOf(row))
   const [team,apply]=useState<Team|undefined>(initial)
   const [editing,edit]=useState(false)
   const l=useLanguage()
   const [priority,choose]=useState<PlanPriority|null>(proposed?.priority??initial?.priority??null)
-  const [localModel,setLocalModel]=useState(proposed?.localModel??'')
+  const [localModel,setLocalModel]=useState(previous?.localModel??proposed?.localModel??'')
   const [oneTurn,setOneTurn]=useState(false)
   const [reuse,toggle]=useState(!initial)
-  const [reviewSharing,setReviewSharing]=useState(!!(proposed?.reviewSharing??initial?.reviewSharing))
+  const [reviewSharing,setReviewSharing]=useState(!quick&&!!(proposed?.reviewSharing??initial?.reviewSharing))
   const {rows:accounts}=useSyncExternalStore(accountPool.subscribe,accountPool.read)
-  const [scope,setScope]=useState(proposed?.scope??'')
-  const [scan,setScan]=useState<Availability>()
+  const [scope,setScope]=useState(previous?.scope??proposed?.scope??'')
+  const [scan,setScan]=useState<Availability|undefined>(previous?.scan)
   const [checking,check]=useState(false)
   const [warning,warn]=useState('')
   const [clock,tick]=useState(Date.now)
@@ -245,21 +289,58 @@ function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial}:Pi
   const dependent=!single&&parts.some(p=>p.after.length>0)
   const tags=localModels(data.tags,false)
   const missing=!!localModel&&!tags.includes(localModel)
-  const request:Request={objective,parts,priority,reuse:!guided&&reuse,scope,role:'work',single,localModel:localModel||undefined,reviewSharing:reviewSharing&&dependent,checked,targets:team?.targets}
+  const request:Request={objective,parts,priority,reuse:!team&&reuse,scope,role:'work',single,localModel:localModel||undefined,reviewSharing:reviewSharing&&dependent,checked,targets:team?.targets}
   const planRequest:Request={...request,role:'planner'}
   function derive(req:Request){
     try{return req.parts.length?propose(row,req,data,gate):undefined}catch{return undefined}
   }
   const plan=derive(request),parent=derive(planRequest)
+  if(plan&&team)plan.positions=team.positions
+  const [roster,setRoster]=useState<{key:string;ids:string[];issue?:string}>()
+  const nodes=plan?.steps.map((s,i)=>guided&&!team?.targets[i]?{...s,decision:null}:s)
+  const signature=team&&nodes?JSON.stringify([group,row.version,nodes.map(s=>[s.piece,s.decision?.record.selected,
+    s.decision?.route.model,s.decision?.route.effort,s.decision?.account])]):''
+  useLayoutEffect(()=>{
+    if(!team){editors.delete(row.source);return}
+    if(!nodes||!signature)return
+    if(quick&&(!scan||checking))return
+    // An expired preview cannot clear the pins of a staged team underneath
+    // the schedule dialog. Dispatch still requires a fresh account check.
+    const age=Date.now()-data.checkedAt
+    if(roster&&data.checkedAt&&(age<0||age>=checkLifetime))return
+    try{
+      if(quick){
+        const existing=runtime.read().filter(r=>r.role?.group===quick)
+        if(quick!==group||existing.length!==nodes.length||nodes.some(s=>!existing.some(r=>
+          r.role?.slot===row.source+':'+s.piece.id)))throw Error('The team changed.')
+      }
+      const ids=runtime.prepareRoles({group,source:row.source,task:row.task.name,steps:nodes},gate.drafts())
+      setRoster({key:signature,ids})
+    }catch{
+      setRoster({key:signature,ids:[],issue:l('Check agent capacity and existing chats or drafts before changing this team.',
+        '请核对智能体容量和已有对话或草稿，再调整团队。')})
+    }
+  },[signature,scan,checking,quick])
+  const ready=!!signature&&roster?.key===signature&&!roster.issue
+  if(plan&&ready)plan.steps.forEach((s,i)=>{s.roleNode=roster.ids[i]})
+  useLayoutEffect(()=>{
+    if(ready&&team)editors.set(row.source,{group,revision:row.version,brief,team:{...team,priority,reviewSharing:quick?team.reviewSharing:reviewSharing},scope,localModel,scan})
+  },[ready,team,group,row.source,row.version,brief,priority,reviewSharing,scope,localModel,scan])
   const key=guided&&plan?JSON.stringify(plan.steps.map(approvalKey)):''
-  const sensitive=guided&&plan?.steps.some(s=>unsafeTransfer(s.prompt))
-  const missingAccount=guided&&!preview&&plan?.steps.some(s=>s.decision&&!accountVerified(s))
-  const policy=guided&&plan?.steps.map(s=>s.decision&&routeProblem(refsFor(row.source),{
+  const automated=!!quick&&!guided&&!reviewSharing
+  const sensitive=(guided||automated)&&plan?.steps.some(s=>unsafeTransfer(s.prompt))
+  const missingAccount=(guided||automated)&&!preview&&plan?.steps.some(s=>s.decision&&!accountVerified(s))
+  const policy=(guided||automated)&&plan?.steps.map(s=>s.decision&&routeProblem(refsFor(row.source),{
     harness:s.decision.record.selected,model:s.decision.route.model,account:s.decision.account})).find(Boolean)
   const incomplete=guided&&team.targets.some(t=>!t)
-  const blocked=guided&&(incomplete||!key||confirmed!==key||sensitive||missingAccount||!!policy||checked.length>0)||editing||failed||!scanned||checking||!objective||clock-data.checkedAt>=300000||(checked.length>0&&!scan)
+  const draft=roster?.ids.some(id=>gate.drafts()['agent:'+id]?.trim())
+  const blocked=!!team&&!ready||!!quick&&(!scan||draft||!team||group!==quick)||
+    (guided||automated)&&(sensitive||missingAccount||!!policy)||
+    guided&&(incomplete||!key||confirmed!==key||checked.length>0)||
+    editing||failed||!scanned||checking||!objective||clock-data.checkedAt>=checkLifetime||checked.length>0&&!scan
   const preference=(draft:Team)=>priority==='local'?'local':draft.priority??priority
   function useTeam(draft:Team){
+    showTeam(row)
     apply(draft);choose(preference(draft));setReviewSharing(draft.reviewSharing)
     toggle(false);setOneTurn(false);warn('');edit(false)
   }
@@ -269,21 +350,57 @@ function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial}:Pi
     catch{warn('Could not confirm model availability. Check Accounts & usage.')}
     finally{check(false)}
   }
+  const scannedOnce=useRef(false)
+  useEffect(()=>{
+    if(quick&&!scannedOnce.current&&(!scan||Date.now()-scan.checkedAt>=checkLifetime)){
+      scannedOnce.current=true
+      void refresh()
+    }
+  },[quick])
   function start(planning=false){
     const selected=planning?parent:plan
-    if(blocked||!selected)return
-    try{dispatchProject(row,selected,planning?planRequest:request,gate,setScan)}
+    if(blocked||!selected||quick&&(editors.get(row.source)?.group!==quick||!ready||selected.steps.some(s=>!s.roleNode)))return
+    try{
+      dispatchProject(row,selected,planning?planRequest:request,gate,setScan)
+      editors.delete(row.source)
+    }
     catch{warn('Review the project and check the existing receipts before assigning.')}
+  }
+  function approve(){
+    if(!approveNode||!team||guided||!plan||blocked||!ready||checked.length||draft)return
+    const editor=editors.get(row.source)
+    if(!editor||editor.group!==group)return
+    const expires=Date.now()+300000
+    // Keep the exact reviewed plan, never a function that replans on click.
+    approveNode({group,source:row.source,revision:row.version,expires,start(){
+      if(editors.get(row.source)!==editor||Date.now()>=expires||
+        roster.ids.some(id=>gate.drafts()['agent:'+id]?.trim()))throw Error('Review the team again.')
+      dispatchProject(row,plan,request,gate,()=>{})
+      editors.delete(row.source)
+    }})
+    openProject(row)
   }
   return <div className="pp-assignment">
     {!!checked.length&&<p role="status">New agents only. No previous messages or approvals will be restored. Check models and the intended account before assigning.</p>}
+    {team&&roster?.issue&&<p role="alert">{roster.issue}</p>}
+    {quick?<><details className="pp-more"><summary>{l('Project brief','项目目标')}</summary><pre>{objective}</pre></details>
+      {draft&&<p role="alert">{l('Save or clear the draft in the role chat before running.','先处理角色聊天中的草稿，再运行团队。')}</p>}
+      {automated&&sensitive&&<p role="alert">{l('Remove private fields before automatic sharing.','自动共享前请移除私密字段。')}</p>}
+      {automated&&missingAccount&&<p role="alert">{l('Check the signed-in accounts before automatic sharing.','自动共享前请核实登录账号。')}</p>}
+      {automated&&policy&&<p role="alert">{policy}</p>}
+    </>:<>
+    {team&&ready&&plan&&!editing&&<Roster steps={plan.steps} visit={visit} open={()=>openProject(row)}/>}
     <label>{l('Project brief','项目目标')}<textarea aria-label={l('Project brief','项目目标')} rows={2} value={brief} maxLength={1500}
       onChange={e=>{setBrief(e.target.value);setOneTurn(false);warn('')}}/></label>
     {editing?<TeamTemplates plan={plan} applied={team&&{...team,priority,reviewSharing}} close={()=>edit(false)} use={useTeam}
       preview={t=>derive({...request,parts:t.parts,targets:t.targets,priority:preference(t),single:false})}/>:
       <div className="pp-line">
         <button className="team-open" disabled={checking} onClick={()=>edit(true)}>{l('Team templates','团队模板')}</button>
-        {team&&<button onClick={()=>apply(undefined)}>{l('Back to automatic plan','恢复自动拆分')}</button>}
+        {team&&<button onClick={()=>{
+          if(runtime.releaseRoles(group,gate.drafts())){apply(undefined);warn('')}
+          else warn(l('This team already has chats or drafts. Keep it and start another task for a different plan.',
+            '这支团队已有对话或草稿。请保留团队，另建任务来使用其他方案。'))
+        }}>{l('Back to automatic plan','恢复自动拆分')}</button>}
       </div>}
     {team&&!guided&&<small>{l('Review each role and its model before assigning.','请逐项核对角色与模型后再分派。')}</small>}
     <div className="pp-line">
@@ -304,6 +421,7 @@ function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial}:Pi
       </select>
     </label>}
     {plan?.preference!=='local'&&<PlanningAccount rows={accounts} scope={scope} disabled={checking} change={setScope}/>}
+    </>}
     {!plan&&<p role="alert">Check the brief and saved preferences. No tasks will be sent.</p>}
     {guided&&plan&&!editing&&<section className="pp-route-grid" aria-label={l('Team models','团队模型')}>
       <strong>{l('Plan → 3 drafts → review','规划 → 3 份草稿 → 复核')}</strong>
@@ -336,25 +454,33 @@ function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial}:Pi
       l('One agent gets the full brief. No files, past chat or agent handoffs.','一个智能体接收完整目标。无需交接，不包含文件或历史聊天。'):
       l('Up to two agents at once. Each gets the brief and its step, without files or past chat.','最多两个智能体同时执行。每个智能体收到项目目标和自己的任务，不包含文件或历史聊天。')}
       {dependent&&!guided&&(reviewSharing?l(' Canvas will wait for approval before sharing replies.','共享回复前会等待你确认。'):
-        l(' Dependent steps share reply excerpts across the providers shown.','依赖步骤会向所列服务商共享回复摘录。'))}</p>
+        l(' Dependent steps automatically share reply excerpts across the accounts shown.','依赖步骤会在所列账号间自动共享回复摘录。'))}</p>
     {guided&&plan&&!editing&&<label className="pp-review-option"><input type="checkbox" checked={!!key&&confirmed===key} disabled={incomplete||plan.steps.some(s=>!s.decision)||checking}
       onChange={e=>setConfirmed(e.target.checked?key:'')}/>{l('I reviewed the brief and model destinations.','我已核对目标和各角色的接收账号与模型。')}</label>}
     {dependent&&!guided&&<label className="pp-review-option"><input type="checkbox" checked={reviewSharing}
       onChange={e=>setReviewSharing(e.target.checked)}/>{l('Review before sharing replies','共享回复前逐次确认交接')}</label>}
     {plan&&<div className="pp-line">
       <button className="pp-primary" disabled={!!blocked||plan.steps.some(s=>!s.decision)} onClick={()=>start()}>
-        <Play size={14}/>{guided?l('Send only to planner','仅发送给规划者'):l('Assign '+plan.steps.length+(plan.steps.length===1?' task':' tasks'),'分派 '+plan.steps.length+' 项任务')}</button>
+        <Play size={14}/>{guided?l('Send only to planner','仅发送给规划者'):quick?l('Run team','一键运行团队'):l('Assign '+plan.steps.length+(plan.steps.length===1?' task':' tasks'),'分派 '+plan.steps.length+' 项任务')}</button>
+      {team&&ready&&!editing&&<ReplayButton plan={plan} disabled={checking||plan.steps.some(s=>!s.decision)||!!incomplete}/>}
       <button onClick={()=>void refresh()} disabled={checking}><RefreshCw size={13}/>{checking?l('Checking…','检查中…'):l('Check models','检查模型')}</button>
     </div>}
+    {approveNode&&team&&!guided&&!editing&&!checked.length&&plan&&ready&&!blocked&&!draft&&
+      plan.steps.every(s=>s.decision&&(reviewSharing||preview||accountVerified(s))&&!unsafeTransfer(s.prompt))&&
+      <div className="pp-node-approval">
+        <button onClick={approve}>{l('Approve one start on canvas','授权从节点启动一次')}</button>
+        <small>{l('Click Start now on a node within 5 minutes. Uses the sharing option above.',
+          '5 分钟内点节点上的「立即运行」，按上方共享设置执行。')}</small>
+      </div>}
     </div>
     {(failed||!scanned)&&<p role="alert">Waiting for a successful session scan before assignment.</p>}
-    {!checking&&plan&&clock-data.checkedAt>=300000&&<p>Use Check models to refresh availability.</p>}
+    {!checking&&plan&&clock-data.checkedAt>=checkLifetime&&<p>Use Check models to refresh availability.</p>}
     {missing?<p role="alert">The selected local model is unavailable. Check models or choose another installed model.</p>:
       plan?.steps.some(s=>!s.decision)&&<p>Check available models or connect a provider. A local-only preference always takes priority.</p>}
     {warning&&<p role="alert">{warning}</p>}
-    {!guided&&<details className="pp-more"><summary>Planning options</summary>
+    {!quick&&!guided&&<details className="pp-more"><summary>Planning options</summary>
       {canCombine&&<label><input type="checkbox" checked={single} onChange={e=>setOneTurn(e.target.checked)}/> Keep this brief in one task</label>}
-      {!checked.length&&<label><input type="checkbox" checked={reuse} onChange={e=>toggle(e.target.checked)}/> Reuse unused or same-project idle agents with fresh context</label>}
+      {!team&&!checked.length&&<label><input type="checkbox" checked={reuse} onChange={e=>toggle(e.target.checked)}/> Reuse unused or same-project idle agents with fresh context</label>}
       {!team&&!single&&<p>The default breakdown runs locally without model tokens. Ask one model to propose a different plan for review. No workers start until you assign the steps.</p>}
       {!team&&!single&&parent&&<><PieceRow step={parent.steps[0]} steps={parent.steps} index={0}/>
         <button disabled={!!blocked||!parent.steps[0].decision} onClick={()=>start(true)}>Ask a model to plan</button></>}
@@ -388,6 +514,7 @@ function ProjectDetail({p,row,run}:{p:Props;row:ProjectNext;run?:Batch}){
   return <div ref={detail} className="nu-detail pp-detail">
     <div className="pp-line pp-title"><h2>{row.task.name}</h2>
       <button onClick={()=>p.openProject(row)}>Open project <ArrowUpRight size={14}/></button></div>
+    {run&&<Roster steps={run.steps} visit={p.visit} open={()=>p.openProject(row)}/>}
     {run?<Steps run={run} visit={p.visit}/>:<div className="nu-reason"><strong>{row.title}</strong><p>{row.reason}</p></div>}
     {run&&finished(run)&&!base&&<p>{projectRuns.uncertain(row.source)?
       'Check the original tool and account. New rounds are paused in this window, even if you clear history.':cleared?.reason||row.reason}</p>}
@@ -403,10 +530,92 @@ function ProjectDetail({p,row,run}:{p:Props;row:ProjectNext;run?:Batch}){
       {candidate&&<button className="pp-primary" onClick={()=>next(true)}>Review proposed steps</button>}
       <button onClick={()=>next()}>{run?.role==='planner'?'Use local breakdown':run?.phase==='interrupted'?'Review again':'Plan another round'}</button>
     </div>}
-    {base&&!needsReview&&<Assignment key={historyKey} row={base} checked={pending} gate={p.gate} failed={p.failed} scanned={p.scanned}
+    {base&&!needsReview&&<Assignment approveNode={p.approveNode} visit={p.visit} showTeam={p.showTeam} openProject={p.openProject} key={historyKey} row={base} checked={pending} gate={p.gate} failed={p.failed} scanned={p.scanned}
       checks={p.checks} proposed={proposal} initial={!ack&&p.created?.task===row.task.id?p.created.team:undefined}/>}
     {!!prior.length&&row.ambiguous&&<button onClick={p.history}>Check previous receipts</button>}
   </div>
+}
+
+export function useTeamActions(managed:readonly Runner[],projects:ProjectNext[],runs:ReadonlyMap<string,Batch>,board?:string){
+  const [target,select]=useState<TeamTarget>()
+  const [approval,approve]=useState<NodeApproval>()
+  const live=useRef<NodeApproval|undefined>(undefined)
+  const revoke=()=>{live.current=undefined;approve(undefined)}
+  const armed=approval&&approval.source===board&&!runs.has(board)&&
+    projects.some(p=>p.source===board&&p.assignable&&p.version===approval.revision)?approval:undefined
+  useLayoutEffect(()=>{
+    if(!approval)return
+    if(!armed||armed.expires<=Date.now()){revoke();return}
+    live.current=armed
+    const timer=setTimeout(revoke,armed.expires-Date.now())
+    return ()=>{clearTimeout(timer);live.current=undefined}
+  },[approval,armed])
+  const zh=useSyncExternalStore(profiles.subscribe,chatLanguage)
+  const actions=useMemo(()=>{
+    const l=(en:string,cn:string)=>zh?cn:en
+    const actions=new Map<string,TeamAction>()
+    for(const {id,role} of managed){
+      if(!role||actions.has(role.group))continue
+      const {group,source}=role
+      const row=projects.find(p=>p.source===source)
+      const run=runs.get(source)
+      if(!row||(run?!run.steps.some(s=>s.roleNode===id):role.assigned||editors.get(source)?.group!==group))continue
+      const approved=armed?.group===group&&armed.source===source?armed:undefined
+      const label=approved?l('Start now','立即运行'):!run?l('Run team','运行团队'):
+        run.phase==='interrupted'?l('Check','核对中断'):run.phase==='paused'?l('Paused','已暂停'):
+        finished(run)?l('Results','查看结果'):
+        run.phase==='sharing'?l('Continue','继续交接'):l('Progress','查看进度')
+      const count=run?run.steps.filter(s=>s.state==='replied').length+'/'+run.steps.length:undefined
+      const action={label,count,open:()=>{
+        if(approved&&live.current===approved){
+          revoke()
+          try{approved.start();return}catch{ /* Return to review without retrying. */ }
+        }
+        select({group,source})
+      }}
+      actions.set(group,action)
+      actions.set('task:'+row.task.id,action)
+    }
+    return actions
+  },[managed,projects,runs,zh,armed])
+  const notice=armed&&<div className="pp-armed" role="status">
+    <Play size={13}/><span>{zh?'点任一团队节点上的「立即运行」即可启动本次任务。':'Click Start now on any team node to begin this run.'}</span>
+    <button onClick={revoke}>{zh?'撤销授权':'Revoke approval'}</button>
+  </div>
+  return {target,actions,notice,approve,close:()=>select(undefined)}
+}
+
+export function TeamRunDialog({target,projects,cleared,checks,failed,scanned,gate,visit,close,edit}:Pick<Props,'projects'|'cleared'|'checks'|'failed'|'scanned'|'gate'|'visit'>&{
+  target:TeamTarget;close:()=>void;edit:(id:string)=>void
+}){
+  const l=useLanguage()
+  const dialog=useRef<HTMLDialogElement>(null)
+  useLayoutEffect(()=>{const d=dialog.current!;d.showModal();return ()=>d.close()},[])
+  const {source,group}=target
+  const row=projects.find(p=>p.source===source)
+  const base=cleared.find(p=>p.source===source)
+  const draft=editors.get(source)
+  const run=useSyncExternalStore(projectRuns.subscribe,projectRuns.read).get(source)
+  const current=run&&run.steps.some(s=>runtime.read().some(r=>r.id===s.roleNode&&r.role?.group===group))
+  const assignable=!run&&row?.assignable&&base?.assignable&&draft?.group===group&&draft.revision===base.version&&
+    !projectRuns.uncertain(source)&&!projectReceipts(runtime.journal.read().records,source).some(runtime.journal.canCheckProject)
+  const open=()=>{close();if(row)edit(row.task.id)}
+  const active=run&&!finished(run)
+  return <dialog className="next-dialog pp-team-dialog" aria-label={l('Team run','团队运行')} ref={dialog} onCancel={close}>
+    <header className="nu-head">
+      <Play size={16}/><h2>{l('Team run','团队运行')}</h2><div/>
+      {row&&!active&&<button onClick={open}>{l('Team and models','查看分工和模型')}</button>}
+      <button className="icon-button" aria-label={l('Close team run','关闭团队运行')} onClick={close}><X size={17}/></button>
+    </header>
+    <div className="nu-detail pp-detail" key={run?'progress':'review'}>
+      <h2>{row?.task.name??l('Team unavailable','团队不可用')}</h2>
+      {active&&<p>{l('Close to return to the canvas. The queue stays in this window.','关闭面板可返回画布，队列会留在当前窗口。')}</p>}
+      {current&&run?<Steps quick run={run} visit={key=>{close();visit(key)}}/>:
+        assignable&&base?<Assignment quick={group} row={base} checked={[]} gate={gate} checks={checks}
+          failed={failed} scanned={scanned} openProject={open} showTeam={open} visit={visit}/>:
+          <p role="alert">{l('The task or its receipts changed. Review the team before starting.','任务或回执已变化，请重新核对团队。')}</p>}
+    </div>
+  </dialog>
 }
 
 export function ProjectPlanner(p:Props){

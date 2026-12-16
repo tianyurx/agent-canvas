@@ -253,6 +253,29 @@ export function layoutWorkbenches(
   return result
 }
 
+// Keep the real workspace hierarchy for navigation. The team diagram is a DAG,
+// so a join may have multiple prerequisites and no single parent agent.
+export function layoutTemplateRoles(items:PlacedItem[]){
+  const groups=new Map<string,PlacedItem[]>()
+  for(const item of items){
+    const id=item.branch?.agent?.templateGroup
+    if(!id)continue
+    const rows=groups.get(id)??[]
+    rows.push(item);groups.set(id,rows)
+  }
+  if(!groups.size)return items
+  const placed=new Map<string,Point>()
+  for(const rows of groups.values()){
+    const x=rows[0].position.x
+    const center=rows[0].position.y+Math.max(0,...rows.map(r=>-r.branch!.agent!.templatePosition!.y))*ROW_STEP
+    for(const row of rows){
+      const offset=row.branch!.agent!.templatePosition!
+      placed.set(row.key,{x:x+offset.x*COLUMN_STEP,y:center+offset.y*ROW_STEP})
+    }
+  }
+  return items.map(r=>placed.has(r.key)?{...r,position:placed.get(r.key)!}:r)
+}
+
 export function layoutWorkbench(items: PlacedItem[], standalone = false): PlacedItem[] {
   const isMember = (item: PlacedItem) => item.branch?.kind === 'workspace' && item.branch.space.source !== 'artifact'
   const members = items.filter(isMember)

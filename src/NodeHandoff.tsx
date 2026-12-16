@@ -1,3 +1,4 @@
+import { modeLabel,modeExplanation,nodeMode } from './agentMode'
 import { requireExternal } from './projectPolicy'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
@@ -177,12 +178,17 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
   const message=handoffText(from,[content,excerpt].filter(Boolean).join('\n\n'),instruction,zh,multi?others.length+1:undefined)
   const ready=(!multi||preview)&&review&&!problem&&!busy&&body.trim()&&message.length<=8000&&(mode!=='child'||model.ready)&&
     (!prior||prior===acknowledged)
+  const managedTarget=runtime.read().find(row=>row.id===to.chat.id)
+  const provider=managedTarget?.harness??(mode==='child'?model.harness:to.chat.provider)
+  const restricted=mode==='child'||!!managedTarget?.restricted
+  const access=nodeMode(to.chat.id,provider,restricted)
+  const toolHint=modeLabel(access,zh)+' · '+modeExplanation(provider,access,zh,mode==='managed'||mode==='child')
   const hint=mode==='draft'?l('This chat has no direct send. Open a draft in the target without sending.','此对话暂时无法直发，只会在目标输入框放入草稿。')
-    :mode==='child'?l('Start a separate Canvas chat for this report. The parent receives nothing.','给此子 Agent 新建独立的 Canvas 对话，不会发给父节点。')
-    :mode==='managed'?l('Continue in the selected Canvas chat with its recent context.','保留目标 Canvas 对话的近期上下文。')
+    :mode==='child'?l('Start a separate Canvas chat for this report. The parent receives nothing.','给此子 Agent 新建独立的 Canvas 对话，不会发给父节点。')+' '+toolHint
+    :mode==='managed'?l('Continue in the selected Canvas chat with its recent context. ','保留目标 Canvas 对话的近期上下文。')+toolHint
     :mode==='conductor'?l('Send through Conductor. It may briefly come forward.','通过 Conductor 发送，窗口可能短暂切换。')
-    :to.chat.provider==='codex'?l('Original Codex thread · read-only sandbox.','原 Codex 线程 · 只读沙箱。')
-    :to.chat.provider==='claude'?l('Original Claude Code chat · tools disabled.','原 Claude Code 对话 · 工具已禁用。')
+    :to.chat.provider==='codex'?l('Original Codex thread · ','原 Codex 线程 · ')+toolHint
+    :to.chat.provider==='claude'?l('Original Claude Code chat · ','原 Claude Code 会话 · ')+toolHint
     :l('The local client must load this exact chat. Configured tools may run.','本机客户端须匹配这条会话，可能运行已配置的工具。')
 
   async function confirm(pointer:boolean){
@@ -205,10 +211,10 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
         throw Error(l('The context or destination changed. Review again before sending.','上下文或目标已变化，请重新核对。'))
       if(mode!=='managed'&&mode!=='child')requireExternal(...sources(pair).flatMap(a=>[a.agent.id,a.chat.id]),to.chat.id)
       if(mode==='draft')current.draft(to.draftKey,message)
-      else if(mode==='child')current.startChild(to,setup,message,from.key,others.map(a=>a.key))
+      else if(mode==='child')current.startChild(to,{...setup,restricted:true},message,from.key,others.map(a=>a.key))
       else if(mode==='managed')runtime.assign(to.chat.id,message,from.key,to.chat.updated,false,others.map(a=>a.key))
       else {
-        const pending=mode==='conductor'?postConductor(to.chat,message):postSession(to.chat,message)
+        const pending=mode==='conductor'?postConductor(to.chat,message):postSession(to.chat,message,access)
         void pending.then(result=>{
           if(result==='sent')current.recorded(sources(pair),to)
           else if(result==='blocked'&&!current.occupied(to.draftKey))current.draft(to.draftKey,message)

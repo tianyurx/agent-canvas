@@ -1,3 +1,5 @@
+import { roleRows, type RolePlan, type TemplateRole } from './templateRoles.ts'
+import { nodeMode, setNodeMode, type ToolMode } from './agentMode.ts'
 import { clientModels, modelClient, suggestModel, type ClientModels, type ModelSelection } from './clientModels.ts'
 import { agentHold, profileOf, sameAccount, type AgentAccount } from './accountRoutes.ts'
 import type { AccountRow } from './accountSelection.ts'
@@ -14,24 +16,24 @@ import { assignmentHold } from './managedLibrary.ts'
 export type Harness = { id: string; name: string; installed: boolean; command: string; description: string
   aliases?: string; desktopInstalled?: boolean; setup?: string
   protocol: string; model: 'required'|'optional'|'default'; supported: boolean }
-export type Setup = { projects?:string[]; choices?:ClientModels; account?:AgentAccount; effort?:'low'|'medium'|'high'; harness: string; model: string; title: string; auto?: boolean }
+export type Setup = { initialMode?:ToolMode; restricted?: boolean; projects?:string[]; choices?:ClientModels; account?:AgentAccount; effort?:'low'|'medium'|'high'; harness: string; model: string; title: string; auto?: boolean }
 export type RunNote = Decision & { outcome:'running'|'replied'|'stopped'|'unconfirmed'|'notSent' }
-export type Runner = Setup & { note?:RunNote; route?: Route; id: string; paused: boolean; busy: boolean; stopping: boolean; queued: number; error: string; started: boolean }
+export type Runner = Setup & { role?:TemplateRole; unsentDraft?:string; lastChatOnly?:boolean; note?:RunNote; route?: Route; id: string; paused: boolean; busy: boolean; stopping: boolean; queued: number; error: string; started: boolean }
 export type Action = 'send'|'pause'|'resume'|'stop'|'clear'
 export type ForwardControl =
   | { kind:'stop'; stopping:boolean; retry:boolean; run:()=>boolean }
   | { kind:'withdraw'; position:number; prompt:string; hasLater:boolean; run:()=>boolean }
 const stopUnconfirmed = 'Stop unconfirmed. Wait for the result or try Stop again.'
 type Pair = { input: string; output: string }
-export type Request = { modelConfigId?:string; account?:Omit<AgentAccount,'label'|'harness'>; node: string; token: string; harness: string; model: string; effort: string; prompt: string; history: Pair[] }
+export type Request = { mode?:ToolMode; modelConfigId?:string; account?:Omit<AgentAccount,'label'|'harness'>; node: string; token: string; harness: string; model: string; effort: string; prompt: string; history: Pair[] }
 export type Transport = { turn: (request: Request) => Promise<Reply | string>; stop: (node: string, token: string) => Promise<void> }
 type Receipt = { source: string; at: number; state: ForwardState }
 export type PlannedOutcome = { state: Exclude<RunNote['outcome'],'running'>; text:string; sample?:Sample }
 export type PlannedHandle = { id:string; done:Promise<PlannedOutcome>; stop:()=>void }
 type ReviewedTarget = { id:string; at:number }
 type Settle = (result:PlannedOutcome)=>void
-export type ProjectInvocation = { stamp: ProjectStamp; checked: readonly ForwardRecord[] }
-type Queued = { others?:string[]; token: string; prompt: string; source: string; fresh: boolean; settle?:Settle; project?:ProjectStamp }
+export type ProjectInvocation = { roleNode?:string; stamp: ProjectStamp; checked: readonly ForwardRecord[] }
+type Queued = { mode?:ToolMode; others?:string[]; token: string; prompt: string; source: string; fresh: boolean; settle?:Settle; project?:ProjectStamp }
 type RetryDraft = { prompt: string; source: string; target: string; state: ForwardState }
 type Thread = Runner & { name: string; created: number; at: number; detail: Detail; receipts: Receipt[] }
 type State = { view: Thread; planned?:string; active: string; queue: Queued[]; history: Pair[]; last?: { prompt:string; at:number } }
@@ -155,17 +157,71 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       detail: event ? { ...detail, events: [...detail.events.slice(-99), { ...event, at, name: '' }] } : detail }
     refresh()
   }
-  function eligible(id:string,at:number,source:string) {
+  function eligible(id:string,at:number,source:string,checked?:readonly ForwardRecord[]) {
     const state = states.get(id)
     if (!state || state.view.at !== at || state.planned || state.active || state.queue.length ||
       state.view.busy || state.view.paused || state.view.stopping || state.view.error) {
       throw Error('This agent changed or is unavailable. Review the target again.')
     }
-    checkAssignment(source,'agent:'+id)
+    // A role preallocated for this new round may be empty. A checked older
+    // incident only covers its source. Never waive an existing destination.
+    if(checked?.length){
+      if(state.view.started||state.view.receipts.length||state.view.detail.events.length)throw Error('Choose a new agent.')
+      checkAssignment(source,undefined,checked)
+      checkAssignment('agent:'+id)
+    }else checkAssignment(source,'agent:'+id)
     return state
+  }
+  function emptyState(setup:Setup,name:string,id:string,at=Date.now()):State{
+    return {active:'',history:[],queue:[],view:{...setup,name,id,started:false,paused:false,busy:false,
+      stopping:false,queued:0,error:'',created:at,at,detail:empty,receipts:[]}}
   }
   function create(setup: Setup, harness: Harness, plan?: PlannedStart, source = '') {
     return start(setup,harness,plan,source).id
+  }
+  // Stage the entire local roster atomically. Reopening the planner or changing
+  // a pin must not allocate a second team or retarget a conversation or draft.
+  function prepareRoles(plan:RolePlan,drafts:Record<string,string>){
+    const rows=roleRows(plan,views)
+    const prior=views.filter(r=>r.role?.group===plan.group)
+    const next=new Map<string,State>()
+    const now=Date.now()
+    for(const row of rows){
+      const old=states.get(row.id)
+      if(old&&!prior.includes(old.view))throw Error('Agent identity conflict.')
+      if(row.harness&&(!row.model||row.route?.model!==row.model||
+        !['claude','codex','ollama'].includes(row.harness)))throw Error('Invalid role model.')
+      const projects=policy?.refsFor(plan.source)
+      const candidate=emptyState({...row,projects,restricted:true},row.name,row.id,now)
+      const view=candidate.view
+      if(old){
+        const before=old.view
+        if(JSON.stringify([before.role,before.title,before.projects,before.harness,before.model,before.route?.effort,before.account])===
+           JSON.stringify([row.role,row.title,projects,row.harness,row.model,row.route?.effort,row.account])){
+          next.set(row.id,old);continue
+        }
+        view.created=before.created
+        view.at=Math.max(now,before.at+1)
+      }
+      next.set(row.id,candidate)
+    }
+    const changed=prior.filter(r=>next.get(r.id)?.view!==r)
+    if(changed.some(r=>r.started||r.busy||r.paused||r.queued||r.error||r.stopping||r.receipts.length||drafts['agent:'+r.id]?.trim()))
+      throw Error('Keep existing role chats and drafts on their current model.')
+    if(changed.length||prior.length!==next.size){
+      for(const r of changed)states.delete(r.id)
+      for(const [id,state] of next)states.set(id,state)
+      refresh()
+    }
+    return rows.map(r=>r.id)
+  }
+  function releaseRoles(group:string,drafts:Record<string,string>){
+    const rows=views.filter(r=>r.role?.group===group)
+    if(rows.some(r=>r.started||r.busy||r.paused||r.queued||r.stopping||r.error||r.receipts.length||
+      r.role?.assigned||drafts['agent:'+r.id]?.trim()))return false
+    for(const row of rows)states.delete(row.id)
+    if(rows.length)refresh()
+    return true
   }
   function createChat(setup: Setup, harness: Harness, message: string, from = '', others:string[] = []) {
     return start(setup,harness,undefined,'',undefined,{message,from,others}).id
@@ -219,7 +275,13 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     }
     if (setup.auto && (setup.model || !routable(setup.harness))) throw Error('Use automatic selection only on eligible agents without a manual model.')
     const reuse=invocation?.reuse
-    const previous=reuse && eligible(reuse.id,reuse.at,source)
+    const reservedId=invocation?.project?.roleNode
+    const role=reservedId?states.get(reservedId):undefined
+    if(reservedId&&(!role||reuse||role.view.role?.slot!==source||role.view.role.assigned||
+      (invocation?.project?.checked.length&&role.view.started)))throw Error('Review the team node.')
+    const previous=role?eligible(role.view.id,role.view.at,source,invocation?.project?.checked):reuse&&eligible(reuse.id,reuse.at,source)
+    if(previous?.view.role&&!role&&(!invocation?.project||previous.view.role.slot!==source))
+      throw Error('This node belongs to a different role.')
     if (previous && (!sameAccount(previous.view.account,setup.account)||previous.view.harness!==setup.harness || previous.view.model!==setup.model ||
       (previous.view.route?.effort ?? '')!==plan?.route.effort)) {
       throw Error('The reviewed model or effort no longer matches this agent.')
@@ -230,17 +292,19 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     const id = previous?.view.id ?? 'managed:' + newIdentifier()
     const title = setup.title.trim().slice(0, 90) || harness.name + ' · ' + (states.size + 1)
     let token=''
-    const state: State = previous ?? { active: '', history: [], queue: [], view: { ...setup, title, id, name: harness.name,
-      started: false, paused: false, busy: false, stopping: false, queued: 0, error: '', created: Date.now(), at: Date.now(), detail: empty, receipts: [] } }
+    const state = previous ?? emptyState({...setup,title},harness.name,id)
     if (plan) {
       const route = {...plan.route}
       const note:RunNote={account:plan.account,accountSummary:plan.accountSummary,record:{...plan.record},route,basis:plan.basis,outcome:'running'}
-      const view = {...state.view, auto:setup.harness!=='ollama', route, note}
+      const view = {...state.view, auto:setup.harness!=='ollama', route, note,
+        ...(state.view.role?{role:{...state.view.role,assigned:true}}:{})}
       // Validate before changing an existing runner or exposing a new one.
       const item = prepare({...state,view}, plan.prompt, source, 'auto', true)
       state.view = view
       if (invocation) {
         item.settle=invocation.settle
+        // Automated project runs keep their reviewed transport restrictions.
+        if(invocation.project)delete item.mode
         item.project=invocation.project?.stamp
         token=state.planned=item.token
       }
@@ -251,6 +315,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     } else if (firstMessage !== undefined) {
       // A rejected first message must leave the draft intact and consume no agent slot.
       const {from,message}=firstMessage
+      if(!from&&setup.initialMode)setNodeMode(id,setup.harness,setup.initialMode,setup.restricted)
       if(from)checkAssignment(from)
       const item = combined(state,message,from,false,firstMessage.others)
       states.set(id,state)
@@ -301,7 +366,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       item.settle?.({ state: 'notSent', text: '' })
       return
     }
-    publish(state, { started: true, error: '' }, { kind: 'user', text: prompt, error: false })
+    publish(state, { started: true, error: '', unsentDraft:undefined }, { kind: 'user', text: prompt, error: false })
     const effort = route?.effort ?? state.view.effort ?? ''
     const start = performance.now()
     const proof = meter?.begin() ?? null
@@ -326,7 +391,8 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       log(state, item, outcome.state)
       state.planned=undefined
       item.settle?.({state:result,text:'',sample})
-      publish(state, { paused: true, stopping: false, error: outcome.text },
+      publish(state, { paused: true, stopping: false, error: outcome.text,
+        unsentDraft:result==='notSent'&&!source&&!state.history.length&&!item.project?prompt:undefined },
         { kind: 'system', text: outcome.text, error: true })
     }
     try {
@@ -342,6 +408,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
         ...(pin.budgetCents?{budgetCents:pin.budgetCents}:{}),...(pin.apiConsent?{apiConsent:true as const}:{})}}:{}
       const modelConfigId=state.view.choices?.configId
       void transport.turn({ node, token, harness, model, effort, prompt, history, ...binding,
+        ...(item.mode?{mode:item.mode}:{}),
         ...(modelConfigId?{modelConfigId}:{}) }).then(reply => {
         if (state.active !== token) return
         const output = typeof reply === 'string' ? reply : reply?.text
@@ -359,12 +426,13 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
         log(state, item, 'Replied')
         state.planned=undefined
         item.settle?.({state:'replied',text:output,sample})
-        publish(state, { stopping: false, error: '' }, { kind: 'assistant', text: output, error: false, usage })
+        publish(state, { stopping: false, error: '',lastChatOnly:typeof reply!=='string'&&reply.chatOnly===true }, { kind: 'assistant', text: output, error: false, usage })
         drain(state)
       }).catch(failed)
     } catch (cause) { failed(cause) }
   }
   function prepare(state: State, text: string, source: string, override: ModelSelection, fresh: boolean): Queued {
+    if(state.view.role&&!state.view.harness)throw Error('Check models in Next up before messaging this role.')
     if (!text.trim() || text.length > 8000) throw Error('Enter a message of up to 8,000 characters.')
     if (state.queue.length >= 5) throw Error('Queue full.')
     if (source && (!validSource(source) || source === 'agent:' + state.view.id)) throw Error('Select a different source.')
@@ -390,7 +458,8 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     // Check the actual resolved route. A refusal must not pin an automatic choice.
     const issue=denied(state.view,source)
     if(issue){state.view=before;throw Error(issue)}
-    return { token: newIdentifier(), prompt: text, source, fresh: !!source && fresh }
+    return { token: newIdentifier(), prompt: text, source, fresh: !!source && fresh,
+      mode:nodeMode(state.view.id,state.view.harness,state.view.restricted) }
   }
   function enqueue(state: State, item: Queued) {
     // Subsequent turns may include the received material in their history.
@@ -420,16 +489,17 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       return item
     }catch(error){state.view=previous;throw error}
   }
-  function assign(id: string, text: string, source: string, expectedAt: number, fresh = true, others:string[] = []) {
+  function assign(id: string, text: string, source: string, expectedAt: number, fresh = true, others:string[] = [], restricted=false) {
     if (typeof source !== 'string' || !source) throw Error('Review the assignment source.')
     const state=eligible(id,expectedAt,source)
     if(state.view.choices && !state.view.route)throw Error('Review the first model in the agent composer.')
     const item=combined(state,text,source,fresh,others)
+    if(restricted)delete item.mode
     enqueue(state,item)
     drain(state)
   }
   function releaseUnusedRoute(state: State) {
-    if (!state.queue.length && !state.view.started && (state.view.auto || state.view.choices)) {
+    if (!state.view.role && !state.queue.length && !state.view.started && (state.view.auto || state.view.choices)) {
       state.view = { ...state.view, route: undefined, model: '' }
     }
   }
@@ -502,7 +572,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     }
     drain(state)
   }
-  return { usageFor:(id:string)=>taskMeters.get(id), create, createChat, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
+  return { usageFor:(id:string)=>taskMeters.get(id), prepareRoles, releaseRoles, create, createChat, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
     retryDraft(token: string) { const draft = retries.get(token); return draft && { ...draft } },
     read: () => views, subscribe(listener: () => void) {
     listeners.add(listener)
@@ -512,6 +582,8 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
 
 export const managedSpace: Space = { id: 'managed', name: 'My agents', source: 'canvas', project: 'Canvas', branch: '' }
 export const asAgent = (row: Thread): Agent => ({
+  ...(row.role?{teamWaits:row.role.after,templateGroup:row.role.group,templatePosition:row.role.position,
+    templatePending:!row.role.assigned,templateUnbound:!row.harness}:{}),
   id: row.id, space: managedSpace.id, title: row.title, sid: row.id, kind: 'local', provider: row.name, model: row.model,
   history: false, created: row.created, updated: row.at, total: null, context: null, parent: null, linked: false,
   status: row.busy ? 'working' : row.error ? 'error' : row.paused ? 'waiting' : 'idle',

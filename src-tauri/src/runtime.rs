@@ -48,8 +48,40 @@ struct Pair {
     output: String,
 }
 
+// Missing mode is an older/internal request, not consent to new tools.
+#[derive(Clone, Copy, Debug, Deserialize, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum ToolMode {
+    #[default]
+    Legacy,
+    Agent,
+    Read,
+    Chat,
+}
+
+impl ToolMode {
+    pub(crate) fn claude_tools(self) -> &'static str {
+        match self {
+            Self::Agent => "AskUserQuestion,Read,Glob,Grep,Edit,Write,Bash",
+            Self::Read => "AskUserQuestion,Read,Glob,Grep",
+            _ => "AskUserQuestion",
+        }
+    }
+    fn sandbox(self) -> &'static str {
+        if self == Self::Agent {
+            "workspace-write"
+        } else {
+            "read-only"
+        }
+    }
+}
+const CLAUDE_AGENT_SETTINGS: &str =
+    r#"{"disableAllHooks":true,"permissions":{"ask":["Edit","Write","Bash"]}}"#;
+
 #[derive(Deserialize)]
 pub(crate) struct Request {
+    #[serde(default)]
+    mode: ToolMode,
     node: String,
     token: String,
     harness: String,
@@ -69,6 +101,8 @@ pub(crate) struct Request {
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Reply {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chat_only: Option<bool>,
     text: String,
     input: Option<u64>,
     output: Option<u64>,
@@ -363,6 +397,14 @@ fn hex(s: &str) -> bool {
     s.len() == 32 && s.bytes().all(|ch| ch.is_ascii_hexdigit())
 }
 fn validate(r: &Request) -> Result<Adapter, String> {
+    if r.mode == ToolMode::Agent && (r.parse_intent || r.suggest_name) {
+        return Err("Agent tools are unavailable for this route.".into());
+    }
+    if r.mode == ToolMode::Chat && !matches!(r.harness.as_str(), "claude" | "ollama" | "pi")
+        || r.mode == ToolMode::Read && !matches!(r.harness.as_str(), "codex" | "claude")
+    {
+        return Err("Unsupported tool mode.".into());
+    }
     if r.parse_intent
         && (r.harness != "ollama"
             || r.suggest_name
@@ -648,7 +690,7 @@ fn command(adapter: &Adapter, path: &Path, r: &Request, cwd: &Path) -> Result<Co
                 "--ephemeral",
                 "--skip-git-repo-check",
                 "--sandbox",
-                "read-only",
+                r.mode.sandbox(),
                 "--ignore-user-config",
             ]);
             if !r.effort.is_empty() {
@@ -667,7 +709,7 @@ fn command(adapter: &Adapter, path: &Path, r: &Request, cwd: &Path) -> Result<Co
                 "--permission-prompt-tool",
                 "stdio",
                 "--tools",
-                "AskUserQuestion",
+                r.mode.claude_tools(),
                 "--no-session-persistence",
                 "--strict-mcp-config",
                 "--disable-slash-commands",
@@ -675,6 +717,14 @@ fn command(adapter: &Adapter, path: &Path, r: &Request, cwd: &Path) -> Result<Co
                 "--setting-sources",
                 "",
             ]);
+            if matches!(r.mode, ToolMode::Agent | ToolMode::Read) {
+                cmd.args([
+                    "--permission-mode",
+                    "default",
+                    "--settings",
+                    CLAUDE_AGENT_SETTINGS,
+                ]);
+            }
             if let Some(account) = &r.account {
                 account.set_claude_budget(&mut cmd);
             }
@@ -683,7 +733,12 @@ fn command(adapter: &Adapter, path: &Path, r: &Request, cwd: &Path) -> Result<Co
             }
         }
         "pi" => {
-            cmd.args(["--print", "--no-session", "--no-extensions", "--no-tools"]);
+            cmd.args(["--print", "--no-session", "--no-extensions"]);
+            if r.mode == ToolMode::Agent {
+                cmd.args(["--no-mcp", "--tools", "read,grep,find,ls"]);
+            } else {
+                cmd.arg("--no-tools");
+            }
         }
         "ollama" => {
             cmd.args([
@@ -821,7 +876,16 @@ fn supervise(
     body: String,
     stop: Flag,
 ) -> Result<Reply, String> {
-    supervise_turn(cmd, adapter, cwd, body, stop, "managed:test", None)
+    supervise_turn(
+        cmd,
+        adapter,
+        cwd,
+        body,
+        stop,
+        "managed:test",
+        None,
+        ToolMode::Legacy,
+    )
 }
 fn supervise_turn(
     cmd: &mut Command,
@@ -831,6 +895,7 @@ fn supervise_turn(
     stop: Flag,
     node: &str,
     pin: Option<managed_acp::models::Pin>,
+    mode: ToolMode,
 ) -> Result<Reply, String> {
     if stop.load(Ordering::Acquire) {
         return Err(managed_acp::NOT_SENT.into());
@@ -884,12 +949,15 @@ fn supervise_turn(
                     ..Reply::default()
                 })
             } else if adapter.id == "claude" {
-                crate::managed_claude::exchange(
+                crate::managed_claude::exchange_mode(
                     input,
                     BufReader::new(output),
                     &body,
                     interrupted,
                     route,
+                    mode,
+                    None,
+                    &cwd,
                 )
                 .and_then(|raw| decode("claude", &raw))
             } else {
@@ -1019,7 +1087,13 @@ fn execute(
     stop: Flag,
     binding: &OnceLock<Destination>,
 ) -> Result<Reply, TurnFailure> {
-    let dir = root.join("turns").join(&r.token);
+    let persistent = matches!(r.mode, ToolMode::Agent | ToolMode::Read);
+    let dir = if persistent {
+        root.join("agents")
+            .join(r.node.trim_start_matches("managed:"))
+    } else {
+        root.join("turns").join(&r.token)
+    };
     let err = "Cannot create a private working folder.";
     // Keep this profile reserved through the child exit. A login from
     // another window must not replace the reviewed connection mid-turn.
@@ -1051,12 +1125,11 @@ fn execute(
             "Account changed. Check the sign-in and start a new agent.",
         ));
     }
-    let prepare = || -> Result<Command, String> {
+    let prepare = || -> Result<(Command, bool), String> {
         let binary =
             resolve(&adapter).ok_or("Client unavailable. Recheck the installed command.")?;
-        if r.harness == "ollama" {
-            preflight(&stop, || ollama::check_model(&r.model, &stop))?;
-        }
+        let tools =
+            r.harness == "ollama" && preflight(&stop, || ollama::check_model(&r.model, &stop))?;
         let mut cmd = command(&adapter, &binary, &r, &dir)?;
         if let Some((profile, _)) = &profile {
             profile.bind(&mut cmd)?;
@@ -1068,20 +1141,45 @@ fn execute(
             use std::os::unix::fs::DirBuilderExt;
             builder.mode(0o700);
         }
-        builder.create(&dir).map_err(|_| err)?;
-        Ok(cmd)
+        if let Err(error) = builder.create(&dir) {
+            if !persistent || error.kind() != std::io::ErrorKind::AlreadyExists {
+                return Err(err.into());
+            }
+        }
+        if persistent && (!dir.is_dir() || !crate::text_io::allowed_parent(&dir.join("workspace")))
+        {
+            return Err(err.into());
+        }
+        Ok((cmd, tools))
     };
     let cwd = dir
         .to_str()
         .ok_or_else(|| TurnFailure::before(err))?
         .to_owned();
-    let mut cmd = prepare().map_err(TurnFailure::before)?;
-    let result = supervise_turn(&mut cmd, adapter, cwd, message(&r), stop, &r.node, pin)
-        .map_err(TurnFailure::supervisor);
+    let (mut cmd, tools) = prepare().map_err(TurnFailure::before)?;
+    if tools && r.mode == ToolMode::Agent {
+        return ollama::agent::run(&mut cmd, &r, &dir, &stop).map_err(TurnFailure::supervisor);
+    }
+    let result = supervise_turn(
+        &mut cmd,
+        adapter,
+        cwd,
+        message(&r),
+        stop,
+        &r.node,
+        pin,
+        r.mode,
+    )
+    .map_err(TurnFailure::supervisor);
     // Never recursively delete files a user or a tool may have created.
-    let _ = fs::remove_dir(dir);
-    let reply = result?;
+    if !persistent {
+        let _ = fs::remove_dir(dir);
+    }
+    let mut reply = result?;
     if r.harness == "ollama" {
+        if r.mode == ToolMode::Agent {
+            reply.chat_only = Some(true);
+        }
         ollama::confirm_model(&r.model, reply.model.as_deref())?;
     }
     Ok(reply)

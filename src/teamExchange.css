@@ -24,3 +24,10 @@
 .exchange :is(label,p) {overflow-wrap:anywhere}
 .exchange label textarea {margin-top:5px}
 .exchange [role=alert] {color:#ffb1ae}
+.google-case {font-size:12px;line-height:1.55;padding:4px 0;overflow-wrap:anywhere}
+.google-case summary {padding:5px 0;color:#c8bfff;cursor:pointer}
+.google-case table {font-size:inherit;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.google-case :is(th,td) {padding:4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.google-case th:first-child {text-align:left;white-space:normal;font-weight:500}
+.google-case thead {color:var(--mint)}
+.google-case small {display:block;color:var(--muted);margin:5px 0}

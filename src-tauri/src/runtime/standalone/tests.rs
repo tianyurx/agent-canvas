@@ -51,6 +51,35 @@ fn updated(path: &Path) -> i64 {
 }
 
 #[test]
+fn message_models_are_bounded_and_never_change_client() {
+    for provider in ["claude", "codex", "copilot"] {
+        assert!(check_model(provider, None).is_ok());
+        for bad in [
+            "",
+            "--help",
+            "x y",
+            "claude-a\nb",
+            "sk-private",
+            "ghp_demo",
+            "http:demo",
+            &"a".repeat(129),
+        ] {
+            assert_eq!(
+                check_model(provider, Some(bad)).unwrap_err().delivery,
+                Delivery::NotSent
+            );
+        }
+    }
+    for (provider, model) in [
+        ("claude", "gpt-fixture"),
+        ("codex", "opus"),
+        ("copilot", "model-a"),
+    ] {
+        assert!(check_model(provider, Some(model)).is_err());
+    }
+}
+
+#[test]
 fn same_uuid_different_clients_changed_files_and_ambiguous_logs() {
     let dir = Temp::new();
     let c = dir.codex();
@@ -116,6 +145,7 @@ fn claude_fake_client_receives_only_stdin_and_explicit_resume_id() {
         &format!(
             r#"
         test "$1" = "--print" && test "$2" = "--resume" && test "$3" = "{SID}" || exit 8
+        case " $* " in *" --model sonnet "*) ;; *) exit 7 ;; esac
         test "$(cat)" = "draft --not-a-flag" || exit 9
         printf '%s\n' '{reply}'
     "#
@@ -123,7 +153,73 @@ fn claude_fake_client_receives_only_stdin_and_explicit_resume_id() {
         "fixture",
     ]);
     assert_eq!(
-        client(cmd, target, "draft --not-a-flag".into(), Arc::default()).unwrap(),
+        client(
+            cmd,
+            target,
+            "draft --not-a-flag".into(),
+            Arc::default(),
+            ToolMode::Chat,
+            Some("sonnet"),
+        )
+        .unwrap(),
+        "ok"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn claude_agent_resumes_in_the_verified_project_and_scopes_its_tools() {
+    let dir = Temp::new();
+    let path = dir.claude();
+    let target = resolve_target(
+        &mut dir.engine(),
+        &format!("l:claude:{SID}"),
+        updated(&path),
+        &path,
+    )
+    .unwrap();
+    for mode in [ToolMode::Read, ToolMode::Agent] {
+        let mut cmd = Command::new("/bin/sh");
+        configure(&mut cmd, &target, mode, Some("claude-fixture")).unwrap();
+        assert!(cmd.get_args().any(|a| a == "claude-fixture"));
+        let args: Vec<_> = cmd.get_args().map(|s| s.to_str().unwrap()).collect();
+        assert_eq!(cmd.get_current_dir(), Some(dir.0.as_path()));
+        assert!(args
+            .windows(2)
+            .any(|a| a == ["--permission-prompt-tool", "stdio"]));
+        assert!(args
+            .windows(2)
+            .any(|a| a == ["--permission-mode", "default"]));
+        let tools = args[args.iter().position(|arg| *arg == "--tools").unwrap() + 1];
+        assert!(tools.contains("Read"));
+        assert_eq!(tools.contains("Bash"), mode == ToolMode::Agent);
+    }
+    assert!(checked_workspace(Path::new("/"), ToolMode::Agent).is_err());
+    let mut cmd = cli_command(Path::new("/bin/sh"), "claude", &dir.0).unwrap();
+    let init = json!({"type":"system","subtype":"init","session_id":SID,"tools":["Read","Bash"]});
+    let reply = json!({"type":"result","session_id":SID,"subtype":"success","is_error":false,"result":"ok"});
+    cmd.args([
+        "-c",
+        &format!(
+            r#"
+        test "$2" = "--resume" && test "$3" = "{SID}" || exit 8
+        IFS= read -r line || exit 9
+        case "$line" in *'fixture message'*) ;; *) exit 10;; esac
+        printf '%s\n' '{init}' '{reply}'
+    "#
+        ),
+        "fixture",
+    ]);
+    assert_eq!(
+        client(
+            cmd,
+            target,
+            "fixture message".into(),
+            Arc::default(),
+            ToolMode::Agent,
+            None,
+        )
+        .unwrap(),
         "ok"
     );
 }
@@ -141,8 +237,14 @@ fn codex_app_server_checks_before_one_turn_and_rejects_account_changes() {
         &path,
     )
     .unwrap();
-    let run = |changed| {
-        let script = resume::tests::server_script(&home, &dir.0, &path, SID, changed, None);
+    let run = |changed, model: Option<&str>| {
+        let mut script = resume::tests::server_script(&home, &dir.0, &path, SID, changed, None);
+        if let Some(expected) = model {
+            for method in ["thread/resume", "turn/start"] {
+                let check = format!(r#""method":"{method}""#);
+                script = script.replace(&check, &format!(r#"{check}'*'"model":"{expected}""#));
+            }
+        }
         let mut cmd = Command::new("/bin/sh");
         cmd.env_clear().args(["-c", &script]);
         codex(
@@ -151,10 +253,49 @@ fn codex_app_server_checks_before_one_turn_and_rejects_account_changes() {
             &target,
             "Can you check this?",
             &Arc::default(),
+            ToolMode::Read,
+            model,
         )
     };
-    assert_eq!(run(false).unwrap(), "answer");
-    assert_eq!(run(true).unwrap_err().delivery, Delivery::NotSent);
+    assert_eq!(run(false, None).unwrap(), "answer");
+    assert_eq!(run(false, Some("model-a")).unwrap(), "answer");
+    assert_eq!(
+        run(false, Some("model-b")).unwrap_err().delivery,
+        Delivery::NotSent
+    );
+    assert_eq!(
+        run(true, Some("model-a")).unwrap_err().delivery,
+        Delivery::NotSent
+    );
+    let agent = |scope: &str| {
+        let script = resume::tests::server_script(&home, &dir.0, &path, SID, false, None)
+            .replace(r#""type":"readOnly""#, scope)
+            .replace(
+                r#""method":"turn/start""#,
+                r#""method":"turn/start"'*'"type":"workspaceWrite""#,
+            );
+        let mut cmd = Command::new("/bin/sh");
+        cmd.env_clear().args(["-c", &script]);
+        codex(
+            &mut cmd,
+            &home,
+            &target,
+            "fixture",
+            &Arc::default(),
+            ToolMode::Agent,
+            None,
+        )
+    };
+    assert_eq!(
+        agent(r#""type":"workspaceWrite","writableRoots":[]"#).unwrap(),
+        "answer"
+    );
+    for bad in [
+        r#""type":"readOnly""#,
+        r#""type":"workspaceWrite","writableRoots":["/"]"#,
+    ] {
+        assert_eq!(agent(bad).unwrap_err().delivery, Delivery::NotSent);
+    }
 }
 
 #[test]

@@ -1,3 +1,7 @@
+import { useMessageModel } from './MessageModel'
+import { useNodeMode } from './AgentModeControl'
+import { nodeMode, type ToolMode } from './agentMode'
+import { chatLanguage } from './CanvasComposer'
 import { CliInstall, useCliRevision } from './CliInstall'
 import { requireExternal } from './projectPolicy'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -9,7 +13,7 @@ import type { Agent, Detail } from './types'
 import './conductorComposer.css'
 
 type Props = {
-  agent: Agent; detail: Detail | null; draft: string; setDraft: (value: string) => void
+  agents: Agent[]; agent: Agent; detail: Detail | null; draft: string; setDraft: (value: string) => void
   currentDraft: () => string; refresh: () => void; newAgent: () => void
 }
 type Result = { kind: 'pending' | 'sent' | 'unknown' | 'blocked'; note: string; answer?: string }
@@ -40,12 +44,12 @@ export function sessionHeld(id:string){
   return kind==='pending'||kind==='unknown'
 }
 // Claim the same slot as the composer before navigating to another node.
-export function postSession(agent:Agent,text:string){
+export function postSession(agent:Agent,text:string,mode:ToolMode=nodeMode(agent.id,agent.provider),model?:string){
   const {id,updated,provider}=agent
   requireExternal(id)
   if(!sessionCandidate(agent)||sessionHeld(id))throw Error('Review this agent before sending.')
   publish(id,{kind:'pending',note:'Waiting for '+clients[provider]+'…'})
-  return invoke<string>('session_message',{id,updated,text,token:newIdentifier()}).then(answer=>{
+  return invoke<string>('session_message',{id,updated,text,token:newIdentifier(),mode,model}).then(answer=>{
     if(typeof answer!=='string')throw Error()
     publish(id,{kind:'sent',note:answer?'Replied in the original chat.':'Turn completed in the original chat.',answer})
     return 'sent' as const
@@ -59,8 +63,10 @@ export function postSession(agent:Agent,text:string){
   })
 }
 
-export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refresh,newAgent}: Props) {
+export function SessionComposer({agent,agents,detail,draft,setDraft,currentDraft,refresh,newAgent}: Props) {
   const {id,updated,provider} = agent
+  const {mode,control}=useNodeMode(id,provider,chatLanguage())
+  const selection=useMessageModel(agent,agents)
   const client = clients[provider]
   const result = useSyncExternalStore(subscribe, () => results.get(id))
   const [note,setNote] = useState('')
@@ -86,7 +92,7 @@ export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refres
   const active = sessionActive(agent,detail)
   const ready = !!detail && !!detail.events.length
   const direct = candidate && installed
-  const enabled = direct && !!draft.trim() && !busy && !uncertain && !changed && !active && ready
+  const enabled = direct && selection.valid && !!draft.trim() && !busy && !uncertain && !changed && !active && ready
   const acp = provider !== 'codex' && provider !== 'claude'
   const hint = archived ? 'Archived chat. A new agent starts with just your draft.'
     : agent.sideOf ? 'Use Open in Codex to continue this side chat. A new agent receives only your draft.'
@@ -96,14 +102,14 @@ export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refres
     : active ? 'Wait for this agent to finish or respond to its request first.'
     : !ready ? 'Waiting for verified chat history. You can still copy this draft.'
     : (acp ? 'Requires the client to load this exact chat. Configured tools may run.'
-      : provider === 'codex' ? 'Original Codex thread · read-only sandbox.' : 'Original Claude Code chat · tools disabled.')
+      : provider === 'codex' ? 'Original Codex thread.' : 'Original Claude Code chat.')
       + ' Default CLI account. Model charges may apply.'
 
   async function send() {
     if (!enabled || currentDraft() !== draft || sessionHeld(id)) return
     setNote('')
     try {
-      if (await postSession(agent,draft)==='sent' && currentDraft()===draft) { revisions.delete(id); setDraft('') }
+      if (await postSession(agent,draft,mode,selection.model)==='sent' && currentDraft()===draft) { revisions.delete(id); setDraft('') }
     } catch(e) { setNote(e instanceof Error?e.message:'Check this chat.') } finally { refresh() }
   }
 
@@ -127,6 +133,8 @@ export function SessionComposer({agent,detail,draft,setDraft,currentDraft,refres
           <Plus size={13}/>New agent</button>}
       </div>
     </div>
+    {direct&&selection.control(!!uncertain||busy)}
+    {direct&&control}
     <textarea id="session-message" value={draft} readOnly={busy} maxLength={8000}
       placeholder={direct ? 'Message this chat…' : 'Write a message…'}
       onChange={e => {

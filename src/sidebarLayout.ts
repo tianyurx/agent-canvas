@@ -1,3 +1,4 @@
+import type { Branch } from './layout.ts'
 import type { Agent, Space } from './types.ts'
 import { repositoryBoard, type Workbench } from './workbenches.ts'
 
@@ -99,10 +100,30 @@ export function sidebarBuckets(spaces:Space[],boards:ReadonlyMap<string,Workbenc
 
 export const states=['error','waiting','working','idle','recent','quiet','done','archived','unknown'] as const
 export type Signal=typeof states[number]
+// Use the same verified forest as the graph, without its card budget. Only
+// walk open paths, even when a report contains thousands of descendants.
+export function sidebarChildren(root:Branch,expanded:ReadonlySet<string>){
+  const rows:{branch:Branch;depth:number}[]=[]
+  if(!expanded.has(root.key))return rows
+  const pending=[{branch:root,depth:0}]
+  while(pending.length){
+    const item=pending.pop()!
+    if(item.depth)rows.push(item)
+    if(!expanded.has(item.branch.key))continue
+    const siblings=item.branch.children
+    for(let i=siblings.length-1;i>=0;i--)pending.push({branch:siblings[i],depth:item.depth+1})
+  }
+  return rows
+}
+
+export function sessionSignal(agent:Agent):Signal{
+  return agent.history?'archived':states.find(s=>s===agent.status)??'unknown'
+}
+
 export function workspaceStatus(agents:Agent[]){
   const index=new Map<string,Map<Signal,number>>()
   for(const a of agents){
-    const status=a.history?'archived':states.find(s=>s===a.status)??'unknown'
+    const status=sessionSignal(a)
     const row=index.get(a.space)??new Map<Signal,number>()
     row.set(status,(row.get(status)??0)+1)
     index.set(a.space,row)

@@ -97,13 +97,60 @@ fn resolve_target(engine: &mut Engine, id: &str, updated: i64, indexed: &Path) -
     })
 }
 
+fn checked_workspace(cwd: &Path, mode: ToolMode) -> Result<(), TurnFailure> {
+    if mode == ToolMode::Agent
+        && (cwd.parent().is_none()
+            || !cwd.is_dir()
+            || !text_io::allowed_parent(&cwd.join("project"))
+            || ["HOME", "USERPROFILE"]
+                .iter()
+                .filter_map(env::var_os)
+                .any(|home| Path::new(&home).starts_with(cwd)))
+    {
+        return Err(TurnFailure::before(
+            "Select a verified project folder for Agent mode.",
+        ));
+    }
+    Ok(())
+}
+
+// A message may request a model only on transports that can pin it on resume.
+// Keep the provider, session, project, account and tool policy independent.
+fn check_model(provider: &str, model: Option<&str>) -> Result<(), TurnFailure> {
+    let Some(id) = model else { return Ok(()) };
+    let lower = id.to_ascii_lowercase();
+    let claude =
+        matches!(lower.as_str(), "opus" | "sonnet" | "haiku") || lower.starts_with("claude-");
+    let allowed = match provider {
+        "claude" => claude,
+        "codex" => !claude,
+        _ => false,
+    };
+    if !allowed
+        || id.len() > 128
+        || !id.starts_with(|c: char| c.is_ascii_alphanumeric())
+        || !id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"_.:+-".contains(&c))
+        || ["sk-", "ghp_", "github_pat_", "http:", "https:"]
+            .iter()
+            .any(|p| lower.starts_with(p))
+    {
+        return Err(TurnFailure::before("Check the model ID for this chat."));
+    }
+    Ok(())
+}
+
 fn codex(
     cmd: &mut Command,
     home: &Path,
     target: &Target,
     text: &str,
     stop: &Flag,
+    mode: ToolMode,
+    model: Option<&str>,
 ) -> Result<String, TurnFailure> {
+    check_model("codex", model)?;
     let meta = crate::detail::open_log(&target.path)
         .ok()
         .and_then(|file| discovery::line_header(&file))
@@ -114,6 +161,7 @@ fn codex(
         .map(Path::new)
         .filter(|p| p.is_absolute())
         .ok_or_else(|| TurnFailure::before(CHANGED))?;
+    checked_workspace(cwd, mode)?;
     cmd.env("CODEX_HOME", home).args([
         "app-server",
         "-c",
@@ -123,12 +171,23 @@ fn codex(
         "-c",
         "web_search=\"disabled\"",
         "-c",
-        "sandbox_mode=\"read-only\"",
+        &format!("sandbox_mode=\"{}\"", mode.sandbox()),
+        "-c",
+        "sandbox_workspace_write.network_access=false",
+        "-c",
+        "sandbox_workspace_write.writable_roots=[]",
         "-c",
         "approval_policy=\"never\"",
     ]);
-    let server =
-        resume::prepare(cmd, &target.sid, cwd, &target.path, None).map_err(TurnFailure::before)?;
+    let server = resume::prepare_scoped(
+        cmd,
+        &target.sid,
+        cwd,
+        &target.path,
+        model,
+        mode == ToolMode::Agent,
+    )
+    .map_err(TurnFailure::before)?;
     let outcome = server
         .send(text, stop, |_| {}, || target.unchanged())
         .map_err(|_| TurnFailure::before(CHANGED))?;
@@ -208,28 +267,52 @@ fn claude_reply(output: impl Read, sid: &str) -> Result<String, TurnFailure> {
         .ok_or_else(TurnFailure::unknown)
 }
 
-fn configure(cmd: &mut Command, target: &Target) -> Result<(), TurnFailure> {
+fn configure(
+    cmd: &mut Command,
+    target: &Target,
+    mode: ToolMode,
+    model: Option<&str>,
+) -> Result<(), TurnFailure> {
+    check_model(&target.provider, model)?;
     if target.provider == "claude" {
         let cwd = claude_project(&target.path, &target.sid)
             .ok_or_else(|| TurnFailure::before("Cannot verify the original Claude project folder. Copy this draft or choose a new agent."))?;
+        checked_workspace(&cwd, mode)?;
+        let interactive = matches!(mode, ToolMode::Read | ToolMode::Agent);
         cmd.current_dir(cwd).args([
             "--print",
             "--resume",
             &target.sid,
             "--output-format",
-            "json",
+            if interactive { "stream-json" } else { "json" },
             "--tools",
-            "",
+            if interactive { mode.claude_tools() } else { "" },
             "--strict-mcp-config",
             "--disable-slash-commands",
             "--no-chrome",
             "--permission-mode",
-            "dontAsk",
+            if interactive { "default" } else { "dontAsk" },
             "--setting-sources",
             "",
             "--settings",
-            r#"{"disableAllHooks":true}"#,
+            if interactive {
+                CLAUDE_AGENT_SETTINGS
+            } else {
+                r#"{"disableAllHooks":true}"#
+            },
         ]);
+        if let Some(id) = model {
+            cmd.args(["--model", id]);
+        }
+        if interactive {
+            cmd.args([
+                "--input-format",
+                "stream-json",
+                "--verbose",
+                "--permission-prompt-tool",
+                "stdio",
+            ]);
+        }
     } else {
         acp_args(
             cmd,
@@ -244,8 +327,10 @@ fn client(
     target: Target,
     text: String,
     stop: Flag,
+    mode: ToolMode,
+    model: Option<&str>,
 ) -> Result<String, TurnFailure> {
-    configure(&mut cmd, &target)?;
+    configure(&mut cmd, &target, mode, model)?;
     let cwd = cmd
         .get_current_dir()
         .and_then(Path::to_str)
@@ -272,6 +357,19 @@ fn client(
     let cancel = stop.clone();
     let claude = target.provider == "claude";
     let deadline = Instant::now() + Duration::from_secs(300);
+    let route = crate::questions::Route::new(
+        &discovery::standalone_id(&target.provider, &target.sid),
+        &target.provider,
+        stop.clone(),
+        deadline,
+    );
+    struct Retire(crate::questions::Route);
+    impl Drop for Retire {
+        fn drop(&mut self) {
+            self.0.invalidate()
+        }
+    }
+    let _retire = Retire(route.clone());
     thread::Builder::new()
         .name("session-message".into())
         .spawn(move || {
@@ -279,14 +377,27 @@ fn client(
                 if cancel.load(Ordering::Acquire) || !target.unchanged() {
                     return Err(TurnFailure::before(CHANGED));
                 }
-                if claude {
+                if claude && matches!(mode, ToolMode::Agent | ToolMode::Read) {
+                    let raw = crate::managed_claude::exchange_mode(
+                        input,
+                        BufReader::new(output),
+                        &text,
+                        cancel,
+                        route,
+                        mode,
+                        Some(&target.sid),
+                        &cwd,
+                    )
+                    .map_err(TurnFailure::supervisor)?;
+                    claude_reply(raw.as_bytes(), &target.sid)
+                } else if claude {
                     input
                         .write_all(text.as_bytes())
                         .map_err(|_| TurnFailure::unknown())?;
                     drop(input);
                     claude_reply(output, &target.sid)
                 } else {
-                    managed_acp::resume(
+                    managed_acp::resume_interactive(
                         input,
                         BufReader::new(output),
                         &cwd,
@@ -300,6 +411,7 @@ fn client(
                                     .as_deref()
                                     .is_none_or(|s| replay.map(str::trim) == Some(s))
                         },
+                        (mode == ToolMode::Agent).then_some(route),
                     )
                     .map_err(|e| {
                         if e == managed_acp::NOT_SENT {
@@ -345,7 +457,10 @@ pub(crate) async fn session_message(
     updated: i64,
     text: String,
     token: String,
+    mode: Option<ToolMode>,
+    model: Option<String>,
 ) -> Result<String, TurnFailure> {
+    let mode = mode.unwrap_or_default();
     if crate::ui_smoke()
         || !id.starts_with("l:")
         || id.len() > 100
@@ -370,6 +485,13 @@ pub(crate) async fn session_message(
         let mut engine = Engine::new();
         let target = resolve_target(&mut engine, &id, updated, &path)
             .ok_or_else(|| TurnFailure::before(CHANGED))?;
+        if mode == ToolMode::Chat && target.provider != "claude"
+            || mode == ToolMode::Read && !matches!(target.provider.as_str(), "codex" | "claude")
+        {
+            return Err(TurnFailure::before(
+                "Tool mode unavailable for this client.",
+            ));
+        }
         if stop.load(Ordering::Acquire) || !target.unchanged() {
             return Err(TurnFailure::before(CHANGED));
         }
@@ -378,7 +500,15 @@ pub(crate) async fn session_message(
                 .codex_home
                 .unwrap_or_else(|| engine.home.join(".codex"));
             let mut cmd = provider_command("codex").map_err(TurnFailure::before)?;
-            return codex(&mut cmd, &home, &target, &text, &stop);
+            return codex(
+                &mut cmd,
+                &home,
+                &target,
+                &text,
+                &stop,
+                mode,
+                model.as_deref(),
+            );
         }
         let adapter = catalog()
             .into_iter()
@@ -389,7 +519,7 @@ pub(crate) async fn session_message(
         let cwd = private_provider_dir().map_err(TurnFailure::before)?;
         let result = cli_command(&binary, &target.provider, &cwd)
             .map_err(TurnFailure::before)
-            .and_then(|cmd| client(cmd, target, text, stop));
+            .and_then(|cmd| client(cmd, target, text, stop, mode, model.as_deref()));
         let _ = fs::remove_dir(cwd);
         result
     })
