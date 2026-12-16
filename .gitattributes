@@ -6,3 +6,6 @@ docs/gstreamer/LICENSE-* -text whitespace=-blank-at-eol,-blank-at-eof
 vendor/skills/LICENSE -text
 vendor/skills/roots.rs text eol=lf
 *.sh text eol=lf
+
+# Template import checks the canonical UTF-8 JSON bytes on every platform.
+templates/teams/**/*.json text eol=lf
