@@ -6,7 +6,7 @@
 
 **See what’s blocking your AI agents.** Track Claude Code, Codex and other coding agents on one map. See who’s waiting, who changed a file and what to hand off next. Free and open source.
 
-**0.42.20 source preview** · [Turn one brief into a four-agent research memo](docs/team-runs/README.md). Check the handoffs, then save the team for another run. Downloads below are still 0.42.19.
+**0.42.20 EA1 · Windows & Ubuntu** · [Turn one brief into a four-agent research memo](docs/team-runs/README.md). Check the handoffs, then save the team for another run. The Mac build is still on 0.42.19.
 
 <a href="https://canvas.playrill.app/?utm_source=github&amp;utm_campaign=repo#conductor"><img src="docs/overview/wait-en.png" alt="Simulated release review. Claude Code on main waited for Codex on feat/export. Open the interactive map." width="534"></a>
 
@@ -16,13 +16,13 @@ Claude Code was waiting for Codex. [Explore the example](https://canvas.playrill
 
 ## Download
 
-[**0.42.19 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.19-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt)
+[**0.42.20 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt)
 
 | Download | Verification |
 | --- | --- |
-| [**macOS Apple Silicon**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-macOS-arm64.dmg) · DMG | Developer ID signed and notarized |
-| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-Windows-x64.zip) · ZIP / MSI | OpenPGP only. No Authenticode. |
-| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-Ubuntu-24.04-amd64.zip) · ZIP / DEB | OpenPGP and signed APT |
+| [**macOS Apple Silicon**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-macOS-arm64.dmg) · 0.42.19 DMG | Developer ID signed and notarized |
+| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Windows-x64.zip) · 0.42.20 ZIP / MSI | OpenPGP only. No Authenticode. |
+| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.zip) · 0.42.20 ZIP / DEB | OpenPGP and signed APT |
 
 [Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
 
@@ -143,7 +143,7 @@ Open **Next up**. In the example, both export subagents have finished while thei
 
 ### Start a branch or hand off to an existing agent?
 
-**0.42.19 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
+**Windows x64 and Ubuntu 24.04 amd64 · 0.42.20 EA1. Apple Silicon Mac · 0.42.19 EA1.**
 
 Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
 
@@ -208,7 +208,7 @@ Find **Settings → New agent → Harness inventory** to search by name or comma
 
 ## Release notes and development previews
 
-**Included in 0.42.19 EA1** · Cloud sessions, team templates, Add reviewer, Hand off (combine) and Chat summaries. [View the release](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.19-ea.1).
+**Included in 0.42.19 EA1** · Cloud sessions, team templates, Add reviewer, Hand off (combine) and Chat summaries. [View the release](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1).
 
 Try the [seven-step tour](https://canvas.playrill.app/quick-start.html) in your browser. The in-app tour is still in development.
 

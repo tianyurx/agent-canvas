@@ -6,7 +6,7 @@
 
 **一张图看清谁在等谁。** 把 Claude Code、Codex 等编程助手放在同一张画布上。沿着箭头找出卡点，核对谁改了文件，再选择要交接的内容。桌面版免费开源。
 
-**0.42.20 源码预览** · [让四个 Agent 合写一份研究报告](team-runs/README.zh-CN.md)。先看分工，再核对模型和交接内容，满意后锁定版本定时重跑。下方下载仍为 0.42.19。
+**0.42.20 EA1 · Windows 和 Ubuntu** · [让四个 Agent 合写一份研究报告](team-runs/README.zh-CN.md)。先看分工，再核对模型和交接内容，满意后锁定版本定时重跑。Mac 暂为 0.42.19。
 
 <a href="https://canvas.playrill.app/zh.html?utm_source=github&amp;utm_campaign=repo#conductor"><img src="overview/wait-zh.png" alt="模拟发布评审。主分支的 Claude Code 曾等待导出分支的 Codex。点击打开交互示例。" width="534"></a>
 
@@ -16,13 +16,13 @@ Claude Code 曾暂停评审，等 Codex 给出导出方案。[打开互动示例
 
 ## 下载
 
-[**0.42.19 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.19-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt)
+[**0.42.20 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt)
 
 | 直接下载 | 验证状态 |
 | --- | --- |
-| [**macOS Apple 芯片**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-macOS-arm64.dmg) · DMG | Developer ID 签名，已通过 Apple 公证 |
-| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-Windows-x64.zip) · ZIP / MSI | 独立 OpenPGP 签名，MSI 无 Authenticode |
-| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-Ubuntu-24.04-amd64.zip) · ZIP / DEB | 独立 OpenPGP 签名，另有签名 APT 源 |
+| [**macOS Apple 芯片**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-macOS-arm64.dmg) · 0.42.19 DMG | Developer ID 签名，已通过 Apple 公证 |
+| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Windows-x64.zip) · 0.42.20 ZIP / MSI | 独立 OpenPGP 签名，MSI 无 Authenticode |
+| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.zip) · 0.42.20 ZIP / DEB | 独立 OpenPGP 签名，另有签名 APT 源 |
 
 [OpenPGP 验签与 Ubuntu 签名 APT 源](signing/README.zh-CN.md)
 
@@ -143,7 +143,7 @@ Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩
 
 ### 另开分支，还是交给已有的 Agent？
 
-**0.42.19 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
+**Windows x64 和 Ubuntu 24.04 amd64 为 0.42.20 EA1，Apple 芯片 Mac 为 0.42.19 EA1。**
 
 右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
 
@@ -208,7 +208,7 @@ Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩
 
 ## 版本更新和开发预览
 
-**0.42.19 EA1 已包含**云端会话、团队模板、添加监督者、交接（合并上下文）和 Chat 摘要。[查看发行说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.19-ea.1)。
+**0.42.19 EA1 已包含**云端会话、团队模板、添加监督者、交接（合并上下文）和 Chat 摘要。[查看发行说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1)。
 
 [七步互动指引](https://canvas.playrill.app/quick-start-zh.html)可以在浏览器里体验。安装包尚未包含应用内向导。
 

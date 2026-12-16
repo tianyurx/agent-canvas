@@ -2,8 +2,8 @@
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Isolated GitHub runner required' }
 $work = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString()))
-$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1'
-$name = 'Agent-Canvas-0.42.19-Windows-x64'
+$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1'
+$name = 'Agent-Canvas-0.42.20-Windows-x64'
 $key = (Resolve-Path 'docs/signing/agent-canvas-release.gpg').Path
 function Confirm-Digest([string]$file, [string]$sha) {
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $sha) { throw "Digest mismatch for $file" }
@@ -29,18 +29,18 @@ function Confirm-Signature([string]$file) {
 }
 $zip = "$work\$name.zip"
 Invoke-WebRequest "$base/$name.zip" -OutFile $zip
-Confirm-Digest $zip '050dd9742906c67e3746dffe2c1da7a8ffdeb77a12b742fe22d1a8fe4c908327'
+Confirm-Digest $zip '766c5f4102ebe85e334493d0a5cfa284c8921d490c4b010eb7d815c847d6e17c'
 Confirm-Signature $zip
 Expand-Archive $zip -DestinationPath $work.FullName
 $msi = "$work\$name\$name.msi"
-Confirm-Digest $msi 'c49e1efcb17a3572b010e968c24fdab8f7e8f6d4bbb3cb44ea138b1b940263a5'
+Confirm-Digest $msi '0623378aefdb5fbd92532cdd556f3da5dec8b1dec4613ca84b5cab6b04a275bc'
 Confirm-Signature $msi
 Write-Host "MSI Authenticode status: $((Get-AuthenticodeSignature $msi).Status)"
 $result = Start-Process msiexec.exe -ArgumentList ('/a "' + $msi + '" /qn /norestart TARGETDIR="' + $work.FullName + '\image"') -Wait -PassThru
 if ($result.ExitCode) { throw "Administrative extraction failed: $($result.ExitCode)" }
 $exe = @(Get-ChildItem "$work\image" -Recurse -Filter universal-agent-canvas.exe)
 if ($exe.Count -ne 1) { throw 'Unexpected MSI content' }
-$expected = '95abef062c399cece3d3e8cf3581189f4aa9cc1414ff0d0a49d45247a5d6617f'
+$expected = 'e9863fcdc0dc8d7da188fdf3cc2bb57a3f0c970bce374e540ec38753e86e9b22'
 Confirm-Digest $exe[0].FullName $expected
 $stage = New-Item -ItemType Directory -Path "$work\stage"
 Copy-Item ($exe[0].DirectoryName + '\*') $stage.FullName -Recurse -Exclude '*.msi'
@@ -62,7 +62,7 @@ $icon.Dispose()
  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
  IgnorableNamespaces="uap rescap">
- <Identity Name="AgentCanvas.PackagingTest" Publisher="CN=Agent Canvas Packaging Test" Version="0.42.19.0" ProcessorArchitecture="x64"/>
+ <Identity Name="AgentCanvas.PackagingTest" Publisher="CN=Agent Canvas Packaging Test" Version="0.42.20.0" ProcessorArchitecture="x64"/>
  <Properties>
   <DisplayName>Agent Canvas</DisplayName><PublisherDisplayName>Packaging test</PublisherDisplayName>
   <Logo>Assets\Logo50.png</Logo>

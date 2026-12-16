@@ -1,4 +1,7 @@
-# Agent Canvas · 0.42.19 EA1 · macOS / Windows / Ubuntu
+# Agent Canvas · Windows & Ubuntu 0.42.20 EA1 · macOS 0.42.19 EA1
+
+- Run and schedule saved teams https://canvas.playrill.app/#team-runs
+- 运行团队与定时重跑 https://canvas.playrill.app/zh.html#team-runs
 
 - Web team template library and PR guide https://canvas.playrill.app/templates.html
 - 网页团队模板库及投稿指南 https://canvas.playrill.app/templates-zh.html
@@ -13,12 +16,13 @@
 - Task summary and collaboration history https://canvas.playrill.app/#collaboration
 - 中文任务摘要和协作过程 https://canvas.playrill.app/zh.html#collaboration
 - Catalog https://canvas.playrill.app/downloads.json
-- Release https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.19-ea.1
+- Release https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1
 - Checksums https://canvas.playrill.app/SHA256SUMS.txt
 - Terminal guide https://github.com/tianyurx/agent-canvas/blob/main/INSTALL.md
 - 中文安装指南 https://github.com/tianyurx/agent-canvas/blob/main/docs/INSTALL.zh-CN.md
 
-Each ZIP, installer, DMG and SHA256SUMS.txt has a detached OpenPGP signature. Append .asc to the asset name in that platform’s release directory. For the MSI and DEB use the installer basename plus .asc in the same release directory.
+Each ZIP, installer and DMG has a detached OpenPGP signature. Append .asc to the asset name in that platform’s release directory. For the MSI and DEB use the installer basename plus .asc in the same release directory.
+For the mixed download list verify SHA256SUMS.txt against SHA256SUMS-initial.txt.asc in v0.42.20-ea.1.
 Key https://canvas.playrill.app/apt/agent-canvas-release.gpg
 Fingerprint 05CA213F4ED04A847DB939CB4C65B801BFF9268A
 Key SHA-256 c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
@@ -32,15 +36,15 @@ Use the version, public_source_commit and URL in the selected platform entry. Th
 Stop if the platform is unknown or unsupported. Never substitute another release.
 Download over HTTPS into a fresh temporary directory. Check bytes and SHA-256 first.
 - macOS Apple Silicon (macos-arm64) · 0.42.19 EA1 · Developer ID signed and notarized DMG with a stapled ticket. Check Gatekeeper on the image, mount read-only and verify the app signature and Gatekeeper assessment. installer.path points to the main executable relative to the mounted volume. Eject after verification.
-- Windows x64 (windows-x64) · 0.42.19 EA1 · ZIP with unsigned MSI.
-- Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.42.19 EA1 · ZIP with unsigned DEB.
+- Windows x64 (windows-x64) · 0.42.20 EA1 · ZIP with unsigned MSI.
+- Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.42.20 EA1 · ZIP with unsigned DEB.
 Reject unsafe or duplicate ZIP paths before extracting. Keep all notices.
 Verify installer.path, installer.bytes and installer.sha256 inside the verified archive or mounted volume.
 Stop on errors or unexpected warnings. Report paths and hashes. Stop before installation.
 Only install after separate user confirmation. Never bypass system warnings or run a remote shell script.
 Automatic local setup checks are enabled on first launch. Installed clients may contact their providers.
 
-按各平台条目的版本、公开提交和 URL 选择安装包。0.42.19 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。指定版本不符时停止。
+按各平台条目的版本、公开提交和 URL 选择安装包。Windows x64 和 Ubuntu 24.04 amd64 为 0.42.20 EA1，Apple 芯片 Mac 为 0.42.19 EA1。指定版本不符时停止。
 匹配实际系统和架构。可匿名下载到新的临时目录，先核对大小及 SHA-256。
 Apple 芯片 Mac 的 DMG 已签名、公证并装订票据。通过系统检查后只读挂载，验证应用签名、Gatekeeper 和主程序文件，完成后推出镜像。
 Windows x64 和 Ubuntu 24.04 amd64 的 ZIP 内分别为未签名 MSI 与 DEB。保留声明并校验内部文件。
