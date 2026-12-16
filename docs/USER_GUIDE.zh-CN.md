@@ -1,6 +1,6 @@
 # Agent Canvas 使用指南
 
-**[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md)
+**[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
 
 **源码预览** · 当前 0.42.18 EA1 安装包尚未包含新的思考摘要和进度折叠功能。
 

@@ -11,7 +11,7 @@ const amend=change=>{
 }
 
 test('each published starter has matching locales and a usable project brief',()=>{
-  for(const name of ['equity-lab','feedback-triage','pricing-study','release-check','short-video','store-listing']){
+  for(const name of ['equity-lab','feedback-triage','opus-astra','pricing-study','release-check','short-video','store-listing']){
     const pair=rows.filter(v=>v.publisher==='canvas'&&v.name===name&&v.version===1)
     assert.deepEqual(pair.map(v=>v.language).sort(),['en','zh-CN'])
     assert.deepEqual(pair[0].parts.map(p=>p.after),pair[1].parts.map(p=>p.after))
@@ -19,6 +19,15 @@ test('each published starter has matching locales and a usable project brief',()
   }
   assert.equal(pathOf(item),'teams/canvas/equity-lab/v1.en.json')
 })
+test('the checkout brief keeps three independent reviews and grants no model access',()=>{
+  for(const row of rows.filter(v=>v.publisher==='canvas'&&v.name==='opus-astra'&&v.version===1)){
+    assert.deepEqual(row.parts.map(p=>p.after),[[],['p1'],['p1'],['p1']])
+    assert.deepEqual(row.permissions,[])
+    for(const p of row.parts)assert.ok(makeBrief(row).includes(p.acceptance))
+    assert.equal(row.parts.filter(p=>p.title.startsWith('Astra')).length,3)
+  }
+})
+
 test('an author can start with a single role and no permissions',()=>{
   const v=parseTeam(amend(v=>{v.publisher='new-author';v.parts.length=1}))
   assert.ok(makeBrief(v).includes(v.parts[0].acceptance))

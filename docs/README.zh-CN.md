@@ -6,7 +6,7 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 
 [English](../README.md) · **[体验七步指引](https://canvas.playrill.app/quick-start-zh.html)** · [逐张看大图](quick-start/README.zh-CN.md) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md)
 
-**[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md)
+**[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
 
 ## Agent 说「可以验收了」，它检查了什么？
 

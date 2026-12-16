@@ -12,6 +12,13 @@ A template gives a team one goal, up to four roles, a handoff order and a way to
 | [Store listing](https://canvas.playrill.app/templates.html#canvas/store-listing) | Which bag features are actually documented? | [en](teams/canvas/store-listing/v1.en.json) |
 | [Pricing study](https://canvas.playrill.app/templates.html#canvas/pricing-study) | When does the cheapest plan change with team size? | [en](teams/canvas/pricing-study/v1.en.json) |
 | [Feedback triage](https://canvas.playrill.app/templates.html#canvas/feedback-triage) | Which reports describe the same bug? What still needs evidence? | [en](teams/canvas/feedback-triage/v1.en.json) |
+| [Opus Planner + Astra Workers](https://canvas.playrill.app/templates.html#canvas/opus-astra) | Does shipping make a $49 cart eligible for a coupon? What happens on the second click? | [en](teams/canvas/opus-astra/v1.en.json) |
+
+## Bring three answers back to one planner
+
+Start with a coupon brief and acceptance checks. Give it to three independent workers for design, pseudocode and test cases. Each depends only on the planner. Opus 5.5 and GPT-6.3 Astra are suggestions. For those exact models, verify client access and choose the models manually before handing off. Copying the brief does not pin a model.
+
+Review the three excerpts and send them back to the original planner. Ask which answer counts shipping toward the threshold, whether clicking twice changes the total and what evidence is missing. For $49, $50 and $51 carts, expect $53, $49 and $50 respectively. A second click leaves the total unchanged. These are expected values. Passing a real checkout requires test output.
 
 ## Use a template today
 

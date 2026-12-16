@@ -1,0 +1,52 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "opus-astra",
+  "version": 1,
+  "language": "en",
+  "category": "engineering",
+  "title": "Opus Planner + Astra Workers",
+  "description": "Ask Opus 5.5 for a brief and give three GPT-6.3 Astra agents separate checks. Choose models manually. Return all three drafts to the planner for review.",
+  "goal": "Sample checkout. A $5 coupon applies once at $50 before shipping. Shipping is $4. Ignore tax. Show how to test a cart at the threshold. Suggested models only. Review each handoff and take all three drafts back to the planner. No tools or live orders.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Opus · Planner",
+      "kind": "design",
+      "instruction": "Write a brief with inputs, order of operations, a no-double-discount rule and evidence needed to accept the change.",
+      "acceptance": "Require boundary cases, a retry and actual output before sign-off.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Astra · Design",
+      "kind": "analysis",
+      "instruction": "Describe when to check eligibility and what a retry must preserve. Identify a failure if shipping is counted first.",
+      "acceptance": "Show the effect on a $49 cart. State all assumptions.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Astra · Implementation",
+      "kind": "code",
+      "instruction": "Draft pseudocode in cents. Derive each total from the original subtotal. Handle a repeated apply action.",
+      "acceptance": "Walk through two clicks on a $50 cart. Show both totals.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Astra · Independent tests",
+      "kind": "review",
+      "instruction": "Calculate expected totals for $49, $50 and $51 carts. Include a second click and explain what evidence is missing.",
+      "acceptance": "Separate predictions from observed output. Flag missing tests for the planner.",
+      "after": [
+        "p1"
+      ]
+    }
+  ]
+}

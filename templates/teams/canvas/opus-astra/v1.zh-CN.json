@@ -1,0 +1,52 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "opus-astra",
+  "version": 1,
+  "language": "zh-CN",
+  "category": "engineering",
+  "title": "Opus 规划，Astra 分工",
+  "description": "用 Opus 5.5 写简报，让三个 GPT-6.3 Astra 分别做方案、伪代码和独立测试设计。模型需手动选择，最后把三份草稿交回规划者复核。",
+  "goal": "模拟结账。商品小计满 50 美元减 5 美元，优惠券限用一次，另收 4 美元运费，不计税。设计门槛附近的验证方案。模型仅为建议，逐次核对交接，最后手动把三份草稿交回规划者。不要调用工具或下单。",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Opus · 任务规划",
+      "kind": "design",
+      "instruction": "写明输入、计算顺序、防止重复优惠的规则和验收证据。",
+      "acceptance": "要求覆盖金额边界和重复点击。没有真实输出时保留待验证状态。",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Astra · 技术方案",
+      "kind": "analysis",
+      "instruction": "写清何时判定资格，重复点击要保留什么。说明先加运费再判定会有什么问题。",
+      "acceptance": "用商品小计 49 美元举例，列出假设。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Astra · 实现草案",
+      "kind": "code",
+      "instruction": "用美分写伪代码，每次都从原始商品小计计算，处理重复点击。",
+      "acceptance": "演算 50 美元商品连续点击两次的应付金额。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Astra · 独立测试",
+      "kind": "review",
+      "instruction": "独立计算商品小计为 49、50、51 美元时的应付金额，增加重复点击用例。",
+      "acceptance": "区分预期值与实际结果，列出规划者仍需核实的证据。",
+      "after": [
+        "p1"
+      ]
+    }
+  ]
+}

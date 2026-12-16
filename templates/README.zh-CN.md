@@ -12,6 +12,13 @@
 | [电商商品上新](https://canvas.playrill.app/templates-zh.html#canvas/store-listing) | 哪些卖点有背包规格表支持？ | [中文](teams/canvas/store-listing/v1.zh-CN.json) |
 | [竞品定价调研](https://canvas.playrill.app/templates-zh.html#canvas/pricing-study) | 团队规模变大后，哪个套餐更省？ | [中文](teams/canvas/pricing-study/v1.zh-CN.json) |
 | [用户反馈分诊](https://canvas.playrill.app/templates-zh.html#canvas/feedback-triage) | 哪些反馈可能是同一问题？还需要什么证据？ | [中文](teams/canvas/feedback-triage/v1.zh-CN.json) |
+| [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra) | 模拟结账时，49 美元商品加上运费后能否用券？重复点击会怎样？ | [中文](teams/canvas/opus-astra/v1.zh-CN.json) |
+
+## 让一个规划者复核三份答案
+
+先让规划者写清优惠券规则和验收条件，再把同一份简报分别交给方案、伪代码和测试三个角色。三个角色只依赖规划者，可以独立作答。模型名字只表示建议。要指定 Opus 5.5 和 GPT-6.3 Astra，请在可用的客户端核对模型和权限，再手动交接。复制简报不会绑定模型。
+
+收齐三份答案后，把需要的摘录交回原规划者。可以问「哪份答案把运费计入了门槛？第二次点击改变了总价吗？还缺什么证据？」商品小计为 49、50 和 51 美元时，预期应付分别为 53、49 和 50 美元。重复点击金额不变。没有真实测试记录时，只能验算预期。
 
 ## 用在现有桌面版
 

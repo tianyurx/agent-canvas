@@ -22,7 +22,7 @@ const labels={all:t('All','全部'),research:t('Research','研究'),engineering:
   content:t('Content','内容'),commerce:t('Commerce','电商'),operations:t('Operations','运营'),
   other:t('Other','其他'),local:t('On this device','本机收藏')}
 const kindNames={analysis:'分析',design:'设计',code:'开发',writing:'撰写',debug:'排查',review:'审核',general:'通用'}
-const examples=['equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage']
+const examples=['equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage','opus-astra']
 const order=v=>v.publisher==='canvas'?examples.indexOf(v.name):99
 const pretty=v=>JSON.stringify(v,null,2)+'\n'
 const localKey='canvas.team.v1/'
@@ -65,7 +65,8 @@ const icons=[
  'M2 6q0-2 2-2h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2zM10 8l6 4-6 4z',
  'M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4',
  'M3 3h9l10 10-9 9L3 12zM7 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
- 'M3 4h18v13H10l-6 4v-4H3zM7 9h10M7 12h6'
+ 'M3 4h18v13H10l-6 4v-4H3zM7 9h10M7 12h6',
+ 'M9 3h6v5H9zM12 8v5M4 17v-4h16v4M12 13v4M2 17h4v4H2zM10 17h4v4h-4zM18 17h4v4h-4z'
 ]
 function vector(tag,attrs){
   const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
@@ -216,6 +217,13 @@ function detail(v,source){
     card.append(row,el('p','',part.instruction),el('p','',t('Check · ','验收 · ')+part.acceptance))
     body.append(card)
   })
+  if(isOfficial(v,source)&&v.name==='opus-astra'&&v.version===1){
+    const review=el('details','')
+    review.append(el('summary','',t('Return to the planner · Check the expected totals','交回规划者 · 展开核对预期金额')),
+      el('p','',t('Select the three excerpts and hand them back to the planner. Ask which answer counted shipping toward the threshold. A $49 cart pays $53. At $50 and $51, expect $49 and $50. A second click must leave the total unchanged. Actual test output is still needed.',
+        '选取三份答复中的必要摘录，手动交回规划者。问问哪份答案把运费计入了门槛。商品小计 49、50、51 美元，预期应付分别为 53、49、50 美元。重复点击后总价应保持不变。实际验收仍需要测试记录。')))
+    body.append(review)
+  }
   const notice=el('p','notice')
   notice.setAttribute('role','status')
   actions.replaceChildren()
