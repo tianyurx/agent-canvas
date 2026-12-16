@@ -53,8 +53,7 @@ sudo apt-get update
 if [[ "$TEST_CHANNEL" == true ]]; then
   apt-cache policy "$pkg"
   apt-get download "$target"
-  echo "APT 0.42.20-1 is awaiting verification" >&2
-  exit 1
+  echo "44b955cea597f37eb0ddb6da26a54135e0c7572b05f72819d9a3d3c97f9d8b45  $candidate" | sha256sum -c -
 fi
 sudo apt-get install -y --no-install-recommends xvfb xauth dbus-x11 "$deb"
 test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.42.20
