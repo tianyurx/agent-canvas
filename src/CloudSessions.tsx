@@ -90,7 +90,7 @@ export function CloudSessions({agents,visit}:Props){
   const [open,show]=useState(false)
   const zh=chatLanguage()
   return <>
-    <button className="cloud-branches-link cs-open" type="button" onClick={()=>show(true)}><Cloud size={15}/>{zh?'云端会话':'Cloud sessions'}</button>
+    <button className="cs-open" type="button" onClick={()=>show(true)}><Cloud size={15}/>{zh?'云端会话':'Cloud sessions'}</button>
     {open&&createPortal(<Directory agents={agents} visit={visit} zh={zh} close={()=>show(false)}/>,document.body)}
   </>
 }

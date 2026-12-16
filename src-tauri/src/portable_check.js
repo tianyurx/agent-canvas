@@ -534,9 +534,34 @@
       one('.pp-assignment > .pp-piece:nth-of-type(3)')?.textContent.includes('After 1 + 2')) {
       one('[aria-label="Close next up"]').click()
       step += 1
-    } else if (step === settingsStep + 64 && !one('[aria-label="Close next up"]') && one('.cloud-branches-link')) {
+    } else if (step === settingsStep + 64 && !one('[aria-label="Close next up"]') && one('.cs-open')) {
+      // Exercise an offline directory entry without opening a provider or enabling discovery.
+      one('.cs-open').click()
+      step = 121
+    } else if (step === 121 && one('dialog.cs-window[open] [aria-label="Refresh cloud sessions"]:disabled')) {
+      const pick = all('.cs-window header button').find(button => button.textContent === 'Import session')
+      if (!pick || pick.disabled) return
+      pick.click()
+      step = 122
+    } else if (step === 122 && one('.cs-import input[type="text"]')) {
+      const input = one('.cs-import input[type="text"]')
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'https://chatgpt.com/codex/cloud/tasks/task_canvas_fixture')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      step = 123
+    } else if (step === 123 && one('.cs-import button[type=submit]:enabled')) {
+      one('.cs-import button[type=submit]').click()
+      step = 124
+    } else if (step === 124 && one('.cs-detail code')?.textContent === 'task_canvas_fixture') {
+      const remove = all('.cs-detail button').find(button => button.textContent === 'Remove from this device')
+      if (!remove || remove.disabled) return
+      remove.click()
+      step = 125
+    } else if (step === 125 && !one('.cs-detail code') && localStorage.getItem('canvas.cloud-bookmarks.v1') === '[]') {
+      one('[aria-label="Close cloud sessions"]').click()
+      step = 126
+    } else if (step === 126 && !one('dialog.cs-window[open]') && one('.cloud-branches-link')) {
       one('.cloud-branches-link').click()
-      step += 1
+      step = settingsStep + 65
     } else if (step === settingsStep + 65 && one('dialog.forge[open]') &&
       one('[aria-label="Git platform"]')?.value === 'github.com' && one('[aria-label="GitHub account"]')?.disabled &&
       one('.fg-controls .fg-primary:disabled') && !one('.fg-grid')) {

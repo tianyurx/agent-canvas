@@ -1,6 +1,6 @@
-.cloud-branches-link {background:none;border:0;width:100%;display:flex;align-items:center;gap:8px;color:#b5b7c8;font-size:12px;padding:7px 6px;border-radius:6px}
-.cloud-branches-link:hover{background:#23242b;color:var(--text)}
-.cloud-branches-link svg,.fg-icon,.fg-block h4 svg,.fg-branch svg {color:#baa7ff}
+:is(.cloud-branches-link,.cs-open) {background:none;border:0;width:100%;display:flex;align-items:center;gap:8px;color:#b5b7c8;font-size:12px;padding:7px 6px;border-radius:6px}
+:is(.cloud-branches-link,.cs-open):hover{background:#23242b;color:var(--text)}
+:is(.cloud-branches-link,.cs-open) svg,.fg-icon,.fg-block h4 svg,.fg-branch svg {color:#baa7ff}
 dialog.forge {width:min(906px,96vw);height:min(738px,94vh);max-width:96vw;max-height:94vh;overflow:hidden;margin:auto;padding:0;color:#ededf5;background:#191a20;border:1px solid #41404e;border-radius:16px;box-shadow:0 28px 90px #0009;line-height:1.5;font-size:12px;color-scheme:dark}
 .forge[open]{display:flex;flex-direction:column}
 .forge::backdrop{background:#08080dc9;backdrop-filter:blur(3px)}
