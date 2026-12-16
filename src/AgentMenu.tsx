@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { GitBranch, Route, Tag } from 'lucide-react'
+import { ClipboardCheck, GitBranch, Route, Tag } from 'lucide-react'
 import { chatLanguage } from './CanvasComposer'
 import { canTitle } from './taskTitleRules'
 import { cardName } from './nodeNames'
 import type { Agent } from './types'
 
 export type MenuAnchor={agent:Agent; x:number; y:number; element:HTMLElement}
-export type AgentAction='branch'|'handoff'|'title'
+export type AgentAction='branch'|'handoff'|'title'|'reviewer'
 
 export function AgentMenu({anchor,close,choose}:{
   anchor:MenuAnchor; close:()=>void; choose:(action:AgentAction)=>void
@@ -57,6 +57,7 @@ export function AgentMenu({anchor,close,choose}:{
     <div title={cardName(anchor.agent)}>{cardName(anchor.agent)||anchor.agent.provider}<small>{anchor.agent.provider} · {anchor.agent.sid.slice(-6)}</small></div>
     <button role="menuitem" onClick={()=>run('branch')}><GitBranch size={15}/>{zh?'创建分支':'Branch'}</button>
     <button role="menuitem" onClick={()=>run('handoff')}><Route size={15}/>{zh?'交接':'Hand off'}</button>
+    <button role="menuitem" onClick={()=>run('reviewer')}><ClipboardCheck size={15}/>{zh?'添加监督者':'Add reviewer'}</button>
     {canTitle(anchor.agent)&&<button role="menuitem" onClick={()=>run('title')}><Tag size={15}/>{zh?'任务标题…':'Task title…'}</button>}
   </div>,document.body)
 }

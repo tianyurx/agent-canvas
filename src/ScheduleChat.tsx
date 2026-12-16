@@ -1,3 +1,5 @@
+import {useChatTeams} from './ChatTeams'
+import type {TeamContext} from './TeamRound'
 import { readSchedule } from './playbookTime'
 import type { BookView } from './PlaybookPanel'
 import { remoteDraft, type RemoteDraft } from './dispatch'
@@ -24,7 +26,7 @@ import { CanvasComposer, chatLanguage, useCanvasDraft } from './CanvasComposer'
 import './scheduleChat.css'
 
 const native=isTauri()
-export type SetupChatProps = {submitOnOpen?:boolean;onMergeReview:(zh:boolean)=>void;remote?:(draft?:RemoteDraft)=>void;projectAction?:()=>void;projectPanel?:(zh:boolean)=>ReactNode;streams:Workstreams;organize?:boolean;repairs:Repairs; setup:SetupChecks; welcome:boolean; reviewSetup?:()=>void}
+export type SetupChatProps = {teamContext?:TeamContext;submitOnOpen?:boolean;onMergeReview:(zh:boolean)=>void;remote?:(draft?:RemoteDraft)=>void;projectAction?:()=>void;projectPanel?:(zh:boolean)=>ReactNode;streams:Workstreams;organize?:boolean;repairs:Repairs; setup:SetupChecks; welcome:boolean; reviewSetup?:()=>void}
 type Props=SetupChatProps & {
   repeat:(view:BookView)=>void
   createTask:(draft:ChatTaskDraft)=>void
@@ -134,7 +136,7 @@ function Receipt({fix,zh,repairs,disabled}:{fix:FixResult;zh:boolean;repairs:Rep
   </div>
 }
 
-export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTask,projectAction,projectPanel,streams,organize,repairs,open,next:openNext,sourceInventory,inventory,busy,error,lock,replace,refresh,failed,setup,welcome,reviewSetup}:Props) {
+export function ScheduleChat({teamContext,submitOnOpen,repeat,onMergeReview,remote,createTask,projectAction,projectPanel,streams,organize,repairs,open,next:openNext,sourceInventory,inventory,busy,error,lock,replace,refresh,failed,setup,welcome,reviewSetup}:Props) {
   const [zh,setZh]=useState(chatLanguage)
   const l=lang(zh)
   const account=getAccount(!native)
@@ -143,7 +145,18 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
   const [dismissed,dismissChecks]=useState<FixResult>()
   const [working,setChecking]=useState(false)
   const reader=useChatIntent(open,setup.result?.tags,(text,result)=>request(text,undefined,result))
-  const checking=working||reader.reading
+  const teams=useChatTeams(zh,teamContext,say)
+  const checking=working||reader.reading||teams.working
+  function submit(raw:string){
+    if(busy||checking||guard.current)return
+    if(!readSchedule(raw)&&!taskDraft(raw)&&teams.submit(raw.trim())){
+      showReview(false);showOptions(false);review(undefined)
+      if(input.trim()===raw.trim())setDraft(undefined)
+      return
+    }
+    teams.hide()
+    reader.submit(raw)
+  }
   const [options,showOptions]=useState(false)
   const [axis,setAxis]=useState<Axis>(()=>profiles.read().data.axis)
   const [turns,setTurns]=useState<Turn[]>([])
@@ -194,6 +207,7 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
   function request(text:string,direct?:{action:Action;axis:Axis;group?:Group},result?:{intent:ChatIntent;model:string}){
     const raw=text.trim()
     if(!raw || busy || working || guard.current)return
+    teams.hide()
     const intent=result?.intent
     if(!direct){
       if(raw===input.trim())setDraft(undefined)
@@ -375,7 +389,7 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
     if(!open || launch.current!==input){launch.current='';return}
     if(busy || checking)return
     launch.current=''
-    reader.submit(input)
+    submit(input)
   },[open,busy,checking,input])
   const regroup=(a:Axis)=>request(l('Group by '+axes[a][0].toLowerCase(),'按'+axes[a][1]+'分类'),{action:'list',axis:a})
   const hiddenCount=inventory.tasks.length-n
@@ -462,6 +476,8 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
         {!!error && <div className="chat-alert" role="alert">{error}</div>}
       </div>
       <div className="chat-prompts" inert={reader.reading}>
+        {!selected&&<button disabled={busy||checking} onClick={()=>{showReview(false);showOptions(false);teams.skills()}}>{l('Skills','技能')}</button>}
+        {!selected&&<button disabled={busy||checking} onClick={()=>{showReview(false);showOptions(false);teams.browse()}}>{l('Team templates','团队模板')}</button>}
         {!selected && !organizing && (!!projects || !streams.suggest || turns.length>0) && <button disabled={busy||checking}
           onClick={()=>request(l('Organize agents','整理协作'))}>{l('Organize agents','整理协作')}</button>}
         {!selected && <button disabled={busy||checking} onClick={()=>repeat({zh,book:''})}>{l('Playbooks','重复任务')}</button>}
@@ -475,9 +491,9 @@ export function ScheduleChat({submitOnOpen,repeat,onMergeReview,remote,createTas
       </div>
       <CanvasComposer box={box} zh={zh} disabled={busy||checking} hint={suggestion}
         placeholder={selected?l('What about this group?','想怎么处理这一类？'):l('Ask Canvas…','问问 Canvas…')}
-        onEdit={()=>review(undefined)} send={reader.submit}/>
+        onEdit={()=>review(undefined)} send={submit}/>
     </div>
-    {organizing && open?<WorkstreamReview model={streams} zh={zh} busy={busy||checking}
+    {teams.shown?teams.panel:organizing && open?<WorkstreamReview model={streams} zh={zh} busy={busy||checking}
       back={()=>showReview(false)} done={()=>{
         showReview(false)
         if(canUndo || input.trim() || hiddenCount)say(l('Apply grouping','应用分组'),l('Grouped. Close chat to see the canvas.','已分组，关闭对话即可查看画布。'))

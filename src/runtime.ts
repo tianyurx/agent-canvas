@@ -83,6 +83,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
   const states = new Map<string, State>()
   const listeners = new Set<() => void>()
   let views: Thread[] = []
+  const taskMeters=new Map<string,NonNullable<Activity['usage']>>()
   const retries = new Map<string, RetryDraft>()
   // A user can clear history while a request is running. Hold live assignments
   // independently until a receipt arrives, without keeping a copy of the prompt.
@@ -126,6 +127,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       group.push({ source: record.source, at: last.at, state: last.state })
       byTarget.set(record.target, group)
     }
+    for(const token of taskMeters.keys())if(!retained.has(token))taskMeters.delete(token)
     for (const token of retries.keys()) if (!retained.has(token)) retries.delete(token)
     for (const state of states.values()) {
       const { view } = state
@@ -353,6 +355,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
         // A failed attempt never changes the prior context.
         state.history = recent([...history, { input: prompt, output }])
         const sample = measure('replied', usage)
+        if(usage&&item.project&&journal.read().records.some(r=>r.token===token))taskMeters.set(token,usage)
         log(state, item, 'Replied')
         state.planned=undefined
         item.settle?.({state:'replied',text:output,sample})
@@ -499,7 +502,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     }
     drain(state)
   }
-  return { create, createChat, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
+  return { usageFor:(id:string)=>taskMeters.get(id), create, createChat, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
     retryDraft(token: string) { const draft = retries.get(token); return draft && { ...draft } },
     read: () => views, subscribe(listener: () => void) {
     listeners.add(listener)

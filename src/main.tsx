@@ -41,6 +41,9 @@ import { demoDetail, demoSnapshot } from './demo'
 import type { Activity, Agent, Detail, Snapshot, Space, Relation, Handoff } from './types'
 import { HandoffComposer } from './HandoffComposer'
 import { SharePlan } from './SharePlan'
+import {Reviewer} from './Reviewer'
+import type {ReviewCase} from './dualReview'
+import { newIdentifier } from './identifier'
 import { NodeBranch } from './NodeBranch'
 import { branchPrefix, type BranchSnapshot } from './branchContext'
 import { endpoint, type Endpoint } from './handoffBrief'
@@ -229,9 +232,10 @@ function sessionDrafts() {
 
 type Origin = { source: string; fresh: boolean }
 type Thread = ReturnType<typeof runtime.read>[number]
-function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
+function Inspector({ branch,beginReview,beginBranch,showUsage, handoff, agents, child,draftKey,respond, proceed,managed, recipients, forward, origin, agent, space, drafts, setDraft, close, locate, inspect, visit, count, compose, artifacts, library }: {
   showUsage:()=>void
   branch?:BranchSnapshot
+  beginReview:(key:string)=>void
   beginBranch:(key:string)=>void
   handoff: Pick<ReturnType<typeof useNodeHandoff>,'begin'|'label'>
   agents: Agent[]
@@ -464,6 +468,9 @@ function Inspector({ branch,beginBranch,showUsage, handoff, agents, child,draftK
         <div className="node-tools">
           <button type="button" className="branch-trigger" onClick={()=>beginBranch(agentKey(agent.id))}>
             <GitBranch size={13}/>{chatLanguage()?'创建分支':'Branch'}
+          </button>
+          <button type="button" className="review-trigger" onClick={()=>beginReview(agentKey(agent.id))}>
+            <Network size={13}/>{chatLanguage()?'添加监督者':'Add reviewer'}
           </button>
           <button type="button" className="nh-trigger" onClick={()=>handoff.begin(agentKey(agent.id))}
             title="Choose another agent on the canvas and review the handoff">
@@ -717,9 +724,19 @@ function App() {
   const updates = useAgentUpdates(managed,viewing,native,questions.rows)
   const {notice,queue:notices} = updates
   const questionNodes = useMemo(() => new Set(questions.rows.map(r=>r.node)),[questions.rows])
-  const agents = useMemo(() => questionNodes.size
-    ? availableAgents.map(a=>questionNodes.has(a.id) ? {...a,status:'waiting' as const} : a)
-    : availableAgents, [availableAgents,questionNodes])
+  const [reviews,updateReviews]=useState(new Map<string,ReviewCase>())
+  const agents = useMemo(() => {
+    const badges=new Map<string,string>()
+    for(const r of reviews.values()){
+      if(r.pending)badges.set(r.pending.target,r.paused?'Ⅱ':'?')
+      for(const round of r.history)badges.set(round.target,round.outcome==='pass'?'✓':round.outcome==='return'?'↩':'?')
+    }
+    if(!badges.size&&!questionNodes.size)return availableAgents
+    return availableAgents.map(a=>{
+      const badge=badges.get(a.id)
+      return {...a,...(questionNodes.has(a.id)?{status:'waiting'}:{}),...(badge?{taskDisplay:badge+' '+a.title}:{})}
+    })
+  },[availableAgents,questionNodes,reviews])
   const boards = useWorkbenches(spaces)
   useLayoutEffect(()=>indexProjects(spaces,agents,boards.boards,managed,chatLanguage),
     [spaces,agents,boards.boards,managed])
@@ -895,6 +912,21 @@ function App() {
   const batch=useAgentBatch({agents,picking:!!handoff.pick,handoff:handoff.beginMany,archived:keys=>{
     if(selectedAgent && keys.has(nameKey(selectedAgent))){close();setSelected(null)}
   }})
+  const [reviewFrom,setReviewFrom]=useState<Endpoint>()
+  function beginReview(key:string){
+    const existing=[...reviews.values()].find(x=>x.pending&&agentKey(x.pending.target)===key||x.history.some(r=>agentKey(r.target)===key))
+    const from=endpoint(directory,existing?.source??key)
+    if(from)setReviewFrom(from)
+  }
+  function startReviewer(setup:Setup,text:string,source:string){
+    if(!reviewFrom)throw Error('Select a source.')
+    const {agent,space}=reviewFrom
+    const id=startManagedChat(setup,text,source)
+    setPlacements(rows=>new Map(rows).set(id,{workspace:spaceIdentity(space),
+      parent:{id:agent.id,sid:agent.sid,provider:agent.provider}}))
+    selectNode(agentKey(id));setFocusTick(n=>n+1)
+    return id
+  }
   function beginBranch(key:string){
     const from=endpoint(directory,key)
     handoff.cancel()
@@ -1450,7 +1482,7 @@ function App() {
             const send=getAccount(!native).captureBug()
             return recovered=>{if(automatic.enabled)void send({v:1,build:version,issue:'render',action:'remount',outcome:recovered?'verified':'failed'})}
           }}>
-          <Graph batch={batch.graph} agentAction={(key,action)=>action==='title'?editTaskTitle(key):action==='branch'?beginBranch(key):handoff.begin(key)}
+          <Graph batch={batch.graph} agentAction={(key,action)=>action==='reviewer'?beginReview(key):action==='title'?editTaskTitle(key):action==='branch'?beginBranch(key):handoff.begin(key)}
             pickAgent={handoff.pick} taskRoot={taskRoot} outputs={filtering ? undefined : outputKeys} streamKey={streams.focused?JSON.stringify(streams.choice):undefined} workbench={board}
             workbenches={allBoards}
             context={inspectorOpen && selectedAgent && !overview && !connections && !handoffView ? {
@@ -1510,7 +1542,7 @@ function App() {
         : selectedNode?.kind === 'workspace' ? <WorkspacePanel message={message}
           tools={<SharePlan space={selectedNode.space} index={{spaces,agents,placements}} fresh={freshDirectory} mac={native&&!otherDesktop} occupied={occupiedDraft}/>} artifacts={artifactLinks && <div className="node-tools">{artifactLinks}</div>} space={selectedNode.space} agents={agents}
           visit={visit} count={related.length} inspect={() => inspect('node')} close={close} />
-        : <Inspector beginBranch={beginBranch} branch={selectedAgent?placements.get(selectedAgent.id)?.branch:undefined}
+        : <Inspector beginReview={beginReview} beginBranch={beginBranch} branch={selectedAgent?placements.get(selectedAgent.id)?.branch:undefined}
           showUsage={()=>showUsage(true)} handoff={handoff} agents={agents} library={library} child={childChat} draftKey={messageKey}
           respond={questionId && questionNodes.has(questionId) ? ()=>questions.show(questionId) : undefined}
           recipients={managed} proceed={()=>{
@@ -1535,6 +1567,9 @@ function App() {
     {taskTitleDialog}
     {batch.dialog}
     {handoff.dialog}
+    {reviewFrom&&<Reviewer directory={directory} from={reviewFrom} zh={chatLanguage()} defaults={{device,checks}}
+      record={reviews.get(reviewFrom.key)} detail={readDetail} start={startReviewer} close={()=>setReviewFrom(undefined)}
+      save={value=>updateReviews(rows=>new Map(rows).set(reviewFrom.key,value))}/>}
     {branchFrom&&<NodeBranch directory={directory} from={branchFrom} zh={chatLanguage()} defaults={{device,checks}}
       tasks={sourceTasks(branchFrom.chat.id)} artifacts={library.items} detail={readDetail}
       close={()=>setBranchFrom(undefined)} create={createBranch}/>}
@@ -1573,7 +1608,14 @@ function App() {
         boards.edit(null)
         showMainAgent(item,id)
       }}/>}
-    {nextOpen && <NextUp library={library} projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
+    {nextOpen && <NextUp
+      createTeamTask={async(name,goal)=>{
+        if(boards.tasks.some(t=>t.name.toLowerCase()===name.toLowerCase()))throw Error('Duplicate task')
+        const id=newIdentifier()
+        await boards.save([...boards.tasks,{id,name,goal,refs:[]}])
+        return id
+      }}
+      library={library} projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
       gate={{verify:verifyProject,drafts:drafts.read}}
       openProject={row=>{openNext(false);openWorkbench(row.task)}} spaces={spaces} rows={guardedSuggestions} boards={boards.boards} checks={checks}
       skipped={skipped} skip={item=>{
@@ -1592,7 +1634,7 @@ function App() {
       visit={item=>{boards.showCloud(false);openWorkbench(item)}}/>}
     {remote && <RemoteTasks draft={remote} preview={!native} close={()=>setRemote(null)}
       login={()=>{setRemote(null);setSettings('profile')}}/>}
-    {schedules && <SchedulePanel onMergeReview={zh=>{
+    {schedules && <SchedulePanel teamContext={task?{id:task.id,row:cleared.find(p=>p.task.id===task.id),gate:{verify:verifyProject,drafts:drafts.read}}:undefined} onMergeReview={zh=>{
       setSchedules(false)
       boards.showCloud(zh?'merge-zh':'merge')
     }} playbooks={playbooks} initialBook={typeof schedules==='object'?schedules:undefined} remote={draft=>{

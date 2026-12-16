@@ -11,7 +11,7 @@ const amend=change=>{
 }
 
 test('each published starter has matching locales and a usable project brief',()=>{
-  for(const name of ['equity-lab','feedback-triage','opus-astra','pricing-study','release-check','short-video','store-listing']){
+  for(const name of ['equity-lab','feedback-triage','dual-review','opus-astra','pricing-study','release-check','short-video','store-listing']){
     const pair=rows.filter(v=>v.publisher==='canvas'&&v.name===name&&v.version===1)
     assert.deepEqual(pair.map(v=>v.language).sort(),['en','zh-CN'])
     assert.deepEqual(pair[0].parts.map(p=>p.after),pair[1].parts.map(p=>p.after))
@@ -55,4 +55,17 @@ test('refuse repeated keys, including escaped spellings, without confusing colon
   assert.equal(parseTeam(raw).version,1)
   assert.throws(()=>parseTeam(raw.replace('{"format"', '{"permissions":["run"],"format"')),/duplicate key/)
   assert.throws(()=>parseTeam(raw.replace('"id":"p1"', '"\\u0069d":"p2","id":"p1"')),/duplicate key/)
+})
+
+test('the independent reviewer waits for one result without gaining authority',()=>{
+  const pair=rows.filter(row=>row.publisher==='canvas'&&row.name==='dual-review'&&row.version===1)
+  assert.equal(pair.length,2)
+  for(const item of pair){
+    assert.deepEqual(item.parts.map(p=>p.after),[[],['p1']])
+    assert.equal(item.parts[1].kind,'review')
+    assert.deepEqual(item.permissions,[])
+    const brief=makeBrief(item)
+    assert(brief.includes(item.parts[1].acceptance))
+    assert(brief.includes(item.goal))
+  }
 })

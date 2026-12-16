@@ -1,0 +1,180 @@
+import {test,expect,type Page} from '@playwright/test'
+
+const panel=(p:Page)=>p.locator('.next-dialog')
+const button=(p:Page,name:string)=>panel(p).getByRole('button',{name,exact:true})
+const form=(p:Page)=>panel(p).locator('.team-builder')
+const flags='10110101011010101001'
+
+async function isolated(p:Page,baseURL:string,zh:boolean){
+  const external:string[]=[]
+  await p.route('**/*',r=>{
+    const url=new URL(r.request().url())
+    if(url.origin===new URL(baseURL).origin)return r.continue()
+    external.push(url.hostname)
+    return r.abort()
+  })
+  await p.addInitScript(zh=>{
+    Object.defineProperty(navigator,'language',{value:zh?'zh-CN':'en-US'})
+    localStorage.setItem('canvas.auto-setup.v1','off')
+    localStorage.setItem('canvas.profile.v1',JSON.stringify({enabled:true,assignments:0,hidden:0,
+      data:{v:1,language:zh?'zh':'en',axis:'topic',priority:'balanced',byTask:{}}}))
+  },zh)
+  return external
+}
+for(const zh of [false,true])test('equity exercise, editable preview and two review gates · '+(zh?'zh':'en'),async({page:p,baseURL},info)=>{
+  const l=(a:string,b:string)=>zh?b:a
+  const external=await isolated(p,baseURL!,zh)
+  await p.goto('/#next')
+  await button(p,l('Team library','团队模板库')).click()
+  const editor=form(p)
+  const entry=editor.locator('.team-industry')
+  await expect(entry).toContainText(l('AI US equity research','AI 美股研究团队'))
+  await p.screenshot({path:info.outputPath(zh?'start-zh.png':'start-en.png')})
+  await entry.click()
+  await expect(editor.locator('.react-flow__node')).toHaveCount(4)
+  await expect(editor.locator('.react-flow__edge')).toHaveCount(4)
+  const sharing=editor.getByLabel(l('Review each handoff before sharing replies','共享回复前逐次确认交接'))
+  await expect(sharing).toBeChecked()
+  const sample=editor.locator('.team-case details')
+  await expect(sample.last().locator('p').first()).toBeHidden()
+  await expect(editor.locator('.team-map .react-flow__node span')).toHaveCount(4)
+  expect(await editor.locator('.team-map .react-flow__node span').evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth))).toBe(true)
+  await p.screenshot({path:info.outputPath(zh?'equity-zh.png':'equity-en.png')})
+  await sample.first().locator('summary').click()
+  await expect(sample.first().locator('pre')).toContainText(flags)
+  await sample.last().locator('summary').click()
+  await expect(sample.last()).toContainText('−24.5')
+  await expect(sample.last()).toContainText(l('Reject','拒绝'))
+  await p.screenshot({path:info.outputPath(zh?'answer-zh.png':'answer-en.png')})
+  await sample.first().locator('summary').click()
+  await sample.last().locator('summary').click()
+  for(const [i,title] of (zh?['研究员','回测员','独立复核员','验收员']:['Research lead','Backtest','Independent audit','Review']).entries()){
+    await button(p,l('Edit role ','编辑角色 ')+(i+1)).click()
+    await expect(editor.getByLabel(l('Role name','角色名称'))).toHaveValue(title)
+    await expect(editor.getByLabel(l('Role instructions','角色职责'))).toHaveValue(new RegExp(flags))
+  }
+  await expect(editor.locator('.team-deps input:checked')).toHaveCount(2)
+  await button(p,l('New task from team','用模板新建任务')).click()
+  const name=editor.getByLabel(l('New task name','新任务名称'))
+  await expect(name).toHaveValue(/DEMO$/)
+  await name.fill('Trial A')
+  const goal=editor.getByLabel(l('New goal','新目标'))
+  const edited=await goal.inputValue()+' [A]'
+  await goal.fill(edited)
+  await button(p,l('Create and review','创建并预览')).click()
+  const pp=panel(p)
+  await expect(pp.getByLabel(l('Project brief','项目目标'))).toHaveValue(edited)
+  await expect(pp.locator('.pp-detail h2')).toHaveText('Trial A')
+  const steps=pp.locator('.pp-assignment > .pp-piece')
+  await expect(steps).toHaveCount(4)
+  await expect(steps.last()).toContainText(l('After 2 + 3','等待步骤 2 + 3'))
+  await expect(steps.locator('pre')).toHaveCount(4)
+  for(const text of await steps.locator('pre').allTextContents()){
+    expect(text).toContain(flags)
+    expect(text).not.toContain('24.5')
+  }
+  await expect(pp.getByLabel(l('Review before sharing replies','共享回复前逐次确认交接'))).toBeChecked()
+  await expect(pp.locator('.pp-run')).toHaveCount(0)
+  await button(p,l('Assign 4 tasks','分派 4 项任务')).click() // Browser demo only
+  const replies=pp.locator('article[data-state=replied]')
+  const confirm=button(p,l('Share replies and continue','确认共享并继续'))
+  await expect(confirm).toBeVisible()
+  await expect(replies).toHaveCount(1)
+  await expect(pp.getByText(l('From step 1 → Step 2','来自步骤 1 → 步骤 2'),{exact:true})).toBeVisible()
+  await expect(pp.getByText(l('From step 1 → Step 3','来自步骤 1 → 步骤 3'),{exact:true})).toBeVisible()
+  await confirm.click()
+  await expect(replies).toHaveCount(3)
+  await expect(pp.getByText(l('From steps 2 + 3 → Step 4','来自步骤 2 + 3 → 步骤 4'),{exact:true})).toBeVisible()
+  await pp.locator('.pp-summaries summary').click()
+  await pp.getByLabel(l('Share from step 2','步骤 2 的共享方式')).selectOption('omit')
+  await pp.locator('.pp-transfer').evaluate(n=>n.scrollIntoView({block:'center'}))
+  await p.screenshot({path:info.outputPath(zh?'gate-zh.png':'gate-en.png')})
+  await pp.getByText(l('Preview message to step 4','预览发给步骤 4 的消息'),{exact:true}).click()
+  await expect(pp.locator('details[open] pre').filter({hasText:flags})).toContainText('reply withheld by reviewer')
+  await confirm.click()
+  await expect(replies).toHaveCount(4)
+  await expect(button(p,l('Accept all replies','通过全部回复'))).toBeEnabled()
+  expect(external).toEqual([])
+})
+
+test('synthetic native bridge · repeat, edit and cancel without dispatch or schedule',async({page:p,baseURL})=>{
+  const external=await isolated(p,baseURL!,false)
+  await p.addInitScript(()=>{
+    const w=window as any
+    w.isTauri=true
+    w.calls=[]
+    w.__TAURI_INTERNALS__={async invoke(name:string){
+      w.calls.push(name)
+      if(name==='snapshot')return {spaces:[],agents:[],scanned:Date.now(),relations:[],warning:null}
+      if(name==='task_record')return 'a'.repeat(40)
+      if(name==='runtime_detect')return ['ollama']
+      if(name==='ollama_models')return ['qwen3-coder:30b']
+      throw Error('Unexpected IPC')
+    }}
+  })
+  await p.goto('/')
+  await p.locator('.nu-shortcut').click()
+  const editor=form(p),name=editor.getByLabel('New task name')
+  for(const suffix of ['',' (2)']){
+    await button(p,'Team library').click()
+    await button(p,'New task from team').click()
+    await name.fill('Other draft')
+    await editor.getByLabel('New goal').fill('Unrelated example')
+    await editor.locator('.team-industry').click()
+    await expect(name).toHaveValue('AI US equity research · DEMO'+suffix)
+    await expect(editor.getByLabel('New goal')).not.toHaveValue(/Unrelated/)
+    await editor.getByLabel('Start from').selectOption('initial')
+    await expect(name).toHaveValue('Other draft')
+    await expect(editor.getByLabel('New goal')).toHaveValue('Unrelated example')
+    await editor.locator('.team-industry').click()
+    await expect(editor.getByLabel('Role name')).toHaveValue('Research lead')
+    await editor.getByLabel('Role name').fill('Lead'+suffix)
+    await button(p,'Create and review').click()
+    await expect(panel(p).locator('.pp-detail h2')).toHaveText('AI US equity research · DEMO'+suffix)
+    await expect(panel(p).locator('.pp-run')).toHaveCount(0)
+    await expect(panel(p).locator('.pp-assignment > .pp-piece').first()).toContainText('Lead'+suffix)
+  }
+  await button(p,'Team library').click()
+  await editor.locator('.team-industry').click()
+  await button(p,'New task from team').click()
+  await expect(name).toHaveValue('AI US equity research · DEMO (3)')
+  await button(p,'Close next up').click()
+  const tasks=await p.evaluate(()=>JSON.parse(localStorage.getItem('canvas.main-tasks.v1')!))
+  expect(tasks).toHaveLength(2)
+  expect(tasks[0].id).not.toBe(tasks[1].id)
+  expect(tasks.map((t:any)=>t.refs)).toEqual([[],[]])
+  const calls:string[]=await p.evaluate(()=>(window as any).calls)
+  expect(calls).toContain('snapshot')
+  expect(calls.filter(n=>/turn|send|resume|message|deliver|prepare_handoff|schedule|dispatch|queue/.test(n))).toEqual([])
+  expect(external).toEqual([])
+})
+
+
+test('reopen a saved exercise in another project without replacing its goal or approving a model',async({page:p,baseURL})=>{
+  const external=await isolated(p,baseURL!,false)
+  await p.goto('/#next')
+  await button(p,'Team library').click()
+  const editor=form(p)
+  await editor.locator('.team-industry').click()
+  await editor.getByLabel('Template name').fill('My DEMO')
+  await editor.getByLabel('Role name').fill('My lead')
+  await button(p,'Save template').click()
+  await expect(editor.getByRole('status')).toContainText('Saved')
+  await p.goto('/#tasks')
+  await p.reload()
+  await p.locator('.task-recommend').click()
+  const brief=panel(p).getByLabel('Project brief')
+  await brief.fill('Reproduce the synthetic demonstration.')
+  await button(p,'Team templates').click()
+  await editor.getByLabel('Start from').selectOption('equity')
+  await expect(editor.getByLabel('Role name')).toHaveValue('Research lead')
+  await expect(editor.locator('.team-case')).toContainText('current project brief stays in place')
+  await editor.getByLabel('Start from').selectOption({label:'My DEMO'})
+  await expect(editor.getByLabel('Role name')).toHaveValue('My lead')
+  await button(p,'Use team').click()
+  await expect(brief).toHaveValue('Reproduce the synthetic demonstration.')
+  await expect(panel(p).locator('.pp-assignment > .pp-piece')).toHaveCount(4)
+  await expect(panel(p).getByLabel('Review before sharing replies')).toBeChecked()
+  await expect(panel(p).locator('.pp-run')).toHaveCount(0)
+  expect(external).toEqual([])
+})

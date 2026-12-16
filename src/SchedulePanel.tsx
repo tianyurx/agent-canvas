@@ -56,7 +56,7 @@ function readBack(data:Inventory,expected:Schedule){
     t.state==='active' && !t.timeZone && t.ruleType===expected.ruleType && t.rule===expected.rule
 }
 type Mode='Calendar'|'Review'|'Active'|'Paused'|'All'|'Local system'|'Check a time'
-export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,remote,close,createTask,projectAction,projectPanel,streams,organize,startChat=false,next,setup,welcome,reviewSetup,repairs}:SetupChatProps & {playbooks:Playbooks; initialBook?:{book:string;goal?:string};createTask:(draft:import("./taskChat").ChatTaskDraft)=>void;close:()=>void;startChat?:boolean;next:(project?:string)=>void}){
+export function SchedulePanel({teamContext,submitOnOpen,playbooks,initialBook,onMergeReview,remote,close,createTask,projectAction,projectPanel,streams,organize,startChat=false,next,setup,welcome,reviewSetup,repairs}:SetupChatProps & {playbooks:Playbooks; initialBook?:{book:string;goal?:string};createTask:(draft:import("./taskChat").ChatTaskDraft)=>void;close:()=>void;startChat?:boolean;next:(project?:string)=>void}){
   const [chat,setChat]=useState(startChat)
   const [chatMounted,setChatMounted]=useState(startChat)
   const dialog=useRef<HTMLDialogElement>(null)
@@ -301,7 +301,7 @@ export function SchedulePanel({submitOnOpen,playbooks,initialBook,onMergeReview,
       <button className="icon-button" aria-label="Refresh schedules" disabled={busy||saving} onClick={()=>setRevision(n=>n+1)}><RefreshCw size={15} className={busy?'spin':''}/></button>
       <button className="icon-button" aria-label="Close schedules" disabled={saving} onClick={close}><X size={18}/></button>
     </header>}
-    {chatMounted && <ScheduleChat submitOnOpen={submitOnOpen} repeat={viewBooks} onMergeReview={onMergeReview} remote={remote} projectPanel={projectPanel} projectAction={projectAction} createTask={createTask} streams={streams} organize={organize} repairs={repairs} open={chat&&!books} next={next} sourceInventory={sourceInventory} inventory={inventory} busy={busy||saving} error={error}
+    {chatMounted && <ScheduleChat teamContext={teamContext} submitOnOpen={submitOnOpen} repeat={viewBooks} onMergeReview={onMergeReview} remote={remote} projectPanel={projectPanel} projectAction={projectAction} createTask={createTask} streams={streams} organize={organize} repairs={repairs} open={chat&&!books} next={next} sourceInventory={sourceInventory} inventory={inventory} busy={busy||saving} error={error}
       setup={setup} welcome={welcome} reviewSetup={startChat && !restore && !saving ? reviewSetup : undefined}
       lock={chatLock} replace={data=>{setRestore(null);setNotice('');select('');return replace(data)}} refresh={()=>setRevision(n=>n+1)}
       failed={()=>{setInventory(initial);setRestore(null);setNotice('');setError('Schedule change unconfirmed. Check the source apps and refresh before continuing.')}}/>}

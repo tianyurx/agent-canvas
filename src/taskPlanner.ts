@@ -83,7 +83,7 @@ function adapt(options:Option[], priority:PlanPriority) {
 
 type Input = {
   text:string; kind?:TaskKind; priority:PlanPriority; availability:Availability
-  catalog:Catalog; rows:Sample[]; now?:number; chosen?:string
+  catalog:Catalog; rows:Sample[]; now?:number; chosen?:string; teamChoices?:boolean
 }
 export function planTask(input:Input) {
   const { text, priority, availability, catalog, rows, chosen, now=Date.now() }=input
@@ -140,10 +140,17 @@ export function planTask(input:Input) {
       if (specialized) add(provider,{...model,model:specialized.id,effort:'medium'},'Listed coding model')
       add(provider,model,light?'Lightest eligible Codex model':deep?'Deep Codex model':'Default model for this Codex account')
       if (light) add(provider,recommend(provider,text,'standard',catalog,now),'Standard Codex model')
+      // Offer other IDs only from this account's current catalog. No
+      // additional ID is ever chosen as a fallback for a saved role.
+      if(input.teamChoices)for(const entry of catalog.models){
+        const effort=['medium','high','low'].find(v=>entry.efforts.includes(v))??''
+        add(provider,{...model,model:entry.id,effort},'Listed for this Codex account')
+      }
       if (!options.some(item=>item.provider===provider)) blocked[provider]='model'
     } else {
       add(provider,recommend(provider,text,level),light?'Light Claude model':deep?'Deep Claude model':'Standard Claude model')
       if (light) add(provider,recommend(provider,text,'standard'),'Standard Claude model')
+      if(input.teamChoices)add(provider,{model:'opus',level,effort:'',reason:'Manual'},'Claude CLI alias · availability and version not confirmed')
     }
   }
   adapt(options, priority)

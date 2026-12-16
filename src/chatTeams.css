@@ -1,0 +1,27 @@
+.sc-chat .ct-panel{display:block;overflow:auto;padding:15px clamp(10px,2vw,24px);font-size:13px;line-height:1.5;color:#d4d4e6;overflow-wrap:anywhere}
+.ct-panel fieldset{margin:0;padding:0;border:0;min-width:0}
+.ct-panel h3{margin:15px 0 7px;font-size:15px}
+.ct-panel [role=alert]{color:#ffb9a7}
+.ct-panel [role=status],.ct-panel small{color:#b7b9d1}
+.ct-panel button{text-align:start;white-space:normal}
+.ct-panel button[aria-pressed=true],.ct-panel .ct-primary{background:#41365f;border-color:#9182cf;color:#eee9ff}
+.ct-panel label,.ct-panel small,.ct-panel select,.ct-panel summary{display:block;margin-block:6px}
+.ct-panel summary{cursor:pointer;color:#bdafff}
+.ct-panel :is(textarea,select,input:not([type=checkbox])){font:inherit;background:#12131a;color:#eeeefa;max-width:100%;border:1px solid #474761;border-radius:6px;padding:6px}
+.ct-panel textarea{width:100%;min-height:56px;resize:vertical;display:block;margin:5px 0}
+.ct-panel input[type=checkbox]{accent-color:#aa97f9;margin-right:7px}
+.ct-panel .ct-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-block:6px}
+.ct-panel .ct-box{padding:12px;background:#20212b;border:1px solid #38394a;border-radius:10px;margin-block:12px}
+.ct-panel .ct-rows{max-height:210px;overflow:auto}
+.ct-panel .ct-map{height:clamp(175px,28vh,290px);min-height:0}
+.ct-panel pre{white-space:pre-wrap;font-size:12px;background:#15151d;padding:10px;max-height:180px;overflow:auto}
+.ct-panel li{margin-block:4px}
+@media(max-width:740px){.ct-panel .ct-map{display:none}.ct-panel .ct-rows{max-height:none}}
+.ct-panel .ct-skill{border-top:1px solid #38394a;padding:6px 0}
+.ct-review fieldset{min-width:0;border:0;margin:0;padding:0}
+.ct-review label,.ct-review details{display:block;margin:12px 0}
+.ct-review textarea{display:block;width:100%;min-height:70px;font:inherit;line-height:1.5;margin-top:6px}
+.ct-review pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c6c4d9}
+.ct-review summary{cursor:pointer;color:#c6b6ff}
+.ct-review .branch-access select,.ct-review label select{margin-left:10px}
+.node-tools .review-trigger{display:inline-flex;gap:5px;align-items:center;color:#c1b2fc;background:#a992ff17;border:1px solid #ac98fc42;border-radius:6px;font-size:12px;font-weight:600;padding:4px 8px}

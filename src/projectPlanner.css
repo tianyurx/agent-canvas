@@ -78,3 +78,12 @@
 .pp-attempt-id {margin:6px 0 0 19px}
 .pp-attempt label {cursor:pointer;line-height:1.5}
 .pp-attempt input {accent-color:var(--accent);width:auto;flex:none}
+
+.pp-route-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px;padding:12px;background:#201e2e;border:1px solid #494266;border-radius:10px}
+.pp-route-grid>strong,.pp-route-grid>p{grid-column:1/-1;margin:0}
+.pp-route-grid>label{display:grid;gap:5px;min-width:0;align-content:start}
+.pp-route-grid>label span,.pp-proof{overflow-wrap:anywhere}
+.pp-route-grid select{width:100%;min-width:0}
+.pp-proof{display:block;margin:6px 0;font-variant-numeric:tabular-nums;color:#b5b7cb}
+.pp-planner-note{padding:8px 11px;background:#29253c;border-radius:8px;line-height:1.5}
+.pp-verdict{border-left:3px solid #aa97fb}

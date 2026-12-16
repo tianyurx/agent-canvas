@@ -2,6 +2,9 @@ import { NextResults, taskIndex, taskName } from './NextResults'
 import { displayName, nameHint } from './nodeNames'
 import type { useArtifacts } from './ArtifactViews'
 import { QuestionShortcut } from './QuestionShortcut'
+import { TeamTemplates } from './TeamTemplates'
+import type { Team } from './agentTeam'
+import { chatLanguage } from './CanvasComposer'
 import { ProjectPlanner, type ProjectProps } from './ProjectPlanner'
 import type { ProjectNext } from './projectNext'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -26,6 +29,7 @@ const preview=!isTauri()
 type Category=NextTask['category']
 type Target=ReturnType<typeof runtime.read>[number]
 type Props=ProjectProps & {
+  createTeamTask:(name:string,goal:string)=>Promise<string>
   library:ReturnType<typeof useArtifacts>; rows:NextTask[]; spaces:Space[]; boards:Map<string,Workbench>; checks:SetupChecks
   skipped:Map<string,string>; skip:(row:NextTask|null)=>void
   drafts:Record<string,string>; recipients:Target[]
@@ -169,6 +173,9 @@ function Assignment({row,live,p,onBusy}:{row:NextTask;live:boolean;p:Props;onBus
 export function NextUp(p:Props) {
   const dialog=useRef<HTMLDialogElement>(null),details=useRef<HTMLDivElement>(null)
   const [projectMode,showProjects]=useState(!!p.initialProject)
+  const zh=chatLanguage()
+  const [teams,showTeams]=useState(false)
+  const [created,setCreated]=useState<{task:string;team:Team}>()
   const [filter,filterBy]=useState<Category|'all'>('all')
   const [scope,setScope]=useState('')
   const [query,search]=useState('')
@@ -204,11 +211,21 @@ export function NextUp(p:Props) {
       <button className="icon-button" aria-label="Close next up" disabled={busy} onClick={p.close}><X size={17}/></button>
     </header>
     {p.failed && <div className="nu-alert" role="alert">Discovery failed. Refresh before assigning from this list.</div>}
-    {!!p.projects.length&&<div className="pp-switch">
-      <button disabled={busy} aria-pressed={projectMode} onClick={()=>showProjects(true)}>Projects · {p.projects.length}</button>
-      <button disabled={busy} aria-pressed={!projectMode} onClick={()=>showProjects(false)}>Sessions · {p.rows.length}</button>
-    </div>}
-    {projectMode&&p.projects.length?<ProjectPlanner {...p}/>:<div className="nu-body">
+    <div className="pp-switch">
+      {!!p.projects.length&&<button disabled={busy} aria-pressed={!teams&&projectMode} onClick={()=>{showTeams(false);showProjects(true)}}>Projects · {p.projects.length}</button>}
+      <button disabled={busy} aria-pressed={!teams&&!projectMode} onClick={()=>{showTeams(false);showProjects(false)}}>Sessions · {p.rows.length}</button>
+      <button disabled={busy} aria-pressed={teams} onClick={()=>showTeams(!teams)}>{zh?'团队模板库':'Team library'}</button>
+    </div>
+    {teams?<div className="nu-detail pp-detail team-library"><TeamTemplates close={()=>showTeams(false)}
+      taskNames={[...p.boards.values()].filter(b=>b.kind==='task').map(b=>b.name)}
+      create={async(team,name,goal)=>{
+        lock(true)
+        try{
+          const task=await p.createTeamTask(name,goal)
+          setCreated({task,team});showProjects(true);showTeams(false)
+        }finally{lock(false)}
+      }}/></div>:
+      projectMode&&p.projects.length?<ProjectPlanner {...p} created={created} initialProject={created?.task??p.initialProject}/>:<div className="nu-body">
       <section className="nu-index">
         <div className="nu-tools">
           <label><Search size={14}/><input placeholder="Search all detected tasks" aria-label="Search detected tasks" disabled={busy}

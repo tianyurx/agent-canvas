@@ -22,7 +22,7 @@ const labels={all:t('All','全部'),research:t('Research','研究'),engineering:
   content:t('Content','内容'),commerce:t('Commerce','电商'),operations:t('Operations','运营'),
   other:t('Other','其他'),local:t('On this device','本机收藏')}
 const kindNames={analysis:'分析',design:'设计',code:'开发',writing:'撰写',debug:'排查',review:'审核',general:'通用'}
-const examples=['equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage','opus-astra']
+const examples=['equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage','opus-astra','dual-review']
 const order=v=>v.publisher==='canvas'?examples.indexOf(v.name):99
 const pretty=v=>JSON.stringify(v,null,2)+'\n'
 const localKey='canvas.team.v1/'
@@ -66,7 +66,8 @@ const icons=[
  'M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4',
  'M3 3h9l10 10-9 9L3 12zM7 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
  'M3 4h18v13H10l-6 4v-4H3zM7 9h10M7 12h6',
- 'M9 3h6v5H9zM12 8v5M4 17v-4h16v4M12 13v4M2 17h4v4H2zM10 17h4v4h-4zM18 17h4v4h-4z'
+ 'M9 3h6v5H9zM12 8v5M4 17v-4h16v4M12 13v4M2 17h4v4H2zM10 17h4v4h-4zM18 17h4v4h-4z',
+ 'M3 4h15v6M3 4v16h6M6 8h7M6 12h3M21 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0M14 16l1.5 1.5 2.5-3'
 ]
 function vector(tag,attrs){
   const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
@@ -197,6 +198,34 @@ async function copy(d,notice,msg){
     notice.textContent=t('Text selected. Copy it manually.','已选中，请手动复制。')
   }
 }
+function reviewExercise(){
+  const quiz=el('section','box')
+  quiz.setAttribute('aria-labelledby','verdict-question')
+  const title=el('strong','',t('Your turn to review · Sample data','轮到你复核 · 模拟数据'))
+  title.id='verdict-question'
+  const prompt=el('p','',t('Remove duplicates without changing the order. A turned [3, 1, 3, 2] into [1, 2, 3]. What would you do?',
+    '去掉重复编号，保留首次出现的顺序。A 把 [3, 1, 3, 2] 变成了 [1, 2, 3]。你会怎么判？'))
+  const actions=el('div','actions'),answer=el('p','')
+  answer.setAttribute('role','status')
+  const options=[
+    [t('Pass','通过'),t('The duplicates are gone, but 3 came first. Sorting changes a required property.','重复项去掉了，但 3 原本排在第一。排序违反了验收条件。')],
+    [t('Return for revision','退回修改'),t('Correct. Ask A to keep the first occurrence of each ID. The expected result is [3, 1, 2].','正确。请 A 按首次出现的顺序保留编号。预期结果是 [3, 1, 2]。')],
+    [t('Ask for evidence','待核实'),t('You can already see that 3 moved. Ask for evidence when the available result cannot settle a check.','这次已有证据，3 的位置变了。如果看不出原输入是否被修改，才需要补充那一项证据。')]
+  ]
+  for(const [label,explanation] of options){
+    const choice=button(label,()=>{
+      for(const b of actions.children){
+        b.setAttribute('aria-pressed',String(b===choice))
+        b.classList.toggle('primary',b===choice)
+      }
+      answer.textContent=explanation
+    })
+    choice.setAttribute('aria-pressed','false')
+    actions.append(choice)
+  }
+  quiz.append(title,prompt,actions,answer)
+  return quiz
+}
 function detail(v,source){
   if(source!=='library'&&location.hash.includes('/'))setHash('')
   const dialog=$('view'),body=$('detail'),actions=$('reviewActions')
@@ -206,6 +235,7 @@ function detail(v,source){
   const info=el('p','source',authorship(v,source)+' · '+family(v)+' · v'+v.version+' · '+v.language)
   body.replaceChildren(title,info,el('p','',v.description))
   if(!isOfficial(v,source))body.append(el('p','caution',t('The file names its author. Check every instruction for unsafe requests before copying.','作者名由文件提供。复制前请逐条检查指令，拒绝索取隐私或要求越权的内容。')))
+  if(isOfficial(v,source)&&v.name==='dual-review'&&v.version===1)body.append(reviewExercise())
   const brief=makeBrief(v)
   const where=t('In 0.42.18, open Next up → Projects, select a saved project and paste into Project brief. Review the breakdown, accounts and permissions before assigning.','在 0.42.18 打开 Next up → Projects，选一个已保存的项目，把简报粘到 Project brief。分派前核对拆分结果、账号和权限。')
   body.append(el('p','box',brief?where:t('This plan cannot be represented exactly as a brief. Use the full JSON or set up the roles manually.','这套分工无法完整转换成简报。请保留 JSON 或按下方分工手动设置。')),
