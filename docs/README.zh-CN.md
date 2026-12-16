@@ -24,6 +24,8 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 
 ## 两个 Agent 的结果，合成一条交接消息
 
+**[源码预览 · 交接（合并上下文）](multi-select/README.zh-CN.md#combine)** · 选中至少两个来源时显示新名称。逐段核对摘录，确认后交给一个接收方。只选一个时仍叫「交接」。
+
 **0.42.18 EA1** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接」合并摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)
 
 [![交接预览按来源列出两份摘录，接收方为设计组。](multi-select/multi-brief-zh.png)](multi-select/README.zh-CN.md)

@@ -63,9 +63,11 @@ export function useAgentBatch({agents,archived,handoff,picking}:Options){
       return true
     }catch{warn(storageError);return false}
   }
+  const combine=(saved?.length??0)>1
   const titles={
     archive:l('Archive','归档'),restore:l('Archived agents','已归档的 Agent'),
-    pause:l('Pause','暂停'),resume:l('Resume','继续'),handoff:l('Hand off','交接'),
+    pause:l('Pause','暂停'),resume:l('Resume','继续'),
+    handoff:combine?l('Hand off (combine)','交接（合并上下文）'):l('Hand off','交接'),
   }
   const reasons={
     missing:unavailable, external:l('External session · no queue control','外部会话 · 无法控制队列'),
@@ -102,7 +104,9 @@ export function useAgentBatch({agents,archived,handoff,picking}:Options){
     ? l('Hide on this device’s canvas. Sessions, files and running work stay intact. Restore from Archived agents.',
         '仅在本机画布隐藏。保留会话和文件，运行中的工作会继续，可从「已归档的 Agent」恢复。')
     :action==='restore'?l('Restore cards to the canvas. Current filters still apply.','恢复节点后仍遵循当前筛选条件。')
-    :action==='handoff'?l('Choose one destination next. Review one combined message before sending.','下一步选择一个接收方，发送前预览合并后的消息。')
+    :action==='handoff'&&combine?l('Combine the selected excerpts into one message for one agent. Review it before sending.',
+        '将所选节点的上下文合并成一条消息，交给一个 Agent。发送前可预览。')
+    :action==='handoff'?l('Choose a destination, then review the message before sending.','请选择接收方，发送前可预览消息。')
     :pause?l('Pause Canvas queues after the current turn. External sessions stay unchanged.','暂停 Canvas 队列，当前轮次会继续执行。外部会话不受影响。')
     :l('Queued messages may run immediately and use model quota.','排队的消息可能立即执行，并使用模型额度。')
   const select=l('Select agents','多选 Agent')

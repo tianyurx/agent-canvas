@@ -232,7 +232,7 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
     <div className="forward-shell">
       <header className="forward-header">
         <span className="forward-mark"><Route size={18}/></span>
-        <div><h2 id="nh-title">{l('Review handoff','确认交接')}</h2>
+        <div><h2 id="nh-title">{multi?l('Review combined handoff','确认合并交接'):l('Review handoff','确认交接')}</h2>
           <p>{l('Only the reviewed message goes to the destination.','目标只会收到你确认的这条消息。')}</p></div>
         <button type="button" disabled={busy} className="icon-button" aria-label={l('Cancel handoff','取消交接')} onClick={close}><X size={17}/></button>
       </header>
@@ -257,7 +257,7 @@ function ReviewDialog({app,pair,close,back,zh}:{app:Props;pair:Pair;close:()=>vo
               {review.context.shortened&&l('Excerpts shown. Review important details. ','已节选，请核对关键信息。')}
               {review.context.fileLimit&&l('File list limited.','文件清单已精简。')}
             </p>}
-            <label className="forward-field">{multi?l('Combined context','合并背景'):l('Context from A','来自 A 的交接内容')}
+            <label className="forward-field">{multi?l('Combined context','合并上下文'):l('Context from A','来自 A 的交接内容')}
               <textarea value={body} rows={7} readOnly={busy} onChange={e=>(recentOnly?editLatest:edit)(e.target.value)}
                 placeholder={l('No recent exchange found. Write a brief here.','未找到近期对话，请填写交接内容。')}/>
             </label>
