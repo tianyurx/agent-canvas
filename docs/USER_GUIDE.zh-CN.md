@@ -2,6 +2,8 @@
 
 **[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
 
+**[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)** · 一份去重结果没有重复项，却改了顺序。你会让它通过吗？先在浏览器里试做，再把两步简报粘到桌面版。 [Canvas Chat 组队和添加监督者图解 · 源码预览，0.42.18 EA1 安装包未包含](preview/reviewer/README.zh-CN.md)
+
 **源码预览** · 当前 0.42.18 EA1 安装包尚未包含新的思考摘要和进度折叠功能。
 
 选中一个 Agent 或子 Agent，打开右侧 **Chat**。展开答复上方的「思考摘要」，查看手机和平板布局检查，以及中间的一条进度。再单独展开 **1 tool call**，看看它读了哪个文件。 [对照五种界面](preview/steps/README.zh-CN.md)

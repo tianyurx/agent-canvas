@@ -2,7 +2,7 @@
 
 [打开模板库](https://canvas.playrill.app/templates-zh.html) · [English](README.md) · [创建和投稿](https://canvas.playrill.app/templates-zh.html#authors) · [文件格式](FORMAT.md)
 
-每套模板包含一个目标、最多四个角色、交接顺序和每一步的验收条件。示例均使用模拟数据。网页不会启动 Agent 或上传文件。
+每份网页模板包含一个目标、最多四个角色、交接顺序和每一步的验收条件。示例均使用模拟数据。网页不会启动 Agent 或上传文件。
 
 | 打开案例 | 可以检查什么 | JSON |
 | --- | --- | --- |
@@ -13,6 +13,15 @@
 | [竞品定价调研](https://canvas.playrill.app/templates-zh.html#canvas/pricing-study) | 团队规模变大后，哪个套餐更省？ | [中文](teams/canvas/pricing-study/v1.zh-CN.json) |
 | [用户反馈分诊](https://canvas.playrill.app/templates-zh.html#canvas/feedback-triage) | 哪些反馈可能是同一问题？还需要什么证据？ | [中文](teams/canvas/feedback-triage/v1.zh-CN.json) |
 | [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra) | 模拟结账时，49 美元商品加上运费后能否用券？重复点击会怎样？ | [中文](teams/canvas/opus-astra/v1.zh-CN.json) |
+| [一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review) | 去重后还有哪些条件要检查？ | [中文](teams/canvas/dual-review/v1.zh-CN.json) |
+
+## 一个做，一个审
+
+要求按首次出现的顺序给编号去重。A 交回 `[1, 2, 3]`，B 用原始输入 `[3, 1, 3, 2]` 复核。去重对了，排序却破坏了要求。B 应指出预期的 `[3, 1, 2]`，让 A 只修这一处。若缺少空列表或原输入不变的依据，先补证据。仅有命名建议时无需返工。
+
+在网页点「改成我的模板」，换掉目标和验收条件。复制简报后，在桌面版核对两步的先后顺序和模型，勾选 **Review before sharing replies**。这里只用模拟数据。0.42.18 EA1 需手动交回修改，简报不会锁定模型、自动返工或发布。
+
+[查看源码预览图解](../docs/preview/reviewer/README.zh-CN.md)，学习从对话选模板、保存多层分工、检查技能和添加监督者。
 
 ## 让一个规划者复核三份答案
 

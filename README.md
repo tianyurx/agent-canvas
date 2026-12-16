@@ -8,6 +8,8 @@ Agent Canvas is an open-source desktop app that puts coding tasks on one map. Cl
 
 **[Team template library](https://canvas.playrill.app/templates.html)** · Pick a sample, review the roles and paste the brief into **Next up → Projects**. [Try a release review](https://canvas.playrill.app/templates.html#canvas/release-check) or [share your own template by PR](templates/README.md). [Opus Planner + Astra Workers](https://canvas.playrill.app/templates.html#canvas/opus-astra) (manual model selection).
 
+**[One builds, one reviews](https://canvas.playrill.app/templates.html#canvas/dual-review)** · The output has no duplicates, but the order changed. Would you accept it? Try the review in your browser, then copy the two-step brief into the desktop app. [Canvas Chat and Add reviewer · Source preview, not included in 0.42.18 EA1](docs/preview/reviewer/README.md)
+
 ## What did the agent check before saying “Ready for review”?
 
 **Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.

@@ -8,6 +8,8 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 
 **[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
 
+**[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)** · 一份去重结果没有重复项，却改了顺序。你会让它通过吗？先在浏览器里试做，再把两步简报粘到桌面版。 [Canvas Chat 组队和添加监督者图解 · 源码预览，0.42.18 EA1 安装包未包含](preview/reviewer/README.zh-CN.md)
+
 ## Agent 说「可以验收了」，它检查了什么？
 
 **源码预览** · 当前 0.42.18 EA1 安装包尚未包含新的思考摘要和进度折叠功能。

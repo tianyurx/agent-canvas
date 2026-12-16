@@ -53,8 +53,8 @@ export function TeamTree({draft,docs,zh,edit}:{draft:Candidate;docs:TeamDocument
         .map(p=>p!==active&&p.id!==active.id&&p.group===active.id?{...p,group:rows.find(r=>r!==active&&r.group===active.id)!.id}:p)})
   }
   return <>
-    <div className="ct-line"><b>{rows.length} {l('agents','人')} · {graph.levels} {l('levels','层')} · {graph.waits} {l('waits','条等待')}</b>
-      <span>{graph.steps.length} {l('planned calls · max 2 at once','次计划调用 · 同时最多 2 路')}</span></div>
+    <div className="ct-line"><b>{rows.length} {l(rows.length===1?'agent':'agents','人')} · {graph.levels} {l(graph.levels===1?'level':'levels','层')} · {graph.waits} {l(graph.waits===1?'wait':'waits','条等待')}</b>
+      <span>{graph.steps.length} {l(graph.steps.length===1?'planned call · max 2 at once':'planned calls · max 2 at once','次计划调用 · 同时最多 2 路')}</span></div>
     <div className="ct-line"><button aria-pressed={!order} onClick={()=>sequence(false)}>{l('Team','团队')}</button>
       <button aria-pressed={order} onClick={()=>sequence(true)}>{l('Execution order','执行顺序')}</button>
       {!order&&<small>{l('Solid · owner   ┄▶ input','实线 · 归属   ┄▶ 前置交付')}</small>}</div>

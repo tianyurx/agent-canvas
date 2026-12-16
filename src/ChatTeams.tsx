@@ -66,7 +66,7 @@ export function useChatTeams(zh:boolean,context:TeamContext|undefined,say:(user:
     const next=undo&&previous?{...previous,rev:design.rev+1}:{...design,item,rev:design.rev+1}
     keep(undo?undefined:design);set(next)
     if(auto?.enabled&&!item.parts)await autosave({...next.item,name:zh?'团队草稿':'Team draft'})
-    return (diff>0?'+'+diff+' · ':'')+graph.levels+l(' levels · ',' 层 · ')+people.length+l(' agents · ',' 人 · ')+graph.waits+l(' waits',' 条等待')+
+    return (diff>0?'+'+diff+' · ':'')+graph.levels+l(graph.levels===1?' level · ':' levels · ',' 层 · ')+people.length+l(people.length===1?' agent · ':' agents · ',' 人 · ')+graph.waits+l(graph.waits===1?' wait':' waits',' 条等待')+
       (auto?.enabled&&!item.parts?l(' · Draft saved',' · 草稿已保存'):'')
   }
   async function save(title:string){
@@ -124,7 +124,8 @@ export function useChatTeams(zh:boolean,context:TeamContext|undefined,say:(user:
           }
           const item=matches[0]?.item??generated(raw,zh)
           const prompt=install(item,goal)
-          return (matches.length?l('Matched ','匹配 ')+matches[0].why:l('New local draft','本机生成新草稿'))+' · '+item.name+' · '+prompt
+          const label=matches.length?l('Matched ','匹配 ')+item.name:l('New local draft','本机生成新草稿')+' · '+item.name
+          return label+' · '+prompt
         }
       }
     },raw)
@@ -137,7 +138,7 @@ export function useChatTeams(zh:boolean,context:TeamContext|undefined,say:(user:
     {error?<p role="alert">{error}</p>:<p role="status">{message}</p>}
     {single!==undefined?<SkillSuggestions key={single} zh={zh} scope={scope} goal={single}/>:<fieldset disabled={working}>
       {list.length>0&&<div className="ct-line">{list.map(({item,why},i)=><button key={i} aria-pressed={item===design?.item}
-        onClick={()=>note(install(item,draftGoal))}>{item.name} {item.version?'v'+item.version:''} · {source[item.origin]} {why&&' · '+why}</button>)}</div>}
+        onClick={()=>note(install(item,draftGoal))}>{item.name} {item.version?'v'+item.version:''} · {source[item.origin]} {why&&why.toLowerCase()!==item.name.toLowerCase()&&' · '+why}</button>)}</div>}
       {!design&&<p>{l('Try “Check a coupon with Opus and Astra”, then “Add two workers per group, compare after pseudocode”.','试试“帮我验证优惠券门槛，用 Opus 规划、Astra 交叉检查”，然后说“每组再配两名执行者，测试组等伪代码”。')}</p>}
       {auto&&scope&&<label><input type="checkbox" checked={auto.enabled} onChange={e=>{
         const state=e.target.checked

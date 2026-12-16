@@ -2,7 +2,7 @@
 
 [Open the library](https://canvas.playrill.app/templates.html) · [简体中文](README.zh-CN.md) · [Create a template](https://canvas.playrill.app/templates.html#authors) · [File format](FORMAT.md)
 
-A template gives a team one goal, up to four roles, a handoff order and a way to check each result. Try the examples with sample data. The web page runs no agents and uploads no files.
+A web template gives a team one goal, up to four roles, a handoff order and a way to check each result. Try the examples with sample data. The web page runs no agents and uploads no files.
 
 | Open an example | What to check | JSON |
 | --- | --- | --- |
@@ -13,6 +13,15 @@ A template gives a team one goal, up to four roles, a handoff order and a way to
 | [Pricing study](https://canvas.playrill.app/templates.html#canvas/pricing-study) | When does the cheapest plan change with team size? | [en](teams/canvas/pricing-study/v1.en.json) |
 | [Feedback triage](https://canvas.playrill.app/templates.html#canvas/feedback-triage) | Which reports describe the same bug? What still needs evidence? | [en](teams/canvas/feedback-triage/v1.en.json) |
 | [Opus Planner + Astra Workers](https://canvas.playrill.app/templates.html#canvas/opus-astra) | Does shipping make a $49 cart eligible for a coupon? What happens on the second click? | [en](teams/canvas/opus-astra/v1.en.json) |
+| [One builds, one reviews](https://canvas.playrill.app/templates.html#canvas/dual-review) | What else should the reviewer check after removing duplicates? | [en](teams/canvas/dual-review/v1.en.json) |
+
+## One builds, one reviews
+
+Remove duplicate IDs in first-seen order. Agent A returns `[1, 2, 3]` for `[3, 1, 3, 2]`. Agent B spots the sort and asks for `[3, 1, 2]`. If the empty list or unchanged input still needs evidence, ask for it. A naming preference alone can wait.
+
+Choose **Customize** to replace the goal and checks. Copy the brief into the desktop app, verify the two steps and models, and turn on **Review before sharing replies**. The exercise uses sample data. In 0.42.18 EA1, hand corrections back manually. Copying the brief does not pin models, trigger retries or publish anything.
+
+[Explore the source preview](../docs/preview/reviewer/README.md) to select a team in chat, save nested roles, check skills and add a reviewer.
 
 ## Bring three answers back to one planner
 
