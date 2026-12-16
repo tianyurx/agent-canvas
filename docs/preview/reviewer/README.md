@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Try the two-role exercise](https://canvas.playrill.app/templates.html#canvas/dual-review)
 
-**Source preview.** The exercise works in your browser. Build from source to try team selection in Canvas Chat and **Add reviewer**. The 0.42.18 EA1 installers do not include these controls. Screenshots use sample sessions and simulated models.
+**0.42.19 EA1** · Try the exercise in your browser. In the app, select a team in Canvas Chat or choose **Add reviewer** on an existing agent. Screenshots use sample sessions and simulated models.
 
 ## What would you send back?
 
@@ -39,7 +39,7 @@ Choose from all eight examples in **Next up → Team library**. The two-role tem
 
 Confirm the evidence before recording a decision. A bare “PASS” does not establish that the work meets the checks. Naming suggestions can stay optional. Set the correction limit from zero to two. A repeated blocker or an exhausted limit calls for human review. You decide whether to send a rework draft, close the task or publish. Review history stays in the current window. Check receipts before leaving. Restarting the app does not resume a review.
 
-**Using 0.42.18 EA1?** Copy the brief from the web exercise into **Next up → Projects → Project brief** for a saved project. Verify that step 2 waits for step 1. Check both model choices and enable **Review before sharing replies**. The brief carries instructions only. It does not force two different models or start an automatic revision loop.
+**Prefer a text brief?** Copy the brief from the web exercise into **Next up → Projects → Project brief** for a saved project. Verify that step 2 waits for step 1. Check both model choices and enable **Review before sharing replies**. The brief carries instructions only. It does not force two different models or start an automatic revision loop.
 
 ## Bring in a larger team
 

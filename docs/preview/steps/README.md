@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Switch between screenshots on the website](https://canvas.playrill.app/#steps)
 
-**Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.
+**0.42.19 EA1** · Expand progress updates and available provider summaries in Chat.
 
 Select an agent or subagent and open **Chat** on the right. Expand **Reasoning summary** above the reply to see the mobile and tablet checks alongside a progress update. Open **1 tool call** separately to see which file the agent read.
 

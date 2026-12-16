@@ -27,7 +27,7 @@ The check marks show the selected agents. Click again to deselect, or press Esc 
 <a id="combine"></a>
 ## 3. Review one message
 
-**Source preview · Sample data.** Select the Web and Testing cards and choose **Hand off (combine)**. If you remove a card while checking the sources, the toolbar and the dialog switch back to **Hand off** when only one source remains.
+**0.42.19 EA1 · Sample data.** Select the Web and Testing cards and choose **Hand off (combine)**. If you remove a card while checking the sources, the toolbar and the dialog switch back to **Hand off** when only one source remains.
 
 ![Two sources selected with Hand off (combine) in the toolbar.](combine-toolbar.png)
 
@@ -37,7 +37,7 @@ Pick Design as the only recipient. In **Review combined handoff**, A1 and A2 ide
 
 Combining places labeled excerpts in one message. It keeps the original nodes and their hierarchy intact. It makes no extra model call to summarize the text and sends nothing automatically. If the recipient cannot accept a direct message, you get a draft.
 
-**Using 0.42.18 EA1?** Choose **Hand off** for any number of sources. Check the text in **Review handoff**. The screenshot below shows the installed version.
+**Earlier screenshot.** The previous release used **Hand off** and **Review handoff** even for multiple sources.
 
 ![Two labeled sources feed a single Review handoff dialog for Design team.](multi-brief.png)
 

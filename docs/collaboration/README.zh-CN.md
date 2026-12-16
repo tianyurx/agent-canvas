@@ -1,6 +1,6 @@
 # 谁在等？先看哪一步？
 
-[English](README.md) · [官网](https://canvas.playrill.app/zh.html#collaboration) · [0.42.18 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1)
+[English](README.md) · [官网](https://canvas.playrill.app/zh.html#collaboration) · [0.42.19 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.19-ea.1)
 
 打开任务或工作区。以 Studio 工作区的结账页为例，Claude Code 在等你确认手机布局，Codex 还在测试支付表单。
 

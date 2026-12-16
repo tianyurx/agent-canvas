@@ -1,18 +1,20 @@
 # Agent Canvas 使用指南
 
+**[云端会话 →](cloud-sessions/README.zh-CN.md)** 把 Claude 或 Codex 的链接按项目放在一起，给追问选一个上级线程。需要回复时再打开原对话。
+
 **[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
 
-**[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)** · 一份去重结果没有重复项，却改了顺序。你会让它通过吗？先在浏览器里试做，再把两步简报粘到桌面版。 [Canvas Chat 组队和添加监督者图解 · 源码预览，0.42.18 EA1 安装包未包含](preview/reviewer/README.zh-CN.md)
+**[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)** · 一份去重结果没有重复项，却改了顺序。你会让它通过吗？先在浏览器里试做，再把两步简报粘到桌面版。 [0.42.19 EA1 图解 · 在 Canvas Chat 组队和添加监督者](preview/reviewer/README.zh-CN.md)
 
-**源码预览** · 当前 0.42.18 EA1 安装包尚未包含新的思考摘要和进度折叠功能。
+**0.42.19 EA1** · 在 Chat 中展开执行进度和服务商提供的思考摘要。
 
 选中一个 Agent 或子 Agent，打开右侧 **Chat**。展开答复上方的「思考摘要」，查看手机和平板布局检查，以及中间的一条进度。再单独展开 **1 tool call**，看看它读了哪个文件。 [对照五种界面](preview/steps/README.zh-CN.md)
 
-**[源码预览 · 交接（合并上下文）](multi-select/README.zh-CN.md#combine)** · 选中至少两个来源时显示新名称。逐段核对摘录，确认后交给一个接收方。只选一个时仍叫「交接」。
+**[交接（合并上下文）](multi-select/README.zh-CN.md#combine)** · 选中至少两个来源时显示新名称。逐段核对摘录，确认后交给一个接收方。只选一个时仍叫「交接」。
 
-**0.42.18 EA1** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接」合并摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)
+**0.42.19 EA1** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接（合并上下文）」核对摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)
 
-**0.42.18 EA1** · 打开「当前概况」查看哪个会话需要你，再从「协作时间线」查到等待或交接的依据。 [**查看结账页上线示例 →**](collaboration/README.zh-CN.md)
+**0.42.19 EA1** · 打开「当前概况」查看哪个会话需要你，再从「协作时间线」查到等待或交接的依据。 [**查看结账页上线示例 →**](collaboration/README.zh-CN.md)
 
 ## 新手指引
 
@@ -40,7 +42,7 @@
 
 ## 另开分支，还是交给已有的 Agent？
 
-**0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
+**0.42.19 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
 
 右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
 
@@ -51,25 +53,25 @@
 [查看三步图解](branches/README.zh-CN.md) · [在官网放大查看](https://canvas.playrill.app/zh.html#branches)
 
 <!-- workspace-preview -->
-**0.42.18 EA1 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
+**0.42.19 EA1 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
 
-区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用模拟数据。
+区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。0.42.19 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用模拟数据。
 
-**0.42.18 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
+**0.42.19 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
 目录多写了一层、同一行省略了截图目录，或只写了编号范围的末尾？选择 **Rescan outputs** 重新扫描。Canvas 先核对原路径，无法确认就跳过，已有收藏保持不变。
 
 [中文首页](README.zh-CN.md) · [English](USER_GUIDE.md) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [安装](INSTALL.zh-CN.md) · [隐私](PRIVACY.md) · [构建](BUILD.md)
 
-**0.42.18 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
+**0.42.19 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
 
-核对技能文件，选择验收规则，检查简报后再发送。 0.42.18 EA1 已提供这些功能。Conductor 集成限 Mac。
+核对技能文件，选择验收规则，检查简报后再发送。 0.42.19 EA1 已提供这些功能。Conductor 集成限 Mac。
 
 **[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
 
 **抢先体验版** · 可以在浏览器里[跟进一次模拟发布](#跟进一次发布)，也可以在桌面端[查找自己的会话](#查找会话)。浏览器演示使用模拟数据，发送操作也会模拟。桌面端的真实客户端可能把上下文发给服务商并产生费用。
 
-**[0.42.18 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 在 **Chat** 阅读最新回复，遇到失败可展开工具组，或用 **Activity → Tools only** 筛选。**Copy** 保留 Markdown 原文。记录超过 2 MiB 或有内容缺失时，请回原应用核对。 0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+**[0.42.19 · 抢先体验 · 导出结果是谁核对的？](preview/reports/README.zh-CN.md)** 母 Agent 关联 4 项成果。切换到子 Agent，核对两种屏幕尺寸的结果，打开 `review.md`。 在 **Chat** 阅读最新回复，遇到失败可展开工具组，或用 **Activity → Tools only** 筛选。**Copy** 保留 Markdown 原文。记录超过 2 MiB 或有内容缺失时，请回原应用核对。 0.42.19 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 **查看引用文件** · **Chat** 和 **Next up** 里的 Codex 文件引用会显示为文件名。点文件名可查看或复制路径，Canvas 不会读取文件。展开 **Memory sources** 可查看引用位置和说明。默认点 **Copy** 保留正文与文件名，省略已识别的引用标记。点 **Original** 可查看并复制带路径和来源记录的原文，点 **Formatted** 返回。代码示例和不完整的标记仍保留在正文中。
 
@@ -77,9 +79,9 @@
 
 **只转交本轮问答** · 可选取最新问题和对应答复。来源变动时先复核草稿。通过实时回执可以单独撤回排队消息，或请求在本机停止已提交的这一轮。远端可能仍在执行。 [对照两种回执](preview/forwarding/README.zh-CN.md)
 
-Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.18 EA1 中提供此功能。
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.19 EA1 中提供此功能。
 
-**设置反馈 · 0.42.18**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
+**设置反馈 · 0.42.19**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
 
 ## 在 Canvas chat 创建主任务
 
@@ -160,7 +162,7 @@ Canvas 会按所有相关项目的许可检查实际选出的模型，转交、�
 
 ## 找到 Codex 主对话
 
-> 0.42.18 EA1 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
+> 0.42.19 EA1 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
 
 两个 Codex 节点可能同名。标有 **Side chat** 的节点是单独的侧对话。选中后，点击 Chat 页签上方的 **View main chat**，就能在画布中定位对应的主对话。按钮同时显示主对话状态。两边的消息和草稿各自保留。如果缺少主对话或无法唯一确定，检查 **Standalone sessions** 筛选或回到原客户端查看。Canvas 不会按同名猜测。
 
@@ -170,7 +172,7 @@ Codex 可能把长会话分成多个文件。如果这些文件属于同一条�
 
 ## 查看不同平台的用量
 
-> 0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+> 0.42.19 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 点击顶部 **Usage**，窄窗口下是仪表盘图标。选中单个会话，展开右侧 **Session details → Token usage**，点 **View platform usage** 也能打开用量总览。**Context** 表示该会话的上下文占用率，**Est.** 表示会话记录提供的估算费用。
 
@@ -180,7 +182,7 @@ Codex 可能把长会话分成多个文件。如果这些文件属于同一条�
 
 ## 整理侧边栏
 
-> 0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+> 0.42.19 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 工作区旁的脉冲、沙漏、红色叹号和空心圆分别表示运行、等待输入、出错和空闲。悬停可查看各状态数量。折叠后仍能看到需关注的数量。月亮表示近期安静，主任务仍由你手动标记完成。
 
@@ -191,7 +193,7 @@ Codex 可能把长会话分成多个文件。如果这些文件属于同一条�
 
 ## 在画布上把任务交给另一个 Agent
 
-> 0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+> 0.42.19 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
 
 选中 A，展开右侧 **Session details** 或 **Subagent details**，点 **交接**（英文为 **Hand off**，Conductor 来源为 **Hand off on canvas**）。顶部会显示 A 的名字。可以切换工作区或展开分支，直接点接收方 B，或用键盘选中 B 后按回车。按 Esc 可取消。
 
@@ -255,9 +257,9 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 | 查阅编辑器对话 | 搜索 VS Code Chat 或 GitHub Copilot CLI，选择可用的 **View recent sessions**。原编辑器仍然控制原对话。 |
 | 启动新会话 | 选择已安装的客户端，或先规划任务。对于支持 Agent Client Protocol（ACP）的客户端，**Check protocol** 会启动命令并测试初始化。登录状态和实际任务需另行确认。 |
 
-独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49623078014)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
+独立会话支持读取 Claude Code、Codex、Antigravity、Muse、VS Code Chat 和 Copilot CLI 的部分记录。仅凭最近更新时间，无法判断对应进程是否还在运行。[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49722432692)使用了六组模拟会话。实际读取范围取决于客户端版本和本地格式。
 
-> 0.42.18 EA1 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
+> 0.42.19 EA1 · [三条对话同名，哪一条正在工作？](preview/workspace/README.zh-CN.md)
 
 顶部 **Working** 统计当前视图中的执行中 Agent，包含折叠分支。Conductor 提供自己的状态。独立 Codex 会话和原生子 Agent 依据近 90 秒的回合开始或执行记录判断。如果本机历史与日志末尾一致，并且同一回合仍在进行，静默时最多保留到最后一次执行记录后 5 分钟。完成、最终回复或中断会清除运行标记。
 
@@ -304,7 +306,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 ### 验收接续结果 · 0.41.0
 
-本例需要在 Mac 上安装 Conductor。请使用 0.42.18 Apple 芯片版。
+本例需要在 Mac 上安装 Conductor。请使用 0.42.19 Apple 芯片版。
 
 在 Mac 上用本地 Conductor 接续后，查看 **Reply received** 下方的提示。若本地记录未匹配，重试前先核对 Codex 原线程。在 **Handoffs** 或 **Latest Codex turn** 中展开 **Your review → Review files & tests**，对比关联文件的基线，或打开自己运行测试生成的 JUnit XML 报告。[查看失败用例与修复结果](preview/review/README.zh-CN.md)。
 

@@ -1,6 +1,6 @@
 # What needs attention? How did it get here?
 
-[简体中文](README.zh-CN.md) · [Website](https://canvas.playrill.app/#collaboration) · [0.42.18 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1)
+[简体中文](README.zh-CN.md) · [Website](https://canvas.playrill.app/#collaboration) · [0.42.19 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.19-ea.1)
 
 Open a task or workspace. In this sample checkout release, Claude Code is waiting on mobile layout approval while Codex is testing the payment form.
 

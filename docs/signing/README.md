@@ -1,6 +1,6 @@
-# Verify Agent Canvas 0.42.18 EA1
+# Verify Agent Canvas 0.42.19 EA1
 
-[简体中文](README.zh-CN.md) · [Install](../../INSTALL.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/SHA256SUMS.txt.asc)
+[简体中文](README.zh-CN.md) · [Install](../../INSTALL.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.19-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/SHA256SUMS.txt.asc)
 
 ~~~text
 05CA213F4ED04A847DB939CB4C65B801BFF9268A
@@ -17,8 +17,8 @@ Use PowerShell with GnuPG on PATH. This checks both ZIP and MSI in a temporary k
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
-$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1'
-$name = 'Agent-Canvas-0.42.18-Windows-x64'
+$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1'
+$name = 'Agent-Canvas-0.42.19-Windows-x64'
 $work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 Push-Location $work.FullName
 try {
@@ -33,9 +33,9 @@ try {
         gpg.exe --no-options --batch --homedir ./gnupg --no-default-keyring --keyring ./agent-canvas-release.gpg --verify $sig $file
         if ($LASTEXITCODE -ne 0) { throw 'Bad signature' }
     }
-    Confirm-CanvasFile "$name.zip.asc" "$name.zip" 'd807ef7067894701c03826968986c2852abe3b823bbe2b1f21229c9bfa7a578c'
+    Confirm-CanvasFile "$name.zip.asc" "$name.zip" '050dd9742906c67e3746dffe2c1da7a8ffdeb77a12b742fe22d1a8fe4c908327'
     Expand-Archive "$name.zip" -DestinationPath .
-    Confirm-CanvasFile "$name.msi.asc" "$name/$name.msi" '07811d148168adfe44126b859da8af5aa1f3053523586ad4c4299b5b85b3e132'
+    Confirm-CanvasFile "$name.msi.asc" "$name/$name.msi" 'c49e1efcb17a3572b010e968c24fdab8f7e8f6d4bbb3cb44ea138b1b940263a5'
     Write-Host "Verified files in $work\$name"
 } finally {
     Pop-Location
@@ -46,7 +46,7 @@ try {
 
 ### APT
 
-This optional project repository signs its metadata with a dedicated key. APT verifies the index and package hashes. Revision 0.42.18-1 adds notices and packaging metadata with the same application as the ZIP. Pick one installation method. This setup adds a scoped key, a package preference and a repository entry.
+This optional project repository signs its metadata with a dedicated key. APT verifies the index and package hashes. Revision 0.42.19-1 adds notices and packaging metadata with the same application as the ZIP. Pick one installation method. This setup adds a scoped key, a package preference and a repository entry.
 
 ~~~bash
 (
@@ -69,10 +69,10 @@ apt-cache policy universal-agent-canvas
 )
 ~~~
 
-Check that 0.42.18-1 comes from canvas.playrill.app before choosing to install.
+Check that 0.42.19-1 comes from canvas.playrill.app before choosing to install.
 
 ~~~bash
-sudo apt-get install universal-agent-canvas=0.42.18-1
+sudo apt-get install universal-agent-canvas=0.42.19-1
 ~~~
 
 To remove this source while keeping the installed app
@@ -91,16 +91,16 @@ To skip repository setup, use curl, unzip and gpgv to verify the original ZIP an
 set -eu
 folder=$(mktemp -d)
 cd "$folder"
-base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1
-name=Agent-Canvas-0.42.18-Ubuntu-24.04-amd64
+base=https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1
+name=Agent-Canvas-0.42.19-Ubuntu-24.04-amd64
 for f in agent-canvas-release.gpg "$name.zip" "$name.zip.asc" "$name.deb.asc"; do
   curl -qfsSL --proto '=https' --proto-redir '=https' "$base/$f" -o "$f"
 done
 echo "c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475  agent-canvas-release.gpg" | sha256sum -c -
-echo "d22649de8c3e29556270053b35a6067cfecea708a2239e2b493f6936672400a8  $name.zip" | sha256sum -c -
+echo "cd12e3e945fa6ac554ed84cd9cef25483e7ea77560faf90ca15c277b5ff897f2  $name.zip" | sha256sum -c -
 gpgv --keyring "$PWD/agent-canvas-release.gpg" "$name.zip.asc" "$name.zip"
 unzip -q "$name.zip"
-echo "13cff4ab58833d506f072c7165abeea64ea6003ca4a77b63fed6013c28ffca85  $name/$name.deb" | sha256sum -c -
+echo "9847c8df281e6060788cf6520ffdce8f7e637a123cb3ff2bc62aa2ae03046d25  $name/$name.deb" | sha256sum -c -
 gpgv --keyring "$PWD/agent-canvas-release.gpg" "$name.deb.asc" "$name/$name.deb"
 printf 'Verified files in %s/%s\n' "$folder" "$name"
 )

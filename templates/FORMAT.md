@@ -36,4 +36,4 @@ Publisher names in files are self-declared. Mark local imports as unverified, in
 
 The format carries no accounts, target sessions, model choices, approvals, resource grants, layout, attachments or scheduling. Rebuild layout locally, leave providers and priority unset, and ask before sharing replies. Never assign or update automatically. Review the actual instructions even if validation passes.
 
-The web editor exports JSON. The 0.42.18 text bridge encodes only plans whose dependencies can be expressed as consecutive groups of parallel steps within the 1,500-character brief. A role’s title and check travel in its instructions. Model selection, task classification and check fields are determined locally by the desktop planner.
+The web editor exports JSON. The 0.42.19 text bridge encodes only plans whose dependencies can be expressed as consecutive groups of parallel steps within the 1,500-character brief. A role’s title and check travel in its instructions. Model selection, task classification and check fields are determined locally by the desktop planner.

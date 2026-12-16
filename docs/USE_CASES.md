@@ -1,16 +1,18 @@
 # 12 ways to use Agent Canvas
 
-**Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.
+**[Cloud sessions →](cloud-sessions/README.md)** Save Claude and Codex links by project, connect a follow-up to its parent and reopen the original conversation.
+
+**0.42.19 EA1** · Expand progress updates and available provider summaries in Chat.
 
 **Review a page preview** · The agent says it is ready. Check which layouts it mentioned and which file it opened, then test the page on both screens. [Inspect the sample turn](preview/steps/README.md)
 
-Web and Testing both have a “Release checklist”. Select the two cards and give Design one brief to review. **0.42.18 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](multi-select/README.md)
+Web and Testing both have a “Release checklist”. Select the two cards and give Design one brief to review. **0.42.19 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off (combine)** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](multi-select/README.md)
 
-**Review a checkout release** · **0.42.18 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](collaboration/README.md)
+**Review a checkout release** · **0.42.19 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](collaboration/README.md)
 
 ## Start a branch or hand off to an existing agent?
 
-**0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
+**0.42.19 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
 
 Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
 
@@ -18,21 +20,21 @@ Simulated data. Branches last for this window. Long chats may be excerpted. Use 
 
 [See the three steps](branches/README.md) · [Open the gallery](https://canvas.playrill.app/#branches)
 
-**0.42.18 EA1 · [Find a screenshot from an agent reply](preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
+**0.42.19 EA1 · [Find a screenshot from an agent reply](preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
 A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
 
 [简体中文](USE_CASES.zh-CN.md) · [Run the demo](../README.md#run-the-demo) · [Screens](preview/README.md) · [User guide](USER_GUIDE.md)
 
-**0.42.18 · Early Access 1 · [Which order came last, 850 or 900?](preview/last-order/README.md)**
+**0.42.19 · Early Access 1 · [Which order came last, 850 or 900?](preview/last-order/README.md)**
 
-Two rows still count as two when reversed. Try the sample brief to catch a wrong final order. Available in 0.42.18 EA1.
+Two rows still count as two when reversed. Try the sample brief to catch a wrong final order. Available in 0.42.19 EA1.
 
 **[All workspaces, grouped by project](preview/workbenches/README.md)** · Which workspace is waiting? Follow the travel branch in Daily, then check the independent Codex entry. [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
 
 **Try one without an account.** Start the source demo, open **Canvas chat** and paste the first example. The browser uses sample jobs and simulated replies. Reload to reset it. For a specific example, append the indicated path to the local server address and open it in a fresh tab.
 
-0.42.18 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Local Conductor features require macOS. Real assignments can incur charges.
+0.42.19 EA1 · Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Local Conductor features require macOS. Real assignments can incur charges.
 
 Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](preview/organize/README.md).
 
@@ -72,7 +74,7 @@ Claude Code is writing a welcome email while Codex checks the signup form. Ask C
 
 **Check** that searching **Tasks** for `landing` returns the project. The file should appear as a deliverable. A manual link alone records no agent activity.
 
-**[0.42.18 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Available in 0.42.18 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+**[0.42.19 · Early Access · Which agent checked the export?](preview/reports/README.md)** Select the parent to see four linked items. Select its subagent to check the two screen sizes and open `review.md`. Available in 0.42.19 EA1 for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
 
 ## Parallel work
 
