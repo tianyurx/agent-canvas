@@ -1,58 +1,60 @@
-# Universal Agent Canvas
+# Agent Canvas
 
-**Claude Code and Codex are both working. Who’s waiting on whom, and what needs your attention?**
+<a id="universal-agent-canvas"></a>
 
-Agent Canvas is an open-source desktop app that puts coding tasks on one map. Click a card to read the reply and inspect linked files. Follow an arrow to see why a task had to wait. Before handing work to another agent, review exactly what it will receive.
+[**Try the demo**](https://canvas.playrill.app/quick-start.html) · [Download](#download) · [Guide](docs/USER_GUIDE.md) · [简体中文](docs/README.zh-CN.md)
 
-[简体中文](docs/README.zh-CN.md) · **[Try the seven-step guide](https://canvas.playrill.app/quick-start.html)** · [Full-size screenshots](docs/quick-start/README.md) · [Download](#download) · [User guide](docs/USER_GUIDE.md)
+**See what’s blocking your AI agents.** Track Claude Code, Codex and other coding agents on one map. See who’s waiting, who changed a file and what to hand off next. Free and open source.
 
-**[Team template library](https://canvas.playrill.app/templates.html)** · Pick a sample, review the roles and paste the brief into **Next up → Projects**. [Try a release review](https://canvas.playrill.app/templates.html#canvas/release-check) or [share your own template by PR](templates/README.md). [Opus Planner + Astra Workers](https://canvas.playrill.app/templates.html#canvas/opus-astra) (manual model selection).
+<a href="https://canvas.playrill.app/?utm_source=github&amp;utm_campaign=repo#conductor"><img src="docs/overview/wait-en.png" alt="Simulated release review. Claude Code on main waited for Codex on feat/export. Open the interactive map." width="534"></a>
 
-**[One builds, one reviews](https://canvas.playrill.app/templates.html#canvas/dual-review)** · The output has no duplicates, but the order changed. Would you accept it? Try the review in your browser, then copy the two-step brief into the desktop app. [Canvas Chat and Add reviewer · Source preview, not included in 0.42.18 EA1](docs/preview/reviewer/README.md)
+Claude Code was waiting for Codex. [Explore the example](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#conductor) to compare the wait, the messages and the shared file.
 
-## What did the agent check before saying “Ready for review”?
+**Already using Conductor?** On Mac, map your existing workspaces without moving them. Standalone sessions work on macOS, Windows and Ubuntu.
 
-**Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.
+## Download
 
-Select an agent or subagent and open **Chat** on the right. Expand **Reasoning summary** above the reply to see the mobile and tablet checks alongside a progress update. Open **1 tool call** separately to see which file the agent read.
+[**0.42.18 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt)
 
-If the session records thinking without a readable summary, Canvas shows **No summary**. It never fills in missing text.
+| Download | Verification |
+| --- | --- |
+| [**macOS Apple Silicon**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-macOS-arm64.dmg) · DMG | Developer ID signed and notarized |
+| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Windows-x64.zip) · ZIP / MSI | OpenPGP only. No Authenticode. |
+| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Ubuntu-24.04-amd64.zip) · ZIP / DEB | OpenPGP and signed APT |
 
-<img src="docs/preview/steps/open.png" width="365" alt="Simulated session · Two Codex summaries and one update above the reply">
+[Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
 
-Simulated session · [Compare five Chat views](https://canvas.playrill.app/#steps) · [Read the guide](docs/preview/steps/README.md)
+No sign-in required. Verify the package before installation. On first launch, automatic checks can run installed clients, which may contact their providers. [Review privacy settings](docs/PRIVACY.md).
 
-## Two agents, one handoff
+<details>
+<summary>First launch, platform limits and downloads with an agent</summary>
 
-**[Source preview · Hand off (combine)](docs/multi-select/README.md#combine)** appears when you select two or more sources. Check the labeled excerpts in one message for one recipient. With a single source, the button reads **Hand off**.
+[Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49623078014)
 
-**0.42.18 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](docs/multi-select/README.md)
+Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 
-[![Two labeled sources feed a single Review handoff dialog for Design team.](docs/multi-select/multi-brief.png)](docs/multi-select/README.md)
+**Download with an agent**
 
-*Sample data. If direct sending is unavailable, the message stays a draft.*
+> Read <https://canvas.playrill.app/llms.txt> and select the exact OS and CPU in <https://canvas.playrill.app/downloads.json>. Download and verify the package and its contents. Report the paths and hashes, then stop before installing.
 
-## What needs attention? How did it get here?
+### First launch
 
-**0.42.18 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](docs/collaboration/README.md)
+Canvas automatically checks local tools, sign-ins, Ollama models, schedules and extensions. Installed clients may contact their providers. Choose **Review setup** to inspect the results or **Turn off** to stop automatic checks. Closing the message with **×** leaves checks on. After upgrading from 0.16, check this preference again.
 
-[![The timeline distinguishes a past wait request from a message with a confirmed receipt.](docs/collaboration/task-trail.png)](docs/collaboration/README.md)
+Your preferences stay on this device. Cloud sign-in and sync are disabled in these builds. Read [what Canvas can see](docs/PRIVACY.md) and [how to control discovery](docs/USER_GUIDE.md#first-launch) before opening a sensitive project.
 
-*Simulated sessions. A past wait can already be over.*
-
-## Start a branch or hand off to an existing agent?
-
-**0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
-
-Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
-
-[![Branch and Hand off on the Codex card in Web](docs/branches/node-menu.png)](docs/branches/README.md)
-
-Simulated data. Branches last for this window. Long chats may be excerpted. Use **View source** to go back.
-
-[See the three steps](docs/branches/README.md) · [Open the gallery](https://canvas.playrill.app/#branches)
+</details>
 
 ## Quick start
+
+[Try the seven-step guide](https://canvas.playrill.app/quick-start.html) on your phone or computer. It uses sample data and sends no messages or model requests.
+
+1. [Find the blocker](https://canvas.playrill.app/quick-start.html#step-5). Follow **Wait** from the review to the export task and check the latest reply.
+2. [Inspect the result](https://canvas.playrill.app/quick-start.html#step-1). Open the Codex card and compare **Chat** with the files in **Artifacts**.
+3. [Hand off just the task](https://canvas.playrill.app/quick-start.html#step-6). Keep “Verify all 12 CSV files,” remove the logo discussion and review the recipient before sending.
+
+<details>
+<summary>All seven steps with screenshots and a handoff exercise</summary>
 
 Have Codex check 12 CSV files and Claude Code review the results. Use **Message** to ask Codex a question. Use **Canvas chat** to plan work for both agents.
 
@@ -62,26 +64,33 @@ Have Codex check 12 CSV files and Claude Code review the results. Use **Message*
 
 Try it on a phone or computer without signing in. The walkthrough uses sample data, sends no messages and uses no model quota. The in-app tour is a development preview and is not included in current downloads.
 
-Use Conductor on your Mac as usual and follow branches, messages and file changes across workspaces. You can also use standalone sessions, bring in editor chats or ask a local Ollama model to review a brief. See the [35 harness profiles](docs/HARNESSES.md) for what each tool supports.
+[Full-size screenshots](docs/quick-start/README.md) · [Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-[Harness catalog](docs/HARNESSES.md) · [Features](#what-you-can-do) · [Try a handoff](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) · [Run the demo](#run-the-demo) · [Discord](https://discord.gg/HWZ74q8RAe)
+</details>
 
-## Release notes and development previews
+## What you can do
 
-<!-- workspace-preview -->
-**0.42.18 EA1 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+- **Organize work across projects.** [Group branches](docs/USER_GUIDE.md#follow-a-release) and [trace the collaboration timeline](docs/collaboration/README.md).
+- **Combine results.** [Select several agents](docs/multi-select/README.md), edit one message and review exactly what the next agent will receive.
+- **Split a task between two agents.** [Try a builder and a reviewer](https://canvas.playrill.app/templates.html#canvas/dual-review) or [browse eight team templates](https://canvas.playrill.app/templates.html).
 
-Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. 0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
+<details>
+<summary>Seven common questions about files, handoffs, schedules and models</summary>
 
-**0.42.18 EA1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
+| Your question | Where to start |
+| --- | --- |
+| Which branch is blocking a release? | [Group branches into a main task](docs/USER_GUIDE.md#follow-a-release) and trace a recorded message or wait to its source. |
+| Who worked on this image or site? | [Inspect an artifact](docs/USER_GUIDE.md#shared-files-and-sites) to distinguish a file change, a mention and a manual link. |
+| Can Codex pick up a Claude Code task? | [Compare the receiving tools](#hand-off-a-release) and decide how much context to share. |
+| Did an interrupted handoff reach its destination? | [Check the receipt and target](docs/USER_GUIDE.md#interrupted-handoffs) before sending another copy. |
+| Which schedules might overlap? | [Compare upcoming starts](docs/USER_GUIDE.md#schedules) and preview changes to supported Mac jobs. System jobs are read-only. |
+| Why does a skill work in only one project? | [Compare skills, plugins and MCP servers](docs/USER_GUIDE.md#skills-and-agent-files) and review the workspace files behind them. |
+| Which model worked for similar tasks? | [Inspect local outcomes](docs/USER_GUIDE.md#models-and-results), including rework, elapsed time and reported usage. |
 
-A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
+</details>
 
-**0.42.18 · Early Access 1 · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
-
-Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Available in 0.42.18 EA1. [See the example on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
-
-[![Two sample skill files disagree on which order comes last.](docs/preview/last-order/lo-review.png)](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
+<details>
+<summary>Walkthroughs for workspaces, waits and shared files</summary>
 
 **0.42.18 EA1 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
 
@@ -99,121 +108,46 @@ Find a project on a green card. Click its number to expand workspaces in place, 
 
 **One file, three sessions.** Two sessions recorded changes to `canvas.png`. The third only mentioned it. [Inspect the shared file](docs/preview/README.md#follow-a-shared-file).
 
-**[35 harness profiles](docs/HARNESSES.md)** include **31 Agent Client Protocol (ACP) profiles** for tools such as Gemini CLI, GitHub Copilot CLI, OpenCode, Qwen Code and Kimi Code. You can also browse **6 local session sources**, including VS Code Chat. Some agents offer multiple connection methods. [See how five agents initialized on Mac](https://github.com/tianyurx/agent-canvas/discussions/8) or share your results.
+### What needs attention? How did it get here?
 
-**Claude Code hits a limit with one CSV row left to check.** [Try handing the task to Codex in your browser](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo). See which tools are missing, choose a brief or the full transcript, then preview what you would share. The simulation uses sample data without a login or model calls. You can also [try three handoff questions](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#challenge).
+**0.42.18 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](docs/collaboration/README.md)
 
-**[8 hands-on tutorials](docs/tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+[![The timeline distinguishes a past wait request from a message with a confirmed receipt.](docs/collaboration/task-trail.png)](docs/collaboration/README.md)
 
-## Which agent checked the export?
-
-**[Agent reports](docs/preview/reports/README.md)** · Which agent checked the export? [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
-
-**0.42.18 EA1** · Available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Both examples use simulated Conductor sessions on macOS.
-
-The parent prepared a website. Its subagent checked the mobile and desktop layouts. Select either one to read its latest reply in **Chat** and inspect its own **Artifacts**.
-
-[![The selected Codex subagent shows its mobile and desktop checks and one linked report, review.md. Simulated data.](docs/preview/reports/child.png)](docs/preview/reports/README.md)
-
-Copy keeps the original Markdown. Tool calls start collapsed with a failure count. Open **Activity → Tools only** to inspect the calls and their results. [Compare both screenshots](docs/preview/reports/README.md) · [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
-
-## Forwarding · Can I take back a forwarded message?
-
-Available in 0.42.18 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
-
-Send a mobile tester only the question about an expired link. Choose the excerpt in **Forward** and check its receipt under **Handoffs → Managed forwards**. Withdraw one queued message or request a local stop after submission. Remote work may continue. [Follow the walkthrough](docs/preview/forwarding/README.md).
-
-[![Simulated receipts show how to withdraw a queued message or request a local stop.](docs/preview/forwarding/choices.png)](docs/preview/forwarding/README.md)
-
-**Settings feedback · 0.42.18** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
-
-## 0.41.1 · Which agent asked the question?
-
-Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
-
-Claude Code and Codex can use the same session ID. In earlier builds, opening one card could show text from the other. Version 0.41.1 checks the source before displaying a question or preparing an excerpt. On earlier builds, open the original conversation to verify each excerpt and recipient before sending. If it looks wrong, cancel the draft. [See both cards, the draft and the reply](docs/preview/session-identity/README.md)
-
-## Grouping and queues
-
-Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](docs/preview/organize/README.md).
-
-Open **View members** to check task names. A quiet log cannot tell you whether a task finished. Pause or resume each managed queue separately. If a Codex follow-up is unconfirmed, check its original thread before trying again. Canvas never resends it automatically.
-
-<a href="docs/preview/organize/README.md"><img src="docs/preview/organize/workstreams-changed.png" width="350" alt="Review changes appears when activity changes while grouping two simulated sessions."></a>
-
-## Also in 0.40.0
-
-Follow a shared file back to the agents that edited it. In **Next up**, let design and copy start together while implementation waits for both. Ask Sprig about schedule conflicts or which pull request to review first. Review each assignment and merge before proceeding.
-
-[![Three sample sessions share one image. Two recorded edits and one mentioned the file.](docs/preview/images/canvas.png)](docs/preview/README.md)
-
-[Six illustrated examples](docs/preview/README.md) · [12 workflows](docs/USE_CASES.md) · [Updated user guide](docs/USER_GUIDE.md)
-
-## 0.41.0 · Is the CSV fix ready?
-
-This walkthrough uses local Conductor on Mac. Use the 0.42.18 Apple Silicon build.
-
-Codex replied in the right thread, but one test still fails. [Follow the review](docs/preview/review/README.md) from the local reply record to the file changes and the next test run. This example uses the macOS Conductor workflow.
-
-[![The first report shows one failed test and one skipped test. All four pass after rework. The reviewer decides whether to accept.](docs/preview/review/images/review-flow.png)](docs/preview/review/README.md)
-
-## 0.41.0 · What will the next agent see?
-
-Two agents prepare a signup form and a welcome email. [Review the outgoing message](docs/preview/sharing/README.md) before a third agent checks the launch plan. A failed local test report can hold sharing. This example uses simulated replies.
-
-[![Two parallel replies wait for review before the checklist step. Sharing and acceptance are separate decisions.](docs/preview/sharing/images/sharing-flow.png)](docs/preview/sharing/README.md)
-
-## Download
-
-**Early Access** · [Release notes](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt) · [Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49623078014)
-
-| Platform | Direct download | Verification |
-| --- | --- | --- |
-| macOS · Apple Silicon · 0.42.18 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-macOS-arm64.dmg) | Developer ID signed and notarized |
-| Windows x64 · 0.42.18 EA1 | [**ZIP with MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Windows-x64.zip) | Detached OpenPGP signature, no Authenticode |
-| Ubuntu 24.04 amd64 · 0.42.18 EA1 | [**ZIP with DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Ubuntu-24.04-amd64.zip) | Detached OpenPGP signature, signed APT available |
-
-[Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
-
-Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
-
-**Download with an agent**
-
-> Read <https://canvas.playrill.app/llms.txt> and select the exact OS and CPU in <https://canvas.playrill.app/downloads.json>. Download and verify the package and its contents. Report the paths and hashes, then stop before installing.
-
-## Which agents can I use?
-
-| Goal | Examples |
-| --- | --- |
-| Start a managed task directly | Codex, Claude Code and Pi through their CLIs, or an installed local model through Ollama. |
-| Connect an ACP client | Gemini CLI, Copilot CLI, OpenCode, Google Antigravity, Meta Muse Code, Qwen Code, Kimi Code, Hermes Agent and more. |
-| Read an existing session | Claude Code, Codex, Google Antigravity, Meta Muse Code, GitHub Copilot CLI and VS Code Chat. |
-
-Find **Settings → New agent → Harness inventory** to search by name or command. **10 ACP profiles passed initialization** in prior Mac checks. Availability depends on the installed client and its permissions. [See every profile, test status and known limitation](docs/HARNESSES.md).
-
-## First launch
-
-Canvas automatically checks local tools, sign-ins, Ollama models, schedules and extensions. Installed clients may contact their providers. Choose **Review setup** to inspect the results or **Turn off** to stop automatic checks. Closing the message with **×** leaves checks on. After upgrading from 0.16, check this preference again.
-
-Your preferences stay on this device. Cloud sign-in and sync are disabled in these builds. Read [what Canvas can see](docs/PRIVACY.md) and [how to control discovery](docs/USER_GUIDE.md#first-launch) before opening a sensitive project.
-
-## What you can do
-
-| Your question | Where to start |
-| --- | --- |
-| Which branch is blocking a release? | [Group branches into a main task](docs/USER_GUIDE.md#follow-a-release) and trace a recorded message or wait to its source. |
-| Who worked on this image or site? | [Inspect an artifact](docs/USER_GUIDE.md#shared-files-and-sites) to distinguish a file change, a mention and a manual link. |
-| Can Codex pick up a Claude Code task? | [Compare the receiving tools](#hand-off-a-release) and decide how much context to share. |
-| Did an interrupted handoff reach its destination? | [Check the receipt and target](docs/USER_GUIDE.md#interrupted-handoffs) before sending another copy. |
-| Which schedules might overlap? | [Compare upcoming starts](docs/USER_GUIDE.md#schedules) and preview changes to supported Mac jobs. System jobs are read-only. |
-| Why does a skill work in only one project? | [Compare skills, plugins and MCP servers](docs/USER_GUIDE.md#skills-and-agent-files) and review the workspace files behind them. |
-| Which model worked for similar tasks? | [Inspect local outcomes](docs/USER_GUIDE.md#models-and-results), including rework, elapsed time and reported usage. |
+*Simulated sessions. A past wait can already be over.*
 
 ### Find the next task
 
 Open **Next up**. In the example, both export subagents have finished while their parent is still waiting. Choose **Open source** to read the results. Edit the assignment, check the recipient and select **Add recent exchange** only if the recipient needs that context. Assign the task once and follow the reply on the canvas.
 
 ![Next up shows two completed subagents and an editable assignment to review their work.](docs/next-up.png)
+
+</details>
+
+<details>
+<summary>Branching, multi-select and handoffs with screenshots</summary>
+
+### Two agents, one handoff
+
+**[Source preview · Hand off (combine)](docs/multi-select/README.md#combine)** appears when you select two or more sources. Check the labeled excerpts in one message for one recipient. With a single source, the button reads **Hand off**.
+
+**0.42.18 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](docs/multi-select/README.md)
+
+[![Two labeled sources feed a single Review handoff dialog for Design team.](docs/multi-select/multi-brief.png)](docs/multi-select/README.md)
+
+*Sample data. If direct sending is unavailable, the message stays a draft.*
+
+### Start a branch or hand off to an existing agent?
+
+**0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.**
+
+Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
+
+[![Branch and Hand off on the Codex card in Web](docs/branches/node-menu.png)](docs/branches/README.md)
+
+Simulated data. Branches last for this window. Long chats may be excerpted. Use **View source** to go back.
+
+[See the three steps](docs/branches/README.md) · [Open the gallery](https://canvas.playrill.app/#branches)
 
 ### Hand off a release
 
@@ -225,6 +159,15 @@ Claude Code has reached its limit while preparing a release. The export is ready
 4. **Check the result.** Follow the reply back to its source. Run the relevant checks before marking the work **Checks passed** or **Needs rework**.
 
 ![The receiving project lacks an issue tracker and has different instructions for the release skill.](docs/handoff-tools.png)
+
+</details>
+
+<details>
+<summary>Team templates, scheduling and contributing an example by pull request</summary>
+
+**[Team template library](https://canvas.playrill.app/templates.html)** · Pick a sample, review the roles and paste the brief into **Next up → Projects**. [Try a release review](https://canvas.playrill.app/templates.html#canvas/release-check) or [share your own template by PR](templates/README.md). [Opus Planner + Astra Workers](https://canvas.playrill.app/templates.html#canvas/opus-astra) (manual model selection).
+
+**[One builds, one reviews](https://canvas.playrill.app/templates.html#canvas/dual-review)** · The output has no duplicates, but the order changed. Would you accept it? Try the review in your browser, then copy the two-step brief into the desktop app. [Canvas Chat and Add reviewer · Source preview, not included in 0.42.18 EA1](docs/preview/reviewer/README.md)
 
 ### Plan a task
 
@@ -238,7 +181,140 @@ In **Canvas chat**, ask “Group my schedules by topic”, then “Show group 1�
 
 ![Canvas chat groups eleven sample schedules by topic and shows active counts.](docs/chat-groups.png)
 
-## Run the demo
+</details>
+
+## Which agents can I use?
+
+**[35 harness profiles](docs/HARNESSES.md)** include **31 Agent Client Protocol (ACP) profiles** for tools such as Gemini CLI, GitHub Copilot CLI, OpenCode, Qwen Code and Kimi Code. You can also browse **6 local session sources**, including VS Code Chat. Some agents offer multiple connection methods. [See how five agents initialized on Mac](https://github.com/tianyurx/agent-canvas/discussions/8) or share your results.
+
+<details>
+<summary>Connection options, local history and setup checks</summary>
+
+Use Conductor on your Mac as usual and follow branches, messages and file changes across workspaces. You can also use standalone sessions, bring in editor chats or ask a local Ollama model to review a brief. See the [35 harness profiles](docs/HARNESSES.md) for what each tool supports.
+
+| Goal | Examples |
+| --- | --- |
+| Start a managed task directly | Codex, Claude Code and Pi through their CLIs, or an installed local model through Ollama. |
+| Connect an ACP client | Gemini CLI, Copilot CLI, OpenCode, Google Antigravity, Meta Muse Code, Qwen Code, Kimi Code, Hermes Agent and more. |
+| Read an existing session | Claude Code, Codex, Google Antigravity, Meta Muse Code, GitHub Copilot CLI and VS Code Chat. |
+
+Find **Settings → New agent → Harness inventory** to search by name or command. **10 ACP profiles passed initialization** in prior Mac checks. Availability depends on the installed client and its permissions. [See every profile, test status and known limitation](docs/HARNESSES.md).
+
+</details>
+
+## Release notes and development previews
+
+**Included in 0.42.18 EA1** · Multi-select, combined handoffs under **Hand off**, and task titles. [View the release](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1).
+
+**Source previews** · The [new combined handoff label](docs/multi-select/README.md#combine), [Add reviewer](docs/preview/reviewer/README.md), [Chat summaries](docs/preview/steps/README.md) and the in-app tour are still outside this download.
+
+<details>
+<summary>Preview Chat summaries and progress updates</summary>
+
+### What did the agent check before saying “Ready for review”?
+
+**Source preview** · The new summary and progress controls are not in the 0.42.18 EA1 downloads.
+
+Select an agent or subagent and open **Chat** on the right. Expand **Reasoning summary** above the reply to see the mobile and tablet checks alongside a progress update. Open **1 tool call** separately to see which file the agent read.
+
+If the session records thinking without a readable summary, Canvas shows **No summary**. It never fills in missing text.
+
+<img src="docs/preview/steps/open.png" width="365" alt="Simulated session · Two Codex summaries and one update above the reply">
+
+Simulated session · [Compare five Chat views](https://canvas.playrill.app/#steps) · [Read the guide](docs/preview/steps/README.md)
+
+</details>
+
+<details>
+<summary>Release notes, tutorials and earlier versions</summary>
+
+<!-- workspace-preview -->
+**0.42.18 EA1 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. 0.42.18 EA1 is available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. All examples use simulated data.
+
+**0.42.18 EA1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
+
+A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
+
+**0.42.18 · Early Access 1 · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
+
+Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Available in 0.42.18 EA1. [See the example on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
+
+[![Two sample skill files disagree on which order comes last.](docs/preview/last-order/lo-review.png)](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
+
+**Claude Code hits a limit with one CSV row left to check.** [Try handing the task to Codex in your browser](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo). See which tools are missing, choose a brief or the full transcript, then preview what you would share. The simulation uses sample data without a login or model calls. You can also [try three handoff questions](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#challenge).
+
+**[8 hands-on tutorials](docs/tutorials/README.md)** · [Discussions](https://github.com/tianyurx/agent-canvas/discussions) · [Ask a question](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+
+### Which agent checked the export?
+
+**[Agent reports](docs/preview/reports/README.md)** · Which agent checked the export? [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
+
+**0.42.18 EA1** · Available for Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64. Both examples use simulated Conductor sessions on macOS.
+
+The parent prepared a website. Its subagent checked the mobile and desktop layouts. Select either one to read its latest reply in **Chat** and inspect its own **Artifacts**.
+
+[![The selected Codex subagent shows its mobile and desktop checks and one linked report, review.md. Simulated data.](docs/preview/reports/child.png)](docs/preview/reports/README.md)
+
+Copy keeps the original Markdown. Tool calls start collapsed with a failure count. Open **Activity → Tools only** to inspect the calls and their results. [Compare both screenshots](docs/preview/reports/README.md) · [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
+
+### Forwarding · Can I take back a forwarded message?
+
+Available in 0.42.18 EA1 on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+
+Send a mobile tester only the question about an expired link. Choose the excerpt in **Forward** and check its receipt under **Handoffs → Managed forwards**. Withdraw one queued message or request a local stop after submission. Remote work may continue. [Follow the walkthrough](docs/preview/forwarding/README.md).
+
+[![Simulated receipts show how to withdraw a queued message or request a local stop.](docs/preview/forwarding/choices.png)](docs/preview/forwarding/README.md)
+
+**Settings feedback · 0.42.18** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
+
+### 0.41.1 · Which agent asked the question?
+
+Available on Apple Silicon Macs, Windows x64 and Ubuntu 24.04 amd64.
+
+Claude Code and Codex can use the same session ID. In earlier builds, opening one card could show text from the other. Version 0.41.1 checks the source before displaying a question or preparing an excerpt. On earlier builds, open the original conversation to verify each excerpt and recipient before sending. If it looks wrong, cancel the draft. [See both cards, the draft and the reply](docs/preview/session-identity/README.md)
+
+### Grouping and queues
+
+Claude Code is writing a welcome email while Codex checks the signup form. Ask Canvas chat to **Organize agents**. When activity changes, **Review changes** refreshes the proposal. Choose **Apply grouping** separately. [Compare both screens](docs/preview/organize/README.md).
+
+Open **View members** to check task names. A quiet log cannot tell you whether a task finished. Pause or resume each managed queue separately. If a Codex follow-up is unconfirmed, check its original thread before trying again. Canvas never resends it automatically.
+
+<a href="docs/preview/organize/README.md"><img src="docs/preview/organize/workstreams-changed.png" width="350" alt="Review changes appears when activity changes while grouping two simulated sessions."></a>
+
+### Also in 0.40.0
+
+Follow a shared file back to the agents that edited it. In **Next up**, let design and copy start together while implementation waits for both. Ask Sprig about schedule conflicts or which pull request to review first. Review each assignment and merge before proceeding.
+
+[![Three sample sessions share one image. Two recorded edits and one mentioned the file.](docs/preview/images/canvas.png)](docs/preview/README.md)
+
+[Six illustrated examples](docs/preview/README.md) · [12 workflows](docs/USE_CASES.md) · [Updated user guide](docs/USER_GUIDE.md)
+
+### 0.41.0 · Is the CSV fix ready?
+
+This walkthrough uses local Conductor on Mac. Use the 0.42.18 Apple Silicon build.
+
+Codex replied in the right thread, but one test still fails. [Follow the review](docs/preview/review/README.md) from the local reply record to the file changes and the next test run. This example uses the macOS Conductor workflow.
+
+[![The first report shows one failed test and one skipped test. All four pass after rework. The reviewer decides whether to accept.](docs/preview/review/images/review-flow.png)](docs/preview/review/README.md)
+
+### 0.41.0 · What will the next agent see?
+
+Two agents prepare a signup form and a welcome email. [Review the outgoing message](docs/preview/sharing/README.md) before a third agent checks the launch plan. A failed local test report can hold sharing. This example uses simulated replies.
+
+[![Two parallel replies wait for review before the checklist step. Sharing and acceptance are separate decisions.](docs/preview/sharing/images/sharing-flow.png)](docs/preview/sharing/README.md)
+
+</details>
+
+## For developers
+
+[Contribute](CONTRIBUTING.md) · [Build the desktop app](docs/BUILD.md) · [Submit a team template](templates/README.md)
+
+<details>
+<summary>Run the local demo, build from source and test</summary>
+
+### Run the demo
 
 [Try the handoff simulation](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#demo) or [view the desktop screenshots](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#handoff). To explore the full demo workspace locally, use Node.js 24 in a checkout of this repository.
 
@@ -260,7 +336,7 @@ Open `http://127.0.0.1:1420/`. Choose **studio/relay → Create task**, add **ma
 | `/#chat` or `/#chat-zh` | Check for scheduling conflicts in English or Chinese. |
 | `/#merge` or `/#merge-zh` | Compare a ready pull request with a conflict and a missing approval. |
 
-## Development
+### Development
 
 The desktop app needs a recent stable Rust toolchain, the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS and the Tauri 2 CLI. Run `npm ci` in the repository root if you skipped the demo. Stop the browser development server first. The native app can read local files. Use an isolated OS profile for testing.
 
@@ -284,9 +360,14 @@ For a local macOS build, run `npm run package` and look in `src-tauri/target/rel
 
 [Package builds and notices](docs/BUILD.md) · [Local data and indexing limits](docs/USER_GUIDE.md#local-data) · [Source map](docs/USER_GUIDE.md#source-map) · [Contributing](CONTRIBUTING.md)
 
+</details>
+
 ## Built on open source
 
 Thank you to the people who maintain the 31 projects behind our 40 direct packages. The [full dependency index](docs/DEPENDENCIES.md) also lists transitive and platform-specific packages with their locked versions.
+
+<details>
+<summary>Projects, maintainers and licensing notices</summary>
 
 | Where we use it | Projects and packages |
 | --- | --- |
@@ -306,9 +387,16 @@ Thank you to the people who maintain the 31 projects behind our 40 direct packag
 
 **Platform components and notices** · [SQLite](https://www.sqlite.org/copyright.html) · [Rust](docs/RUST_STANDARD_LIBRARY_NOTICES.html) · [WebView2](docs/webview2/NOTICE.txt) · [GStreamer](docs/gstreamer/) · [NOTICE](NOTICE) · [Third-party licenses](docs/THIRD_PARTY_NOTICES.txt)
 
-## Where we are heading
+</details>
+
+<details>
+<summary>Roadmap</summary>
+
+### Where we are heading
 
 We want to help a parent agent split independent work, resume from a verified step after interruptions and reuse effective roles or skills. We’ll measure time, cost and rework per accepted result. These are research goals. You review the destination and approve each handoff.
+
+</details>
 
 [Feedback](mailto:jamestianyuzhou@gmail.com) · [Discord](https://discord.gg/HWZ74q8RAe) · [Report a security issue privately](SECURITY.md)
 

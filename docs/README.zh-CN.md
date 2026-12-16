@@ -1,58 +1,60 @@
-# Universal Agent Canvas
+# Agent Canvas
 
-**Claude Code 和 Codex 同时工作，谁在等谁？下一步该交给谁？**
+<a id="universal-agent-canvas"></a>
 
-Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放在一张图上。点卡片看回复和文件，沿箭头查等待原因。需要换人时，先看清对方会收到什么，再确认交接。
+[**在线体验**](https://canvas.playrill.app/quick-start-zh.html) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md) · [English](../README.md)
 
-[English](../README.md) · **[体验七步指引](https://canvas.playrill.app/quick-start-zh.html)** · [逐张看大图](quick-start/README.zh-CN.md) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md)
+**一张图看清谁在等谁。** 把 Claude Code、Codex 等编程助手放在同一张画布上。沿着箭头找出卡点，核对谁改了文件，再选择要交接的内容。桌面版免费开源。
 
-**[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
+<a href="https://canvas.playrill.app/zh.html?utm_source=github&amp;utm_campaign=repo#conductor"><img src="overview/wait-zh.png" alt="模拟发布评审。主分支的 Claude Code 曾等待导出分支的 Codex。点击打开交互示例。" width="534"></a>
 
-**[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)** · 一份去重结果没有重复项，却改了顺序。你会让它通过吗？先在浏览器里试做，再把两步简报粘到桌面版。 [Canvas Chat 组队和添加监督者图解 · 源码预览，0.42.18 EA1 安装包未包含](preview/reviewer/README.zh-CN.md)
+Claude Code 曾暂停评审，等 Codex 给出导出方案。[打开互动示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#conductor)，切换查看等待、消息和共享文件。
 
-## Agent 说「可以验收了」，它检查了什么？
+**已经在用 Conductor？** 在 Mac 上可以直接查看已有工作区，无需迁移。macOS、Windows 和 Ubuntu 均支持独立会话。
 
-**源码预览** · 当前 0.42.18 EA1 安装包尚未包含新的思考摘要和进度折叠功能。
+## 下载
 
-选中一个 Agent 或子 Agent，打开右侧 **Chat**。展开答复上方的「思考摘要」，查看手机和平板布局检查，以及中间的一条进度。再单独展开 **1 tool call**，看看它读了哪个文件。
+[**0.42.18 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt)
 
-有思考记录却没有可读摘要时，Canvas 会显示「无可读摘要」（No summary），不会自行补写。
+| 直接下载 | 验证状态 |
+| --- | --- |
+| [**macOS Apple 芯片**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-macOS-arm64.dmg) · DMG | Developer ID 签名，已通过 Apple 公证 |
+| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Windows-x64.zip) · ZIP / MSI | 独立 OpenPGP 签名，MSI 无 Authenticode |
+| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Ubuntu-24.04-amd64.zip) · ZIP / DEB | 独立 OpenPGP 签名，另有签名 APT 源 |
 
-<img src="preview/steps/open-zh.png" width="365" alt="模拟会话 · 答复上方的两条 Codex 摘要和一条进度">
+[OpenPGP 验签与 Ubuntu 签名 APT 源](signing/README.zh-CN.md)
 
-模拟会话 · [切换五种对话示例](https://canvas.playrill.app/zh.html#steps) · [查看图文指南](preview/steps/README.zh-CN.md)
+无需登录。安装前请先验签。首次启动会自动检查本机工具，已安装的客户端可能联系服务商。[查看隐私设置](PRIVACY.md)。
 
-## 两个 Agent 的结果，合成一条交接消息
+<details>
+<summary>首次启动、平台限制和用 Agent 下载</summary>
 
-**[源码预览 · 交接（合并上下文）](multi-select/README.zh-CN.md#combine)** · 选中至少两个来源时显示新名称。逐段核对摘录，确认后交给一个接收方。只选一个时仍叫「交接」。
+[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49623078014)
 
-**0.42.18 EA1** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接」合并摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)
+直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 
-[![交接预览按来源列出两份摘录，接收方为设计组。](multi-select/multi-brief-zh.png)](multi-select/README.zh-CN.md)
+**想让 Agent 帮你下载？** 可以把下面这段话发给它。
 
-*模拟数据。目标无法直发时只留下草稿。*
+> 阅读 <https://canvas.playrill.app/llms.txt>，对照 <https://canvas.playrill.app/downloads.json> 选择与本机系统和处理器完全匹配的版本。下载并校验安装包及内部文件，报告路径和校验值，在安装前停止。
 
-## 谁在等？先看哪一步？
+### 首次启动
 
-**0.42.18 EA1** · 打开「当前概况」查看哪个会话需要你，再从「协作时间线」查到等待或交接的依据。 [**查看结账页上线示例 →**](collaboration/README.zh-CN.md)
+Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩展。已安装的客户端可能联系服务商。选 **查看设置** 可核对检查结果，选 **关闭自动检查** 可停止自动检查。点 **×** 只会收起提示。从 0.16 升级后请重新确认此项偏好。
 
-[![工作区时间线分别列出曾请求等待、送达未知、已收到消息和已记录回复。](collaboration/task-trail-zh.png)](collaboration/README.zh-CN.md)
+偏好保存在本机，当前公开版未开放云登录和同步。打开敏感项目前，建议先读[隐私说明](PRIVACY.md)和[本地发现设置](USER_GUIDE.zh-CN.md#首次启动)。
 
-*模拟会话。历史等待可能已经结束。*
-
-## 另开分支，还是交给已有的 Agent？
-
-**0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
-
-右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
-
-[![Web 工作区里 Codex 节点的分支和交接菜单](branches/node-menu.png)](branches/README.zh-CN.md)
-
-模拟数据。分支保留在当前窗口，长对话可能只带入摘录。选择 **View source** 返回原对话。
-
-[查看三步图解](branches/README.zh-CN.md) · [在官网放大查看](https://canvas.playrill.app/zh.html#branches)
+</details>
 
 ## 用七步检查一次文件导出
+
+在手机或电脑上[体验七步指引](https://canvas.playrill.app/quick-start-zh.html)。示例用的是模拟数据，不发消息，也不调用模型。
+
+1. [找出卡点](https://canvas.playrill.app/quick-start-zh.html#step-5)。沿着 **Wait** 箭头从评审找到导出任务，查看最新回复。
+2. [检查成果](https://canvas.playrill.app/quick-start-zh.html#step-1)。打开 Codex 卡片，对照 **Chat** 里的答复和 **Artifacts** 里的文件。
+3. [只交接当前任务](https://canvas.playrill.app/quick-start-zh.html#step-6)。保留“核验 12 份 CSV”，去掉无关的图标讨论，确认接收方后再发送。
+
+<details>
+<summary>查看七步图解和交接练习</summary>
 
 让 Codex 核对 12 份 CSV 文件，再请 Claude Code 复核。只想追问 Codex，就用 **Message**。需要两个助手一起做，就用 **Canvas chat** 预览分工。
 
@@ -62,26 +64,33 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 
 手机和电脑都能试。无需登录。示例使用模拟数据，不发送消息，不消耗模型额度。应用内指引仍在开发预览中，当前安装包尚未包含。
 
-在 Mac 上可以照常用 Conductor，跨工作区查看分支、消息和改过的文件。不用 Conductor 也能查看独立会话和编辑器对话，或让本地 Ollama 模型审阅简报。查看 [35 个 Harness 启动配置](HARNESSES.zh-CN.md)，了解每种工具的支持范围。
+[逐张看大图](quick-start/README.zh-CN.md) · [Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
 
-[Harness 与 Agent 清单](HARNESSES.zh-CN.md) · [功能](#当前版本能做什么) · [免安装演示](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo) · [本地演示](#本地演示) · [Discord](https://discord.gg/HWZ74q8RAe)
+</details>
 
-## 版本更新和开发预览
+## 当前版本能做什么
 
-<!-- workspace-preview -->
-**0.42.18 EA1 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
+- **把多个项目放在一起看。** [按任务整理分支](USER_GUIDE.zh-CN.md#跟进一次发布)，沿着[协作时间线](collaboration/README.zh-CN.md)查找原始记录。
+- **合并多个助手的成果。** [多选 Agent](multi-select/README.zh-CN.md)，把不同来源的摘录编成一条消息，发送前先核对对方会收到什么。
+- **把任务分给两个助手。** 试试[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)，或从 [8 套团队模板](https://canvas.playrill.app/templates-zh.html)中选一套。
 
-区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用模拟数据。
+<details>
+<summary>文件、交接、排期和模型的七个常见问题</summary>
 
-**0.42.18 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
+| 想解决的问题 | 从这里开始 |
+| --- | --- |
+| 哪个分支让发布停了下来？ | [把分支关联到主任务](USER_GUIDE.zh-CN.md#跟进一次发布)，沿消息或等待记录找到来源。 |
+| 谁处理过这张图或这个网站？ | [查看关联文件和网站](USER_GUIDE.zh-CN.md#共享文件和网站)，区分文件变动、回复提及和手动关联。 |
+| Claude Code 做到一半，Codex 能继续吗？ | [核对接收端工具](#把发布评审交给另一个-agent)，决定要共享多少上下文。 |
+| 交接中断了，对方收到没有？ | [先检查回执和目标会话](USER_GUIDE.zh-CN.md#交接中断后)，再决定是否重发。 |
+| 哪些定时任务可能撞在一起？ | [比较启动时间](USER_GUIDE.zh-CN.md#定时任务)，预览支持的 Mac 任务改动。系统任务只读。 |
+| 为什么同一个技能只在某个项目里有效？ | [对比技能、插件和 MCP 服务](USER_GUIDE.zh-CN.md#技能和-agent-文件)，查看对应的工作区配置。 |
+| 哪个模型更适合类似任务？ | [查看本机验收记录](USER_GUIDE.zh-CN.md#模型与验收)，比较返工、耗时和客户端报告的用量。 |
 
-目录多写了一层、同一行省略了截图目录，或只写了编号范围的末尾？选择 **Rescan outputs** 重新扫描。Canvas 先核对原路径，无法确认就跳过，已有收藏保持不变。
+</details>
 
-**0.42.18 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
-
-发送简报前，核对 Claude Code 与 Codex 各自采用的验收规则。图解还包括关联 Agent、排期日历、早期看板和 Mac 授权。 0.42.18 EA1 已提供这些功能。Conductor 集成限 Mac。 [在手机或电脑上看交接示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#last-order)
-
-[![两份模拟技能文件分别按流水号和订单号判定末笔订单。](preview/last-order/lo-review.png)](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#last-order)
+<details>
+<summary>工作区、等待和共享文件图解</summary>
 
 **0.42.18 EA1 · [所有工作区，按项目归组](preview/workbenches/README.zh-CN.md)** · [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
 
@@ -99,121 +108,46 @@ Agent Canvas 是一款开源桌面应用，把多个 AI 编程助手的任务放
 
 **一个文件，三条会话。** 两条会话记录了对 `canvas.png` 的改动，第三条只提到了它。[查看共享文件示例](preview/README.zh-CN.md#看谁动过同一份文件)。
 
-**[35 个 Harness 启动配置](HARNESSES.zh-CN.md)** 中有 **31 个使用 Agent Client Protocol（ACP）**，涵盖 Gemini CLI、GitHub Copilot CLI、OpenCode、Qwen Code、Kimi Code 等工具。还能查看包括 VS Code Chat 在内的 **6 类本地会话**。同一个 Agent 可以有多种接入方式。 [查看五个 Agent 在 Mac 上的初始化实测](https://github.com/tianyurx/agent-canvas/discussions/8)，也欢迎分享你的测试结果。
+### 谁在等？先看哪一步？
 
-**Claude Code 额度用完了，最后一行 CSV 还没核对。** [在浏览器里试试交给 Codex](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)。先看接手方缺少哪些工具，再选任务简报或完整对话，预览将要共享的内容。演示只用模拟数据，无需登录，不调用模型。也可以[试试三道交接题](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#challenge)。
+**0.42.18 EA1** · 打开「当前概况」查看哪个会话需要你，再从「协作时间线」查到等待或交接的依据。 [**查看结账页上线示例 →**](collaboration/README.zh-CN.md)
 
-**[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+[![工作区时间线分别列出曾请求等待、送达未知、已收到消息和已记录回复。](collaboration/task-trail-zh.png)](collaboration/README.zh-CN.md)
 
-## 导出结果是谁核对的？
-
-**[Agent 汇报](preview/reports/README.zh-CN.md)** · 导出结果是谁核对的？ [切换母子 Agent 示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#reports)
-
-**0.42.18 EA1** · 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用 macOS 上的 Conductor 模拟会话。
-
-母 Agent 准备网站预览，子 Agent 核对手机和桌面布局。在画布上分别选中它们，打开 **Chat** 阅读各自的最新回复，再到 **Artifacts** 查看各自关联的成果。
-
-[![选中 Codex 子 Agent 后，右侧显示手机与桌面检查表及一份关联的 review.md。数据为模拟记录。](preview/reports/child.png)](preview/reports/README.zh-CN.md)
-
-复制回复时会保留 Markdown 原文。工具调用默认折叠，失败次数仍然可见。打开 **Activity → Tools only**，可单独核对调用及结果。 [对照两张原图](preview/reports/README.zh-CN.md) · [切换母子 Agent 示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#reports)
-
-## 消息转交 · 刚转交的消息还能撤回吗？
-
-Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.18 EA1 中提供此功能。
-
-测试手机注册流程时，你只想转交链接过期的问题。点 **Forward** 选择本轮摘录，再到 **Handoffs → Managed forwards** 查看回执。排队中可以单独撤回，已提交可请求在本机停止。远端可能仍在执行，重试前请检查原工具。[查看操作图解](preview/forwarding/README.zh-CN.md)。
-
-[![模拟会话展示排队时撤回和提交后请求本机停止的区别。](preview/forwarding/choices-zh.png)](preview/forwarding/README.zh-CN.md)
-
-**设置反馈 · 0.42.18**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
-
-## 0.41.1 · 哪个 Agent 在等你回答？
-
-已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
-
-Claude Code 和 Codex 可能使用相同的会话编号。旧版打开一个节点时，可能显示另一个会话的文字。0.41.1 会在显示问题和准备转交摘录时核对来源。使用旧版时，发送前请回原会话逐条核对摘录和接收方。内容不符就取消草稿。 [查看两张卡片、转交草稿和回执](preview/session-identity/README.zh-CN.md)
-
-## 整理协作与队列
-
-Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat 输入「整理协作」。活动变化后，**Review changes** 只刷新提案，核对后再点 **Apply grouping**。[查看两张界面对照图](preview/organize/README.zh-CN.md)。
-
-展开 **View members** 核对任务名。日志显示 quiet 无法证明任务已经完成。同名托管 Agent 可单独暂停和恢复队列。Codex 结果待核实时先查原会话，Canvas 不会自动重发。
-
-<a href="preview/organize/README.zh-CN.md"><img src="preview/organize/workstreams-changed.png" width="350" alt="模拟会话的活动状态发生变化，界面提示重新查看方案。"></a>
-
-## 回顾 0.40.0
-
-从一份共享文件回到改过它的 Agent。在 **Next up** 分开安排设计和文案，让实现步骤等待两份回复。小枝也能提示排期冲突，建议先审哪个合并请求。派发和合并前均需核对。
-
-[![模拟画布中，三条会话关联同一张图片，两条有改动，一条只提到它。](preview/images/canvas.png)](preview/README.zh-CN.md)
-
-[六组图解](preview/README.zh-CN.md) · [12 个使用案例](USE_CASES.zh-CN.md) · [新版操作指南](USER_GUIDE.zh-CN.md)
-
-## 0.41.0 · CSV 修复可以验收了吗？
-
-本例需要在 Mac 上安装 Conductor。请使用 0.42.18 Apple 芯片版。
-
-Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS 本地 Conductor [验收图解](preview/review/README.zh-CN.md)展示如何核对回复、找出改动并查看下一次测试结果。
-
-[![第一次测试有一项失败、一项跳过。返工后四项全部通过，由用户决定是否验收。](preview/review/images/review-flow-zh.png)](preview/review/README.zh-CN.md)
-
-## 0.41.0 · 下一位 Agent 会看到什么？
-
-两位 Agent 分头准备注册表单和欢迎邮件。第三位核对上线清单前，可以[先看要发给它的消息](preview/sharing/README.zh-CN.md)。所选的本机测试报告有失败项时，转交会暂缓。此例使用模拟回复。
-
-[![先审阅并行任务的回复，再决定是否转交给核对清单的 Agent。最终验收单独进行。](preview/sharing/images/sharing-flow-zh.png)](preview/sharing/README.zh-CN.md)
-
-## 下载
-
-**抢先体验版** · [版本说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt) · [Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49623078014)
-
-| 平台 | 直接下载 | 验证状态 |
-| --- | --- | --- |
-| macOS · Apple 芯片 · 0.42.18 EA1 | [**DMG**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-macOS-arm64.dmg) | Developer ID 签名，已通过 Apple 公证 |
-| Windows x64 · 0.42.18 EA1 | [**ZIP 内含 MSI**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Windows-x64.zip) | 独立 OpenPGP 签名，MSI 无 Authenticode |
-| Ubuntu 24.04 amd64 · 0.42.18 EA1 | [**ZIP 内含 DEB**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.18-ea.1/Agent-Canvas-0.42.18-Ubuntu-24.04-amd64.zip) | 独立 OpenPGP 签名，另有签名 APT 源 |
-
-[OpenPGP 验签与 Ubuntu 签名 APT 源](signing/README.zh-CN.md)
-
-直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
-
-**想让 Agent 帮你下载？** 可以把下面这段话发给它。
-
-> 阅读 <https://canvas.playrill.app/llms.txt>，对照 <https://canvas.playrill.app/downloads.json> 选择与本机系统和处理器完全匹配的版本。下载并校验安装包及内部文件，报告路径和校验值，在安装前停止。
-
-## 可以接入哪些 Agent？
-
-| 用途 | 示例 |
-| --- | --- |
-| 直接启动托管任务 | 用命令行调用 Codex、Claude Code、Pi，或通过 Ollama 使用本地模型。 |
-| 接入 ACP 客户端 | Gemini CLI、Copilot CLI、OpenCode、Google Antigravity、Meta Muse Code、Qwen Code、Kimi Code、Hermes Agent 等。 |
-| 查阅已有会话 | Claude Code、Codex、Google Antigravity、Meta Muse Code、GitHub Copilot CLI 和 VS Code Chat。 |
-
-在 **Settings → New agent → Harness inventory** 里可以按名称或命令搜索。此前在 Mac 上有 **10 个 ACP 配置通过初始化检查**，能否完成具体任务还取决于本机客户端、账号和权限。[查看全部配置、测试状态和已知限制](HARNESSES.zh-CN.md)。
-
-## 首次启动
-
-Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩展。已安装的客户端可能联系服务商。选 **查看设置** 可核对检查结果，选 **关闭自动检查** 可停止自动检查。点 **×** 只会收起提示。从 0.16 升级后请重新确认此项偏好。
-
-偏好保存在本机，当前公开版未开放云登录和同步。打开敏感项目前，建议先读[隐私说明](PRIVACY.md)和[本地发现设置](USER_GUIDE.zh-CN.md#首次启动)。
-
-## 当前版本能做什么
-
-| 想解决的问题 | 从这里开始 |
-| --- | --- |
-| 哪个分支让发布停了下来？ | [把分支关联到主任务](USER_GUIDE.zh-CN.md#跟进一次发布)，沿消息或等待记录找到来源。 |
-| 谁处理过这张图或这个网站？ | [查看关联文件和网站](USER_GUIDE.zh-CN.md#共享文件和网站)，区分文件变动、回复提及和手动关联。 |
-| Claude Code 做到一半，Codex 能继续吗？ | [核对接收端工具](#把发布评审交给另一个-agent)，决定要共享多少上下文。 |
-| 交接中断了，对方收到没有？ | [先检查回执和目标会话](USER_GUIDE.zh-CN.md#交接中断后)，再决定是否重发。 |
-| 哪些定时任务可能撞在一起？ | [比较启动时间](USER_GUIDE.zh-CN.md#定时任务)，预览支持的 Mac 任务改动。系统任务只读。 |
-| 为什么同一个技能只在某个项目里有效？ | [对比技能、插件和 MCP 服务](USER_GUIDE.zh-CN.md#技能和-agent-文件)，查看对应的工作区配置。 |
-| 哪个模型更适合类似任务？ | [查看本机验收记录](USER_GUIDE.zh-CN.md#模型与验收)，比较返工、耗时和客户端报告的用量。 |
+*模拟会话。历史等待可能已经结束。*
 
 ### 找到下一步
 
 打开 **Next up**。图中负责导出的两个子 Agent 已经完成工作，父会话仍在等待。点 **Open source** 查看原始结果，编辑任务说明，确认接收方。只有需要最近对话时才选 **Add recent exchange**。确认分派一次后，回到画布跟进回复。
 
 ![Next up 显示已完成的两个子任务，右侧可以编辑复核任务。](next-up.png)
+
+</details>
+
+<details>
+<summary>分支、多选和交接图解</summary>
+
+### 两个 Agent 的结果，合成一条交接消息
+
+**[源码预览 · 交接（合并上下文）](multi-select/README.zh-CN.md#combine)** · 选中至少两个来源时显示新名称。逐段核对摘录，确认后交给一个接收方。只选一个时仍叫「交接」。
+
+**0.42.18 EA1** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接」合并摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)
+
+[![交接预览按来源列出两份摘录，接收方为设计组。](multi-select/multi-brief-zh.png)](multi-select/README.zh-CN.md)
+
+*模拟数据。目标无法直发时只留下草稿。*
+
+### 另开分支，还是交给已有的 Agent？
+
+**0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
+
+右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
+
+[![Web 工作区里 Codex 节点的分支和交接菜单](branches/node-menu.png)](branches/README.zh-CN.md)
+
+模拟数据。分支保留在当前窗口，长对话可能只带入摘录。选择 **View source** 返回原对话。
+
+[查看三步图解](branches/README.zh-CN.md) · [在官网放大查看](https://canvas.playrill.app/zh.html#branches)
 
 ### 把发布评审交给另一个 Agent
 
@@ -225,6 +159,15 @@ Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩
 4. **验收结果。** 沿回复回到原任务。实际运行相关检查后，再标记 **Checks passed** 或 **Needs rework**。
 
 ![接收项目缺少问题跟踪服务，发布技能的指令也有差异。](handoff-tools.png)
+
+</details>
+
+<details>
+<summary>团队模板、排期与通过 PR 投稿示例</summary>
+
+**[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
+
+**[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)** · 一份去重结果没有重复项，却改了顺序。你会让它通过吗？先在浏览器里试做，再把两步简报粘到桌面版。 [Canvas Chat 组队和添加监督者图解 · 源码预览，0.42.18 EA1 安装包未包含](preview/reviewer/README.zh-CN.md)
 
 ### 根据任务选择 Agent
 
@@ -238,7 +181,140 @@ Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩
 
 ![Canvas chat 将十一项模拟排期按主题分组，列出每组启用的任务数。](chat-groups.png)
 
-## 本地演示
+</details>
+
+## 可以接入哪些 Agent？
+
+**[35 个 Harness 启动配置](HARNESSES.zh-CN.md)** 中有 **31 个使用 Agent Client Protocol（ACP）**，涵盖 Gemini CLI、GitHub Copilot CLI、OpenCode、Qwen Code、Kimi Code 等工具。还能查看包括 VS Code Chat 在内的 **6 类本地会话**。同一个 Agent 可以有多种接入方式。 [查看五个 Agent 在 Mac 上的初始化实测](https://github.com/tianyurx/agent-canvas/discussions/8)，也欢迎分享你的测试结果。
+
+<details>
+<summary>接入方式、本地记录和启动检查</summary>
+
+在 Mac 上可以照常用 Conductor，跨工作区查看分支、消息和改过的文件。不用 Conductor 也能查看独立会话和编辑器对话，或让本地 Ollama 模型审阅简报。查看 [35 个 Harness 启动配置](HARNESSES.zh-CN.md)，了解每种工具的支持范围。
+
+| 用途 | 示例 |
+| --- | --- |
+| 直接启动托管任务 | 用命令行调用 Codex、Claude Code、Pi，或通过 Ollama 使用本地模型。 |
+| 接入 ACP 客户端 | Gemini CLI、Copilot CLI、OpenCode、Google Antigravity、Meta Muse Code、Qwen Code、Kimi Code、Hermes Agent 等。 |
+| 查阅已有会话 | Claude Code、Codex、Google Antigravity、Meta Muse Code、GitHub Copilot CLI 和 VS Code Chat。 |
+
+在 **Settings → New agent → Harness inventory** 里可以按名称或命令搜索。此前在 Mac 上有 **10 个 ACP 配置通过初始化检查**，能否完成具体任务还取决于本机客户端、账号和权限。[查看全部配置、测试状态和已知限制](HARNESSES.zh-CN.md)。
+
+</details>
+
+## 版本更新和开发预览
+
+**0.42.18 EA1 安装包已包含**多选、合并交接和任务标题。多选后的按钮仍叫 **Hand off / 交接**。[查看发行说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.18-ea.1)。
+
+**源码预览** · [交接（合并上下文）新名称](multi-select/README.zh-CN.md#combine)、[添加监督者](preview/reviewer/README.zh-CN.md)、[思考摘要](preview/steps/README.zh-CN.md)和应用内新手指引尚未进入这个安装包。
+
+<details>
+<summary>预览 Chat 思考摘要与执行进度</summary>
+
+### Agent 说「可以验收了」，它检查了什么？
+
+**源码预览** · 当前 0.42.18 EA1 安装包尚未包含新的思考摘要和进度折叠功能。
+
+选中一个 Agent 或子 Agent，打开右侧 **Chat**。展开答复上方的「思考摘要」，查看手机和平板布局检查，以及中间的一条进度。再单独展开 **1 tool call**，看看它读了哪个文件。
+
+有思考记录却没有可读摘要时，Canvas 会显示「无可读摘要」（No summary），不会自行补写。
+
+<img src="preview/steps/open-zh.png" width="365" alt="模拟会话 · 答复上方的两条 Codex 摘要和一条进度">
+
+模拟会话 · [切换五种对话示例](https://canvas.playrill.app/zh.html#steps) · [查看图文指南](preview/steps/README.zh-CN.md)
+
+</details>
+
+<details>
+<summary>版本记录、实操教程与早期更新</summary>
+
+<!-- workspace-preview -->
+**0.42.18 EA1 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
+
+区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。0.42.18 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用模拟数据。
+
+**0.42.18 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
+
+目录多写了一层、同一行省略了截图目录，或只写了编号范围的末尾？选择 **Rescan outputs** 重新扫描。Canvas 先核对原路径，无法确认就跳过，已有收藏保持不变。
+
+**0.42.18 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
+
+发送简报前，核对 Claude Code 与 Codex 各自采用的验收规则。图解还包括关联 Agent、排期日历、早期看板和 Mac 授权。 0.42.18 EA1 已提供这些功能。Conductor 集成限 Mac。 [在手机或电脑上看交接示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#last-order)
+
+[![两份模拟技能文件分别按流水号和订单号判定末笔订单。](preview/last-order/lo-review.png)](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#last-order)
+
+**Claude Code 额度用完了，最后一行 CSV 还没核对。** [在浏览器里试试交给 Codex](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)。先看接手方缺少哪些工具，再选任务简报或完整对话，预览将要共享的内容。演示只用模拟数据，无需登录，不调用模型。也可以[试试三道交接题](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#challenge)。
+
+**[8 篇实战教程](tutorials/README.zh-CN.md)** · [社区讨论](https://github.com/tianyurx/agent-canvas/discussions) · [提问](https://github.com/tianyurx/agent-canvas/discussions/categories/q-a)
+
+### 导出结果是谁核对的？
+
+**[Agent 汇报](preview/reports/README.zh-CN.md)** · 导出结果是谁核对的？ [切换母子 Agent 示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#reports)
+
+**0.42.18 EA1** · 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用 macOS 上的 Conductor 模拟会话。
+
+母 Agent 准备网站预览，子 Agent 核对手机和桌面布局。在画布上分别选中它们，打开 **Chat** 阅读各自的最新回复，再到 **Artifacts** 查看各自关联的成果。
+
+[![选中 Codex 子 Agent 后，右侧显示手机与桌面检查表及一份关联的 review.md。数据为模拟记录。](preview/reports/child.png)](preview/reports/README.zh-CN.md)
+
+复制回复时会保留 Markdown 原文。工具调用默认折叠，失败次数仍然可见。打开 **Activity → Tools only**，可单独核对调用及结果。 [对照两张原图](preview/reports/README.zh-CN.md) · [切换母子 Agent 示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#reports)
+
+### 消息转交 · 刚转交的消息还能撤回吗？
+
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.42.18 EA1 中提供此功能。
+
+测试手机注册流程时，你只想转交链接过期的问题。点 **Forward** 选择本轮摘录，再到 **Handoffs → Managed forwards** 查看回执。排队中可以单独撤回，已提交可请求在本机停止。远端可能仍在执行，重试前请检查原工具。[查看操作图解](preview/forwarding/README.zh-CN.md)。
+
+[![模拟会话展示排队时撤回和提交后请求本机停止的区别。](preview/forwarding/choices-zh.png)](preview/forwarding/README.zh-CN.md)
+
+**设置反馈 · 0.42.18**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
+
+### 0.41.1 · 哪个 Agent 在等你回答？
+
+已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。
+
+Claude Code 和 Codex 可能使用相同的会话编号。旧版打开一个节点时，可能显示另一个会话的文字。0.41.1 会在显示问题和准备转交摘录时核对来源。使用旧版时，发送前请回原会话逐条核对摘录和接收方。内容不符就取消草稿。 [查看两张卡片、转交草稿和回执](preview/session-identity/README.zh-CN.md)
+
+### 整理协作与队列
+
+Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat 输入「整理协作」。活动变化后，**Review changes** 只刷新提案，核对后再点 **Apply grouping**。[查看两张界面对照图](preview/organize/README.zh-CN.md)。
+
+展开 **View members** 核对任务名。日志显示 quiet 无法证明任务已经完成。同名托管 Agent 可单独暂停和恢复队列。Codex 结果待核实时先查原会话，Canvas 不会自动重发。
+
+<a href="preview/organize/README.zh-CN.md"><img src="preview/organize/workstreams-changed.png" width="350" alt="模拟会话的活动状态发生变化，界面提示重新查看方案。"></a>
+
+### 回顾 0.40.0
+
+从一份共享文件回到改过它的 Agent。在 **Next up** 分开安排设计和文案，让实现步骤等待两份回复。小枝也能提示排期冲突，建议先审哪个合并请求。派发和合并前均需核对。
+
+[![模拟画布中，三条会话关联同一张图片，两条有改动，一条只提到它。](preview/images/canvas.png)](preview/README.zh-CN.md)
+
+[六组图解](preview/README.zh-CN.md) · [12 个使用案例](USE_CASES.zh-CN.md) · [新版操作指南](USER_GUIDE.zh-CN.md)
+
+### 0.41.0 · CSV 修复可以验收了吗？
+
+本例需要在 Mac 上安装 Conductor。请使用 0.42.18 Apple 芯片版。
+
+Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS 本地 Conductor [验收图解](preview/review/README.zh-CN.md)展示如何核对回复、找出改动并查看下一次测试结果。
+
+[![第一次测试有一项失败、一项跳过。返工后四项全部通过，由用户决定是否验收。](preview/review/images/review-flow-zh.png)](preview/review/README.zh-CN.md)
+
+### 0.41.0 · 下一位 Agent 会看到什么？
+
+两位 Agent 分头准备注册表单和欢迎邮件。第三位核对上线清单前，可以[先看要发给它的消息](preview/sharing/README.zh-CN.md)。所选的本机测试报告有失败项时，转交会暂缓。此例使用模拟回复。
+
+[![先审阅并行任务的回复，再决定是否转交给核对清单的 Agent。最终验收单独进行。](preview/sharing/images/sharing-flow-zh.png)](preview/sharing/README.zh-CN.md)
+
+</details>
+
+## 开发者入口
+
+[参与开发](../CONTRIBUTING.md) · [构建桌面版](BUILD.md) · [提交团队模板](../templates/README.zh-CN.md)
+
+<details>
+<summary>运行本地演示、源码构建与测试</summary>
+
+### 本地演示
 
 你可以直接[模拟一次交接](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#demo)，也可以[查看桌面端截图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#handoff)。要在本地体验完整的演示工作区，请用 Node.js 24 在仓库根目录运行以下命令。
 
@@ -260,7 +336,7 @@ npm run dev
 | `/#chat` 或 `/#chat-zh` | 用英文或中文检查排期冲突。 |
 | `/#merge` 或 `/#merge-zh` | 比较可以先审、有冲突和缺少审批的合并请求。 |
 
-## 从源码运行
+### 从源码运行
 
 桌面端需要较新的稳定版 Rust、[当前系统的 Tauri 2 依赖](https://v2.tauri.app/start/prerequisites/)和 Tauri 2 CLI。如果跳过了演示，请先在仓库根目录运行 `npm ci`。启动桌面端前先停止浏览器演示服务器。桌面应用可以读取本机文件，测试时建议使用独立的系统账号。
 
@@ -284,9 +360,14 @@ npm run test:ui
 
 [构建与第三方声明](BUILD.md) · [本地数据与索引限制](USER_GUIDE.zh-CN.md#本地数据) · [源码导航](USER_GUIDE.zh-CN.md#源码导航) · [参与贡献](../CONTRIBUTING.md)
 
+</details>
+
 ## 开源致谢
 
 感谢维护这些开源项目的每一位贡献者。下表列出全部 40 个直接依赖包，涉及 31 个上游项目。[完整依赖与版本](DEPENDENCIES.md) 还列出了间接依赖和各平台专用库。
+
+<details>
+<summary>查看开源项目、维护者与许可说明</summary>
 
 | 用途 | 上游项目与依赖包 |
 | --- | --- |
@@ -306,9 +387,16 @@ npm run test:ui
 
 **平台组件和许可** · [SQLite](https://www.sqlite.org/copyright.html) · [Rust](RUST_STANDARD_LIBRARY_NOTICES.html) · [WebView2](webview2/NOTICE.txt) · [GStreamer](gstreamer/) · [NOTICE](../NOTICE) · [第三方许可](THIRD_PARTY_NOTICES.txt)
 
-## 后续方向
+</details>
+
+<details>
+<summary>后续规划</summary>
+
+### 后续方向
 
 我们正在研究怎样让父 Agent 拆分独立工作，在中断后从已核实的步骤恢复，并复用表现良好的角色和技能。我们会用每项验收通过的任务所需的时间、费用和返工次数衡量效果。交接前由你核对目标账号并确认。
+
+</details>
 
 [反馈邮箱](mailto:jamestianyuzhou@gmail.com) · [Discord](https://discord.gg/HWZ74q8RAe) · [私下报告安全问题](../SECURITY.md)
 
