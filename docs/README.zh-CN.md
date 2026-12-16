@@ -2,11 +2,11 @@
 
 <a id="universal-agent-canvas"></a>
 
-[**在线体验**](https://canvas.playrill.app/quick-start-zh.html) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md) · [English](../README.md)
+[**在线体验**](https://canvas.playrill.app/quick-start-zh.html) · [12 项功能](#当前版本能做什么) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md) · [English](../README.md)
 
-**一张图看清谁在等谁。** 把 Claude Code、Codex 等编程助手放在同一张画布上。沿着箭头找出卡点，核对谁改了文件，再选择要交接的内容。桌面版免费开源。
+**搭建一次 AI 团队，让它持续为你工作。** 把最近的会话连成一张图，看清谁在等谁。让 Codex 和 Claude Code 分工，把跑通的团队留给下次用。桌面版免费开源。
 
-**0.42.20 EA1 · Windows 和 Ubuntu** · [让四个 Agent 合写一份研究报告](team-runs/README.zh-CN.md)。先看分工，再核对模型和交接内容，满意后锁定版本定时重跑。Mac 暂为 0.42.19。
+**按需运行，定时复用** · Windows 和 Ubuntu 0.42.20 EA1 可[试用 Google 四角色案例](team-runs/README.zh-CN.md)。Mac 仍为 0.42.19 EA1。
 
 <a href="https://canvas.playrill.app/zh.html?utm_source=github&amp;utm_campaign=repo#conductor"><img src="overview/wait-zh.png" alt="模拟发布评审。主分支的 Claude Code 曾等待导出分支的 Codex。点击打开交互示例。" width="534"></a>
 
@@ -33,7 +33,7 @@ Claude Code 曾暂停评审，等 Codex 给出导出方案。[打开互动示例
 <details>
 <summary>首次启动、平台限制和用 Agent 下载</summary>
 
-[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49722432692)
+[Windows 和 Ubuntu 安装测试](https://github.com/tianyurx/agent-canvas/actions/runs/49772306021)
 
 直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 
@@ -74,9 +74,54 @@ Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩
 
 ## 当前版本能做什么
 
-- **把多个项目放在一起看。** [按任务整理分支](USER_GUIDE.zh-CN.md#跟进一次发布)，沿着[协作时间线](collaboration/README.zh-CN.md)查找原始记录。
-- **合并多个助手的成果。** [多选 Agent](multi-select/README.zh-CN.md)，把不同来源的摘录编成一条消息，发送前先核对对方会收到什么。
-- **把任务分给两个助手。** 试试[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)，或从 [8 套团队模板](https://canvas.playrill.app/templates-zh.html)中选一套。
+**12 项功能** · 项目变了就换目标，模型升级了就调整分工。把好用的交接方式和验收标准留给下个项目。
+
+### Google 研报的主笔在等谁？
+
+Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报年份。增长分析师对比搜索和云业务，估值分析师同时计算自由现金流。即使增长分析已经交付，主笔还在等估值结果。两份回复到齐，主笔再合写报告。
+
+换家公司时，复制模板，更新问题和企业资料，沿用分工和验收标准。案例使用历史数据，网页预览不调用模型。
+
+[在线查看四个角色](https://canvas.playrill.app/templates-zh.html#canvas/google-equity) · [操作图解](team-runs/README.zh-CN.md) · [查看 9 套模板](https://canvas.playrill.app/templates-zh.html) · [模拟回测](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab)
+
+网页模板库和 Windows、Ubuntu 0.42.20 EA1 有 9 套模板。Mac 0.42.19 EA1 有 8 套，暂不含 Google 模板、整队运行和定时重跑。
+
+### 看清 Agent 之间的关系
+
+1. **全局关系图** · 跨工作区展开主 Agent 和多层子任务，沿着有记录的消息和交接找到原始会话。
+2. **追踪成果来源** · 从代码、图片、文档或网站回到关联会话，核对谁提交了成果、谁检查了哪一版。
+3. **整理会话** · 按任务标题搜索，把相关分支分组、逐层展开，批量归档不再需要的节点。
+
+[按任务整理分支](USER_GUIDE.zh-CN.md#跟进一次发布) · [查看协作时间线](collaboration/README.zh-CN.md)
+
+### 找到卡点，知道谁在等谁
+
+4. **查看任务依赖** · 顺着等待箭头找到原始请求，判断哪些步骤能并行，再去「下一步」处理待确认事项。
+5. **集中查看运行状态** · 查看各会话的模型、消息队列、工具调用、执行进度和可用的用量数据，定位中断。
+
+### 让 Codex 和 Claude Code 组队
+
+6. **按角色选择模型** · 比如让 Codex 写代码，让 Claude Code 检查边界条件。为每个角色选可用模型，点开节点查看进度或追问。
+7. **分支、委派与交接** · 开分支尝试另一种做法，委派子任务，或把多段会话摘录合成一份交接稿。发送前可编辑、预览。
+8. **独立复核** · 指定另一位 Agent 按验收标准检查成果，区分已通过、需要修正和证据不足的部分。
+
+[多选并合并交接](multi-select/README.zh-CN.md) · [试试一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)
+
+> **仅限开发预览** · 整队复制到另一执行平台并保留父子层级，尚未包含在当前安装包中。
+
+### 把跑通的团队存成模板
+
+9. **对话创建团队** · 在 Canvas Chat 里描述目标，选推荐模板或起草新团队，再用对话调整角色和汇报关系。
+10. **复用团队模板** · 保存角色、任务说明、模型偏好、依赖和验收条件。锁定版本还可保留选定的上下文、技能偏好和你同意加入的范例。
+
+### 按需运行，定时复用
+
+适用于 Windows 和 Ubuntu 0.42.20 EA1。
+
+11. **整队运行** · 在团队节点点「运行团队」，核对模型、账号和共享摘录。确认后，符合条件的角色可并行工作并交接结果。可在批次之间暂停或继续。
+12. **定时重跑** · 让锁定的团队每天、工作日或每周重跑。保持 Canvas 打开，错过不补跑，重启后需重新授权。运行可能产生模型费用。
+
+> 模板不携带账号凭据、运行授权或整段旧会话。运行仍受宿主权限限制，使用前请复核结果。
 
 <details>
 <summary>文件、交接、排期和模型的七个常见问题</summary>
@@ -208,7 +253,7 @@ Canvas 会自动检查本机工具、登录状态、Ollama 模型、排期和扩
 
 ## 版本更新和开发预览
 
-**0.42.19 EA1 已包含**云端会话、团队模板、添加监督者、交接（合并上下文）和 Chat 摘要。[查看发行说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1)。
+**从 0.42.19 EA1 起提供**云端会话、团队模板、添加监督者、交接（合并上下文）和 Chat 摘要。[查看发行说明](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1)。
 
 [七步互动指引](https://canvas.playrill.app/quick-start-zh.html)可以在浏览器里体验。安装包尚未包含应用内向导。
 
@@ -398,7 +443,7 @@ npm run test:ui
 
 ### 后续方向
 
-我们正在研究怎样让父 Agent 拆分独立工作，在中断后从已核实的步骤恢复，并复用表现良好的角色和技能。我们会用每项验收通过的任务所需的时间、费用和返工次数衡量效果。交接前由你核对目标账号并确认。
+我们正在研究如何让团队在中断后从上一个已核实的步骤恢复，并计划用每项验收通过的任务所需的时间、费用和返工次数衡量效果。由你决定谁来接收、能看到哪些内容。
 
 </details>
 

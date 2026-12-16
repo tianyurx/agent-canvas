@@ -2,11 +2,11 @@
 
 <a id="universal-agent-canvas"></a>
 
-[**Try the demo**](https://canvas.playrill.app/quick-start.html) · [Download](#download) · [Guide](docs/USER_GUIDE.md) · [简体中文](docs/README.zh-CN.md)
+[**Try the demo**](https://canvas.playrill.app/quick-start.html) · [12 features](#what-you-can-do) · [Download](#download) · [Guide](docs/USER_GUIDE.md) · [简体中文](docs/README.zh-CN.md)
 
-**See what’s blocking your AI agents.** Track Claude Code, Codex and other coding agents on one map. See who’s waiting, who changed a file and what to hand off next. Free and open source.
+**Build your AI team once. Reuse it everywhere.** Map recent chats, see who’s waiting on whom and pair Codex with Claude Code. Save the team for your next project. Free and open source.
 
-**0.42.20 EA1 · Windows & Ubuntu** · [Turn one brief into a four-agent research memo](docs/team-runs/README.md). Check the handoffs, then save the team for another run. The Mac build is still on 0.42.19.
+**Run once or on a schedule** · [Try the four-role Google example](docs/team-runs/README.md) on Windows and Ubuntu 0.42.20 EA1. Mac remains on 0.42.19 EA1.
 
 <a href="https://canvas.playrill.app/?utm_source=github&amp;utm_campaign=repo#conductor"><img src="docs/overview/wait-en.png" alt="Simulated release review. Claude Code on main waited for Codex on feat/export. Open the interactive map." width="534"></a>
 
@@ -33,7 +33,7 @@ No sign-in required. Verify the package before installation. On first launch, au
 <details>
 <summary>First launch, platform limits and downloads with an agent</summary>
 
-[Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49722432692)
+[Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49772306021)
 
 Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 
@@ -74,9 +74,54 @@ Try it on a phone or computer without signing in. The walkthrough uses sample da
 
 ## What you can do
 
-- **Organize work across projects.** [Group branches](docs/USER_GUIDE.md#follow-a-release) and [trace the collaboration timeline](docs/collaboration/README.md).
-- **Combine results.** [Select several agents](docs/multi-select/README.md), edit one message and review exactly what the next agent will receive.
-- **Split a task between two agents.** [Try a builder and a reviewer](https://canvas.playrill.app/templates.html#canvas/dual-review) or [browse eight team templates](https://canvas.playrill.app/templates.html).
+**12 features** · Change the goal or switch models as your work evolves. Keep the roles, handoffs and checks that worked.
+
+### What’s the Google report waiting for?
+
+Did Alphabet’s free cash flow grow as fast as revenue? The lead sets the reporting period. In parallel, Growth compares Search and Cloud while Valuation calculates free cash flow. If Growth finishes first, the editor is still waiting for Valuation. Once both replies arrive, the editor writes the memo.
+
+For a different company, copy the template, update the question and replace the company data. Keep the roles and review criteria. The example uses historical data. The browser preview makes no model calls.
+
+[Explore the four roles](https://canvas.playrill.app/templates.html#canvas/google-equity) · [Illustrated guide](docs/team-runs/README.md) · [Browse 9 templates](https://canvas.playrill.app/templates.html) · [Simulated backtest](https://canvas.playrill.app/templates.html#canvas/equity-lab)
+
+Browse 9 templates online or in 0.42.20 EA1 for Windows and Ubuntu. Mac 0.42.19 EA1 has 8 and doesn’t yet include the Google template, Run team or team scheduling.
+
+### See how your agents connect
+
+1. **Map recent chats** · Expand a parent agent and its subtasks across workspaces. Follow recorded messages and handoffs back to their source.
+2. **Trace a deliverable** · Open the conversations linked to code, an image, a document or a site to check who shared it and which version was reviewed.
+3. **Organize your workspace** · Find unfinished work by task title, group related branches, expand nested views and archive old items in bulk.
+
+[Group branches](docs/USER_GUIDE.md#follow-a-release) · [Trace the collaboration timeline](docs/collaboration/README.md)
+
+### Find out who’s waiting and why
+
+4. **Trace dependencies** · Follow a wait arrow to the original request. See which steps can run in parallel and open Next up for decisions that need you.
+5. **Monitor activity** · Check the model, message queue, tool calls, progress and available usage data to spot interruptions.
+
+### Pair Codex with Claude Code
+
+6. **Choose models by role** · Try Codex for implementation and Claude Code for review. Pick an available model for each role and follow up with either agent.
+7. **Branch, delegate or hand off** · Try a different approach in a branch, delegate a subtask or combine excerpts from several chats. Edit and preview the message before sending.
+8. **Add an independent reviewer** · Set acceptance criteria for a second agent. See what passed, what needs a fix and where you still need evidence.
+
+[Combine several chats](docs/multi-select/README.md) · [Try a builder and a reviewer](https://canvas.playrill.app/templates.html#canvas/dual-review)
+
+> **Development preview only** · Copying an entire team to another provider while preserving its hierarchy is not in the current downloads.
+
+### Save a team that worked
+
+9. **Build a team in chat** · Describe the goal in Canvas chat. Adapt a suggested template or draft a team, then refine the roles and reporting lines in conversation.
+10. **Save a team template** · Keep the roles, instructions, model preferences, dependencies and checks. A locked version can also keep selected context, skill preferences and examples you opt into.
+
+### Run once or on a schedule
+
+Available on Windows and Ubuntu 0.42.20 EA1.
+
+11. **Run the whole team** · Select Run team on a team node. Review models, accounts and shared excerpts. After approval, eligible roles can work in parallel and pass results on. Pause or resume between batches.
+12. **Schedule a locked version** · Schedule daily, weekday or weekly runs. Keep Canvas open. Missed starts are skipped. After a restart, review and authorize again. Model fees may apply.
+
+> Templates carry no credentials, run approvals or full chat histories. Host permissions still apply. Check the results before using them.
 
 <details>
 <summary>Seven common questions about files, handoffs, schedules and models</summary>
@@ -208,7 +253,7 @@ Find **Settings → New agent → Harness inventory** to search by name or comma
 
 ## Release notes and development previews
 
-**Included in 0.42.19 EA1** · Cloud sessions, team templates, Add reviewer, Hand off (combine) and Chat summaries. [View the release](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1).
+**Available since 0.42.19 EA1** · Cloud sessions, team templates, Add reviewer, Hand off (combine) and Chat summaries. [View the release](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1).
 
 Try the [seven-step tour](https://canvas.playrill.app/quick-start.html) in your browser. The in-app tour is still in development.
 
@@ -398,7 +443,7 @@ Thank you to the people who maintain the 31 projects behind our 40 direct packag
 
 ### Where we are heading
 
-We want to help a parent agent split independent work, resume from a verified step after interruptions and reuse effective roles or skills. We’ll measure time, cost and rework per accepted result. These are research goals. You review the destination and approve each handoff.
+We’re exploring how teams could resume from the last verified step after an interruption. We plan to measure time, cost and rework per accepted result. You choose the recipients and what each role may see.
 
 </details>
 
