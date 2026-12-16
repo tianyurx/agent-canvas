@@ -59,22 +59,22 @@
       "os": "macos",
       "arch": "arm64",
       "format": "dmg",
-      "filename": "Agent-Canvas-0.42.19-macOS-arm64.dmg",
-      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-macOS-arm64.dmg",
-      "bytes": 7054992,
-      "sha256": "8cc1a8e46d49d29ceaf6549bfe0a7b728e7f842a58ef442938e0ebb84fe506b0",
+      "filename": "Agent-Canvas-0.42.20-macOS-arm64.dmg",
+      "url": "https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-macOS-arm64.dmg",
+      "bytes": 7170205,
+      "sha256": "3a80021880163c7356884fc1aff9ccb761da0e2ec7ae801a52e32c9ed799460c",
       "signed": true,
       "notarized": true,
       "stapled": true,
-      "public_source_commit": "64c355a05d70f2734f7eca06cd83e10387e3bf06",
+      "public_source_commit": "cffa9e32f7cbe4a41ae83941c381db6c45226b5f",
       "installer": {
         "path": "Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas",
         "format": "mach-o",
-        "bytes": 15423648,
-        "sha256": "6e907f231b89fc2ba3d4e43047cb4de20f817104d5f6474e0a0bcf274450f8ad",
+        "bytes": 15588208,
+        "sha256": "df5ac62e9d3feff508ccaa86a9a05f51c5299c53ad387a5ab10db94eab3edc94",
         "signed": true
       },
-      "version": "0.42.19"
+      "version": "0.42.20"
     }
   ],
   "unavailable": []

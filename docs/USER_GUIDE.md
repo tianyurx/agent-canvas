@@ -308,7 +308,7 @@ For example, ask the recipient to compare the CSV header with the export schema 
 
 ### Review a returned task · 0.41.0
 
-This walkthrough uses local Conductor on Mac. Use the 0.42.19 Apple Silicon build.
+This walkthrough uses local Conductor on Mac. Use the 0.42.20 Apple Silicon build.
 
 On Mac with Conductor, check the note below **Reply received**. If the local record does not match, check the original Codex thread before retrying. In **Handoffs** or **Latest Codex turn**, expand **Your review → Review files & tests**. Compare a linked file with its saved baseline or open a JUnit XML report from your own test run. [See a failed check and the fix](preview/review/README.md).
 

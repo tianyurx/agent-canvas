@@ -2,7 +2,7 @@
 
 [简体中文](docs/INSTALL.zh-CN.md) · [Checksums](SHA256SUMS.txt) · [Privacy](docs/PRIVACY.md)
 
-**Windows x64 and Ubuntu 24.04 amd64 · 0.42.20 EA1. Apple Silicon Mac · 0.42.19 EA1.**
+**Apple Silicon Mac, Windows x64 and Ubuntu 24.04 amd64 · 0.42.20 EA1.**
 
 The Mac DMG is **signed and notarized**. Windows and Ubuntu downloads have detached OpenPGP signatures. The MSI lacks Authenticode and the DEB in the ZIP has no embedded signature. Choose the matching platform. Run the first block to download and verify, then inspect the download. To install, run the second block in the same terminal and confirm. Stop on any error or unexpected warning. Keep the notices with the package. Hashes verify file integrity. They do not establish publisher identity.
 
@@ -99,7 +99,7 @@ canvas_deb=$(canvas_fetch_042)
 
 ## macOS · Apple Silicon · zsh / Bash
 
-[Download DMG](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-macOS-arm64.dmg) · Developer ID signed and notarized
+[Download DMG](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-macOS-arm64.dmg) · Developer ID signed and notarized
 
 Use a native Apple Silicon terminal. The first block verifies the DMG and the app, then ejects the image. The second installs in ~/Applications and stops if a copy already exists there or in /Applications. To install manually, open the verified DMG, drag the app to Applications and eject the volume.
 
@@ -114,16 +114,16 @@ canvas_fetch_mac_042() (
   umask 077
   dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-canvas.XXXXXXXX") || exit 1
   cd "$dir" || exit 1
-  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.19-ea.1/Agent-Canvas-0.42.19-macOS-arm64.dmg' || exit 1
-  test "$(stat -f %z canvas.dmg)" = 7054992 || exit 1
-  echo '8cc1a8e46d49d29ceaf6549bfe0a7b728e7f842a58ef442938e0ebb84fe506b0  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
+  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-macOS-arm64.dmg' || exit 1
+  test "$(stat -f %z canvas.dmg)" = 7170205 || exit 1
+  echo '3a80021880163c7356884fc1aff9ccb761da0e2ec7ae801a52e32c9ed799460c  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
   spctl --assess --type open --context context:primary-signature -vv canvas.dmg >&2 || exit 1
   mkdir volume || exit 1
   hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
   trap 'hdiutil detach -quiet "$dir/volume"' EXIT
   app='volume/Universal Agent Canvas.app'
-  test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 15423648 || exit 1
-  echo '6e907f231b89fc2ba3d4e43047cb4de20f817104d5f6474e0a0bcf274450f8ad  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
+  test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 15588208 || exit 1
+  echo 'df5ac62e9d3feff508ccaa86a9a05f51c5299c53ad387a5ab10db94eab3edc94  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
   codesign --verify --deep --strict "$app" || exit 1
   spctl --assess --type execute -vv "$app" >&2 || exit 1
   hdiutil detach -quiet "$dir/volume" || exit 1
@@ -142,7 +142,7 @@ canvas_dmg=$(canvas_fetch_mac_042)
   test -n "${canvas_dmg:-}" || exit 1
   dir=$(dirname "$canvas_dmg")
   cd "$dir" || exit 1
-  echo '8cc1a8e46d49d29ceaf6549bfe0a7b728e7f842a58ef442938e0ebb84fe506b0  canvas.dmg' | shasum -a 256 -c - || exit 1
+  echo '3a80021880163c7356884fc1aff9ccb761da0e2ec7ae801a52e32c9ed799460c  canvas.dmg' | shasum -a 256 -c - || exit 1
   name='Universal Agent Canvas.app'
   dst="$HOME/Applications/$name"
   for existing in "$dst" "/Applications/$name"; do
@@ -154,7 +154,7 @@ canvas_dmg=$(canvas_fetch_mac_042)
   [ "$answer" = INSTALL ] || exit 0
   hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
   trap 'hdiutil detach -quiet "$dir/volume"' EXIT
-  echo '6e907f231b89fc2ba3d4e43047cb4de20f817104d5f6474e0a0bcf274450f8ad  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
+  echo 'df5ac62e9d3feff508ccaa86a9a05f51c5299c53ad387a5ab10db94eab3edc94  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
   codesign --verify --deep --strict "volume/$name" || exit 1
   spctl --assess --type execute -vv "volume/$name" || exit 1
   mkdir -p "$HOME/Applications" || exit 1

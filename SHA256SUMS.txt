@@ -2,5 +2,5 @@
 0623378aefdb5fbd92532cdd556f3da5dec8b1dec4613ca84b5cab6b04a275bc  Agent-Canvas-0.42.20-Windows-x64/Agent-Canvas-0.42.20-Windows-x64.msi
 e4b40594dadd1a92cb3a4571a4595fa92348a1590f7c74d48900272b22dd637d  Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.zip
 8ec2f966011b1bb5ecc209fe4e60e258c03641abb753060072084a1809091fa0  Agent-Canvas-0.42.20-Ubuntu-24.04-amd64/Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.deb
-8cc1a8e46d49d29ceaf6549bfe0a7b728e7f842a58ef442938e0ebb84fe506b0  Agent-Canvas-0.42.19-macOS-arm64.dmg
-6e907f231b89fc2ba3d4e43047cb4de20f817104d5f6474e0a0bcf274450f8ad  Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas
+3a80021880163c7356884fc1aff9ccb761da0e2ec7ae801a52e32c9ed799460c  Agent-Canvas-0.42.20-macOS-arm64.dmg
+df5ac62e9d3feff508ccaa86a9a05f51c5299c53ad387a5ab10db94eab3edc94  Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas

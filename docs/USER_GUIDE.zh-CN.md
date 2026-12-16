@@ -308,7 +308,7 @@ Mac 上按 **⌘K**，Windows 和 Linux 上按 **Ctrl K**。展开工作区，�
 
 ### 验收接续结果 · 0.41.0
 
-本例需要在 Mac 上安装 Conductor。请使用 0.42.19 Apple 芯片版。
+本例需要在 Mac 上安装 Conductor。请使用 0.42.20 Apple 芯片版。
 
 在 Mac 上用本地 Conductor 接续后，查看 **Reply received** 下方的提示。若本地记录未匹配，重试前先核对 Codex 原线程。在 **Handoffs** 或 **Latest Codex turn** 中展开 **Your review → Review files & tests**，对比关联文件的基线，或打开自己运行测试生成的 JUnit XML 报告。[查看失败用例与修复结果](preview/review/README.zh-CN.md)。
 
