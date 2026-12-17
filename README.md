@@ -10,11 +10,13 @@
 
 On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, paste this into your local Codex or Claude Code chat.
 
-> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, install Agent Canvas, and connect MCP to this client. Then test the connection and recommend three workflows based on what I’ve shared here.
+> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, install Agent Canvas and connect MCP to this client. Test MCP. Based on this chat, recommend three workflows from the local library. Show three popular GitHub agent projects by stars. Save the best local match and open its team diagram in my browser without running it.
 
 [Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). Use the plugin on Mac or register the installed MCP executable directly on Windows or Ubuntu. Use just one connection. A new chat may be needed before tools appear.
 
-Share a repeated task to get three suggestions. To start one, say “Run **research-brief** with Agent Canvas” and add a question and materials. The current client uses its own quota. Keep the chat open for updates.
+Your chat shows local templates alongside popular GitHub projects ranked by stars. The browser opens one saved local team with its roles and dependencies. Browse **Template library → Live from GitHub → Popular systems** for more. GitHub receives public topic queries only. If it is unavailable, the local preview still works.
+
+To start a run, say “Run **research-brief** with Agent Canvas” and add a question and materials. Running uses your chat quota. Keep the chat open for live progress.
 
 [Workflow guide for both clients](docs/WORKFLOWS.md) · [Try the demo without installing](https://canvas.playrill.app/Agent-Canvas.html)
 

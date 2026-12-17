@@ -16,11 +16,13 @@ Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，
 
 在 Apple 芯片 Mac、Windows x64 或 Ubuntu 24.04 amd64 上，复制给本机的 Codex 或 Claude Code。
 
-> 请按 https://canvas.playrill.app/#codex 识别我的操作系统和处理器，安装 Agent Canvas，并为当前客户端接入 MCP。测试连接后，根据我在这次对话中分享的背景，推荐 3 个工作流。
+> 请按 https://canvas.playrill.app/#codex 识别我的系统和处理器，安装 Agent Canvas 并为当前客户端连接 MCP。测试连接后，根据这次对话从模板库推荐 3 个工作流，并按星标数展示 3 个 GitHub 热门 Agent 项目。把最适合我的本地模板保存下来，在浏览器打开团队架构，先不运行。
 
 [连接并验证 MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md)。Mac 用插件，Windows 和 Ubuntu 直接登记已安装的程序，只选一种方式。工具未加载时请新开聊天。
 
-说说你经常做的工作，获取三个建议。选定后输入「用 Agent Canvas 跑 **research-brief**」并附上问题和材料。运行使用当前客户端的额度，保持聊天连接可看实时进度。
+聊天里会分别列出本地模板和按星标数排序的 GitHub 热门项目。浏览器打开首选本地模板的团队架构，展示角色和依赖。进入**模板库 → GitHub 实时 → 热门架构**可以查看更多。查询只发送公开主题词，GitHub 不可用时仍可预览本地模板。
+
+准备好后，输入「用 Agent Canvas 跑 **research-brief**」并附上问题和材料。运行使用当前客户端的额度，保持聊天连接可看实时进度。
 
 **下方插件仅供 Mac。** 核验并安装后按客户端选一组命令。已装好插件可跳过。
 

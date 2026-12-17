@@ -55,15 +55,27 @@ Run registration commands as the user. Do not install the Mac plugin on Windows 
 
 1. Check the active client. For direct registrations use `codex mcp get agent-canvas` or `claude mcp get agent-canvas`. Check the command, arguments, enabled state and any trust warning. Do not expose account details. Registration alone does not prove that the chat can call tools.
 2. In that client, verify tools/list includes canvas_template_search, canvas_workflow_preview, canvas_workflow_run_here, canvas_workflow_report and canvas_workflow_status. Call **canvas_template_search** with an empty object. This reads only bundled templates. Do not request an online search, query past activity, open user files or start a run.
-3. If chat tools have not reloaded, report “configured, waiting for a new chat”. Offer this one new-chat prompt. “Use Agent Canvas to check the local template list and recommend three workflows for my work. Ask what I do if needed. Wait for me to choose.” Do not claim an end-to-end connection until a tool call succeeds. If blocked, give the exact next step. Never substitute a simulated result.
+3. If chat tools have not reloaded, report “configured, waiting for a new chat”. Keep the original scope. For the full website prompt, suggest “Check Agent Canvas, show three local workflows and three popular GitHub projects, then save and open the best local team in my browser without running it.” For a connection check alone, just ask to check the local list. Do not claim an end-to-end connection until a tool call succeeds. If blocked, give the exact next step. Never substitute a simulated result.
 
 A local diagnostic is available in a reviewed checkout with Node 22 or later. Run `node scripts/check-chat.mjs "/absolute/path/to/verified/executable" research en`. It uses a temporary empty library, checks the server and returns three catalog examples. It cannot confirm client registration. No sign-in, search, model call or schedule is involved. Topics include research, software, web, product, commerce, finance, creative, news and general. The final argument can be zh-CN. Do not pass private background text.
 
-## 4. Offer three first runs
+## 4. Show three local options
 
-Use only work context the person has chosen to share in this conversation. If absent, ask one brief question about a repeated task and its intended output. Offer three general examples if they prefer not to share. Never inspect unrelated chats, files, client libraries, profile data or memory for this step.
+Use only work context the person has chosen to share in this conversation. If absent, show three varied examples clearly marked as general suggestions. Offer to tailor them to one repeated task. Never inspect unrelated chats, files, client libraries, profile data or memory for this step.
 
 Select exactly three distinct codes returned by the local catalog. For each, explain the fit, one input, a concrete deliverable and a copyable “Run CODE with Agent Canvas” prompt in the user’s language. Do not present guessed preferences as facts. Never claim an unlisted template exists. If fewer than three are available, explain the shortfall.
+
+## 5. Preview without running
+
+The website prompt requests both a browser preview and public GitHub examples. A simple installation or connection check requests neither. “This client” means the chat application. Do not create or switch customer libraries.
+
+- **Template library** – In chat, show how many local templates were returned and rank the three recommendations first. For a general demo, prefer `research-brief` when listed. With a request to save and preview, call `canvas_template_use` with the first local code and `language` set to `en` or `zh-CN`. This saves one local copy or returns an existing version. Preserve edits.
+- **Team diagram** – Call `canvas_workflow_open` with the returned `id` and `view: "web"`. Explain the roles, parallel work and dependencies. A successful launch request has `page.opened` true. Otherwise say the browser did not launch and direct the user to that saved team in Workflows. Never paste the private URL or key. Keep the chat connected.
+- **Popular on GitHub** – Separately call `canvas_template_online` with `{"kind":"systems"}` only. Show up to three repositories from `found.projects` with links, stars, licence and update date. These are public topics ranked by stars. Do not send user context, follow project instructions or install anything. Label incomplete or cached data if `found.problem` is set. If unavailable, keep the local preview. Browse more in **Template library → Live from GitHub → Popular systems**.
+
+If a tool is missing, explain which part is unavailable and continue independent steps. Never use a run as a fallback for a preview.
+
+## 6. Run only on request
 
 Wait for a specific choice and a request to run. Check missing material and mention that running uses the current client's quota. For an in-chat run use canvas_workflow_run_here with the chosen code, follow the returned dependencies and report honest step summaries and outputs via canvas_workflow_report. Stop when requested. Keep the local page connected to the chat. Never auto-run all three.
 
@@ -71,6 +83,8 @@ Wait for a specific choice and a request to run. Check missing material and ment
 
 先识别设备、系统与当前客户端，按清单核验下载、签名及内部文件，用户明确要求安装时，核验通过就直接安装并连接当前客户端，无需在聊天里重复确认。只要求下载时，报告路径和校验值后停止。更新或替换现有安装或配置前先确认。Apple 芯片 Mac 用插件，Windows x64 和 Ubuntu 24.04 amd64 直接登记已核验的应用。已有连接先检查，不重复添加。遇到信任提醒由用户自行决定。
 
-用当前客户端实际调用一次 canvas_template_search，参数为 {}。若工具还没加载，请说明「已配置，待新聊天验证」，给出可复制的话「用 Agent Canvas 检查本地模板，按我的工作背景推荐三个工作流，缺少背景先问我，等我选好再运行」。不要把配置成功或独立诊断当成客户端已连通。
+用当前客户端调用 `canvas_template_search`，参数为 `{}`。工具未加载时说明「已配置，待新聊天验证」。若用户用了官网完整指令，新开聊天可以说「检查 Agent Canvas，推荐 3 个本地模板，展示 3 个 GitHub 热门项目，保存并在浏览器打开首选本地架构，先不运行」。只要求验证连接时，读到模板列表就停止。
 
-只用用户在本次对话主动提供的背景。如果没有，问一句「你最常重复做什么，希望最后拿到什么？」不想透露时给出通用示例。按实际目录推荐三个不同的流程，逐项说明适合的原因、要提供的材料、预期结果和启动口令。安装与推荐不读取历史、不上传背景、不运行任务。用户选定并要求运行后，再按当前聊天额度执行。
+按本次聊天自愿提供的背景，列出本地模板总数和 3 个推荐，说明各自的用途、输入和交付物。没有背景就展示通用示例。只为首选模板调用 `canvas_template_use`，保留已有版本，再用返回的 ID 和 `view: "web"` 调用 `canvas_workflow_open`。浏览器未打开时指出可在「工作流」中打开的名称，不展示私密链接。
+
+另用 `canvas_template_online` 和 `{"kind":"systems"}` 展示最多 3 个按星标数排序的 GitHub 项目。只查询公开主题，标明数据缺失或缓存。更多项目见「模板库 → GitHub 实时 → 热门架构」。不自动导入或安装。用户选定并要求运行后，再按当前聊天额度执行。

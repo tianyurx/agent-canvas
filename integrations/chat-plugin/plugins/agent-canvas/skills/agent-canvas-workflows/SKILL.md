@@ -9,7 +9,7 @@ Use the `canvas_workflow_*` `canvas_template_*` and `canvas_client_use` tools. T
 
 ## First use
 
-When asked to install, verify setup or suggest a first run, follow the [connection guide](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). A working chat can call `canvas_template_search` with {}. Check that before saying the connection works. If tools have not loaded, explain how to start a new chat. Do not substitute another run. For an explicit task or named template, skip onboarding and help with that task.
+When asked to install, verify setup or suggest a first run, follow the [connection guide](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). A working chat can call `canvas_template_search` with {}. Check that before saying the connection works. If tools have not loaded, explain how to start a new chat. Do not substitute another run. For an explicit task or named template, skip unrelated onboarding. “This client” during installation means Codex or Claude Code, never a customer library. A bare setup check only reads the local list. Do not open a page, save, contact GitHub or start work just because a client connected.
 
 ## Clients
 
@@ -25,11 +25,20 @@ If the user names a client, call `canvas_client_use` with that name before any o
 
 ## Recommend
 
-After a requested setup check, or when asked for suggestions, offer three options in the user's language.
+For the first-look prompt or when the user requests suggestions, offer three options in the user's language.
 
-1. Use only relevant background volunteered in this conversation for this purpose. If missing, ask one question about repeated work and desired output. Offer general examples if they prefer. Never mine past sessions, project files, account history, memory or other clients for recommendations.
-2. Call `canvas_template_search` with {}. Select three distinct returned codes that fit. Give each a reason, one input, a deliverable and a ready-to-paste run request. If the list is short, say so. Keep recommendations local. Do not send the person's background to GitHub, write it to a template or request an online search.
+1. Use only relevant background volunteered in this conversation for this purpose. If missing, show three varied examples labelled as general suggestions. Ask what they do if they want to refine the list. Never mine past sessions, project files, account history, memory or other clients for recommendations.
+2. Call `canvas_template_search` with {}. Select three distinct returned codes that fit. Give each a reason, one input, a deliverable and a ready-to-paste run request. If the list is short, say so. Keep recommendations local. Do not send the person's background to GitHub or write it to a template.
 3. Wait for the person to choose and request a run. Save only on request. Installation and recommendations never start a workflow or schedule. Explain any missing input and that running uses the client's quota.
+
+## First look in chat and the browser
+
+For the website's install-and-preview prompt and the plugin's starter prompt, do the following after the local check. For narrower requests, do only the requested parts.
+
+1. Show the **Template library** in chat with the number available, three local recommendations as above and the best match first. Use the user's chosen code if given. With no background, use a general example like `research-brief` if listed. Never treat an online repository as a local code.
+2. When asked to save and show the diagram, call `canvas_template_use` with the matching `code` and `language` (`en` or `zh-CN`). This saves one local copy or returns the user's existing version. Preserve edits. For an already saved workflow, use its ID directly. Call `canvas_workflow_open` with the returned `id` and `view: "web"` once. Summarize the actual roles and dependencies. Keep the chat connected. Only report a browser launch if `page.opened` is true. Otherwise give the workflow name and the manual path in Workflows. Never share the local access URL or key. Never start a run to get a page.
+3. When GitHub highlights are requested, call `canvas_template_online` with `{"kind":"systems"}` separately. Send no query or private context. Under **Popular on GitHub**, list up to three `found.projects` by stars, with repo links, stars, licence and update date. Label cached or partial results if `found.problem` is set. If offline, say so and keep the local preview. Do not import, execute or install anything. Point to **Template library → Live from GitHub → Popular systems** for more.
+4. Stop. Wait for an explicit run request before collecting run inputs or invoking either run tool. If an optional tool is missing, report which step was unavailable and continue the other requested steps.
 
 ## Use an open source architecture
 
@@ -39,7 +48,7 @@ After a requested setup check, or when asked for suggestions, offer three option
 
 ## Run in this chat
 
-Use this when the user names a template code, asks you to do the work, or wants the web page.
+Use this only when the user asks you to perform the work. A code, a request for a web page or a diagram alone does not authorize a run.
 
 1. Call `canvas_workflow_run_here` with the workflow ID or template code, the user's language, a new `requestId` and the material. Ask for required material first. If the code is not found, show the closest ones and let the user pick. Never guess.
 2. A page opens and shows the graph. Do the roles that `next` returns, in order. For each one call `canvas_workflow_report` with `working` and a short honest summary of your reasoning, again after any meaningful step, then with `done` and the full result.
