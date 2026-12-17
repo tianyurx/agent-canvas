@@ -1,0 +1,15 @@
+{
+ "title": "论文证据研究",
+ "language": "zh-CN",
+ "goal": "判断补充睡眠是否能提升短期记忆，只使用提供的材料，写出一页带出处的研究简报。",
+ "description": "先并行整理证据和找反例，再写简报，最后核对出处。",
+ "roles": [
+  {"id": "reader", "title": "证据整理", "kind": "analysis", "instruction": "从材料中提取每项研究的样本量、方法和结果，逐条标明出处。", "acceptance": "每个数字都能对应到材料中的来源。"},
+  {"id": "skeptic", "title": "反方质疑", "kind": "review", "instruction": "找出材料之间的冲突、偏差和缺失数据，不补充材料以外的事实。", "acceptance": "每个问题都说明需要什么信息才能解决。"},
+  {"id": "writer", "title": "简报撰写", "kind": "writing", "instruction": "根据整理的证据和质疑写一页中文简报，区分事实、推断和未知。", "after": ["reader", "skeptic"], "acceptance": "包含结论、依据和三个待解决问题。", "inferred": ["acceptance"]},
+  {"id": "checker", "title": "出处核对", "kind": "review", "instruction": "逐句检查简报中的结论是否有依据，列出应删除或改写的句子。", "after": ["writer"], "acceptance": "给出通过或返工的结论及原因。", "inferred": ["after", "acceptance"]}
+ ],
+ "inputs": [{"id": "papers", "label": "论文摘要", "hint": "粘贴摘要和出处", "required": true, "roles": ["reader", "skeptic"]}],
+ "gaps": ["没有说明目标读者", "没有说明需要多近的论文"],
+ "schedule": {"cadence": "weekly", "day": 1, "time": "09:00"}
+}

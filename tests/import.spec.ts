@@ -27,6 +27,7 @@ async function nativeComposer(page: Page, overrides: { previewError?: string; im
     windowBridge.importFixture = fixture
     windowBridge.__TAURI_INTERNALS__ = {
       async invoke(command, args) {
+      if(command==='workflow_library')return null // Canvas reads only its own folder here.
         if (command === 'pending_questions') return []
         if (command === 'snapshot') return {
           agents: overrides.brief ? [{ ...source, routeRevision: 'a'.repeat(64) }, target] : [source],

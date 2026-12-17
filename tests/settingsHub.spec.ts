@@ -126,6 +126,7 @@ test('read and write only the local preference archive, keep a failed save pendi
     w.isTauri=true
     w.checks=[]
     w.__TAURI_INTERNALS__={invoke:async(name:string,args:any)=>{
+      if(name==='workflow_library')return null // Canvas reads only its own folder here.
       if(name==='snapshot')return {agents:[],spaces:[],relations:[],scanned:1,warning:null}
       if(name==='pending_questions')return []
       if(name==='runtime_detect')return ['codex','ollama']

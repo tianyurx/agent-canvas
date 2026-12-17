@@ -83,3 +83,21 @@ test('only confirmed completed results may precede a repeat',()=>{
   assert.ok(!cleanRound({...run,plannerReview:true}))
   assert.ok(!cleanRound({...run,steps:[{state:'replied',rating:'rework'}]}))
 })
+test('reviewed text can be locked and replaced, pictures and altered prompts cannot',async()=>{
+  const {materialText,replaceMaterials,lockedPrompt}=await import('../src/teamReplay.ts')
+  const first=parts[0].id,materials=[{id:'papers',name:'Papers.txt',text:'Synthetic A\nSynthetic B',roles:[first]}]
+  const filed={...plan,materials,steps:plan.steps.map((s,i)=>i?s:{...s,basePrompt:s.prompt,attachmentIds:['papers'],prompt:s.prompt+materialText(materials,first)})}
+  await assert.rejects(lockTeam({...filed,materials:undefined},'No text',structuredClone(notes)))
+  await assert.rejects(lockTeam({...filed,steps:filed.steps.map(s=>({...s,images:s.attachmentIds?[{}]:undefined}))},'Picture',structuredClone(notes)))
+  await assert.rejects(lockTeam({...filed,materials:[{...materials[0],text:'Never reviewed'}]},'Changed',structuredClone(notes)))
+  const e=await lockTeam(filed,'With papers',structuredClone(notes),false)
+  assert.equal(e.team.reviewSharing,false)
+  const fresh={...plan,reviewSharing:false,steps:plan.steps.map((s,i)=>({...s,prompt:lockedPrompt(e,i)}))}
+  assert.ok(matchesLock(e,fresh))
+  const next=replaceMaterials(e,{papers:'Synthetic C'})
+  assert.notEqual(next.id,e.id)
+  assert.equal(e.materials[0].text,'Synthetic A\nSynthetic B')
+  assert.equal(matchesLock(next,fresh),false)
+  for(const text of ['',' ','x'.repeat(5401),'password=hunter2hunter2'])assert.throws(()=>replaceMaterials(e,{papers:text}),text)
+  assert.throws(()=>readLocks([{schedule:null,edition:{...e,materials:[{...e.materials[0],roles:['p9']}]}}]))
+})

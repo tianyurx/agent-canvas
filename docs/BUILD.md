@@ -1,3 +1,9 @@
+# 0.43.0 · Apple Silicon Mac
+
+The Mac build includes [workflow template licenses](WORKFLOW-LICENSES.txt). Distribute them together with the other notices. Use the matching 0.43.0 source for Mac. The Windows and Ubuntu downloads still use 0.42.20 EA1. Check each entry in the [manifest](../downloads.json).
+
+Mac 版附带工作流模板许可全文。Windows 和 Ubuntu 下载包仍对应 0.42.20 EA1，请分别核对源码版本。
+
 # Build and verification · 构建与验收
 
 Run the [source checks](../README.md) first. For the synthetic desktop check, build the embedded UI and run the portable fixture from the repository root.

@@ -1,6 +1,6 @@
 {
   "name": "universal-agent-canvas",
-  "version": "0.42.20",
+  "version": "0.43.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,8 +22,10 @@
     "d3-selection": "3.0.1",
     "date-fns": "4.4.0",
     "idb-keyval": "6.3.0",
+    "jszip": "3.10.2",
     "lucide-react": "^0.577.0",
     "markdown-to-jsx": "9.11.0",
+    "papaparse": "5.7.2",
     "rbush": "4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

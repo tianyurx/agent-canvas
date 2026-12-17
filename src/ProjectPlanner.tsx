@@ -41,7 +41,7 @@ export type ProjectProps={
   openProject:(row:ProjectNext)=>void
 }
 type Props=ProjectProps & {
-  created?:{task:string;team:Team}
+  created?:{task:string;team:Team;files?:import('./attachmentData').Material[]}
   checks:SetupChecks; rows:NextTask[]; failed:boolean; scanned:number; visit:(key:string)=>void; history:()=>void
 }
 function Roster({steps,visit,open}:{steps:Step[];visit:Props['visit'];open:()=>void}){
@@ -237,9 +237,10 @@ type Proposal=Pick<Request,'scope'|'parts'|'objective'|'priority'|'reviewSharing
 // No provider permission, consent, receipt or chat is restored on a new launch.
 type EditorDraft={group:string;revision:string;team:Team;brief:string;scope:string;localModel:string;scan?:Availability}
 const editors=new Map<string,EditorDraft>()
-function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial,openProject,showTeam,visit,quick,approveNode}:Pick<Props,'approveNode'|'gate'|'checks'|'failed'|'scanned'|'openProject'|'showTeam'|'visit'>&{
+function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial,files,openProject,showTeam,visit,quick,approveNode}:Pick<Props,'approveNode'|'gate'|'checks'|'failed'|'scanned'|'openProject'|'showTeam'|'visit'>&{
   quick?:string
   initial?:Team
+  files?:import('./attachmentData').Material[]
   checked:ForwardRecord[]
   row:ProjectNext;proposed?:Proposal
 }){
@@ -289,7 +290,7 @@ function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial,ope
   const dependent=!single&&parts.some(p=>p.after.length>0)
   const tags=localModels(data.tags,false)
   const missing=!!localModel&&!tags.includes(localModel)
-  const request:Request={objective,parts,priority,reuse:!team&&reuse,scope,role:'work',single,localModel:localModel||undefined,reviewSharing:reviewSharing&&dependent,checked,targets:team?.targets}
+  const request:Request={files,objective,parts,priority,reuse:!team&&reuse,scope,role:'work',single,localModel:localModel||undefined,reviewSharing:reviewSharing&&dependent,checked,targets:team?.targets}
   const planRequest:Request={...request,role:'planner'}
   function derive(req:Request){
     try{return req.parts.length?propose(row,req,data,gate):undefined}catch{return undefined}
@@ -334,7 +335,7 @@ function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial,ope
     harness:s.decision.record.selected,model:s.decision.route.model,account:s.decision.account})).find(Boolean)
   const incomplete=guided&&team.targets.some(t=>!t)
   const draft=roster?.ids.some(id=>gate.drafts()['agent:'+id]?.trim())
-  const blocked=!!team&&!ready||!!quick&&(!scan||draft||!team||group!==quick)||
+  const blocked=!!files?.length&&(!plan||!team||!!quick)||!!team&&!ready||!!quick&&(!scan||draft||!team||group!==quick)||
     (guided||automated)&&(sensitive||missingAccount||!!policy)||
     guided&&(incomplete||!key||confirmed!==key||checked.length>0)||
     editing||failed||!scanned||checking||!objective||clock-data.checkedAt>=checkLifetime||checked.length>0&&!scan
@@ -392,6 +393,8 @@ function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial,ope
     {team&&ready&&plan&&!editing&&<Roster steps={plan.steps} visit={visit} open={()=>openProject(row)}/>}
     <label>{l('Project brief','项目目标')}<textarea aria-label={l('Project brief','项目目标')} rows={2} value={brief} maxLength={1500}
       onChange={e=>{setBrief(e.target.value);setOneTurn(false);warn('')}}/></label>
+    {!!files?.length&&<details><summary>{l('Reviewed workflow inputs','已核对的工作流材料')} · {files.length}</summary>
+      {files.map(m=><div key={m.id}>{m.name} → {m.roles.join(', ')}<pre>{m.text}</pre></div>)}</details>}
     {editing?<TeamTemplates plan={plan} applied={team&&{...team,priority,reviewSharing}} close={()=>edit(false)} use={useTeam}
       preview={t=>derive({...request,parts:t.parts,targets:t.targets,priority:preference(t),single:false})}/>:
       <div className="pp-line">
@@ -465,7 +468,7 @@ function Assignment({row,gate,checks,failed,scanned,proposed,checked,initial,ope
       {team&&ready&&!editing&&<ReplayButton plan={plan} disabled={checking||plan.steps.some(s=>!s.decision)||!!incomplete}/>}
       <button onClick={()=>void refresh()} disabled={checking}><RefreshCw size={13}/>{checking?l('Checking…','检查中…'):l('Check models','检查模型')}</button>
     </div>}
-    {approveNode&&team&&!guided&&!editing&&!checked.length&&plan&&ready&&!blocked&&!draft&&
+    {approveNode&&!files?.length&&team&&!guided&&!editing&&!checked.length&&plan&&ready&&!blocked&&!draft&&
       plan.steps.every(s=>s.decision&&(reviewSharing||preview||accountVerified(s))&&!unsafeTransfer(s.prompt))&&
       <div className="pp-node-approval">
         <button onClick={approve}>{l('Approve one start on canvas','授权从节点启动一次')}</button>
@@ -531,7 +534,7 @@ function ProjectDetail({p,row,run}:{p:Props;row:ProjectNext;run?:Batch}){
       <button onClick={()=>next()}>{run?.role==='planner'?'Use local breakdown':run?.phase==='interrupted'?'Review again':'Plan another round'}</button>
     </div>}
     {base&&!needsReview&&<Assignment approveNode={p.approveNode} visit={p.visit} showTeam={p.showTeam} openProject={p.openProject} key={historyKey} row={base} checked={pending} gate={p.gate} failed={p.failed} scanned={p.scanned}
-      checks={p.checks} proposed={proposal} initial={!ack&&p.created?.task===row.task.id?p.created.team:undefined}/>}
+      checks={p.checks} proposed={proposal} files={!ack&&p.created?.task===row.task.id?p.created.files:undefined} initial={!ack&&p.created?.task===row.task.id?p.created.team:undefined}/>}
     {!!prior.length&&row.ambiguous&&<button onClick={p.history}>Check previous receipts</button>}
   </div>
 }

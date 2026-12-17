@@ -1,0 +1,110 @@
+{
+  "format": "canvas.workflow.v1",
+  "title": "Daily shop report",
+  "language": "en",
+  "goal": "Write a one page daily report the shop owner can use, from the day's sales, ads and cost. Canvas calculates the figures.",
+  "description": "Fixed rules calculate the amounts. Roles check, explain and write.",
+  "source": {
+    "kind": "template",
+    "label": "Daily shop report",
+    "version": "1",
+    "license": "",
+    "fingerprint": "",
+    "location": "",
+    "note": ""
+  },
+  "roles": [
+    {
+      "id": "intake",
+      "title": "Data check",
+      "instruction": "Check that dates, shop, SKUs and currency agree in the sales table. List anything unclear or missing. Do not change values.",
+      "kind": "analysis",
+      "after": [],
+      "reportsTo": "owner",
+      "acceptance": "Each problem names its date and SKU. Says so when there are none.",
+      "output": "List of problems",
+      "skills": [],
+      "marks": {}
+    },
+    {
+      "id": "ads",
+      "title": "Ad analysis",
+      "instruction": "Quote the calculated ads per order and explain the change from the day before. With one day of data, say it cannot be compared.",
+      "kind": "analysis",
+      "after": [
+        "intake"
+      ],
+      "reportsTo": "owner",
+      "acceptance": "Quotes ads per order as given and adds no outside data.",
+      "output": "Ad note",
+      "skills": [],
+      "marks": {}
+    },
+    {
+      "id": "cost",
+      "title": "Cost analysis",
+      "instruction": "Quote the calculated cost and contribution and explain what makes up the contribution. If cost is unknown, state the gap and do not estimate.",
+      "kind": "analysis",
+      "after": [
+        "intake"
+      ],
+      "reportsTo": "owner",
+      "acceptance": "Quotes cost and contribution as given. Unknown stays unknown.",
+      "output": "Cost note",
+      "skills": [],
+      "marks": {}
+    },
+    {
+      "id": "owner",
+      "title": "Owner report",
+      "instruction": "Combine both notes into one page: the day's result, what needs attention, and what data to add.",
+      "kind": "writing",
+      "after": [
+        "ads",
+        "cost"
+      ],
+      "reportsTo": null,
+      "acceptance": "Numbers match the calculated figures and gaps are listed apart. No automatic budget changes.",
+      "output": "One page report",
+      "skills": [],
+      "marks": {}
+    }
+  ],
+  "inputs": [
+    {
+      "id": "sales",
+      "label": "Sales and ads table",
+      "hint": "date,shop,sku,orders,sales,ads,currency",
+      "required": true,
+      "roles": [
+        "intake"
+      ]
+    },
+    {
+      "id": "costs",
+      "label": "Cost table",
+      "hint": "date,shop,sku,cost,currency",
+      "required": false,
+      "roles": [
+        "intake"
+      ]
+    },
+    {
+      "id": "figures",
+      "label": "Calculated figures",
+      "hint": "Calculated by Canvas",
+      "required": false,
+      "roles": [
+        "ads",
+        "cost",
+        "owner"
+      ]
+    }
+  ],
+  "gaps": [],
+  "skipped": [],
+  "schedule": null,
+  "rules": [
+    "commerce.daily.v1"
+  ]
+}

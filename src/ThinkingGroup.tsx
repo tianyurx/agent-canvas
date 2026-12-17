@@ -70,8 +70,8 @@ export function groupThinking(rows:Activity[], source:string, folded:Set<number>
   return {groups,moved}
 }
 
-export function ThinkingGroup({turn}:{turn:Turn}) {
-  const [open,setOpen] = useState(false)
+export function ThinkingGroup({turn,initial=false}:{turn:Turn;initial?:boolean}) {
+  const [open,setOpen] = useState(initial)
   const id = useId()
   const zh = chatLanguage()
   const summaries = turn.steps.filter(s=>s.summary).length

@@ -1,9 +1,10 @@
+import {isFigures} from './dailyReport'
 import {createContext,useContext,useLayoutEffect,useRef,useState,useSyncExternalStore,type ReactNode} from 'react'
 import {ArrowLeft,CalendarClock,LockKeyhole,Pause,Play,Trash2,X} from 'lucide-react'
 import {useLanguage} from './teamLanguage'
 import {choiceText} from './agentTeam'
 import {skillIds} from './skillMatch'
-import {localZone,lockTeam,following,withGuidance,type Entry,type Guidance} from './teamReplay'
+import {localZone,lockTeam,lockedPrompt,materialText,replaceMaterials,following,withGuidance,type Entry,type Guidance} from './teamReplay'
 import {useTeamReplay,type Live,type Approval} from './useTeamReplay'
 import {unsafeTransfer} from './plannerReview'
 import {projectRuns,type Batch,type ProjectPlan} from './projectRun'
@@ -13,13 +14,13 @@ import type {Timing} from './playbookTime'
 import './teamReplay.css'
 
 type Model=ReturnType<typeof useTeamReplay>
-type Panel={plan?:ProjectPlan;id?:string;scope?:string}
+type Panel={plan?:ProjectPlan;id?:string;scope?:string;timing?:Timing}
 const Context=createContext<{open:(p:Panel)=>void;count:number;active:number;held:boolean}|null>(null)
-export function ReplayButton({plan,schedules,disabled}:{plan?:ProjectPlan;schedules?:boolean;disabled?:boolean}){
+export function ReplayButton({plan,schedules,disabled,timing}:{plan?:ProjectPlan;schedules?:boolean;disabled?:boolean;timing?:Timing}){
   const ctx=useContext(Context),l=useLanguage()
   if(!ctx)return null
   return <button type="button" className={schedules?'toolbar-button':'tr-open'} disabled={disabled}
-    aria-haspopup="dialog" onClick={()=>ctx.open({plan,scope:plan?.scope})}>
+    aria-haspopup="dialog" onClick={()=>ctx.open({plan,scope:plan?.scope,timing})}>
     {schedules?<CalendarClock size={14}/>:<LockKeyhole size={14}/>}
     {plan?l('Lock & schedule','锁定并定时'):schedules?l('Team runs','团队定时'):l('Locked teams','锁定团队')}
     {!plan&&(schedules?ctx.held?' · !':ctx.active?' · '+ctx.active:'':ctx.count?' · '+ctx.count:'')}
@@ -61,12 +62,12 @@ function ReplayDialog({model,panel,change,close,live,visit}:{model:Model;panel:P
     </header>
     <div className="pp-detail tr-body" key={panel.plan?'save':panel.id??'list'}>
       {model.failed?<p role="alert">{l('Unable to read locked versions. Check local storage.','无法读取锁定版本，请检查本机存储。')}</p>:
-        panel.plan?<Capture plan={panel.plan} save={async(name,g)=>act(async()=>{
-          const edition=await lockTeam(panel.plan!,name,g)
+        panel.plan?<Capture plan={panel.plan} save={async(name,g,review)=>act(async()=>{
+          const edition=await lockTeam(panel.plan!,name,g,review)
           await model.save(undefined,{edition,schedule:null})
           model.remember(edition.id,panel.plan!)
-          go({id:edition.id,scope:panel.scope})
-        })} busy={busy}/>:entry?<Controls {...{entry,live,model,act,busy,visit,scope:panel.scope??'',back:()=>go({})}}/>:
+          go({id:edition.id,scope:panel.scope,timing:panel.timing})
+        })} busy={busy}/>:entry?<Controls {...{entry,live,model,act,busy,visit,scope:panel.scope??'',suggested:panel.timing,open:(id:string)=>go({id,scope:panel.scope,timing:panel.timing}),back:()=>go({})}}/>:
         <div className="tr-list">
           <p>{l('From Run team or Results, choose Lock & schedule. Save a version before setting its schedule.',
             '在「运行团队」或「查看结果」中点击「锁定并定时」。保存版本后即可设置运行时间。')}</p>
@@ -81,10 +82,11 @@ function ReplayDialog({model,panel,change,close,live,visit}:{model:Model;panel:P
   </dialog>
 }
 const stamp=({edition:e}:Entry)=>new Date(e.created).toLocaleString()+' · '+e.id.slice(0,8)
-function Capture({plan,save,busy}:{plan:ProjectPlan;save:(name:string,g:Guidance)=>void;busy:boolean}){
+function Capture({plan,save,busy}:{plan:ProjectPlan;save:(name:string,g:Guidance,review:boolean)=>void;busy:boolean}){
   const l=useLanguage()
   const [name,rename]=useState<string>(()=>JSON.parse(plan.taskRevision!).name.slice(0,64))
   const [g,edit]=useState<Guidance>(()=>plan.guidance??{context:'',roles:plan.steps.map(()=>({skill:'',method:''}))})
+  const [review,ask]=useState(!!plan.reviewSharing)
   const role=(i:number,patch:Partial<Guidance['roles'][number]>)=>edit({...g,roles:g.roles.map((r,j)=>i===j?{...r,...patch}:r)})
   const replies='phase' in plan&&(plan as Batch).phase==='review'?(plan as Batch).steps.map(s=>s.result?.text):[]
   return <fieldset disabled={busy}>
@@ -106,10 +108,14 @@ function Capture({plan,save,busy}:{plan:ProjectPlan;save:(name:string,g:Guidance
         {l('Use this role’s reply as an example (first 1,200 characters)','将该角色本轮回复用作范例（前 1200 字符）')}</button>}
       {g.roles[i].example!==undefined&&<label>{l('Example included in every run for this role. Clear to exclude.','每轮都会发给该角色的范例，清空即取消。')}
         <textarea rows={4} maxLength={1200} value={g.roles[i].example} onChange={ev=>role(i,{example:ev.target.value})}/></label>}
-      <pre>{withGuidance(s.basePrompt??s.prompt,g,i)}</pre>
+      <pre>{withGuidance(s.basePrompt??s.prompt,g,i)+materialText(plan.materials,s.piece.id)}</pre>
     </details>)}
+    {plan.materials&&<small>{l('The material from this run is sent again each round until you replace it.','每轮会重复发送本次材料，之后可以随时更换。')}</small>}
+    {!plan.plannerReview&&plan.steps.some(s=>s.piece.after.length)&&<label className="tr-check"><input type="checkbox" checked={!review} onChange={e=>ask(!e.target.checked)}/>
+      {l('Pass replies between roles automatically. Otherwise every scheduled round waits for you at each handoff.',
+        '角色之间自动交接回复。不勾选时，每轮定时运行都会停在交接处等你确认。')}</label>}
     <div className="pp-line"><small>{l('New local version. Saving never starts a run.','保存为独立的本机版本，保存时不运行。')}</small>
-      <button disabled={!name.trim()} className="pp-primary" onClick={()=>save(name,g)}><LockKeyhole size={14}/>{l('Save locked version','保存锁定版本')}</button></div>
+      <button disabled={!name.trim()} className="pp-primary" onClick={()=>save(name,g,review)}><LockKeyhole size={14}/>{l('Save locked version','保存锁定版本')}</button></div>
   </fieldset>
 }
 function Status({entry,model}:{entry:Entry;model:Model}){
@@ -118,16 +124,17 @@ function Status({entry,model}:{entry:Entry;model:Model}){
   if(s?.due)return <b>{s.status==='skipped'?l('Missed slot skipped · ','已跳过错过的轮次 · '):''}{l('Next ','下次 ')+new Date(s.due).toLocaleString()}</b>
   return entry.schedule?l('Paused · ','已暂停 · ')+entry.schedule.timing.time:l('Manual','手动')
 }
-type ControlProps={entry:Entry;model:Model;live:Live;busy:boolean;scope:string;back:()=>void;visit:(id:string)=>void
+type ControlProps={open:(id:string)=>void;suggested?:Timing;entry:Entry;model:Model;live:Live;busy:boolean;scope:string;back:()=>void;visit:(id:string)=>void
   act:(work:()=>Promise<void>,message?:string)=>Promise<void>}
-function Controls({entry,model,live,busy,scope:initial,act,back,visit}:ControlProps){
+function Controls({open,suggested,entry,model,live,busy,scope:initial,act,back,visit}:ControlProps){
   const e=entry.edition,l=useLanguage(),t=entry.schedule
   const [scope,select]=useState(initial)
-  const [timing,time]=useState<Timing>(t?.timing??{time:'09:00',day:1,cadence:'daily'})
+  const [timing,time]=useState<Timing>(t?.timing??suggested??{time:'09:00',day:1,cadence:'daily'})
   const [mode,choose]=useState<'once'|'repeat'>('repeat')
   const [approval,review]=useState<Approval>()
   const [confirmed,consent]=useState(false)
   const [deleting,remove]=useState(false)
+  const [texts,write]=useState<Record<string,string>>({})
   const {rows}=useSyncExternalStore(accountPool.subscribe,accountPool.read)
   const run=useSyncExternalStore(projectRuns.subscribe,projectRuns.read).get(e.source)
   const row=live.projects.find(p=>p.source===e.source)
@@ -149,8 +156,17 @@ function Controls({entry,model,live,busy,scope:initial,act,back,visit}:ControlPr
     <div className="tr-roles">{e.team.parts.map((p,i)=><details key={p.id}>
       <summary>{i+1}. {p.title} · {choiceText(e.team.targets[i]!)} {e.guidance.roles[i].skill}</summary>
       {!!p.after.length&&<p>{l('After ','依赖 ')+p.after.map(id=>e.team.parts.find(x=>x.id===id)?.title).join(' · ')}</p>}
-      <pre>{withGuidance(e.base[i],e.guidance,i)}</pre>
+      <pre>{lockedPrompt(e,i)}</pre>
     </details>)}</div>
+    {e.materials&&<details><summary>{l('Material for each round','每轮使用的材料')} · {e.materials.length}</summary>
+      {e.materials.map(m=>isFigures(m)?<label key={m.id}>{m.name}{l(' · calculated again when you save',' · 保存时会重新计算')}<pre>{m.text}</pre></label>:<label key={m.id}>{m.name}<textarea rows={4} maxLength={5400} value={texts[m.id]??m.text}
+        onChange={ev=>write({...texts,[m.id]:ev.target.value})}/></label>)}
+      <button disabled={e.materials.every(m=>(texts[m.id]??m.text)===m.text)} onClick={()=>void act(async()=>{
+        const edition=replaceMaterials(e,texts)
+        await model.save(undefined,{edition,schedule:null})
+        open(edition.id)
+      })}>{l('Save as a new locked version','存为新的锁定版本')}</button>
+      <small>{l('The current version and its schedule stay unchanged.','当前版本和它的定时保持不变。')}</small></details>}
     {e.guidance.roles.some(r=>r.example)&&<small>{l('Selected examples will be sent to their respective roles. Expand each role to inspect.',
       '已选范例会发送给对应角色，可展开逐项检查。')}</small>}
     <p>{e.team.reviewSharing?l('Pauses before sharing replies.','共享回复前会等待确认。'):

@@ -8,11 +8,11 @@
 
 ## Team runs and tool access · 团队运行与工具权限
 
-In 0.42.20, check **Tool mode** before sending. Eligible Codex and Claude Code chats start in **Agent** mode. Codex can edit files and run commands in its workspace sandbox. Claude Code can request permission to edit or run a command. Select **Read only** for inspection, or **Chat** where offered. A managed branch uses a separate Canvas folder.
+In 0.43.0, check **Tool mode** before sending. Eligible Codex and Claude Code chats start in **Agent** mode. Codex can edit files and run commands in its workspace sandbox. Claude Code can request permission to edit or run a command. Select **Read only** for inspection, or **Chat** where offered. A managed branch uses a separate Canvas folder.
 
 A locked team can store the brief, prompts, model choices and any examples you select on this device. A scheduled run can send them to the selected providers, share reply excerpts between roles and incur charges. Confirm the destinations before enabling. Restarting Canvas requires a new approval. Pausing prevents future starts while current work continues. Exported plans and examples can contain private text. Review them before sharing.
 
-0.42.20 中，发送前请核对「执行模式」。支持的 Codex 和 Claude Code 对话默认使用 Agent 模式。Codex 可在工作区沙箱内修改文件和执行命令。Claude Code 可申请修改文件或运行命令。仅需检查文件时请选择「只读」，也可在支持的客户端选择「聊天」。托管分支使用独立 Canvas 目录。
+0.43.0 中，发送前请核对「执行模式」。支持的 Codex 和 Claude Code 对话默认使用 Agent 模式。Codex 可在工作区沙箱内修改文件和执行命令。Claude Code 可申请修改文件或运行命令。仅需检查文件时请选择「只读」，也可在支持的客户端选择「聊天」。托管分支使用独立 Canvas 目录。
 
 锁定团队会在本机保存任务说明、提示词、模型选择和你勾选的范例。定时运行可能把这些内容发给选定的模型服务商，并在角色间共享回复摘录，可能产生费用。启用前请核对接收方。重启后需重新授权，暂停定时不会终止已经开始的工作。分享导出方案和范例前，请检查是否包含隐私信息。
 
@@ -110,3 +110,13 @@ The desktop inspector can read supported display summaries from local session re
 - **Next up** 可读取选中会话和展开的子 Agent 最新一页本地记录。阅读回复和列出共享成果不会自动把内容附到任务中。打开网站可能会访问该站。分配任务前请核对标题、状态、摘录和接收方。
 - **Direct send** 是 Mac 实验功能。仅向可信应用授予系统辅助功能权限。授权本身不会发消息。符合条件的空闲本地 Conductor 主会话在授权后默认点击 **Send** 发送，已保存的回车发送偏好仍可能生效。选择 **Use drafts only** 可停用直发，不再需要时可在系统的「隐私与安全性 → 辅助功能」撤销权限。
 - 发送时，Canvas 核验 Conductor 签名、目标会话和编辑框，填入纯文本并请求发送，再从本地事件记录核对新用户消息。Conductor 当前标签页可能在后台切换。若 Conductor 自行来到前台，Canvas 会尝试切回。为避免打断操作，Canvas 临时比较按键、点击和滚动次数，不读取按键内容或点击位置，也不保存这些次数。服务商可能接收、保存内容并计费。操作中断可能留下草稿，也可能已经送达。重试前请先回原会话核实。手动复制会替换剪贴板内容。
+
+## Workflows on Mac · Mac 工作流
+
+Running here uses your current chat, its permissions and quota. The live page is served on this Mac while the chat tool is connected. Keep its address private. Any client you connect locally can access the workflow library for its selected client space. Separate spaces help organize work on one Mac. Use separate OS accounts for mutually untrusted users. The chat can see its own activity and results. Desktop run results require an explicit choice to return them. Check excerpts and recipients before sharing.
+
+Optional hooks record tool names and counts, timing, model and available usage for linked runs. Hook records exclude command bodies, messages and file contents. Run inputs, summaries and outputs may themselves contain sensitive text. Only send text you intend to share with the chat provider. Online template searches send search terms, repository names and paths to GitHub. Inspect imported instructions before use.
+
+在当前聊天中运行会使用该聊天的权限和额度。本机网页在聊天工具连接期间可用，请勿转发地址。本机连接的客户端可以访问所选客户空间的工作流。空间用于整理资料，互不信任的用户请使用不同的系统账号。原聊天可见自己的执行摘要和结果。桌面运行需要明确选择交回结果。分享前请检查摘录和接收方。
+
+可选的 hooks 记录关联运行的工具名称和次数、时间、模型和可用的用量信息。记录不含命令正文、消息或文件内容。任务输入、摘要及结果本身可能含敏感信息。请只提供愿意交给聊天服务商的文字。在线查找模板会把搜索词、仓库名和路径发送至 GitHub。使用前请检查导入的指令。

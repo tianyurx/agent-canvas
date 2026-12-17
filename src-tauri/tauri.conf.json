@@ -1,6 +1,6 @@
 {
   "productName": "Universal Agent Canvas",
-  "version": "0.42.20",
+  "version": "0.43.0",
   "identifier": "dev.tianyurx.agentcanvas",
   "build": {
     "beforeBuildCommand": "npm run build",
@@ -29,6 +29,7 @@
     "publisher": "Universal Agent Canvas",
     "category": "DeveloperTool",
     "resources": {
+      "../docs/WORKFLOW-LICENSES.txt": "WORKFLOW-LICENSES.txt",
       "../docs/THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt",
       "../docs/RUST_STANDARD_LIBRARY_NOTICES.html": "RUST_STANDARD_LIBRARY_NOTICES.html"
     },

@@ -248,6 +248,9 @@ fn find(binary: &str) -> Option<PathBuf> {
         .map(|dir| dir.join(&name))
         .find(|path| executable(path))
 }
+pub(crate) fn bundled_codex() -> Option<PathBuf> {
+    find("codex").filter(|path| path.starts_with("/Applications"))
+}
 pub(crate) fn curl() -> Option<PathBuf> {
     #[cfg(windows)]
     let path = PathBuf::from(env::var_os("SystemRoot")?).join("System32/curl.exe");

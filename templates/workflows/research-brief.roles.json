@@ -1,0 +1,80 @@
+{
+  "en": [
+    {
+      "id": "p1",
+      "kind": "analysis",
+      "title": "Literature search",
+      "instruction": "Restate the question, search terms, inclusion criteria and scope. Review supplied material first. Search only sources explicitly authorized in the task and available to you. For each source record an ID, verifiable locator, population, comparison, outcome, finding and limitation. Label fictional notes as such. If you cannot retrieve evidence, supply reproducible queries and list what is missing.",
+      "acceptance": "Cite only inspected sources. Distinguish supplied notes, abstracts and full texts. Never invent papers, identifiers or search results.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "kind": "review",
+      "title": "Research gaps",
+      "instruction": "Use the evidence table to distinguish agreement, conflicts and unanswered questions. For each candidate gap, cite the relevant source IDs, explain what was measured and what is missing, and suggest a search that could overturn the gap. Separate a difference in population from a difference in outcome.",
+      "acceptance": "Rank at most three gaps by importance and uncertainty. Scope each claim to the reviewed material. An incomplete search cannot establish novelty.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "kind": "analysis",
+      "title": "Data analysis",
+      "instruction": "Independently audit the data supplied in the goal. Check units, denominators, missingness and selection. Show reproducible group estimates and within-group contrasts with units and uncertainty. Explain plausible confounders and alternative explanations. If data are absent or inconsistent, specify the required fields and analysis plan and withhold unsupported estimates.",
+      "acceptance": "Show numerator, denominator and contrast direction where applicable. Separate descriptive associations from causal conclusions. No fabricated observations.",
+      "after": []
+    },
+    {
+      "id": "p4",
+      "kind": "design",
+      "title": "Hypotheses for review",
+      "instruction": "Combine the gap analysis and data audit into a decision table for the researcher. For up to three competing hypotheses, link evidence and counterevidence, state a measurable prediction and a result that would refute it, and propose a minimal comparison, metric and key control. Rank by information gain and feasibility. Flag missing inputs and pause at a human decision.",
+      "acceptance": "Give a reason to test, defer or reject each candidate. Mark exploratory claims. End with a choice for the researcher. Never initiate experiments or publish results.",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ],
+  "zh-CN": [
+    {
+      "id": "p1",
+      "kind": "analysis",
+      "title": "文献检索",
+      "instruction": "梳理问题、检索词、纳入标准与范围。优先使用给定材料，只检索任务明确允许且可访问的来源。逐条列出来源编号、可核对的位置、对象、对照、指标、发现和局限。标明虚构摘要。如无法检索，提供可复用的检索式和缺失材料清单。",
+      "acceptance": "只引用实际查阅的材料，区分给定笔记、摘要和全文。不得编造论文、标识符或检索结果。",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "kind": "review",
+      "title": "研究空白",
+      "instruction": "对照文献表区分共识、冲突与尚未回答的问题。为每个候选空白列明来源编号、已测和缺失的指标，给出可能推翻该判断的补充检索。分别讨论研究对象差异与结果指标差异。",
+      "acceptance": "按重要性和不确定性排列至多三个空白。结论限定在已核对的材料内，不能凭有限检索宣称首创。",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "kind": "analysis",
+      "title": "数据分析",
+      "instruction": "独立检查目标中给出的数据，核对单位、分母、缺失与选择偏差。列出可复算的分组估计、组内差异、单位及不确定性。列明混杂因素和替代解释。数据缺失或矛盾时，给出所需字段和分析计划，暂不估算缺乏依据的数值。",
+      "acceptance": "适用时展示分子、分母和差异方向。区分描述性关联与因果推断，不补造观测值。",
+      "after": []
+    },
+    {
+      "id": "p4",
+      "kind": "design",
+      "title": "假设设计与待审清单",
+      "instruction": "将研究空白和数据分析合并成研究者决策表。提出至多三个相互竞争的假设，逐项关联支持与反对证据，写明可测预测、否证条件、最小对照、指标与关键控制因素。按信息价值和可行性排序，列出缺失信息，交给研究者决定。",
+      "acceptance": "每项给出建议验证、暂缓或放弃的理由。标注探索性判断。最后让研究者选择，不自动实验或发布结果。",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}

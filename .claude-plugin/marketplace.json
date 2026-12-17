@@ -1,0 +1,14 @@
+{
+  "name": "agent-canvas",
+  "description": "Agent Canvas for Codex and Claude Code.",
+  "owner": {
+    "name": "Agent Canvas"
+  },
+  "plugins": [
+    {
+      "name": "agent-canvas",
+      "source": "./integrations/chat-plugin/plugins/agent-canvas",
+      "description": "Build, run and revise visual AI workflows on this computer."
+    }
+  ]
+}

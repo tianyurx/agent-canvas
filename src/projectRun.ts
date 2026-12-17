@@ -1,5 +1,6 @@
 import type {Guidance} from './teamReplay.ts'
 import type {Point} from './agentTeam.ts'
+import type {Material} from './attachmentData.ts'
 import { outputReminder, planningPrompt, validatePieces, type Piece } from './projectSplit.ts'
 import { planTask, type Availability, type Decision, type PlannedStart } from './taskPlanner.ts'
 import { planningHints } from './workStyle.ts'
@@ -20,8 +21,10 @@ type Context={
   profile:Profile; style?:WorkStyle; rows:Sample[]; availability:Availability
   catalog:(RoutingInfo & {at:number})|null; now:number; priority:PlanPriority|null
 }
-export type Step={basePrompt?:string;reported?:string;roleNode?:string;piece:Piece; decision:Decision|null; prompt:string; choices?:ModelChoice[]; reuse?:{id:string;at:number;title:string}}
+export type Step={attachmentIds?:string[];basePrompt?:string;reported?:string;roleNode?:string;piece:Piece; decision:Decision|null; prompt:string; choices?:ModelChoice[]; reuse?:{id:string;at:number;title:string}}
 export type ProjectPlan={
+  // Reviewed text excerpts, kept only so this exact run can be locked. Pictures are never kept.
+  materials?:Material[]
   taskRevision?:string;positions?:Point[];guidance?:Guidance;editionId?:string;teamWave?:string;plannerReview?:boolean;scope?:string;localModel?:string;preference:PlanPriority|null;source:string; objective:string; role:'work'|'planner'; steps:Step[]; reviewSharing?:boolean}
 export type Progress=Step & {state:'queued'|'running'|'held'|PlannedOutcome['state']; runner?:string; receipt?:string; started?:number; result?:PlannedOutcome; rating?:'accepted'|'rework'}
 type Transfer={index:number;prompt:string;destination:string}

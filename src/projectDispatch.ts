@@ -1,4 +1,6 @@
-import {withGuidance, type Edition} from './teamReplay'
+import {applyFiles,fileProblem} from './roleFiles'
+import type {Material} from './attachmentData'
+import {materialText, withGuidance, type Edition} from './teamReplay'
 import type {Batch} from './projectRun'
 import { roleMatches } from './templateRoles'
 import { isTauri } from '@tauri-apps/api/core'
@@ -30,6 +32,7 @@ export type ProjectGate={
   drafts:()=>Record<string,string>
 }
 export type Request={
+  files?:Material[]
   replay?:{edition:Edition;previous?:Batch;roster?:ReadonlyMap<string,number>;valid:()=>boolean}
   wave?:{id:string;verify:()=>boolean}
   targets?:(ModelChoice|null)[]
@@ -81,7 +84,13 @@ export function propose(row:ProjectNext,req:Request,data:Availability,gate:Proje
   if(req.replay){
     const e=req.replay.edition
     plan.editionId=e.id;plan.positions=e.team.positions;plan.guidance=e.guidance
-    plan.steps.forEach((s,i)=>{s.basePrompt=s.prompt;s.prompt=withGuidance(s.prompt,e.guidance,i)})
+    plan.steps.forEach((s,i)=>{s.basePrompt=s.prompt;s.prompt=withGuidance(s.prompt,e.guidance,i)+materialText(e.materials,s.piece.id)})
+    if(e.materials)plan.materials=e.materials
+  }
+  if(req.role==='work'&&req.files?.length){
+    if(req.replay||req.wave||req.reuse||req.files.some(f=>f.picture))throw Error('Review files for a new assignment.')
+    applyFiles(plan.steps,req.files)
+    if(req.files.every(f=>!f.picture))plan.materials=req.files.map(({id,name,text,roles})=>({id,name,text,roles}))
   }
   const assigned=new Set<string>()
   if(plan.plannerReview)return plan // Each guided round starts on four new nodes.
@@ -106,6 +115,8 @@ export function propose(row:ProjectNext,req:Request,data:Availability,gate:Proje
 
 export function dispatchProject(row:ProjectNext,plan:ProjectPlan,req:Request,gate:ProjectGate,onCheck:(a:Availability)=>void){
   if(!row.assignable||row.source!==plan.source||req.role!==plan.role)throw Error('Check this project first.')
+  if(req.files?.length&&(req.role!=='work'||fileProblem(plan.steps,req.files)||JSON.stringify(plan.materials)!==JSON.stringify(req.files.map(({id,name,text,roles})=>({id,name,text,roles})))))
+    throw Error('Review the material and recipients before dispatch.')
   const guided=!!plan.plannerReview
   if(guided!==!!(req.targets&&req.role==='work'&&plannerTeam(req.parts))||
     guided&&(req.checked.length||req.reuse||!req.targets?.every(Boolean)))throw Error('Review the pinned team before starting.')
@@ -178,7 +189,7 @@ export function dispatchProject(row:ProjectNext,plan:ProjectPlan,req:Request,gat
         }
         // A newly idle agent must never silently replace an approved new worker.
         if(current&&!s.reuse)delete current.reuse
-        if((guided||req.wave||automaticTeam||req.replay)&&current?.decision){
+        if((guided||req.wave||automaticTeam||req.replay||req.files?.length)&&current?.decision){
           const d=current.decision
           if(!preview&&!accountVerified(current)||routeProblem(refsFor(row.source),{
             harness:d.record.selected,model:d.route.model,account:d.account}))return false

@@ -1,6 +1,6 @@
 import type { ProjectNext } from './projectNext'
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, Bot, CheckCircle2, Circle, Files, GitBranch, History, LayoutTemplate, Link2, Plus, Search, Target, Users } from 'lucide-react'
+import { ArrowUpRight, Bot, CheckCircle2, Circle, Files, GitBranch, History, LayoutTemplate, Link2, Plus, Search, Target, Users, Workflow } from 'lucide-react'
 import type { Workbenches } from './WorkbenchViews'
 import type { Artifact } from './artifacts'
 import type { Agent } from './types'
@@ -18,11 +18,13 @@ export function TemplateShortcut({open}:{open:()=>void}){
   </button>
 }
 
-export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan, templates }: Props & {
+export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan, templates, workflows }: Props & {
+  workflows:()=>void
   templates:()=>void
   projects:ProjectNext[]; plan:(id:string)=>void
   agents: Agent[]; open: (task: Task) => void; chat: () => void
 }) {
+  const l=useLanguage()
   const suggestion=projects.find(p=>p.awaitingShare)??projects.find(p=>p.assignable)??projects.find(p=>p.category!=='done')
   const [search, setSearch] = useState('')
   const [removed, showRemoved] = useState(false)
@@ -74,6 +76,7 @@ export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan,
       </button>}
       <button className="toolbar-button" onClick={chat}>Ask Canvas</button>
       <TemplateShortcut open={templates}/>
+      <button type="button" className="toolbar-button" aria-haspopup="dialog" onClick={workflows}><Workflow size={15} aria-hidden="true"/>{l('Workflows','工作流')}</button>
       <button className="toolbar-button artifact-primary" disabled={!!model.issue} onClick={() => model.configure()}>
         <Plus size={15}/>New task
       </button>

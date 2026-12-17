@@ -1,0 +1,1262 @@
+{
+ "base": {
+  "format": "canvas.workflow.v1",
+  "title": "Evidence review",
+  "language": "en",
+  "goal": "Compare the supplied abstracts and state what they support.",
+  "description": "",
+  "source": {
+   "kind": "chat",
+   "label": "Local chat",
+   "version": "",
+   "license": "",
+   "fingerprint": "",
+   "location": "",
+   "note": ""
+  },
+  "roles": [
+   {
+    "id": "reader",
+    "title": "Evidence reader",
+    "instruction": "Extract claims and numbers from the supplied abstracts.",
+    "kind": "analysis",
+    "after": [],
+    "reportsTo": null,
+    "acceptance": "Each claim names its source.",
+    "output": "",
+    "skills": [],
+    "marks": {
+     "instruction": "source"
+    }
+   },
+   {
+    "id": "skeptic",
+    "title": "Skeptic",
+    "instruction": "List conflicts and missing data in the extracted claims.",
+    "kind": "review",
+    "after": [
+     "reader"
+    ],
+    "reportsTo": "reader",
+    "acceptance": "Each gap says what would resolve it.",
+    "output": "",
+    "skills": [],
+    "marks": {
+     "instruction": "source"
+    }
+   },
+   {
+    "id": "writer",
+    "title": "Brief writer",
+    "instruction": "Write a one page brief from the checked claims.",
+    "kind": "writing",
+    "after": [
+     "reader",
+     "skeptic"
+    ],
+    "reportsTo": "reader",
+    "acceptance": "Separates evidence from inference.",
+    "output": "",
+    "skills": [],
+    "marks": {
+     "instruction": "source"
+    }
+   }
+  ],
+  "inputs": [
+   {
+    "id": "evidence",
+    "label": "Abstracts",
+    "hint": "Paste excerpts",
+    "required": true,
+    "roles": [
+     "reader"
+    ]
+   }
+  ],
+  "gaps": [
+   "Target journal is unknown"
+  ],
+  "skipped": [],
+  "schedule": null
+ },
+ "cases": [
+  {
+   "name": "complete",
+   "valid": true,
+   "set": {},
+   "issues": []
+  },
+  {
+   "name": "seven roles stay visible",
+   "valid": true,
+   "set": {
+    "/roles": [
+     {
+      "id": "r0",
+      "title": "Role 0",
+      "instruction": "Distinct task 0",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "Check",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r1",
+      "title": "Role 1",
+      "instruction": "Distinct task 1",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "Check",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r2",
+      "title": "Role 2",
+      "instruction": "Distinct task 2",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "Check",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r3",
+      "title": "Role 3",
+      "instruction": "Distinct task 3",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "Check",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r4",
+      "title": "Role 4",
+      "instruction": "Distinct task 4",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "Check",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r5",
+      "title": "Role 5",
+      "instruction": "Distinct task 5",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "Check",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r6",
+      "title": "Role 6",
+      "instruction": "Distinct task 6",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "Check",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     }
+    ],
+    "/inputs": []
+   },
+   "issues": [
+    "too-many-roles"
+   ]
+  },
+  {
+   "name": "49 roles",
+   "valid": false,
+   "set": {
+    "/roles": [
+     {
+      "id": "r0",
+      "title": "R",
+      "instruction": "T 0",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r1",
+      "title": "R",
+      "instruction": "T 1",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r2",
+      "title": "R",
+      "instruction": "T 2",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r3",
+      "title": "R",
+      "instruction": "T 3",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r4",
+      "title": "R",
+      "instruction": "T 4",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r5",
+      "title": "R",
+      "instruction": "T 5",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r6",
+      "title": "R",
+      "instruction": "T 6",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r7",
+      "title": "R",
+      "instruction": "T 7",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r8",
+      "title": "R",
+      "instruction": "T 8",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r9",
+      "title": "R",
+      "instruction": "T 9",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r10",
+      "title": "R",
+      "instruction": "T 10",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r11",
+      "title": "R",
+      "instruction": "T 11",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r12",
+      "title": "R",
+      "instruction": "T 12",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r13",
+      "title": "R",
+      "instruction": "T 13",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r14",
+      "title": "R",
+      "instruction": "T 14",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r15",
+      "title": "R",
+      "instruction": "T 15",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r16",
+      "title": "R",
+      "instruction": "T 16",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r17",
+      "title": "R",
+      "instruction": "T 17",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r18",
+      "title": "R",
+      "instruction": "T 18",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r19",
+      "title": "R",
+      "instruction": "T 19",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r20",
+      "title": "R",
+      "instruction": "T 20",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r21",
+      "title": "R",
+      "instruction": "T 21",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r22",
+      "title": "R",
+      "instruction": "T 22",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r23",
+      "title": "R",
+      "instruction": "T 23",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r24",
+      "title": "R",
+      "instruction": "T 24",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r25",
+      "title": "R",
+      "instruction": "T 25",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r26",
+      "title": "R",
+      "instruction": "T 26",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r27",
+      "title": "R",
+      "instruction": "T 27",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r28",
+      "title": "R",
+      "instruction": "T 28",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r29",
+      "title": "R",
+      "instruction": "T 29",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r30",
+      "title": "R",
+      "instruction": "T 30",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r31",
+      "title": "R",
+      "instruction": "T 31",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r32",
+      "title": "R",
+      "instruction": "T 32",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r33",
+      "title": "R",
+      "instruction": "T 33",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r34",
+      "title": "R",
+      "instruction": "T 34",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r35",
+      "title": "R",
+      "instruction": "T 35",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r36",
+      "title": "R",
+      "instruction": "T 36",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r37",
+      "title": "R",
+      "instruction": "T 37",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r38",
+      "title": "R",
+      "instruction": "T 38",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r39",
+      "title": "R",
+      "instruction": "T 39",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r40",
+      "title": "R",
+      "instruction": "T 40",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r41",
+      "title": "R",
+      "instruction": "T 41",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r42",
+      "title": "R",
+      "instruction": "T 42",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r43",
+      "title": "R",
+      "instruction": "T 43",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r44",
+      "title": "R",
+      "instruction": "T 44",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r45",
+      "title": "R",
+      "instruction": "T 45",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r46",
+      "title": "R",
+      "instruction": "T 46",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r47",
+      "title": "R",
+      "instruction": "T 47",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     },
+     {
+      "id": "r48",
+      "title": "R",
+      "instruction": "T 48",
+      "kind": "general",
+      "after": [],
+      "reportsTo": null,
+      "acceptance": "C",
+      "output": "",
+      "skills": [],
+      "marks": {
+       "instruction": "source"
+      }
+     }
+    ],
+    "/inputs": []
+   },
+   "issues": []
+  },
+  {
+   "name": "no roles",
+   "valid": false,
+   "set": {
+    "/roles": [],
+    "/inputs": []
+   },
+   "issues": []
+  },
+  {
+   "name": "long instruction is kept",
+   "valid": true,
+   "set": {
+    "/roles/0/instruction": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "issues": [
+    "long-instruction"
+   ]
+  },
+  {
+   "name": "oversized instruction",
+   "valid": false,
+   "set": {
+    "/roles/0/instruction": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "issues": []
+  },
+  {
+   "name": "emoji count as two units",
+   "valid": true,
+   "set": {
+    "/roles/0/instruction": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   },
+   "issues": [
+    "long-instruction"
+   ]
+  },
+  {
+   "name": "missing acceptance",
+   "valid": true,
+   "set": {
+    "/roles/1/acceptance": " "
+   },
+   "issues": [
+    "missing-acceptance"
+   ]
+  },
+  {
+   "name": "long acceptance",
+   "valid": true,
+   "set": {
+    "/roles/1/acceptance": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "issues": [
+    "long-acceptance"
+   ]
+  },
+  {
+   "name": "same work",
+   "valid": true,
+   "set": {
+    "/roles/1/instruction": " extract CLAIMS and numbers from the supplied abstracts"
+   },
+   "issues": [
+    "same-instruction"
+   ]
+  },
+  {
+   "name": "order to confirm",
+   "valid": true,
+   "set": {
+    "/roles/2/marks": {
+     "after": "missing"
+    }
+   },
+   "issues": [
+    "confirm-order"
+   ]
+  },
+  {
+   "name": "order loop",
+   "valid": false,
+   "set": {
+    "/roles/0/after": [
+     "writer"
+    ]
+   },
+   "issues": []
+  },
+  {
+   "name": "reporting loop",
+   "valid": false,
+   "set": {
+    "/roles/0/reportsTo": "writer"
+   },
+   "issues": []
+  },
+  {
+   "name": "self order",
+   "valid": false,
+   "set": {
+    "/roles/0/after": [
+     "reader"
+    ]
+   },
+   "issues": []
+  },
+  {
+   "name": "unknown parent",
+   "valid": false,
+   "set": {
+    "/roles/1/after": [
+     "nobody"
+    ]
+   },
+   "issues": []
+  },
+  {
+   "name": "repeated parent",
+   "valid": false,
+   "set": {
+    "/roles/1/after": [
+     "reader",
+     "reader"
+    ]
+   },
+   "issues": []
+  },
+  {
+   "name": "repeated role",
+   "valid": false,
+   "set": {
+    "/roles/1/id": "reader"
+   },
+   "issues": []
+  },
+  {
+   "name": "unsafe role ID",
+   "valid": false,
+   "set": {
+    "/roles/2/id": "../x"
+   },
+   "issues": []
+  },
+  {
+   "name": "unknown kind",
+   "valid": false,
+   "set": {
+    "/roles/0/kind": "trade"
+   },
+   "issues": []
+  },
+  {
+   "name": "unknown mark",
+   "valid": false,
+   "set": {
+    "/roles/0/marks": {
+     "instruction": "trusted"
+    }
+   },
+   "issues": []
+  },
+  {
+   "name": "unknown mark field",
+   "valid": false,
+   "set": {
+    "/roles/0/marks": {
+     "permissions": "source"
+    }
+   },
+   "issues": []
+  },
+  {
+   "name": "bidi title",
+   "valid": false,
+   "set": {
+    "/title": "safe‮txt"
+   },
+   "issues": []
+  },
+  {
+   "name": "title line break",
+   "valid": false,
+   "set": {
+    "/title": "a\nb"
+   },
+   "issues": []
+  },
+  {
+   "name": "long goal",
+   "valid": false,
+   "set": {
+    "/goal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "issues": []
+  },
+  {
+   "name": "wrong format",
+   "valid": false,
+   "set": {
+    "/format": "canvas.workflow.v2"
+   },
+   "issues": []
+  },
+  {
+   "name": "unknown language",
+   "valid": false,
+   "set": {
+    "/language": "fr"
+   },
+   "issues": []
+  },
+  {
+   "name": "input without role",
+   "valid": false,
+   "set": {
+    "/inputs/0/roles": []
+   },
+   "issues": []
+  },
+  {
+   "name": "input to unknown role",
+   "valid": false,
+   "set": {
+    "/inputs/0/roles": [
+     "nobody"
+    ]
+   },
+   "issues": []
+  },
+  {
+   "name": "schedule proposal",
+   "valid": true,
+   "set": {
+    "/schedule": {
+     "cadence": "weekdays",
+     "day": 1,
+     "time": "08:30"
+    }
+   },
+   "issues": []
+  },
+  {
+   "name": "bad schedule time",
+   "valid": false,
+   "set": {
+    "/schedule": {
+     "cadence": "daily",
+     "day": 1,
+     "time": "24:00"
+    }
+   },
+   "issues": []
+  },
+  {
+   "name": "non-ASCII schedule time",
+   "valid": false,
+   "set": {
+    "/schedule": {
+     "cadence": "daily",
+     "day": 1,
+     "time": "０8:0"
+    }
+   },
+   "issues": []
+  },
+  {
+   "name": "bad cadence",
+   "valid": false,
+   "set": {
+    "/schedule": {
+     "cadence": "hourly",
+     "day": 1,
+     "time": "08:00"
+    }
+   },
+   "issues": []
+  },
+  {
+   "name": "known rule",
+   "valid": true,
+   "set": {
+    "/rules": [
+     "commerce.daily.v1"
+    ]
+   },
+   "issues": []
+  },
+  {
+   "name": "repeated rule",
+   "valid": false,
+   "set": {
+    "/rules": [
+     "a.b",
+     "a.b"
+    ]
+   }
+  },
+  {
+   "name": "rule without a namespace",
+   "valid": false,
+   "set": {
+    "/rules": [
+     "daily"
+    ]
+   }
+  },
+  {
+   "name": "rule as code",
+   "valid": false,
+   "set": {
+    "/rules": [
+     "a.b()"
+    ]
+   }
+  },
+  {
+   "name": "role settings are kept",
+   "valid": true,
+   "set": {
+    "/roles/0/setup": {
+     "provider": "codex",
+     "model": "gpt-5.5",
+     "effort": "high",
+     "tools": [
+      "web search"
+     ],
+     "memory": "Use metric units."
+    }
+   },
+   "issues": []
+  },
+  {
+   "name": "model with a space",
+   "valid": false,
+   "set": {
+    "/roles/0/setup": {
+     "provider": "codex",
+     "model": "a b",
+     "effort": "high",
+     "tools": [
+      "web search"
+     ],
+     "memory": "Use metric units."
+    }
+   },
+   "issues": []
+  },
+  {
+   "name": "incomplete or unknown setting",
+   "valid": false,
+   "set": {
+    "/roles/0/setup": {
+     "provider": "codex",
+     "model": "gpt-5.5",
+     "effort": "high",
+     "tools": [
+      "web search"
+     ],
+     "memory": "Use metric units.",
+     "account": "me"
+    }
+   },
+   "issues": []
+  }
+ ]
+}

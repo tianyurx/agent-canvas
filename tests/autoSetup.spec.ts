@@ -19,6 +19,7 @@ async function startDesktop(page: Page, scenario: 'ready' | 'task' | 'schedule' 
       status: 'working', provider, model: '', kind: 'local', history: false,
       total: null, context: null, linked: true, updated: Date.now() }
     w.__TAURI_INTERNALS__ = { async invoke(name: string, args: any) {
+      if(name==='workflow_library')return null // Canvas reads only its own folder here.
       if (name === 'pending_questions') return []
       if (name === 'snapshot') {
         if (mode === 'slow-scan' && !state.finish) await new Promise<void>(resolve=>{state.finish=resolve})

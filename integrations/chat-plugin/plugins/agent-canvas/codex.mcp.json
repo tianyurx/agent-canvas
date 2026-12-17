@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agent-canvas": {
+      "command": "/bin/sh",
+      "args": [
+        "./bin/canvas.sh",
+        "mcp"
+      ],
+      "cwd": "."
+    }
+  }
+}

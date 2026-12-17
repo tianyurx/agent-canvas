@@ -65,6 +65,7 @@ test('native profile probes and cancellation target exactly one reviewed profile
     host.isTauri = true
     host.events = []
     host.__TAURI_INTERNALS__ = { invoke: async (name: string, args: any) => {
+      if(name==='workflow_library')return null // Canvas reads only its own folder here.
       if (name === 'pending_questions') return []
       if (name === 'snapshot') return { agents:[], spaces:[], relations:[], scanned:1, warning:null }
       if (name === 'runtime_detect') return ['codex','claude']
@@ -106,6 +107,7 @@ test('a spent or expired window and a paid API method cannot be enabled for Auto
     localStorage.setItem('canvas.auto-setup.v1','off')
     host.isTauri = true
     host.__TAURI_INTERNALS__ = { invoke: async (name: string, args: any) => {
+      if(name==='workflow_library')return null // Canvas reads only its own folder here.
       if (name === 'pending_questions') return []
       if (name === 'snapshot') return { agents:[], spaces:[], relations:[], scanned:1, warning:null }
       if (name === 'runtime_detect') return ['codex','claude']

@@ -26,10 +26,12 @@ import { LibraryButton } from './AgentLibraryView'
 import './nextUp.css'
 
 const preview=!isTauri()
+import type {Material} from './attachmentData'
 type Category=NextTask['category']
 type Target=ReturnType<typeof runtime.read>[number]
 type Props=ProjectProps & {
   initialTemplates?:boolean
+  started?:{task:string;team:Team;files?:Material[]}
   createTeamTask:(name:string,goal:string)=>Promise<string>
   library:ReturnType<typeof useArtifacts>; rows:NextTask[]; spaces:Space[]; boards:Map<string,Workbench>; checks:SetupChecks
   skipped:Map<string,string>; skip:(row:NextTask|null)=>void
@@ -173,11 +175,11 @@ function Assignment({row,live,p,onBusy}:{row:NextTask;live:boolean;p:Props;onBus
 
 export function NextUp(p:Props) {
   const dialog=useRef<HTMLDialogElement>(null),details=useRef<HTMLDivElement>(null)
-  const [projectMode,showProjects]=useState(!!p.initialProject)
+  const [projectMode,showProjects]=useState(!!p.initialProject||!!p.started)
   const zh=chatLanguage()
   const [teams,showTeams]=useState(!!p.initialTemplates)
   const direct=teams&&p.initialTemplates
-  const [created,setCreated]=useState<{task:string;team:Team}>()
+  const [created,setCreated]=useState<{task:string;team:Team;files?:Material[]}|undefined>(p.started)
   const [filter,filterBy]=useState<Category|'all'>('all')
   const [scope,setScope]=useState('')
   const [query,search]=useState('')

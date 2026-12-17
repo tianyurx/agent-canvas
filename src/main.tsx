@@ -22,7 +22,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import {
   Activity as ActivityIcon, CalendarClock, Archive, ArrowDown, ArrowUpRight, MessageCircle, Bot, ChevronDown, ChevronRight,
   CircleAlert, Folder, Files, GitBranch, Hourglass, Layers3, Monitor, Network, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RefreshCw, Search,
-  Settings, SlidersHorizontal, TextCursorInput, X, Route, LocateFixed,
+  Settings, SlidersHorizontal, TextCursorInput, X, Route, LocateFixed, Workflow,
 } from 'lucide-react'
 import { PathPicker } from './PathPicker'
 import { defaultFilters, filterLinks, overlayOnly } from './connectionFilters'
@@ -60,6 +60,10 @@ import { AgentFiles } from './AgentFiles'
 import { LibraryDialog } from './AgentLibraryView'
 import { TeamRunDialog, useTeamActions } from './ProjectPlanner'
 import { NextShortcut, NextUp } from './NextUp'
+import { canvasWeb } from './canvasWeb'
+import { WebBar } from './WebBar'
+import { useWorkflows, WorkflowStudio, type StartedWorkflow } from './WorkflowStudio'
+import { workflowStore } from './workflowStore'
 import { finished, projectRuns } from './projectRun'
 import { guardProjectSessions, projectNext, projectReceipts, projectWorkers, projectSource, type ProjectNext } from './projectNext'
 import type { ForwardRecord } from './forwardJournal'
@@ -638,7 +642,9 @@ function App() {
     !native && location.hash==='#profile' ? 'profile' : !native && ['#planner','#settings'].includes(location.hash))
   useEffect(()=>{if(!settings){setTransfer(undefined);setBranchDraft(undefined)}},[settings])
   const [libraryExample,showLibraryExample]=useState(!native && location.hash==='#library')
-  const [nextOpen,openNext]=useState<boolean|string|{templates:true}>(!native && location.hash==='#next')
+  const [nextOpen,openNext]=useState<boolean|string|{templates:true}|{started:StartedWorkflow}>(!native && location.hash==='#next')
+  const workflows=useWorkflows()
+  const [studio,openStudio]=useState<string|boolean|{members:Agent[]}>(canvasWeb ? canvasWeb.workflow||true : !native && location.hash==='#workflows')
   const showTemplates=()=>openNext({templates:true})
   const [skipped,skip]=useState(new Map<string,string>())
   const [automatic,setAutomatic]=useState(readAutoRepair)
@@ -835,6 +841,22 @@ function App() {
     return {...p,assignable:false,category:finished(run)?'review':'running',
       title:finished(run)?'Check the project plan':'Follow the assignment',reason:'Review the current plan and its receipts.'}
   }),[projectInput,journal.records,runs])
+  const createTeamTask=async(name:string,goal:string)=>{
+    if(boards.tasks.some(t=>t.name.toLowerCase()===name.toLowerCase()))throw Error('Duplicate task')
+    const id=newIdentifier()
+    const item={id,name,goal,refs:[]}
+    await boards.save([...boards.tasks,item])
+    openWorkbench(item)
+    return id
+  }
+  const requests=workflows.active.filter(r=>r.state==='requested'&&r.executor!=='chat').length
+  // A chat may ask to show a workflow. Wait until no other dialog is open.
+  const workflowFocus=!nextOpen&&!settings&&!schedules&&!remote&&!retry&&!composer?workflows.focus:null
+  useEffect(()=>{
+    if(!workflowFocus)return
+    workflowStore.clearFocus()
+    openStudio(workflowFocus)
+  },[workflowFocus])
   const teamRun=useTeamActions(managed,projects,runs,task&&!nextOpen&&!scanError?projectSource(task.id):undefined)
   const heldProjects=useMemo(()=>new Set(projects.filter(p=>{
     const run=runs.get(p.source)
@@ -945,7 +967,7 @@ function App() {
     },
   })
   const [teamFit,requestTeamFit]=useState(0)
-  const batch=useAgentBatch({agents,picking:!!handoff.pick,handoff:handoff.beginMany,archived:keys=>{
+  const batch=useAgentBatch({agents,workflow:members=>openStudio({members}),picking:!!handoff.pick,handoff:handoff.beginMany,archived:keys=>{
     if(selectedAgent && keys.has(nameKey(selectedAgent))){close();setSelected(null)}
   }})
   const [reviewFrom,setReviewFrom]=useState<Endpoint>()
@@ -1411,6 +1433,7 @@ function App() {
   return <QuestionContext.Provider value={questions}><TeamReplay live={{projects:cleared,
     gate:{verify:verifyProject,drafts:drafts.read},blocked:!!scanError||!snapshot.scanned||!!boards.issue}}
     visit={id=>{teamRun.close();setSchedules(false);openNext(id)}}><div data-grid={device.values.hideGrid?'off':'on'} data-contrast={device.values.highContrast?'high':'normal'} className={otherDesktop ? 'app native-title' : 'app'}>
+    {canvasWeb&&<WebBar/>}
     <header className="titlebar" data-tauri-drag-region>
       {!native && <div className="traffic-lights" aria-hidden="true"><i /><i /><i /></div>}
       <div className="brand" data-tauri-drag-region>
@@ -1464,6 +1487,9 @@ function App() {
         <span className={`sync-label ${warning ? 'sync-warning' : ''}`} title={snapshot.scanned ? `Last refreshed ${time.format(snapshot.scanned)}` : undefined}>
           <StatusDot status={warning ? 'waiting' : 'working'} />{native ? (warning ? 'Read warning' : snapshot.scanned ? 'Live' : 'Connecting') : 'Demo mode'}
         </span>
+        <button className="toolbar-button" title={chatLanguage()?'工作流':'Workflows'} aria-label={chatLanguage()?'工作流':'Workflows'} aria-haspopup="dialog" onClick={()=>openStudio(true)}>
+          <Workflow size={15}/>{requests>0&&<b className="wf-badge">{requests}</b>}
+        </button>
         <QuestionsButton inbox={questions} />
         <UpdatesButton updates={updates} />
         <button className="icon-button" title="Refresh" aria-label="Refresh" onClick={() => refreshNow.current()}><RefreshCw size={15} className={busy ? 'spin' : ''} /></button>
@@ -1503,7 +1529,7 @@ function App() {
             settled={()=>showRun(view=>view?.docked==='working'?{...view,docked:'settled'}:view)}
             close={()=>showRun(undefined)}/>
         </Suspense>}
-        {atHome ? <TaskHome templates={showTemplates} projects={projects} plan={openNext} model={boards} bookmarks={library.bookmarks} agents={agents} open={openWorkbench} chat={()=>setSchedules('chat')}/> : <>
+        {atHome ? <TaskHome workflows={()=>openStudio(true)} templates={showTemplates} projects={projects} plan={openNext} model={boards} bookmarks={library.bookmarks} agents={agents} open={openWorkbench} chat={()=>setSchedules('chat')}/> : <>
         <div className="canvas-heading">
           <div className="canvas-caption">
             {space ? <Folder size={17} /> : <Layers3 size={17} />}
@@ -1689,16 +1715,13 @@ function App() {
     {teamRun.target&&<TeamRunDialog target={teamRun.target} projects={projects} cleared={cleared}
       checks={checks} failed={!!scanError} scanned={snapshot.scanned} gate={{verify:verifyProject,drafts:drafts.read}}
       visit={visit} edit={openNext} close={teamRun.close}/>}
-    {nextOpen && <NextUp key={typeof nextOpen==='string'?nextOpen:typeof nextOpen} initialTemplates={typeof nextOpen==='object'} approveNode={teamRun.approve}
-      createTeamTask={async(name,goal)=>{
-        if(boards.tasks.some(t=>t.name.toLowerCase()===name.toLowerCase()))throw Error('Duplicate task')
-        const id=newIdentifier()
-        const item={id,name,goal,refs:[]}
-        await boards.save([...boards.tasks,item])
-        openWorkbench(item)
-        return id
-      }}
-      library={library} projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
+    {studio && <WorkflowStudio initial={typeof studio==='string'?studio:undefined} members={typeof studio==='object'?studio.members:undefined} taskNames={boards.tasks.map(t=>t.name)}
+      createTask={createTeamTask} close={()=>openStudio(false)}
+      started={value=>{openStudio(false);openNext({started:value})}}
+      openTask={id=>{openStudio(false);openNext(id)}}/>}
+    {nextOpen && <NextUp key={typeof nextOpen==='string'?nextOpen:typeof nextOpen==='object'&&'started' in nextOpen?nextOpen.started.task:typeof nextOpen}
+      initialTemplates={typeof nextOpen==='object'&&'templates' in nextOpen} started={typeof nextOpen==='object'&&'started' in nextOpen?nextOpen.started:undefined} approveNode={teamRun.approve} library={library} projects={projects} cleared={cleared} initialProject={typeof nextOpen==='string'?nextOpen:undefined}
+      createTeamTask={createTeamTask}
       gate={{verify:verifyProject,drafts:drafts.read}}
       showTeam={row=>openWorkbench(row.task)} openProject={row=>{
         openNext(false)

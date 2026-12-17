@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, CheckSquare, Pause, Play, Route, X } from 'lucide-react'
+import { Workflow, Archive, ArchiveRestore, CheckSquare, Pause, Play, Route, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { archiveKey, queueState, readArchive, resolveSelection, saveArchive } from './batchActions'
 import { cardName, nameKey } from './nodeNames'
@@ -10,6 +10,7 @@ import './agentBatch.css'
 
 type Action='archive'|'restore'|'pause'|'resume'|'handoff'
 type Options={
+  workflow:(agents:Agent[])=>void
   agents:Agent[]; archived:(keys:Set<string>)=>void
   handoff:(keys:string[])=>boolean; picking:boolean
 }
@@ -18,7 +19,7 @@ function load(){
   catch{return null}
 }
 
-export function useAgentBatch({agents,archived,handoff,picking}:Options){
+export function useAgentBatch({agents,archived,handoff,workflow,picking}:Options){
   const l=useLanguage()
   const [hidden,setHidden]=useState(load)
   const [saved,choose]=useState<Agent[]|null>(null)
@@ -133,6 +134,10 @@ export function useAgentBatch({agents,archived,handoff,picking}:Options){
     bar:active&&!picking&&<div className="batch-bar" role="region" aria-label={select}>
       <strong>{saved.length} {l('selected','个已选')}</strong>
       {!saved.length?<span>{l('Click agents or drag a box. Esc to exit.','点击 Agent 或拖框选择，Esc 退出。')}</span>:<>
+        {combine&&<button type="button" className="toolbar-button" disabled={saved.length>48||rows.some(a=>!a)}
+          onClick={()=>{if(rows.every(a=>!!a)){workflow(rows);clear()}else warn(unavailable)}}>
+          <Workflow size={14}/>{l('Save as workflow','保存为工作流')}</button>}
+        {error&&!action&&<span role="alert">{error}</span>}
         {actionButton('pause',<Pause size={13}/>)}{actionButton('resume',<Play size={13}/>)}
         {actionButton('archive',<Archive size={13}/>)}{actionButton('handoff',<Route size={13}/>)}
       </>}

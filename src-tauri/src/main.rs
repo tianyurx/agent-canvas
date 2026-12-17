@@ -51,6 +51,11 @@ mod tests;
 mod text_io;
 mod tool_links;
 mod vscode;
+mod workflow_hooks;
+mod workflow_mcp;
+mod workflow_online;
+mod workflow_store;
+mod workflow_web;
 
 use codex_import::continuation::{self, Controller};
 use discovery::{Engine, Snapshot};
@@ -753,7 +758,19 @@ fn shutdown(app: &tauri::AppHandle) {
     });
 }
 
+// Expanded once. Each expansion embeds another copy of the web assets.
+fn context() -> tauri::Context<tauri::Wry> {
+    tauri::generate_context!()
+}
+
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "mcp") {
+        std::process::exit(workflow_mcp::serve(context(), &args[1..]));
+    }
+    if args.first().is_some_and(|a| a == "hook") {
+        return workflow_hooks::serve(&context().config().identifier, &args[1..]);
+    }
     if std::env::args().any(|a| a == "--check-handoff-tools") {
         println!("{}", preflight::diagnostic());
         return;
@@ -803,7 +820,7 @@ fn main() {
     let background = background_check::requested();
     #[cfg(not(target_os = "macos"))]
     let background = false;
-    let mut context = tauri::generate_context!();
+    let mut context = context();
     if smoke {
         // The hidden diagnostics window needs timers even while the app is in the background.
         let window = &mut context.config_mut().app.windows[0];
@@ -922,6 +939,18 @@ fn main() {
             task_history::task_record,
             task_history::task_history,
             task_history::task_revision,
+            workflow_online::workflow_online,
+            workflow_store::workflow_activity,
+            workflow_store::workflow_clients,
+            workflow_store::workflow_client_add,
+            workflow_store::workflow_library,
+            workflow_store::workflow_history,
+            workflow_store::workflow_save,
+            workflow_store::workflow_remove,
+            workflow_store::workflow_request,
+            workflow_store::workflow_progress,
+            workflow_store::workflow_control,
+            workflow_store::workflow_connection,
             playbook_history::playbook_save,
             playbook_history::playbook_read,
             playbook_history::playbook_history,

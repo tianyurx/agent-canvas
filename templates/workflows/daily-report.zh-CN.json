@@ -1,0 +1,110 @@
+{
+  "format": "canvas.workflow.v1",
+  "title": "跨境电商日报",
+  "language": "zh-CN",
+  "goal": "根据当天的销售、广告和成本，写出店主能直接使用的一页日报。数字以 Canvas 计算的为准。",
+  "description": "金额由固定规则计算，角色只负责核对、解释和成文。",
+  "source": {
+    "kind": "template",
+    "label": "跨境电商日报",
+    "version": "1",
+    "license": "",
+    "fingerprint": "",
+    "location": "",
+    "note": ""
+  },
+  "roles": [
+    {
+      "id": "intake",
+      "title": "数据核对",
+      "instruction": "核对销售表的日期、店铺、SKU 和币种是否一致，列出看不懂或缺失的地方。不要改动数值。",
+      "kind": "analysis",
+      "after": [],
+      "reportsTo": "owner",
+      "acceptance": "每个问题都指明日期和 SKU。没有问题时明确写没有。",
+      "output": "问题清单",
+      "skills": [],
+      "marks": {}
+    },
+    {
+      "id": "ads",
+      "title": "广告分析",
+      "instruction": "引用计算结果中的每单广告费，说明与前一天相比的变化。只有一天数据时说明无法比较。",
+      "kind": "analysis",
+      "after": [
+        "intake"
+      ],
+      "reportsTo": "owner",
+      "acceptance": "原样引用每单广告费，不补充表外数据。",
+      "output": "广告说明",
+      "skills": [],
+      "marks": {}
+    },
+    {
+      "id": "cost",
+      "title": "成本分析",
+      "instruction": "引用计算结果中的成本和贡献额，解释贡献额由什么构成。成本未知时只写缺口，不估算。",
+      "kind": "analysis",
+      "after": [
+        "intake"
+      ],
+      "reportsTo": "owner",
+      "acceptance": "原样引用成本和贡献额。未知的写未知。",
+      "output": "成本说明",
+      "skills": [],
+      "marks": {}
+    },
+    {
+      "id": "owner",
+      "title": "店主日报",
+      "instruction": "合并广告和成本说明，写成一页日报：当天结果、需要注意的事、需要补充的数据。",
+      "kind": "writing",
+      "after": [
+        "ads",
+        "cost"
+      ],
+      "reportsTo": null,
+      "acceptance": "数字与计算结果一致，缺口单独列出。不建议自动调整预算。",
+      "output": "一页日报",
+      "skills": [],
+      "marks": {}
+    }
+  ],
+  "inputs": [
+    {
+      "id": "sales",
+      "label": "销售与广告表",
+      "hint": "日期,店铺,SKU,订单数,销售额,广告费,币种",
+      "required": true,
+      "roles": [
+        "intake"
+      ]
+    },
+    {
+      "id": "costs",
+      "label": "成本表",
+      "hint": "日期,店铺,SKU,成本,币种",
+      "required": false,
+      "roles": [
+        "intake"
+      ]
+    },
+    {
+      "id": "figures",
+      "label": "计算结果",
+      "hint": "由 Canvas 自动计算",
+      "required": false,
+      "roles": [
+        "ads",
+        "cost",
+        "owner"
+      ]
+    }
+  ],
+  "gaps": [],
+  "skipped": [],
+  "schedule": null,
+  "rules": [
+    "commerce.daily.v1"
+  ]
+}

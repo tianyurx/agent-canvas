@@ -33,6 +33,7 @@ async function desktop(page:Page, previous?:Previous) {
     }
     if (command === 'detail') return {events:[],before:null,source:'fixture',output:null,warning:null}
     if (command === 'codex_continue_status') return {phase:'started',turn}
+    if (command === 'workflow_library') return null // Canvas reads only its own folder here.
     calls.push({command,args})
     switch (command) {
       case 'codex_import_preview': return {workspace,home,revision,bytes:512,checkout,previous:fixture.previous}

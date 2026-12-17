@@ -26,6 +26,7 @@ async function mockNativeProfiles(page: Page) {
       profileFixture,
       __TAURI_INTERNALS__: {
         async invoke(name: string, args: Record<string, unknown>) {
+      if(name==='workflow_library')return null // Canvas reads only its own folder here.
           if (name === 'pending_questions') return []
           if (name === 'snapshot') return { agents: [], spaces: [], relations: [], scanned: 1, warning: null }
           profileFixture.calls.push({ name, args })
