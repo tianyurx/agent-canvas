@@ -13,7 +13,7 @@
     {
       "name": "agent-canvas-me",
       "source": "./integrations/chat-plugin/plugins/agent-canvas-me",
-      "description": "Draft your Agent Canvas Me creator page in chat and publish it from the web studio. No desktop app."
+      "description": "Draft your Agent Canvas Me creator page in chat, connect your account with one click, and prepare replies to inquiries you send yourself. No desktop app."
     }
   ]
 }

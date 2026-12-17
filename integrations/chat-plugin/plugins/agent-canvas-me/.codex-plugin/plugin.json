@@ -1,15 +1,20 @@
 {
   "name": "agent-canvas-me",
-  "version": "0.5.1",
-  "description": "Draft your Agent Canvas Me creator page in chat and send it to your web studio with a one-time pairing code.",
-  "author": {"name": "Agent Canvas"},
+  "version": "0.6.0",
+  "description": "Draft your Agent Canvas Me creator page in chat, connect your account with one click, and prepare replies to inquiries and orders that you send yourself.",
+  "author": {
+    "name": "Agent Canvas"
+  },
   "skills": "./skills/",
   "interface": {
     "displayName": "Agent Canvas Me",
     "shortDescription": "Turn your public work into a creator page with services and prices",
-    "longDescription": "Your chat drafts the page, services, prices and two vector illustrations from material you choose. You review it, paste a one-time code from canvas.playrill.app, then adopt and publish it yourself. No desktop app, no API key.",
+    "longDescription": "Your chat drafts the page, services, prices and two vector illustrations from material you choose. Connect once by clicking Allow in your browser; then the chat saves your draft and opens the preview, and turns new inquiries into a brief, a delivery draft and a checked reply. You publish and send every reply yourself. No desktop app, no API key.",
     "developerName": "Agent Canvas",
     "category": "Productivity",
-    "defaultPrompt": ["Help me make my Agent Canvas Me creator page: an intro, the services I offer with prices, and a portrait and banner illustration."]
+    "defaultPrompt": [
+      "Help me make my Agent Canvas Me creator page: an intro, the services I offer with prices, and a portrait and banner illustration.",
+      "Check my Agent Canvas Me inbox and prepare replies for the messages waiting."
+    ]
   }
 }

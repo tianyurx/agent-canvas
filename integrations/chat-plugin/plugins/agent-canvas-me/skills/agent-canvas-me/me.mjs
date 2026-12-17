@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+// Agent Canvas Me helper. Node 18+, no dependencies.
+//   node me.mjs connect [--client Codex] [--wait 90]   open the browser, creator clicks Allow, token saved locally
+//   node me.mjs status                account, page state, messages waiting
+//   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, open preview
+//   node me.mjs inbox                 messages waiting for a reply
+//   node me.mjs reply-draft < {"id":"...","draft":"..."}      save a reply draft for the creator to send
+//   node me.mjs open studio|preview|inbox
+//   node me.mjs disconnect            forget the local token
+// It never publishes and never sends anything to a visitor: the creator does that in the browser.
+import {readFileSync, writeFileSync, mkdirSync, rmSync, existsSync} from 'node:fs'
+import {homedir, platform} from 'node:os'
+import {join} from 'node:path'
+import {spawn} from 'node:child_process'
+import {check} from './check.mjs'
+
+const BASE = 'https://canvas.playrill.app'
+// Test hook: only a loopback service can replace the public address.
+const env = process.env.ME_SYNC_BASE
+const base = env && /^http:\/\/127\.0\.0\.1:\d{4,5}$/.test(env) ? env : BASE
+const dir = process.env.ME_CONFIG_DIR || join(homedir(), '.config', 'agent-canvas-me')
+const file = join(dir, base === BASE ? 'link.json' : 'link-local.json')
+const [cmd, ...args] = process.argv.slice(2)
+const out = (o) => console.log(typeof o === 'string' ? o : JSON.stringify(o, null, 2))
+const die = (msg, code = 1) => { console.error(msg); process.exit(code) }
+const load = () => { try { return JSON.parse(readFileSync(file, 'utf8')) } catch { return {} } }
+const save = (o) => { mkdirSync(dir, {recursive: true, mode: 0o700}); writeFileSync(file, JSON.stringify(o), {mode: 0o600}) }
+const stdin = () => { try { return JSON.parse(readFileSync(0, 'utf8')) } catch { die('Expected JSON on stdin.', 2) } }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function browse(url) {
+  if (!url.startsWith(base + '/me/') || process.env.ME_NO_BROWSER) return
+  const [c, a] = platform() === 'darwin' ? ['open', [url]] : platform() === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]
+  try { spawn(c, a, {stdio: 'ignore', detached: true}).unref() } catch {}
+}
+
+async function call(path, {method = 'GET', body, token} = {}) {
+  const headers = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = 'Bearer ' + token
+  const res = await fetch(base + path, {method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(20000)})
+  let data = {}
+  try { data = await res.json() } catch {}
+  return {status: res.status, data}
+}
+
+async function api(path, opts = {}) {
+  const {token} = load()
+  if (!token) die('Not connected yet. Run: node me.mjs connect', 4)
+  const r = await call(path, {...opts, token})
+  if (r.status === 401) { const s = load(); delete s.token; save(s); die('The connection expired or was removed in the studio. Run: node me.mjs connect', 4) }
+  return r
+}
+
+async function connect() {
+  const wait = Math.max(10, Math.min(600, Number(args[args.indexOf('--wait') + 1]) || 90)) * 1000
+  let s = load()
+  if (s.token && (await call('/me/api/me/', {token: s.token})).status === 200) return out('Already connected. Run: node me.mjs status')
+  if (!s.pending || s.pending.expires < Date.now()) {
+    const i = args.indexOf('--client')
+    const client = (i >= 0 && args[i + 1]) || process.env.ME_CLIENT || 'AI app'
+    const r = await call('/me/link/start/', {method: 'POST', body: {client}})
+    if (r.status !== 200) die(`Could not start (${r.status}). Try again in a few minutes.`)
+    s = {pending: {device: r.data.device_code, code: r.data.user_code, url: r.data.verification_uri_complete, interval: r.data.interval, expires: Date.now() + r.data.expires_in * 1000}}
+    save(s)
+    browse(s.pending.url)
+    out(`Opened your browser. Log in if asked (email, Google or Apple), check the code ${s.pending.code} and click Allow.\nIf no browser opened, visit ${s.pending.url}`)
+  } else out(`Still waiting for you to click Allow for code ${s.pending.code} at ${s.pending.url}`)
+  const end = Date.now() + wait
+  let gap = (s.pending.interval || 5) * 1000
+  while (Date.now() < end) {
+    await sleep(gap)
+    const r = await call('/me/link/token/', {method: 'POST', body: {device_code: s.pending.device}})
+    if (r.status === 200) { save({token: r.data.access_token}); return out('Connected. Run: node me.mjs status') }
+    const e = r.data.error
+    if (e === 'authorization_pending') continue
+    if (e === 'slow_down') { gap += 2000; continue }
+    save({})
+    die(e === 'access_denied' ? 'The creator clicked Deny. Nothing was connected.' : 'The code expired. Run connect again.')
+  }
+  die(`Not allowed yet. Once you have clicked Allow, run: node me.mjs connect`, 3)
+}
+
+const commands = {
+  connect,
+  async status() {
+    const r = await api('/me/api/me/')
+    out({account: r.data.account, published: r.data.published, messages_waiting: r.data.waiting, revision: r.data.revision, links: r.data.links, has_draft: !!r.data.draft})
+  },
+  async push() {
+    const input = stdin()
+    if (input.confirmed !== true) die('The creator has to confirm this draft first ("confirmed": true).', 2)
+    const errs = check(input.draft)
+    if (errs.length) die(errs.join('\n'))
+    const me = await api('/me/api/me/')
+    const r = await api('/me/api/draft/', {method: 'POST', body: {...input.draft, revision: me.data.revision}})
+    if (r.status === 409) die('The draft changed in the studio a moment ago. Run push again.')
+    if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
+    browse(r.data.links.preview)
+    out(`Saved as your private draft (not published). Opened the preview: ${r.data.links.preview}\nCheck it, tick the box and click Publish there.`)
+  },
+  async inbox() {
+    const r = await api('/me/api/inbox/')
+    out({messages_waiting: r.data.waiting, inbox: r.data.links.inbox})
+  },
+  async 'reply-draft'() {
+    const input = stdin()
+    if (!/^[0-9a-f-]{36}$/.test(input.id || '') || typeof input.draft !== 'string') die('Needs {"id": "<message id>", "draft": "<reply text>"}.', 2)
+    const r = await api(`/me/api/inbox/${input.id}/draft/`, {method: 'POST', body: {draft: input.draft}})
+    if (r.status === 404) die('That message is gone or was already answered.')
+    if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Keep it under 1600 characters.`)
+    if (args.includes('--open')) browse(r.data.review)
+    out(`Saved as a draft, not sent. The creator sends it from ${r.data.review}`)
+  },
+  async open() {
+    const me = await api('/me/api/me/')
+    const url = me.data.links[args[0]]
+    if (!url) die('Use: open studio|preview|inbox|public', 2)
+    browse(url); out(url)
+  },
+  disconnect() {
+    if (existsSync(file)) rmSync(file)
+    out('Forgot the local connection. To revoke it on the server too, open the studio → Connected AI apps → Disconnect.')
+  },
+}
+
+if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, open, disconnect', 2)
+await commands[cmd]()
