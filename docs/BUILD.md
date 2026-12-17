@@ -1,8 +1,8 @@
 # 0.43.0 · Apple Silicon Mac
 
-The Mac build includes [workflow template licenses](WORKFLOW-LICENSES.txt). Distribute them together with the other notices. Use the matching 0.43.0 source for Mac. The Windows and Ubuntu downloads still use 0.42.20 EA1. Check each entry in the [manifest](../downloads.json).
+The Mac build includes [workflow template licenses](WORKFLOW-LICENSES.txt). Distribute them together with the other notices. Use the matching 0.43.0 source for Mac. The Windows and Ubuntu downloads still use 0.43.0. Check each entry in the [manifest](../downloads.json).
 
-Mac 版附带工作流模板许可全文。Windows 和 Ubuntu 下载包仍对应 0.42.20 EA1，请分别核对源码版本。
+Mac 版附带工作流模板许可全文。Windows 和 Ubuntu 下载包仍对应 0.43.0，请分别核对源码版本。
 
 # Build and verification · 构建与验收
 
@@ -26,9 +26,9 @@ Use `x86_64-pc-windows-msvc` and `msi` on Windows. Preserve the CSV output, both
 
 For a local Apple Silicon build, use `aarch64-apple-darwin` and `app` in the packaging commands. Save the inventory command’s standard output as `dependency-inventory.csv`. This builds an application bundle. The published DMG also went through Developer ID signing, Apple notarization and ticket stapling.
 
-The [0.42.20 EA1 Mac app](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) contains its inventory and notices in `Universal Agent Canvas.app/Contents/Resources/`. For each release, use the notices shipped with that package. This branch tracks 0.42.20.
+The [0.43.0 Mac app](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.0) contains its inventory and notices in `Universal Agent Canvas.app/Contents/Resources/`. For each release, use the notices shipped with that package. This branch tracks 0.43.0.
 
-Windows and Ubuntu 0.42.20 packages were built from the [public source tag](https://github.com/tianyurx/agent-canvas/tree/v0.42.20-ea.1). The [native build and upgrade checks](https://github.com/tianyurx/agent-canvas/actions/runs/49772306021) use 0.42.19 EA1 as the upgrade and rollback target. Toolchains, timestamps and packaging affect binary hashes. [Check the distributed files](../SHA256SUMS.txt) separately.
+Package sources and native checks are recorded per platform. [Windows](https://github.com/tianyurx/agent-canvas/actions/runs/49983341854) and [Ubuntu](https://github.com/tianyurx/agent-canvas/actions/runs/49983065794) test upgrades from 0.42.20. The first Windows attempt failed on fixture line endings. The Windows rerun preserves the original bytes. Use each public_source_commit in [downloads.json](../downloads.json) to locate the exact build.
 
 ## 简体中文
 
@@ -36,10 +36,10 @@ Windows and Ubuntu 0.42.20 packages were built from the [public source tag](http
 
 在 Apple 芯片 Mac 上本地构建时，目标选 `aarch64-apple-darwin`，格式选 `app`。将依赖清单命令的标准输出保存为 `dependency-inventory.csv`。本地构建会生成应用包。公开 DMG 还经过 Developer ID 签名、Apple 公证和票据装订。
 
-[Mac 0.42.20 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) 的清单和声明位于 `Universal Agent Canvas.app/Contents/Resources/`。请按实际下载的版本查看随包声明。当前分支为 0.42.20。
+[Mac 0.43.0](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.0) 的清单和声明位于 `Universal Agent Canvas.app/Contents/Resources/`。请按实际下载的版本查看随包声明。当前分支为 0.43.0。
 
-Windows 和 Ubuntu 的 0.42.20 安装包从[公开标签](https://github.com/tianyurx/agent-canvas/tree/v0.42.20-ea.1)构建。[原生构建和升级测试](https://github.com/tianyurx/agent-canvas/actions/runs/49772306021)使用 0.42.19 EA1 校验升级和回退。构建时间、工具链和打包过程可能影响哈希。请按[校验表](../SHA256SUMS.txt)核对发布文件。源码不含 Apple SDK 和生成的框架绑定源码。分发 Mac 版本前请复核上方的 objc2 声明及 Apple 条款。
+[Windows](https://github.com/tianyurx/agent-canvas/actions/runs/49983341854) 和 [Ubuntu](https://github.com/tianyurx/agent-canvas/actions/runs/49983065794) 分别验证从 0.42.20 升级。首轮 Windows 样例换行符校验失败，保留原始字节后重跑。各平台构建提交请查看 [downloads.json](../downloads.json) 中的 public_source_commit。
 
-All three 0.42.20 EA1 packages use the same source commit. The [download manifest](../downloads.json) lists the commit and hashes for each platform.
+All three 0.43.0 packages use the same source commit. The [download manifest](../downloads.json) lists the commit and hashes for each platform.
 
-三个平台的 0.42.20 EA1 安装包均从同一份源码构建。各平台使用的提交和文件校验值见[下载清单](../downloads.json)。
+三个平台的 0.43.0 安装包均从同一份源码构建。各平台使用的提交和文件校验值见[下载清单](../downloads.json)。

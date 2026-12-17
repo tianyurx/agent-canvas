@@ -9,8 +9,7 @@ Use the `canvas_workflow_*` `canvas_template_*` and `canvas_client_use` tools. T
 
 ## First use
 
-If the `canvas_*` tools are missing, the Agent Canvas app is not installed, is too old, or this chat started before the plugin was added. Run nothing in its place. Tell the user which it is if you can check, and offer to open https://canvas.playrill.app/#downloads. Download or install only after they agree. Then ask them to start a new chat.
-If the tools work and nothing is saved yet, offer one short first step: run `research-brief` on their own question, describe a workflow they want, or ask which ones suit them.
+When asked to install, verify setup or suggest a first run, follow the [connection guide](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). A working chat can call `canvas_template_search` with {}. Check that before saying the connection works. If tools have not loaded, explain how to start a new chat. Do not substitute another run. For an explicit task or named template, skip onboarding and help with that task.
 
 ## Clients
 
@@ -26,11 +25,11 @@ If the user names a client, call `canvas_client_use` with that name before any o
 
 ## Recommend
 
-Use this when the user asks which workflows would suit them. When `canvas_workflow_list` returns nothing saved, offer it once in one sentence.
+After a requested setup check, or when asked for suggestions, offer three options in the user's language.
 
-1. Ask first: "May I use what I already know about your work from this chat, my memory and your AGENTS.md to suggest workflows?" If they say no, or you know nothing, ask what they do repeatedly. Read recent sessions only if they name them and you have an official way to do it. Do not search session files.
-2. Propose 2 or 3 that differ. For each give the repeated job, the reason in general words, the material it needs and the roles. Prefer a match from `canvas_template_search`. For something current, look with `canvas_template_online` using general words only, never a name, client or project of the user.
-3. Build only the ones the user picks, with `canvas_workflow_preview` and then `canvas_workflow_save`. Save the method only. Never put memory text, personal facts, names, clients or file paths into a workflow or a search. Tell the user what was saved and that nothing has run.
+1. Use only relevant background volunteered in this conversation for this purpose. If missing, ask one question about repeated work and desired output. Offer general examples if they prefer. Never mine past sessions, project files, account history, memory or other clients for recommendations.
+2. Call `canvas_template_search` with {}. Select three distinct returned codes that fit. Give each a reason, one input, a deliverable and a ready-to-paste run request. If the list is short, say so. Keep recommendations local. Do not send the person's background to GitHub, write it to a template or request an online search.
+3. Wait for the person to choose and request a run. Save only on request. Installation and recommendations never start a workflow or schedule. Explain any missing input and that running uses the client's quota.
 
 ## Use an open source architecture
 

@@ -8,15 +8,17 @@
 
 ## Run a workflow in Codex or Claude Code
 
-On an Apple Silicon Mac, paste this one prompt into either Codex or Claude Code. Only that client needs its plugin. After installation, open a new chat and ask “Run **research-brief** with Agent Canvas.” Add your question and material. Watch the local page for each role’s progress and results.
+On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, paste this into your local Codex or Claude Code chat.
 
-> Follow https://canvas.playrill.app/#codex on this Mac, verify the Agent Canvas download checksum and signature, report the results, wait for my approval to install the app and the plugin for this client only, then remind me to open a new chat without running a workflow.
+> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, verify Agent Canvas, wait for my approval to install it and connect MCP to this client, then test the connection and recommend three workflows based on what I’ve shared here, without running them.
 
-Your chat uses its own quota. Keep it open for live updates. Activity summaries are shown. Optional Codex Settings → Hooks enables measured tool counts and available usage. Template results have not all been tested.
+[Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). Use the plugin on Mac or register the installed MCP executable directly on Windows or Ubuntu. Use just one connection. A new chat may be needed before tools appear.
+
+Share a repeated task to get three suggestions. To start one, say “Run **research-brief** with Agent Canvas” and add a question and materials. The current client uses its own quota. Keep the chat open for updates.
 
 [Workflow guide for both clients](docs/WORKFLOWS.md) · [Try the demo without installing](https://canvas.playrill.app/Agent-Canvas.html)
 
-**Run once or on a schedule** · [Try the four-role Google example](docs/team-runs/README.md) on Mac 0.43.0 or Windows and Ubuntu 0.42.20 EA1.
+**Run once or on a schedule** · [Try the four-role Google example](docs/team-runs/README.md) on Mac, Windows or Ubuntu.
 
 <a href="https://canvas.playrill.app/?utm_source=github&amp;utm_campaign=repo#conductor"><img src="docs/overview/wait-en.png" alt="Simulated release review. Claude Code on main waited for Codex on feat/export. Open the interactive map." width="534"></a>
 
@@ -37,13 +39,13 @@ https://canvas.playrill.app/#mcp-preview
 
 ## Download
 
-[**Mac 0.43.0**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.0) · [Windows / Ubuntu 0.42.20 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt)
+[**0.43.0 · macOS / Windows / Ubuntu**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.0) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt)
 
 | Download | Verification |
 | --- | --- |
 | [**macOS Apple Silicon**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-macOS-arm64.dmg) · 0.43.0 DMG | Developer ID signed and notarized |
-| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Windows-x64.zip) · 0.42.20 ZIP / MSI | OpenPGP only. No Authenticode. |
-| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.zip) · 0.42.20 ZIP / DEB | OpenPGP and signed APT |
+| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Windows-x64.zip) · 0.43.0 ZIP / MSI | OpenPGP only. No Authenticode. |
+| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Ubuntu-24.04-amd64.zip) · 0.43.0 ZIP / DEB | OpenPGP and signed APT |
 
 [Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
 
@@ -54,7 +56,7 @@ No sign-in required. Verify the package before installation. On first launch, au
 <details>
 <summary>First launch, platform limits and downloads with an agent</summary>
 
-[Windows and Ubuntu installation tests](https://github.com/tianyurx/agent-canvas/actions/runs/49772306021)
+[Windows](https://github.com/tianyurx/agent-canvas/actions/runs/49983341854) · [Ubuntu](https://github.com/tianyurx/agent-canvas/actions/runs/49983065794)
 
 Download without signing in, requesting access or joining Discord. Check the hashes before installing. Keep the bundled notices and stop on unexpected system warnings. Conductor actions and scoped agent file edits require macOS. Windows and Ubuntu support standalone sessions and the managed agent interface.
 
@@ -107,7 +109,7 @@ For a different company, copy the template, update the question and replace the 
 
 Browse 10 templates online. On Mac, Windows or Ubuntu, open the Google template to run the team now or schedule it for later.
 
-**[Short video · The first 2 seconds](https://canvas.playrill.app/templates.html#canvas/opening-review)** · Test three openings against your original, then check the result after posting. In 0.42.20 EA1, download and import the JSON. You supply the clips and metrics.
+**[Short video · The first 2 seconds](https://canvas.playrill.app/templates.html#canvas/opening-review)** · Test three openings against your original, then check the result after posting. In 0.43.0, download and import the JSON. You supply the clips and metrics.
 
 ### See how your agents connect
 
@@ -139,7 +141,7 @@ Browse 10 templates online. On Mac, Windows or Ubuntu, open the Google template 
 
 ### Run once or on a schedule
 
-Available on Mac 0.43.0 and on Windows and Ubuntu 0.42.20 EA1.
+Available on Mac 0.43.0 and on Windows and Ubuntu 0.43.0.
 
 11. **Run the whole team** · Select Run team on a team node. Review models, accounts and shared excerpts. After approval, eligible roles can work in parallel and pass results on. Pause or resume between batches.
 12. **Schedule a locked version** · Schedule daily, weekday or weekly runs. Keep Canvas open. Missed starts are skipped. After a restart, review and authorize again. Model fees may apply.
@@ -164,7 +166,7 @@ Available on Mac 0.43.0 and on Windows and Ubuntu 0.42.20 EA1.
 <details>
 <summary>Walkthroughs for workspaces, waits and shared files</summary>
 
-**0.42.20 EA1 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
+**0.43.0 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
 
 Find a project on a green card. Click its number to expand workspaces in place, or select the card to open every branch. Standalone sessions keep their own entry.
 
@@ -182,7 +184,7 @@ Find a project on a green card. Click its number to expand workspaces in place, 
 
 ### What needs attention? How did it get here?
 
-**0.42.20 EA1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](docs/collaboration/README.md)
+**0.43.0** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](docs/collaboration/README.md)
 
 [![The timeline distinguishes a past wait request from a message with a confirmed receipt.](docs/collaboration/task-trail.png)](docs/collaboration/README.md)
 
@@ -203,7 +205,7 @@ Open **Next up**. In the example, both export subagents have finished while thei
 
 **[Hand off (combine)](docs/multi-select/README.md#combine)** appears when you select two or more sources. Check the labeled excerpts in one message for one recipient. With a single source, the button reads **Hand off**.
 
-**0.42.20 EA1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off (combine)** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](docs/multi-select/README.md)
+**0.43.0** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off (combine)** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](docs/multi-select/README.md)
 
 [![Two labeled sources feed a single Review handoff dialog for Design team.](docs/multi-select/multi-brief.png)](docs/multi-select/README.md)
 
@@ -211,7 +213,7 @@ Open **Next up**. In the example, both export subagents have finished while thei
 
 ### Start a branch or hand off to an existing agent?
 
-**Apple Silicon Mac 0.43.0 · Windows x64 and Ubuntu 24.04 amd64 0.42.20 EA1.**
+**0.43.0 · Apple silicon Mac, Windows x64 and Ubuntu 24.04 amd64**
 
 Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
 
@@ -285,7 +287,7 @@ Try the [seven-step tour](https://canvas.playrill.app/quick-start.html) in your 
 
 ### What did the agent check before saying “Ready for review”?
 
-**0.42.20 EA1** · Expand progress updates and available provider summaries in Chat.
+**0.43.0** · Expand progress updates and available provider summaries in Chat.
 
 Select an agent or subagent and open **Chat** on the right. Expand **Reasoning summary** above the reply to see the mobile and tablet checks alongside a progress update. Open **1 tool call** separately to see which file the agent read.
 
@@ -301,17 +303,17 @@ Simulated session · [Compare five Chat views](https://canvas.playrill.app/#step
 <summary>Release notes, tutorials and earlier versions</summary>
 
 <!-- workspace-preview -->
-**0.42.20 EA1 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+**0.43.0 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 
-Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. Available on Mac 0.43.0 and Windows and Ubuntu 0.42.20 EA1. All examples use simulated data.
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. Available on Mac 0.43.0 and Windows and Ubuntu 0.43.0. All examples use simulated data.
 
-**0.42.20 EA1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
+**0.43.0 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
 A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
 
-**0.42.20 · Early Access 1 · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
+**0.43.0 · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
 
-Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Available in 0.42.20 EA1. [See the example on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
+Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Available in 0.43.0. [See the example on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
 
 [![Two sample skill files disagree on which order comes last.](docs/preview/last-order/lo-review.png)](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
 
@@ -323,7 +325,7 @@ Compare the rules in Claude Code and Codex before sending a brief. The walkthrou
 
 **[Agent reports](docs/preview/reports/README.md)** · Which agent checked the export? [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
 
-**Available on Mac 0.43.0 and Windows / Ubuntu 0.42.20 EA1.** Both examples use simulated Conductor sessions on macOS.
+**Available on Mac 0.43.0 and Windows / Ubuntu 0.43.0.** Both examples use simulated Conductor sessions on macOS.
 
 The parent prepared a website. Its subagent checked the mobile and desktop layouts. Select either one to read its latest reply in **Chat** and inspect its own **Artifacts**.
 
@@ -333,13 +335,13 @@ Copy keeps the original Markdown. Tool calls start collapsed with a failure coun
 
 ### Forwarding · Can I take back a forwarded message?
 
-Available on Apple Silicon Macs with 0.43.0, Windows x64 and Ubuntu 24.04 amd64 with 0.42.20 EA1.
+Available on Apple Silicon Macs with 0.43.0, Windows x64 and Ubuntu 24.04 amd64 with 0.43.0.
 
 Send a mobile tester only the question about an expired link. Choose the excerpt in **Forward** and check its receipt under **Handoffs → Managed forwards**. Withdraw one queued message or request a local stop after submission. Remote work may continue. [Follow the walkthrough](docs/preview/forwarding/README.md).
 
 [![Simulated receipts show how to withdraw a queued message or request a local stop.](docs/preview/forwarding/choices.png)](docs/preview/forwarding/README.md)
 
-**Settings feedback · 0.42.20** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
+**Settings feedback · 0.43.0** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
 
 ### 0.41.1 · Which agent asked the question?
 

@@ -2,7 +2,11 @@
 
 Describe the work in a local chat. Canvas saves it as a team you can see, edit, run and schedule.
 
-## Run from a chat on an Apple Silicon Mac
+## Start from your current chat
+
+Use [one installation prompt](../INSTALL.md) for Apple silicon Macs, Windows x64 and Ubuntu 24.04 amd64. [Connect and verify](START-HERE.md) the current client. A successful catalog call confirms availability. The chat then suggests three workflows based on work you describe. Pick one before running.
+
+## Mac plugin
 
 Install the [signed 0.43.0 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
 
@@ -82,7 +86,7 @@ Ten templates come unchanged from [paperclipai/companies](https://github.com/pap
 
 ## Recommendations
 
-Ask a chat “Which workflows would suit me?”. With your permission it uses what it already knows, proposes two or three and saves only those you pick. Canvas receives the drafts, not the memory. Codex [memories](https://learn.chatgpt.com/docs/customization/memories?surface=app) are off by default and Canvas cannot read them, so without them the chat asks what you do repeatedly.
+Ask “Which three workflows would suit my work?”. The client uses the background you choose to share in this conversation. If needed, it asks what you do repeatedly. It checks the built-in catalog and gives you a reason, the required inputs and a launch prompt for each choice. Choosing a suggestion and running it are separate actions.
 
 ## Keep clients apart
 
@@ -180,9 +184,9 @@ A [narrow interface](../src/serviceCalls.ts) can ask an outside service for one 
 
 ## Limits
 
-- A run dispatched by the Mac app supports up to 4 roles, and a run in a chat up to 12. Larger teams can be stored, viewed and edited. Canvas never drops roles to make one fit.
+- A run dispatched by the desktop app supports up to 4 roles, and a run in a chat up to 12. Larger teams can be stored, viewed and edited. Canvas never drops roles to make one fit.
 - Roles dispatched by the Mac app return text. They cannot browse, search for papers, send messages or change files. In a chat, a role can do only what that chat is allowed to do.
-- A chat can save a workflow, run it in itself, or request a run in the Mac app. It cannot start a Mac app run, choose an account, approve a cost or set a schedule.
+- A chat can save a workflow, run it in itself, or request a run in the desktop app. It cannot start a Mac app run, choose an account, approve a cost or set a schedule.
 - Workflows and runs are stored unencrypted in the Canvas data folder on this computer. Any program running as you can read them.
 - If Canvas closes during a run, the run is marked interrupted and is not retried.
 

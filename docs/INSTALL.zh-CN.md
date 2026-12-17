@@ -2,7 +2,7 @@
 
 [English](../INSTALL.md) · [校验值](../SHA256SUMS.txt) · [隐私说明](PRIVACY.md)
 
-**Apple 芯片 Mac 为 0.43.0，Windows x64 和 Ubuntu 24.04 amd64 保留 0.42.20 EA1。**
+**0.43.0 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
 
 Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，MSI 无 Authenticode，ZIP 内的 DEB 无内嵌签名。选择匹配的平台，先运行第一段下载并校验，再检查下载的文件。确定安装后，在同一终端运行第二段并确认。遇到错误或意外警告请停止，保留随包声明。哈希用于验证文件完整性，无法验证发布者身份。
 
@@ -12,13 +12,15 @@ Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，
 
 ## 在 Codex 或 Claude Code 里跑工作流
 
-在 Apple 芯片 Mac 上，把同一句话发给 Codex 或 Claude Code，任选一个即可。安装后新开聊天，输入「用 Agent Canvas 跑 **research-brief**」，附上问题和材料。打开的本机网页会逐步显示每个角色的进度和结果。
+在 Apple 芯片 Mac、Windows x64 或 Ubuntu 24.04 amd64 上，复制给本机的 Codex 或 Claude Code。
 
-> 请按 https://canvas.playrill.app/#codex 在这台 Mac 上下载 Agent Canvas，核对校验值和签名并告诉我结果，等我确认后安装应用和当前客户端的插件，装好提醒我新开聊天，先别运行工作流。
+> 请按 https://canvas.playrill.app/#codex 识别我的系统和芯片，下载并核验 Agent Canvas，等我确认后安装并为当前客户端接好 MCP，验证连通后根据我在本次对话中提供的背景推荐 3 个工作流，先别运行。
 
-运行使用当前聊天的额度。聊天开着时可看网页和步骤摘要。可在 Codex 的「设置 → Hooks」核对并信任插件，以查看工具次数和可用的用量。模板效果未逐一验证。
+[连接并验证 MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md)。Mac 用插件，Windows 和 Ubuntu 直接登记已安装的程序，只选一种方式。工具未加载时请新开聊天。
 
-核验并安装下方 Mac 正式版后，按客户端选用一组命令。已装好插件可跳过。
+说说你经常做的工作，获取三个建议。选定后输入「用 Agent Canvas 跑 **research-brief**」并附上问题和材料。运行使用当前客户端的额度，保持聊天连接可看实时进度。
+
+**下方插件仅供 Mac。** 核验并安装后按客户端选一组命令。已装好插件可跳过。
 
 **Codex**
 
@@ -45,7 +47,7 @@ claude plugin install agent-canvas@agent-canvas
 
 ## Windows x64 · PowerShell
 
-[直接下载 ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Windows-x64.zip) · 未签名 MSI
+[直接下载 ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Windows-x64.zip) · 未签名 MSI
 
 **1. 下载与校验**
 
@@ -60,15 +62,15 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem -or
 $folder = Join-Path ([IO.Path]::GetTempPath()) ('canvas-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $folder | Out-Null
 $archive = Join-Path $folder 'canvas.zip'
-Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Windows-x64.zip' -OutFile $archive
-if ((Get-Item -LiteralPath $archive).Length -ne 7031411 -or
-    (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne '766c5f4102ebe85e334493d0a5cfa284c8921d490c4b010eb7d815c847d6e17c') {
+Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Windows-x64.zip' -OutFile $archive
+if ((Get-Item -LiteralPath $archive).Length -ne 8804584 -or
+    (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne 'b9c9bcb8fe571bdb80022e9593c234adf946e271a0988fe3381b8340ff6d4dd4') {
     throw 'ZIP verification failed'
 }
 Expand-Archive -LiteralPath $archive -DestinationPath $folder
-$candidate = Join-Path $folder 'Agent-Canvas-0.42.20-Windows-x64/Agent-Canvas-0.42.20-Windows-x64.msi'
-if ((Get-Item -LiteralPath $candidate).Length -ne 7168000 -or
-    (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash -ne '0623378aefdb5fbd92532cdd556f3da5dec8b1dec4613ca84b5cab6b04a275bc') {
+$candidate = Join-Path $folder 'Agent-Canvas-0.43.0-Windows-x64/Agent-Canvas-0.43.0-Windows-x64.msi'
+if ((Get-Item -LiteralPath $candidate).Length -ne 8937472 -or
+    (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash -ne '4c78767f8806fa18a824aa2ef552c5dbb99460ca3762007c0eec9b7070378d87') {
     throw 'MSI verification failed'
 }
 Write-Host "Verified unsigned MSI at $candidate"
@@ -79,7 +81,7 @@ return $candidate
 **2. 检查后安装**
 
 ```powershell
-if (!$canvasMsi -or (Get-FileHash -Algorithm SHA256 -LiteralPath $canvasMsi).Hash -ne '0623378aefdb5fbd92532cdd556f3da5dec8b1dec4613ca84b5cab6b04a275bc') {
+if (!$canvasMsi -or (Get-FileHash -Algorithm SHA256 -LiteralPath $canvasMsi).Hash -ne '4c78767f8806fa18a824aa2ef552c5dbb99460ca3762007c0eec9b7070378d87') {
     throw 'Stop and verify the download again'
 }
 if ((Read-Host 'Install unsigned Agent Canvas? Type INSTALL to continue') -ceq 'INSTALL') {
@@ -90,7 +92,7 @@ if ((Read-Host 'Install unsigned Agent Canvas? Type INSTALL to continue') -ceq '
 
 ## Ubuntu 24.04 amd64 · Bash
 
-[直接下载 ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.zip) · 未签名 DEB
+[直接下载 ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Ubuntu-24.04-amd64.zip) · 未签名 DEB
 
 需要 curl 和 unzip。**1. 下载与校验**
 
@@ -105,13 +107,13 @@ canvas_fetch_042() (
   umask 077
   folder=$(mktemp -d /tmp/agent-canvas.XXXXXXXX) || exit 1
   cd "$folder" || exit 1
-  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.zip' || exit 1
-  test "$(stat -c %s canvas.zip)" = 7021992 || exit 1
-  echo 'e4b40594dadd1a92cb3a4571a4595fa92348a1590f7c74d48900272b22dd637d  canvas.zip' | sha256sum -c - >&2 || exit 1
+  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Ubuntu-24.04-amd64.zip' || exit 1
+  test "$(stat -c %s canvas.zip)" = 8733192 || exit 1
+  echo '8915b9875821a37426cab167c4ff92a2adcb802522358d8bc60e4df7adb894c6  canvas.zip' | sha256sum -c - >&2 || exit 1
   unzip -q canvas.zip || exit 1
-  file='Agent-Canvas-0.42.20-Ubuntu-24.04-amd64/Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.deb'
-  test "$(stat -c %s "$file")" = 6932634 || exit 1
-  echo "8ec2f966011b1bb5ecc209fe4e60e258c03641abb753060072084a1809091fa0  $file" | sha256sum -c - >&2 || exit 1
+  file='Agent-Canvas-0.43.0-Ubuntu-24.04-amd64/Agent-Canvas-0.43.0-Ubuntu-24.04-amd64.deb'
+  test "$(stat -c %s "$file")" = 8630716 || exit 1
+  echo "d7c7b98b607c658e89dd2c818d8d1c34accd7fa18bfd21811756774c9a4b84b9  $file" | sha256sum -c - >&2 || exit 1
   printf '%s\n' "$folder/$file"
 )
 canvas_deb=$(canvas_fetch_042)
@@ -124,7 +126,7 @@ canvas_deb=$(canvas_fetch_042)
 (
   set -eu
   test -n "${canvas_deb:-}"
-  echo "8ec2f966011b1bb5ecc209fe4e60e258c03641abb753060072084a1809091fa0  $canvas_deb" | sha256sum -c -
+  echo "d7c7b98b607c658e89dd2c818d8d1c34accd7fa18bfd21811756774c9a4b84b9  $canvas_deb" | sha256sum -c -
   read -r -p 'Install unsigned Agent Canvas? Type INSTALL to continue: ' answer
   if [ "$answer" = INSTALL ]; then sudo apt install "$canvas_deb"; fi
 )

@@ -1,6 +1,6 @@
 {
   "name": "agent-canvas",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Build, run and revise visual AI workflows in the Agent Canvas app on this computer.",
   "author": {"name": "Agent Canvas"},
   "skills": "./skills/",
@@ -12,6 +12,6 @@
     "longDescription": "Describe the work. Agent Canvas saves it as a team of roles you can see, edit, run and reuse. Run in your current chat or review a desktop run in the app.",
     "developerName": "Agent Canvas",
     "category": "Productivity",
-    "defaultPrompt": ["Build me a research workflow in Agent Canvas and show me the plan first"]
+    "defaultPrompt": ["Check Agent Canvas and recommend three workflows that fit my work. Ask if you need background."]
   }
 }
