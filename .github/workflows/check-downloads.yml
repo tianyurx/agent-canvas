@@ -119,30 +119,30 @@ jobs:
           trap 'rm -rf -- "$work"' EXIT
           export TMPDIR="$work"
           unset canvas_dmg
-          canvas_fetch_mac_042() (
+          canvas_fetch_mac_043() (
             set -eu
             [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] ||
               { echo 'Apple Silicon and a native terminal required' >&2; exit 1; }
             umask 077
             dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-canvas.XXXXXXXX") || exit 1
             cd "$dir" || exit 1
-            curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-macOS-arm64.dmg' || exit 1
-            test "$(stat -f %z canvas.dmg)" = 7170205 || exit 1
-            echo '3a80021880163c7356884fc1aff9ccb761da0e2ec7ae801a52e32c9ed799460c  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
+            curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-macOS-arm64.dmg' || exit 1
+            test "$(stat -f %z canvas.dmg)" = 8797842 || exit 1
+            echo '14bee85a6a47e9043e4cea2240c1a659dc9fff482fa099f80e54748add0b9a82  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
             spctl --assess --type open --context context:primary-signature -vv canvas.dmg >&2 || exit 1
             mkdir volume || exit 1
             hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
             trap 'hdiutil detach -quiet "$dir/volume"' EXIT
             app='volume/Universal Agent Canvas.app'
-            test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 15588208 || exit 1
-            echo 'df5ac62e9d3feff508ccaa86a9a05f51c5299c53ad387a5ab10db94eab3edc94  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
+            test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 19357424 || exit 1
+            echo '4de8f7b8bc586ddf84527d48f9593d89384a2abe03eaecfd3e407dfcfb842f6f  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
             codesign --verify --deep --strict "$app" || exit 1
             spctl --assess --type execute -vv "$app" >&2 || exit 1
             hdiutil detach -quiet "$dir/volume" || exit 1
             trap - EXIT
             printf '%s\n' "$dir/canvas.dmg"
           )
-          canvas_dmg=$(canvas_fetch_mac_042)
+          canvas_dmg=$(canvas_fetch_mac_043)
           [ -n "$canvas_dmg" ] && printf 'Verified DMG at %s\n' "$canvas_dmg"
           test -s "$canvas_dmg"
           xcrun stapler validate "$canvas_dmg"
@@ -153,7 +153,7 @@ jobs:
               test -n "${canvas_dmg:-}" || exit 1
               dir=$(dirname "$canvas_dmg")
               cd "$dir" || exit 1
-              echo '3a80021880163c7356884fc1aff9ccb761da0e2ec7ae801a52e32c9ed799460c  canvas.dmg' | shasum -a 256 -c - || exit 1
+              echo '14bee85a6a47e9043e4cea2240c1a659dc9fff482fa099f80e54748add0b9a82  canvas.dmg' | shasum -a 256 -c - || exit 1
               name='Universal Agent Canvas.app'
               dst="$HOME/Applications/$name"
               for existing in "$dst" "/Applications/$name"; do
@@ -165,7 +165,7 @@ jobs:
               [ "$answer" = INSTALL ] || exit 0
               hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
               trap 'hdiutil detach -quiet "$dir/volume"' EXIT
-              echo 'df5ac62e9d3feff508ccaa86a9a05f51c5299c53ad387a5ab10db94eab3edc94  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
+              echo '4de8f7b8bc586ddf84527d48f9593d89384a2abe03eaecfd3e407dfcfb842f6f  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
               codesign --verify --deep --strict "volume/$name" || exit 1
               spctl --assess --type execute -vv "volume/$name" || exit 1
               mkdir -p "$HOME/Applications" || exit 1

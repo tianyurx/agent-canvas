@@ -1,6 +1,6 @@
-# Verify Agent Canvas 0.42.20 EA1
+# Verify Agent Canvas · Mac 0.43.0 · Windows / Ubuntu 0.42.20 EA1
 
-[简体中文](README.zh-CN.md) · [Install](../../INSTALL.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/SHA256SUMS.txt.asc)
+[简体中文](README.zh-CN.md) · [Install](../../INSTALL.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/SHA256SUMS.txt.asc)
 
 ~~~text
 05CA213F4ED04A847DB939CB4C65B801BFF9268A
@@ -9,7 +9,7 @@ SHA-256  c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 
 First compare the project key fingerprint above through a trusted channel. The second line is the SHA-256 digest of the public key file. A signature proves control of that key. Its identity depends on how you obtained the fingerprint. This key expires on December 13, 2028.
 
-The 0.42.20 release includes separate .asc files for both ZIPs, the MSI, the DEB, the Mac DMG and SHA256SUMS.txt. Use signatures and hashes from the same release as the file you downloaded. Keep checking Apple's signature and notarization on macOS. The Windows installer lacks Authenticode and may show an unknown publisher. Keep operating system protections enabled. Stop on any error or unexpected warning.
+Use v0.43.0 for the Mac DMG and current SHA256SUMS.txt signatures. Use v0.42.20-ea.1 for both ZIPs, MSI and DEB signatures. Use signatures and hashes from the same release as the file you downloaded. Keep checking Apple's signature and notarization on macOS. The Windows installer lacks Authenticode and may show an unknown publisher. Keep operating system protections enabled. Stop on any error or unexpected warning.
 
 ## Windows x64
 

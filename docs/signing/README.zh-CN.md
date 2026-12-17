@@ -1,6 +1,6 @@
-# 核验 Agent Canvas 0.42.20 EA1
+# 核验 Agent Canvas · Mac 0.43.0 · Windows / Ubuntu 0.42.20 EA1
 
-[English](README.md) · [安装](../INSTALL.zh-CN.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/SHA256SUMS.txt.asc)
+[English](README.md) · [安装](../INSTALL.zh-CN.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases) · [SHA256SUMS.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/SHA256SUMS.txt.asc)
 
 ~~~text
 05CA213F4ED04A847DB939CB4C65B801BFF9268A
@@ -9,7 +9,7 @@ SHA-256  c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 
 先通过可信渠道核对上方项目公钥指纹。第二行是公钥文件本身的 SHA-256。签名只证明文件由对应密钥签出，首次信任仍需核对密钥。这个密钥将于 2028 年 12 月 13 日到期。
 
-0.42.20 发布页提供两份 ZIP、解压后的 MSI 和 DEB、Mac DMG 及 SHA256SUMS.txt 的独立签名。请使用与下载文件同一版本的签名和校验值。Mac 仍需核对 Apple 签名和公证。Windows 没有 Authenticode 签名，系统仍可能提示发布者未知。不要关闭系统安全保护。任何一步出错或出现意外警告都请停止。
+请从 v0.43.0 获取 Mac DMG 和最新 SHA256SUMS.txt 的独立签名，另从 v0.42.20-ea.1 获取两份 ZIP、MSI 和 DEB 的独立签名。请使用与下载文件同一版本的签名和校验值。Mac 仍需核对 Apple 签名和公证。Windows 没有 Authenticode 签名，系统仍可能提示发布者未知。不要关闭系统安全保护。任何一步出错或出现意外警告都请停止。
 
 ## Windows x64
 

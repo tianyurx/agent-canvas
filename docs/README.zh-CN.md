@@ -6,7 +6,17 @@
 
 **搭建一次 AI 团队，让它持续为你工作。** 把最近的会话连成一张图，看清谁在等谁。让 Codex 和 Claude Code 分工，把跑通的团队留给下次用。桌面版免费开源。
 
-**按需运行，定时复用** · 在 Mac、Windows 或 Ubuntu 上用 0.42.20 EA1 [试用 Google 四角色案例](team-runs/README.zh-CN.md)。
+## 在 Codex 或 Claude Code 里跑工作流
+
+在 Apple 芯片 Mac 上，把下方指令发给 Codex。安装后新开聊天，输入「用 Agent Canvas 跑 **research-brief**」，附上问题和材料。打开的本机网页会逐步显示每个角色的进度和结果。
+
+> 在这台 Mac 上安装 Agent Canvas 和它的 Codex 插件，按 https://canvas.playrill.app/#codex 的步骤做。先下载并核对校验值和签名，告诉我结果，等我同意后再安装。不要运行任何工作流。装好后提醒我新开一个聊天。
+
+运行使用当前聊天的额度。聊天开着时可看网页和步骤摘要。可在 Codex 的「设置 → Hooks」核对并信任插件，以查看工具次数和可用的用量。模板效果未逐一验证。
+
+[工作流指南与 Claude Code 接入](WORKFLOWS.md) · [免安装演示](https://canvas.playrill.app/Agent-Canvas.html)
+
+**按需运行，定时复用** · 在 Mac 0.43.0 或 Windows、Ubuntu 0.42.20 EA1 上 [试用 Google 四角色案例](team-runs/README.zh-CN.md)。
 
 <a href="https://canvas.playrill.app/zh.html?utm_source=github&amp;utm_campaign=repo#conductor"><img src="overview/wait-zh.png" alt="模拟发布评审。主分支的 Claude Code 曾等待导出分支的 Codex。点击打开交互示例。" width="534"></a>
 
@@ -27,11 +37,11 @@ https://canvas.playrill.app/zh.html#mcp-preview
 
 ## 下载
 
-[**0.42.20 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt)
+[**Mac 0.43.0**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.0) · [Windows / Ubuntu 0.42.20 EA1](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt)
 
 | 直接下载 | 验证状态 |
 | --- | --- |
-| [**macOS Apple 芯片**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-macOS-arm64.dmg) · 0.42.20 DMG | Developer ID 签名，已通过 Apple 公证 |
+| [**macOS Apple 芯片**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-macOS-arm64.dmg) · 0.43.0 DMG | Developer ID 签名，已通过 Apple 公证 |
 | [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Windows-x64.zip) · 0.42.20 ZIP / MSI | 独立 OpenPGP 签名，MSI 无 Authenticode |
 | [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.42.20-ea.1/Agent-Canvas-0.42.20-Ubuntu-24.04-amd64.zip) · 0.42.20 ZIP / DEB | 独立 OpenPGP 签名，另有签名 APT 源 |
 
@@ -95,7 +105,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 [在线查看四个角色](https://canvas.playrill.app/templates-zh.html#canvas/google-equity) · [操作图解](team-runs/README.zh-CN.md) · [查看 10 套模板](https://canvas.playrill.app/templates-zh.html) · [模拟回测](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab)
 
-网页模板库提供 10 套模板。在 Mac、Windows 或 Ubuntu 的 0.42.20 EA1 中打开 Google 模板，就能立即运行整支团队，或安排定时重跑。
+网页模板库提供 10 套模板。在 Mac 0.43.0 或 Windows、Ubuntu 0.42.20 EA1 中打开 Google 模板，就能立即运行整支团队，或安排定时重跑。
 
 **[短视频开头预审 · 前 2 秒](https://canvas.playrill.app/templates-zh.html#canvas/opening-review)** · 原片和三个新开头，哪一个值得保留？先盲看，再用真实留存核对。0.42.20 EA1 请下载并导入 JSON，片段和后台数据由你提供。
 
@@ -201,7 +211,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 ### 另开分支，还是交给已有的 Agent？
 
-**Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均为 0.42.20 EA1。**
+**Apple 芯片 Mac 为 0.43.0，Windows x64 和 Ubuntu 24.04 amd64 保留 0.42.20 EA1。**
 
 右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
 
@@ -293,7 +303,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 <!-- workspace-preview -->
 **0.42.20 EA1 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
 
-区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。0.42.20 EA1 已支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用模拟数据。
+区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。适用于 Apple 芯片 Mac 0.43.0 和 Windows、Ubuntu 0.42.20 EA1。示例使用模拟数据。
 
 **0.42.20 EA1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
@@ -355,7 +365,7 @@ Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat �
 
 ### 0.41.0 · CSV 修复可以验收了吗？
 
-本例需要在 Mac 上安装 Conductor。请使用 0.42.20 Apple 芯片版。
+本例需要在 Mac 上安装 Conductor。请使用 0.43.0 Apple 芯片版。
 
 Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS 本地 Conductor [验收图解](preview/review/README.zh-CN.md)展示如何核对回复、找出改动并查看下一次测试结果。
 
