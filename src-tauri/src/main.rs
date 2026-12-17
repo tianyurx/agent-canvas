@@ -55,6 +55,7 @@ mod workflow_hooks;
 mod workflow_mcp;
 mod workflow_online;
 mod workflow_store;
+mod workflow_trending;
 mod workflow_web;
 
 use codex_import::continuation::{self, Controller};

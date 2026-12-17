@@ -13,13 +13,31 @@ const commit='b'.repeat(40),role=(n:string,body='Review the synthetic material a
 const meta=(full_name:string,stargazers_count:number,license:string|null)=>({full_name,stargazers_count,description:'Synthetic <b>project</b>',license:license&&{spdx_id:license},pushed_at:'2026-12-16T00:00:00Z',created_at:'2026-12-01T00:00:00Z'})
 const projects=[meta('synthetic/roles',900,'MIT'),meta('synthetic/nolicense',800,null),meta('synthetic/framework',700,'Apache-2.0')]
 const trees:Record<string,string[]>={'synthetic/roles':['README.md','agents/critic.md','agents/writer.md','agents/huge.md'],'synthetic/nolicense':['agents/a.md'],'synthetic/framework':['src/main.py','README.md']}
+let round=0, detailFailure=false
 let server:Server,seen:string[]=[],limited=false,home='',client:any
 test.beforeEach(async()=>{
-  seen=[];limited=false
+  seen=[];limited=false;round=0;detailFailure=false
   server=createServer((q,r)=>{
     const url=decodeURIComponent(q.url!);seen.push(url+' '+(q.headers.authorization??''))
     const send=(v:unknown,code=200)=>{r.statusCode=code;r.end(typeof v==='string'?v:JSON.stringify(v))}
     if(limited)return send({},403)
+    const type='@n8n/n8n-nodes-langchain.agent'
+    if(url.startsWith('/templates/search?')){
+      const ids=round===0?[1,2,3,4,5,6]:[7,8,9,10,11,12]
+      if(url.includes('search=empty&'))return send({workflows:[]})
+      return send({workflows:ids.map(id=>({id,totalViews:100-id,nodes:[{name:type}]}))})
+    }
+    if(url.startsWith('/templates/workflows/')){
+      const id=Number(url.split('/').pop())
+      if(detailFailure&&id===9)return send({},429)
+      const node=(name:string,t:string)=>({name,type:t,parameters:{code:'NOT_FOR_CHAT'},credentials:{id:'PRIVATE_ID'}})
+      const edge=(node:string)=>({node,type:'main',index:0})
+      return send({workflow:{id,status:'published',name:'Case '+id,createdAt:'2026-01-'+String(id).padStart(2,'0')+'T00:00:00Z',
+        totalViews:100-id,recentViews:id,workflow:{
+          nodes:[node('Read','start'),node('Choose',type),node('Send','end'),node('Hold','end')],
+          connections:{Read:{main:[[edge('Choose')]]},Choose:{main:[[edge('Send')],[edge(id===12?'absent':'Hold')]]}}
+        }}})
+    }
     if(url.startsWith('/api/search/'))return send({items:projects})
     const repo=/^\/api\/repos\/([^/]+\/[^/?]+)/.exec(url)?.[1]
     if(repo&&url.includes('/commits'))return send([{sha:commit}])
@@ -31,9 +49,10 @@ test.beforeEach(async()=>{
   await new Promise<void>(ok=>server.listen(0,'127.0.0.1',ok))
   process.env.CANVAS_WEB_DIST=resolve('dist')
   process.env.CANVAS_GITHUB_TEST='http://127.0.0.1:'+(server.address() as AddressInfo).port
+  process.env.CANVAS_WORKFLOW_TEST_PORT=String((server.address() as AddressInfo).port)
   home=mkdtempSync(join(tmpdir(),'canvas-online-'));client=await chat(binary,home)
 })
-test.afterEach(()=>{client.close();server.close();delete process.env.CANVAS_GITHUB_TEST;rmSync(home,{recursive:true,force:true})})
+test.afterEach(()=>{client.close();server.close();delete process.env.CANVAS_GITHUB_TEST;delete process.env.CANVAS_WORKFLOW_TEST_PORT;rmSync(home,{recursive:true,force:true})})
 const studio=(p:Page)=>p.locator('.wf-dialog')
 
 for(const zh of [true,false])test('live projects are listed, previewed and imported with their source · '+(zh?'zh':'en'),async({page:p})=>{
@@ -90,6 +109,43 @@ test('no licence, no role files and the rate limit are said plainly',async({page
   await studio(p).getByRole('button',{name:'Refresh'}).click()
   await expect(studio(p).getByRole('alert')).toContainText('GitHub limits')
   await expect(cards).toHaveCount(3)
-  const asked=await client.call('canvas_template_online',{kind:'systems'}).catch((e:Error)=>e.message)
-  expect(asked).toContain('GitHub limits')
+})
+
+test('MCP reads fresh workflow graphs, never repositories or execution settings',async()=>{
+  const search=(args:object)=>client.call('canvas_template_online',args)
+  const before=await search({query:'daily report'})
+  expect(before.found.workflows.map((w:any)=>w.id)).toEqual([6,5,4])
+  expect(before.found).not.toHaveProperty('projects')
+  expect(JSON.stringify(before)).not.toMatch(/NOT_FOR_CHAT|PRIVATE_ID/)
+  const graph=before.found.workflows[0]
+  expect(graph.nodes).toHaveLength(4)
+  expect(graph.mermaid).toContain('n1["Choose"]')
+  expect(graph.mermaid).toContain('n1 --> n3')
+  expect(graph.edges).toEqual([{from:'n0',to:'n1',port:0},{from:'n1',to:'n2',port:0},{from:'n1',to:'n3',port:1}])
+  round=1
+  const now=await search({query:'daily report'})
+  expect(now.found.workflows.map((w:any)=>w.id)).toEqual([11,10,9])
+  expect(seen.filter(x=>x.startsWith('/templates/search?search=daily report&'))).toHaveLength(2)
+  expect(now.found.workflows[0].source).toBe('https://n8n.io/workflows/11/')
+  for(const kind of ['trending','systems','roles','new','']){
+    const {found}=await search({kind})
+    expect(found.workflows.map((w:any)=>w.id)).toEqual([8,7])
+    expect(found.problem).toBe('')
+  }
+  expect(seen.every(x=>x.startsWith('/templates/')&&x.endsWith(' '))).toBe(true)
+  expect((await client.call('list')).workflows).toHaveLength(0)
+})
+
+test('MCP handles private input, partial data, empty results and a failed refresh',async()=>{
+  const search=(query:string)=>client.call('canvas_template_online',{query})
+  await expect(search('/private/file')).rejects.toThrow('public topic')
+  expect(seen).toHaveLength(0)
+  expect((await search('empty')).found.workflows).toEqual([])
+  round=1;detailFailure=true
+  const partial=await search('reports')
+  expect(partial.found.workflows.map((w:any)=>w.id)).toEqual([11,10,8])
+  expect(partial.found.problem).toContain('rate limited')
+  limited=true
+  await expect(search('reports')).rejects.toThrow('rate limited')
+  expect((await client.call('list')).workflows).toHaveLength(0)
 })

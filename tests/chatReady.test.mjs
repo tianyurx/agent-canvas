@@ -21,3 +21,14 @@ test('no fabricated or duplicate suggestions when codes are missing',()=>{
   assert.throws(()=>shortlist([first,first,first]))
   assert.throws(()=>shortlist(templates,'unrecognized'))
 })
+
+test('first-use diagrams match the bundled roles and every dependency',async()=>{
+  const {checkDiagrams,diagram}=await import('../scripts/workflow-diagrams.mjs')
+  checkDiagrams()
+  for(const t of catalog)for(const w of [t.workflow,t.zh].filter(Boolean)){
+    const lines=diagram(w.roles).split('\n').slice(1)
+    const edges=w.roles.flatMap((r,i)=>r.after.map(parent=>'  n'+(w.roles.findIndex(p=>p.id===parent)+1)+' --> n'+(i+1)))
+    assert.deepEqual(lines.slice(w.roles.length),edges,t.code)
+    w.roles.forEach((r,i)=>assert.equal(lines[i],'  n'+(i+1)+'["'+r.title+'"]'))
+  }
+})

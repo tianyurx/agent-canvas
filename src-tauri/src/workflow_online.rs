@@ -65,9 +65,15 @@ fn host(raw: bool) -> String {
         "https://api.github.com".into()
     }
 }
-fn get(url: &str, limit: &str) -> Res<String> {
-    const OFFLINE: &str = "GitHub could not be reached. Check the connection and try again.";
-    let curl = crate::runtime::curl().ok_or(OFFLINE)?;
+const OFFLINE: &str = "GitHub could not be reached. Check the connection and try again.";
+// Shared unauthenticated transport for public catalogs. Callers construct the URLs.
+pub(super) fn public_response(
+    url: &str,
+    limit: &str,
+    seconds: &str,
+    offline: &str,
+) -> Res<(u16, String)> {
+    let curl = crate::runtime::curl().ok_or(offline)?;
     let scheme = if url.starts_with("https:") {
         "=https"
     } else {
@@ -82,7 +88,7 @@ fn get(url: &str, limit: &str) -> Res<String> {
             "--connect-timeout",
             "10",
             "--max-time",
-            "30",
+            seconds,
         ])
         .args([
             "--max-filesize",
@@ -96,19 +102,25 @@ fn get(url: &str, limit: &str) -> Res<String> {
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output()
-        .map_err(|_| OFFLINE)?;
+        .map_err(|_| offline)?;
     if !out.status.success() {
-        return Err(OFFLINE.into());
+        return Err(offline.into());
     }
-    let text = String::from_utf8(out.stdout).map_err(|_| "This file is not text.")?;
-    let (body, code) = text.rsplit_once('\n').ok_or(OFFLINE)?;
+    let mut text = String::from_utf8(out.stdout).map_err(|_| "This file is not text.")?;
+    let (body, code) = text.rsplit_once('\n').ok_or(offline)?;
+    let status = code.parse().map_err(|_| offline)?;
+    text.truncate(body.len());
+    Ok((status, text))
+}
+fn get(url: &str, limit: &str) -> Res<String> {
+    let (code, body) = public_response(url, limit, "30", OFFLINE)?;
     match code {
-        "200" => Ok(body.into()),
-        "403" | "429" => Err(
+        200 => Ok(body),
+        403 | 429 => Err(
             "GitHub limits how often anyone can look without an account. Try again in a few minutes."
                 .into(),
         ),
-        "404" => Err("This project was not found on GitHub.".into()),
+        404 => Err("This project was not found on GitHub.".into()),
         _ => Err(OFFLINE.into()),
     }
 }
@@ -116,7 +128,7 @@ fn api(path: &str) -> Res<Value> {
     serde_json::from_str(&get(&(host(false) + path), "20000000")?)
         .map_err(|_| "GitHub sent something unexpected.".into())
 }
-fn encode(s: &str) -> String {
+pub(super) fn encode(s: &str) -> String {
     s.bytes()
         .map(|b| {
             if b.is_ascii_alphanumeric() || b"-_.~/".contains(&b) {
