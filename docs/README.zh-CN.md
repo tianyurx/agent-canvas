@@ -14,6 +14,17 @@ Claude Code 曾暂停评审，等 Codex 给出导出方案。[打开互动示例
 
 **已经在用 Conductor？** 在 Mac 上可以直接查看已有工作区，无需迁移。macOS、Windows 和 Ubuntu 均支持独立会话。
 
+## 在浏览器里看科研团队
+
+[打开免安装示例](https://canvas.playrill.app/Agent-Canvas.html)，查看角色分工和依赖。Mac 用户也可以把下面的指令复制给 Codex 或 Claude Code。
+
+```text
+帮我在 Mac 上安装 Agent Canvas 的只读 MCP 预览版，搭一个科研团队并在浏览器打开给我看。请先检查安装包，等我确认后再安装。不要调用模型、执行任务或设置定时。
+https://canvas.playrill.app/zh.html#mcp-preview
+```
+
+[只读 MCP 预览 0.1.1](https://github.com/tianyurx/agent-canvas/releases/tag/mcp-preview-v0.1.1) 只支持预览、模拟和导出，不执行模型任务、不写入桌面版，也不设置定时。[安装与校验](mcp-preview/README.zh-CN.md) · [一键复制](https://canvas.playrill.app/zh.html#mcp-preview)
+
 ## 下载
 
 [**0.42.20 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt)

@@ -14,6 +14,17 @@ Claude Code was waiting for Codex. [Explore the example](https://canvas.playrill
 
 **Already using Conductor?** On Mac, map your existing workspaces without moving them. Standalone sessions work on macOS, Windows and Ubuntu.
 
+## Preview a research team
+
+[Open the example](https://canvas.playrill.app/Agent-Canvas.html) and choose English at the top to explore roles and dependencies. On Mac you can also paste this into Codex or Claude Code.
+
+```text
+On my Mac, install the read-only Agent Canvas MCP preview. Set up a research team and show it to me in the browser. Verify the package first and wait for my approval before installing. Do not run models, tasks or schedules.
+https://canvas.playrill.app/#mcp-preview
+```
+
+[MCP preview 0.1.1](https://github.com/tianyurx/agent-canvas/releases/tag/mcp-preview-v0.1.1) supports previews, simulations and export only. It never runs a model, saves to the desktop app or schedules a task. [Install and verify](docs/mcp-preview/README.md) · [Copy the prompt](https://canvas.playrill.app/#mcp-preview)
+
 ## Download
 
 [**0.42.20 EA1**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.42.20-ea.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt)
