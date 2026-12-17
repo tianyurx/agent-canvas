@@ -44,7 +44,7 @@ function Test-CanvasData {
 
 function Test-CanvasInstall([string]$Tag) {
     $products = @(Get-CanvasProducts)
-    $version = if ($Tag -eq 'baseline') { '0.42.19' } else { $manifest.version }
+    $version = if ($Tag -eq 'baseline') { '0.42.20' } else { $manifest.version }
     if ($products.Count -ne 1) { throw "Expected one registered product. Found $($products.Count)." }
     if (([version]$products[0].DisplayVersion).ToString(3) -ne $version) { throw 'Wrong installed version.' }
     $root = Join-Path $env:ProgramFiles 'Universal Agent Canvas'
@@ -62,8 +62,15 @@ function Test-CanvasInstall([string]$Tag) {
         $script:installedNotices += $found[0].FullName
     }
     Invoke-CanvasNode scripts/package-fixture.mjs check $fixture $script:installedExe
-    # Both 0.42.19 and the candidate expect a shared Claude/Codex fixture ID.
+    # Both 0.42.20 and the candidate expect a shared Claude/Codex fixture ID.
     Invoke-CanvasNode scripts/portable-smoke.mjs $script:installedExe
+    if ($Tag -eq 'candidate') {
+        $licenses = @(Get-ChildItem -LiteralPath $root -File -Recurse -Filter 'WORKFLOW-LICENSES.txt')
+        if ($licenses.Count -ne 1 -or (Get-FileHash -LiteralPath $licenses[0].FullName).Hash -ne (Get-FileHash docs/WORKFLOW-LICENSES.txt).Hash) {
+            throw 'Workflow license file mismatch.'
+        }
+        Invoke-CanvasNode scripts/workflow-mcp-check.mjs $script:installedExe
+    }
     Test-CanvasData
     Write-Output "Installed $Tag verified"
 }

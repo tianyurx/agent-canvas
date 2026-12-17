@@ -7,7 +7,7 @@ pkg="$(dpkg-deb -f "$out/candidate.deb" Package)"
 [[ "$pkg" == universal-agent-canvas && "$pkg" == "$(dpkg-deb -f "$out/baseline.deb" Package)" ]]
 [[ "$(dpkg-deb -f "$out/candidate.deb" Architecture)" == amd64 ]]
 [[ "$(dpkg-deb -f "$out/candidate.deb" Version)" == "$(node -p 'require("./package.json").version')" ]]
-[[ "$(dpkg-deb -f "$out/baseline.deb" Version)" == 0.42.19 ]]
+[[ "$(dpkg-deb -f "$out/baseline.deb" Version)" == 0.42.20 ]]
 if dpkg-query -W "$pkg" >/dev/null 2>&1 || command -v universal-agent-canvas >/dev/null 2>&1; then exit 2; fi
 fixture="$RUNNER_TEMP/Canvas 测试"
 node scripts/package-fixture.mjs seed "$fixture"
@@ -35,8 +35,12 @@ check_install() {
   desktop="$(dpkg-query -L "$pkg" | grep -E '/applications/[^/]+\.desktop$')"
   grep -E '^Exec=.*universal-agent-canvas' "$desktop"
   node scripts/package-fixture.mjs check "$fixture" "$exe"
-  # Both 0.42.19 and the candidate expect a shared Claude/Codex fixture ID.
+  # Both 0.42.20 and the candidate expect a shared Claude/Codex fixture ID.
   node scripts/portable-smoke.mjs "$exe"
+  if [[ "$tag" == candidate ]]; then
+    cmp "$(dpkg-query -L "$pkg" | grep -F '/WORKFLOW-LICENSES.txt')" docs/WORKFLOW-LICENSES.txt
+    node scripts/workflow-mcp-check.mjs "$exe"
+  fi
   check_user
   echo "Installed $tag verified"
 }
