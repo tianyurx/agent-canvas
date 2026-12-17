@@ -51,6 +51,16 @@ For manual setup inside Claude Code, use these commands instead.
 
 [Workflow guide for both clients](docs/WORKFLOWS.md)
 
+## Agent Canvas Me · start from Codex, no desktop app
+
+Make a free creator page with services and prices. Visitors leave inquiries without an account; you reply from the web studio. Needs Node 18 or later, nothing else. Paste this into Codex:
+
+> Run `codex plugin marketplace add tianyurx/agent-canvas` and `codex plugin add agent-canvas-me@agent-canvas` to install Agent Canvas Me, then help me make my creator page. If the plugin can't be installed, follow the steps in agent-canvas-me's SKILL.md at github.com/tianyurx/agent-canvas directly.
+
+Claude Code: `claude plugin marketplace add tianyurx/agent-canvas` and `claude plugin install agent-canvas-me@agent-canvas`. If you added this marketplace before, refresh it first (in Claude Code: `/plugin marketplace update agent-canvas`).
+
+Your chat drafts the page and two illustrations. Register at [canvas.playrill.app/me](https://canvas.playrill.app/me/signup/), choose **从 Codex / Claude 同步主页与插画**, paste the instruction with its one-time code back into the chat, then adopt and publish it yourself. [Skill](integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
+
 ## Windows x64 · PowerShell
 
 [Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Windows-x64.zip) · Unsigned MSI
