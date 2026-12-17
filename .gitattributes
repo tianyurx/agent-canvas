@@ -14,3 +14,6 @@ templates/teams/**/*.json text eol=lf
 tests/fixtures/clawteam-*/** -text
 templates/workflows/*.json text eol=lf
 docs/WORKFLOW-LICENSES.txt -text
+
+# Keep generated diagrams byte-identical to the catalog on Windows.
+integrations/chat-plugin/plugins/agent-canvas/skills/agent-canvas-workflows/references/diagrams.md text eol=lf
