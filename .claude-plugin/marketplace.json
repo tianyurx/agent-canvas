@@ -9,6 +9,11 @@
       "name": "agent-canvas",
       "source": "./integrations/chat-plugin/plugins/agent-canvas",
       "description": "Build, run and revise visual AI workflows on this computer."
+    },
+    {
+      "name": "agent-canvas-me",
+      "source": "./integrations/chat-plugin/plugins/agent-canvas-me",
+      "description": "Draft your Agent Canvas Me creator page in chat and publish it from the web studio. No desktop app."
     }
   ]
 }
