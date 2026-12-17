@@ -39,7 +39,7 @@ Key https://canvas.playrill.app/apt/agent-canvas-release.gpg
 Fingerprint 05CA213F4ED04A847DB939CB4C65B801BFF9268A
 Key SHA-256 c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 Instructions https://github.com/tianyurx/agent-canvas/blob/main/docs/signing/README.md
-Check the pinned key digest before using the key. Verify both the signature and checksum. The signed flag in downloads.json describes embedded platform signing. Windows has no Authenticode signature. Ubuntu 24.04 amd64 also has a signed APT repository with packaging revision 0.42.20-1. Obtain approval before adding a source or installing anything.
+Check the pinned key digest before using the key. Verify both the signature and checksum. The signed flag in downloads.json describes embedded platform signing. Windows has no Authenticode signature. Ubuntu 24.04 amd64 also has a signed APT repository with packaging revision 0.43.0-1. Obtain approval before adding a source or installing anything.
 另见 https://canvas.playrill.app/zh.html#signatures 。独立验签不改变 Windows 发布者状态，Ubuntu 可选签名 APT 源。添加软件源或安装前先征得同意。
 
 Downloads are public. No sign-in, application or Discord membership is required.

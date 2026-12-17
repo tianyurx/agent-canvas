@@ -53,7 +53,7 @@ sudo apt-get update
 if [[ "$TEST_CHANNEL" == true ]]; then
   apt-cache policy "$pkg"
   apt-get download "$target"
-  echo "44b955cea597f37eb0ddb6da26a54135e0c7572b05f72819d9a3d3c97f9d8b45  $candidate" | sha256sum -c -
+  echo "d9b94987bf64f174c4628ba259510ecbfbdeb692ad39d1e7ddf9942c5312bfaf  $candidate" | sha256sum -c -
 fi
 sudo apt-get install -y --no-install-recommends xvfb xauth dbus-x11 "$deb"
 test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.43.0

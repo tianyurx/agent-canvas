@@ -46,7 +46,7 @@ try {
 
 ### APT
 
-This optional project repository signs its metadata with a dedicated key. APT verifies the index and package hashes. Revision 0.42.20-1 adds notices and packaging metadata with the same application as the ZIP. Pick one installation method. This setup adds a scoped key, a package preference and a repository entry.
+This optional project repository signs its metadata with a dedicated key. APT verifies the index and package hashes. Revision 0.43.0-1 adds notices and packaging metadata with the same application as the ZIP. Pick one installation method. This setup adds a scoped key, a package preference and a repository entry.
 
 ~~~bash
 (
@@ -69,10 +69,10 @@ apt-cache policy universal-agent-canvas
 )
 ~~~
 
-Check that 0.42.20-1 comes from canvas.playrill.app before choosing to install.
+Check that 0.43.0-1 comes from canvas.playrill.app before choosing to install.
 
 ~~~bash
-sudo apt-get install universal-agent-canvas=0.42.20-1
+sudo apt-get install universal-agent-canvas=0.43.0-1
 ~~~
 
 To remove this source while keeping the installed app

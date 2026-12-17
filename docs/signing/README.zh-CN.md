@@ -46,7 +46,7 @@ try {
 
 ### APT
 
-项目维护的可选软件源，使用专用密钥验证签名索引。APT 依次核对索引和包的 SHA-256。0.42.20-1 是额外的软件包修订版，程序与 ZIP 相同，增加了许可文件和软件包信息。只选一种安装方式。以下命令会添加专用密钥、来源和软件包限制。
+项目维护的可选软件源，使用专用密钥验证签名索引。APT 依次核对索引和包的 SHA-256。0.43.0-1 是额外的软件包修订版，程序与 ZIP 相同，增加了许可文件和软件包信息。只选一种安装方式。以下命令会添加专用密钥、来源和软件包限制。
 
 ~~~bash
 (
@@ -69,10 +69,10 @@ apt-cache policy universal-agent-canvas
 )
 ~~~
 
-确认列表包含来自 canvas.playrill.app 的 0.42.20-1，再选择是否安装。
+确认列表包含来自 canvas.playrill.app 的 0.43.0-1，再选择是否安装。
 
 ~~~bash
-sudo apt-get install universal-agent-canvas=0.42.20-1
+sudo apt-get install universal-agent-canvas=0.43.0-1
 ~~~
 
 移除这个源并保留已安装的应用
