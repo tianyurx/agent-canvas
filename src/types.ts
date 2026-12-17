@@ -1,5 +1,6 @@
-export type Space = { id: string; created?: number; name: string; directoryName?: string; canvasName?: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
+export type Space = { stale?: boolean; id: string; created?: number; name: string; directoryName?: string; canvasName?: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
 export type Agent = {
+  stale?: boolean
   templateGroup?:string; templatePosition?:{x:number;y:number}; templatePending?:boolean; templateUnbound?:boolean
   teamWaits?: string[]
   sideOf?: string

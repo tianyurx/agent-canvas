@@ -1,3 +1,4 @@
+import { WaitReport } from './WaitReportPanel'
 import { NodeName } from './NodeName'
 import { ProjectPolicy } from './ProjectRulesDialog'
 import { WorkspaceNotes } from './WorkspaceNotes'
@@ -211,6 +212,7 @@ export function Connections({ links, artifacts, nodes, items, selected, highligh
           {['request', 'read', 'wait', 'cancel'].includes(link.kind) && <p>Tool invocation only. The outcome is unverified.</p>}
           {link.at > 0 && !link.importTurn && <small>Last recorded {date.format(link.at)}</small>}
         </section>
+        {link.kind === 'wait' && <WaitReport relation={link} />}
         {link.kind === 'import' && <ImportHistory link={link} artifacts={artifacts}/>}
         {link.timeline && <section className="link-evidence" aria-label="Forward history">
           <h3>Latest status per turn</h3>

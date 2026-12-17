@@ -152,3 +152,24 @@
 .handoff-check { display: grid; justify-items: start; gap: 5px; margin: 0 0 12px; padding: 10px 12px; font-size: 12px; line-height: 1.4; color: #ffd99d; border: 1px solid #65513a; border-radius: 8px; background: #302923; overflow-wrap: anywhere; }
 .handoff-check label { display: flex; align-items: center; gap: 6px; color: var(--text); cursor: pointer; }
 .handoff-check input { margin: 0; accent-color: var(--accent); }
+
+.hr-change { margin-top: 8px; border: 1px solid #33333f; border-radius: 7px; background: #17171d; }
+.hr-trigger { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 4px 8px; border: 0; background: transparent; color: #c9c5d8; text-align: left; font-size: 11px; }
+.hr-trigger strong { font-weight: 620; }
+.hr-trigger span { margin-left: auto; color: var(--muted); font-size: 10px; }
+.hr-trigger svg { flex: none; color: var(--accent); }
+.hr-trigger[aria-expanded=true] > svg:last-child { transform: rotate(180deg); }
+.hr-change .hr-warning, .hr-trigger .hr-warning { color: #ffd99d; }
+.hr-change > .hr-warning { margin: 0 8px 7px; }
+.hr-body:not([hidden]) { display: grid; gap: 6px; padding: 0 8px 8px; }
+.hr-body p { margin: 0; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.hr-body .hr-hint { color: var(--muted); }
+.hr-warning svg { display: inline-block; margin-right: 4px; vertical-align: text-bottom; }
+.hr-body fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.hr-body label { display: grid; gap: 3px; color: #d3d0df; font-size: 10px; font-weight: 620; }
+.handoff-draft .hr-body textarea { min-height: 28px; max-height: 120px; font-size: 11px; }
+.handoff-draft .hr-body textarea[aria-invalid=true] { border-color: #65513a; }
+.hr-alert { display: grid; gap: 5px; padding: 6px 8px; color: #ffd99d; border: 1px solid #65513a; border-radius: 6px; background: #302923; font-size: 10px; overflow-wrap: anywhere; }
+.hr-alert div, .hr-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.hr-actions small { flex: 1 1 160px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+.hr-alert .toolbar-button, .hr-actions .toolbar-button { min-height: 24px; font-size: 10px; }

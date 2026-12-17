@@ -1,3 +1,4 @@
+import { reportBadge, useWaitReports } from './WaitReportPanel'
 import { AgentMenu, type MenuAnchor } from './AgentMenu'
 import { relatedAgents, relatedPageSize } from './relatedAgents'
 import { BranchSort } from './BranchSort'
@@ -175,7 +176,7 @@ const GraphCard = memo(function GraphCard({ data, selected }: NodeProps<CanvasNo
   const detail = member ? space.branch : root ? [space.project, space.branch].filter(Boolean).join(' · ') : ''
   const activeWorkspaceStatus = branch.priority === 0 ? 'working' : branch.priority === 1 ? 'waiting' : null
   const scopeState = artifact ? null : agent?.status ?? data.aggregate ?? activeWorkspaceStatus
-  const status = agent?.templatePending&&scopeState==='idle'&&!overview
+  const status = (agent?.stale || space.stale) ? (chatLanguage() ? '上次结果' : 'Stale') : agent?.templatePending&&scopeState==='idle'&&!overview
     ? agent.templateUnbound?(chatLanguage()?'待选模型':'Set model'):(chatLanguage()?'待分派':'Planned')
     : scopeState ? statusNames[scopeState] || 'Unknown' : null
   const title = member ? space.branch || 'No branch' : root ? displayName(space) : cardName(agent) || 'Untitled session'
@@ -680,6 +681,8 @@ function Canvas({
     return { observedLinks, handoffLinks }
   }, [relations, items, selected, highlightKey, overview, handoffs, activeHandoff, pathKind, pagePeers, artifactPeers, contextLinks])
 
+  const waitReports = useWaitReports()
+  const badgeChinese = chatLanguage()
   const interactionEdges = useMemo<(RelationEdgeType | HandoffEdgeType)[]>(() => {
     const { x, y, zoom: scale } = settledViewport
     const bounds = viewportWidth && viewportHeight
@@ -691,7 +694,9 @@ function Canvas({
       const key = relationKey(relation)
       const emphasized = key === highlightKey
       const label = relationLabels[relation.kind] ?? relation.kind
-      const width = 22 + label.length * 5.8 + relation.count.toLocaleString().length * 6
+      const badge = reportBadge(relation, waitReports)
+      const report = badge?.[badgeChinese ? 1 : 0]
+      const width = (report ? 118 : 0) + 22 + label.length * 5.8 + relation.count.toLocaleString().length * 6
       const route = routeBetween(relation.source, relation.target, width)
       const color = relationColor(relation.kind)
       result.push({
@@ -700,7 +705,7 @@ function Canvas({
         className: 'canvas-relation', interactionWidth: 13, zIndex: emphasized ? 3 : 2,
         markerEnd: { type: MarkerType.ArrowClosed, width: 15, height: 15, color },
         style: { stroke: color, strokeWidth: emphasized ? 'calc(2.5 * var(--canvas-px))' : 'calc(1.5 * var(--canvas-px))', strokeDasharray: 'calc(5 * var(--canvas-px)) calc(4 * var(--canvas-px))', opacity: emphasized ? 1 : 0.82 },
-        data: { route, relation, emphasized, activate: () => actions.current.onRelation(relation) },
+        data: { route, relation, emphasized, report, jump: () => actions.current.openPeer(relation.target), activate: () => actions.current.onRelation(relation) },
       })
     }
 
@@ -720,7 +725,7 @@ function Canvas({
       })
     }
     return result
-  }, [admitted, cards, positions, settledViewport, viewportWidth, viewportHeight, highlightKey, activeHandoff])
+  }, [admitted, cards, positions, settledViewport, viewportWidth, viewportHeight, highlightKey, activeHandoff, waitReports, badgeChinese])
   // Keep copied prerequisites separate from real messages and historical waits.
   const planEdges=useMemo<Edge[]>(()=>{
     if(overview||pathKind&&pathKind!=='structure')return []

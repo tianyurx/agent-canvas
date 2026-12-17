@@ -3,7 +3,7 @@ mod codex_activity;
 mod codex_index;
 mod names;
 use chrono::{DateTime, Utc};
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior};
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -29,6 +29,13 @@ pub struct Space {
     pub repository: Option<String>,
     #[serde(rename = "repoLabel", skip_serializing_if = "Option::is_none")]
     pub repo_label: Option<String>,
+    // Retained from the last complete Conductor read. Display only.
+    #[serde(skip_serializing_if = "is_false")]
+    pub stale: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 #[derive(Clone, Default, Serialize)]
@@ -62,6 +69,10 @@ pub struct Agent {
     pub history: bool,
     #[serde(rename = "routeRevision", skip_serializing_if = "Option::is_none")]
     pub route_revision: Option<String>,
+    // A stale row never carries a route revision or a chat mapping, so it
+    // cannot be sent to, handed off to, or used to authorize file access.
+    #[serde(skip_serializing_if = "is_false")]
+    pub stale: bool,
 }
 
 #[derive(Default, Serialize)]
@@ -88,7 +99,27 @@ pub struct Engine {
     tool_index: crate::tool_links::ToolIndex,
     meta: HashMap<PathBuf, (i64, Value)>,
     headers: HashMap<PathBuf, (Stamp, Header)>,
+    conductor_view: Option<ConductorView>,
 }
+
+// The last complete Conductor read, bound to its scope and database file.
+struct ConductorView {
+    key: ConductorKey,
+    spaces: Vec<Space>,
+    agents: Vec<Agent>,
+    seen: HashSet<String>,
+}
+
+#[derive(PartialEq, Clone, Debug)]
+struct ConductorKey {
+    history: bool,
+    identity: (u64, u64),
+    access: (bool, u32, u32, u32),
+}
+
+const CONDUCTOR_STALE: &str = "Conductor could not be refreshed. Showing the last loaded Conductor chats as stale. Sending and handoff stay disabled until a refresh succeeds.";
+const CONDUCTOR_UNAVAILABLE: &str =
+    "Conductor unavailable. Use the standalone filter or create a managed agent.";
 
 #[derive(PartialEq)]
 pub(crate) struct Stamp {
@@ -313,59 +344,226 @@ impl Engine {
             ..Self::default()
         }
     }
+    fn db_path(&self) -> PathBuf {
+        self.home
+            .join("Library/Application Support/com.conductor.app/conductor.db")
+    }
     pub fn db(&self) -> rusqlite::Result<Connection> {
         if !cfg!(any(target_os = "macos", test)) || !self.home.is_absolute() {
             return Err(rusqlite::Error::InvalidPath(self.home.clone()));
         }
         let con = Connection::open_with_flags(
-            self.home
-                .join("Library/Application Support/com.conductor.app/conductor.db"),
+            self.db_path(),
             OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
         con.busy_timeout(Duration::from_millis(350))?;
         con.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;")?;
         Ok(con)
     }
+    // The file and its directory, as seen now. Any change of identity, owner or
+    // mode means a retained view no longer describes what this user may read.
+    fn conductor_key(&self, history: bool) -> Option<ConductorKey> {
+        let path = self.db_path();
+        let file = path.symlink_metadata().ok().filter(|m| m.is_file())?;
+        let dir = path
+            .parent()?
+            .symlink_metadata()
+            .ok()
+            .filter(|m| m.is_dir())?;
+        Some(ConductorKey {
+            history,
+            identity: crate::tool_links::identity(&file)?,
+            access: access(&file, &dir),
+        })
+    }
     fn conductor(&self, history: bool) -> rusqlite::Result<(Snapshot, HashSet<String>)> {
-        let con = self.db()?;
+        let mut con = self.db()?;
+        read_conductor(&mut con, history, || {})
+    }
+    // Publish a Conductor view only after a complete read. On failure, show the
+    // last complete view for the same file and scope as stale, never as live.
+    fn refresh_conductor(&mut self, history: bool) -> (Snapshot, HashSet<String>, bool) {
+        let before = self.conductor_key(history);
+        match self.conductor(history) {
+            Ok((out, seen)) => {
+                let after = self.conductor_key(history);
+                self.conductor_view =
+                    before
+                        .filter(|key| after.as_ref() == Some(key))
+                        .map(|key| ConductorView {
+                            key,
+                            spaces: out.spaces.clone(),
+                            agents: out.agents.clone(),
+                            seen: seen.clone(),
+                        });
+                (out, seen, false)
+            }
+            Err(_) => {
+                let view = self.conductor_view.take().filter(|view| {
+                    before.as_ref() == Some(&view.key)
+                        && self.conductor_key(history).as_ref() == Some(&view.key)
+                });
+                let Some(view) = view else {
+                    let fallback = Snapshot {
+                        warning: Some(CONDUCTOR_UNAVAILABLE.into()),
+                        ..Default::default()
+                    };
+                    return (fallback, HashSet::new(), false);
+                };
+                let out = Snapshot {
+                    warning: Some(CONDUCTOR_STALE.into()),
+                    spaces: view
+                        .spaces
+                        .iter()
+                        .cloned()
+                        .map(|mut s| {
+                            s.stale = true;
+                            s
+                        })
+                        .collect(),
+                    agents: view
+                        .agents
+                        .iter()
+                        .cloned()
+                        .map(|mut a| {
+                            a.stale = true;
+                            a.route_revision = None;
+                            a
+                        })
+                        .collect(),
+                    ..Default::default()
+                };
+                let seen = view.seen.clone();
+                self.conductor_view = Some(view);
+                (out, seen, true)
+            }
+        }
+    }
+}
+
+#[cfg(unix)]
+fn access(file: &fs::Metadata, dir: &fs::Metadata) -> (bool, u32, u32, u32) {
+    use std::os::unix::fs::MetadataExt;
+    (
+        file.permissions().readonly(),
+        file.mode(),
+        dir.mode(),
+        file.uid(),
+    )
+}
+
+#[cfg(not(unix))]
+fn access(file: &fs::Metadata, dir: &fs::Metadata) -> (bool, u32, u32, u32) {
+    (
+        file.permissions().readonly(),
+        0,
+        u32::from(dir.permissions().readonly()),
+        0,
+    )
+}
+
+const CONDUCTOR_TABLES: [&str; 5] = [
+    "workspaces",
+    "sessions",
+    "projects",
+    "project_repositories",
+    "repos",
+];
+
+// Columns as recorded in the schema this transaction reads. Only a complete,
+// successful schema read may report an optional column as missing.
+struct Schema(HashMap<&'static str, HashSet<String>>);
+
+impl Schema {
+    fn read(db: &Connection) -> rusqlite::Result<Self> {
+        // Step a real read first. It opens the read snapshot (WAL) or takes the
+        // shared lock (rollback journal) that holds this schema until commit.
+        db.query_row("SELECT count(*) FROM main.sqlite_schema", [], |r| {
+            r.get::<_, i64>(0)
+        })?;
+        let mut columns = db.prepare("SELECT name FROM pragma_table_xinfo(?1, 'main')")?;
+        let mut tables = HashMap::new();
+        for table in CONDUCTOR_TABLES {
+            let mut names = HashSet::new();
+            let mut rows = columns.query([table])?;
+            while let Some(row) = rows.next()? {
+                names.insert(row.get::<_, String>(0)?.to_ascii_lowercase());
+            }
+            tables.insert(table, names);
+        }
+        Ok(Self(tables))
+    }
+    fn has(&self, table: &str, column: &str) -> bool {
+        self.0.get(table).is_some_and(|c| c.contains(column))
+    }
+    fn optional(&self, table: &str, column: &str, expr: &'static str) -> &'static str {
+        if self.has(table, column) {
+            expr
+        } else {
+            "NULL"
+        }
+    }
+}
+
+// One short deferred read transaction on the caller's read-only connection.
+// Every row is read and every error propagates before commit. No other files
+// are touched while the transaction is open.
+pub(crate) fn read_conductor(
+    con: &mut Connection,
+    history: bool,
+    after_schema: impl FnOnce(),
+) -> rusqlite::Result<(Snapshot, HashSet<String>)> {
+    let tx = con.transaction_with_behavior(TransactionBehavior::Deferred)?;
+    let schema = Schema::read(&tx)?;
+    after_schema();
+    let result = read_rows(&tx, &schema, history)?;
+    tx.commit()?;
+    Ok(result)
+}
+
+fn read_rows(
+    con: &Connection,
+    schema: &Schema,
+    history: bool,
+) -> rusqlite::Result<(Snapshot, HashSet<String>)> {
+    {
         let mut seen = HashSet::new();
         let mut out = Snapshot::default();
         // Older schemas have no detached marker or repository mapping. A
         // multi-repository project cannot identify one branch owner reliably.
-        let (detached, route) = crate::handoff::route_sql(&con);
-        let optional = |probe, column| {
-            if con.prepare(probe).is_ok() {
-                column
-            } else {
-                "NULL"
-            }
-        };
-        let label = optional(
-            "SELECT workspace_name FROM workspaces LIMIT 0",
-            "w.workspace_name",
-        );
-        let session_created = optional("SELECT created_at FROM sessions LIMIT 0", "s.created_at");
-        let space_created = optional("SELECT created_at FROM workspaces LIMIT 0", "w.created_at");
-        let cost = optional(
-            "SELECT estimated_cost_usd FROM sessions LIMIT 0",
-            "s.estimated_cost_usd",
-        );
-        let alias = optional("SELECT alias_name FROM projects LIMIT 0", "p.alias_name");
+        let detached = schema.optional("workspaces", "branch_detached", "w.branch_detached");
+        let detached = if detached == "NULL" { "0" } else { detached };
+        let route = crate::handoff::route_projection(detached);
+        let label = schema.optional("workspaces", "workspace_name", "w.workspace_name");
+        let session_created = schema.optional("sessions", "created_at", "s.created_at");
+        let space_created = schema.optional("workspaces", "created_at", "w.created_at");
+        let cost = schema.optional("sessions", "estimated_cost_usd", "s.estimated_cost_usd");
+        let alias = schema.optional("projects", "alias_name", "p.alias_name");
+        let repositories_mapped = schema.has("project_repositories", "project_id")
+            && schema.has("project_repositories", "repository_id")
+            && schema.has("repos", "id");
         // Repository-backed projects may have neither a project display name nor a storage name.
-        let mut repo_name = con
-            .prepare(
+        let mut repo_name = if repositories_mapped
+            && schema.has("repos", "display_name")
+            && schema.has("repos", "name")
+        {
+            Some(con.prepare(
                 "SELECT min(coalesce(nullif(trim(r.display_name), ''), r.name))
              FROM project_repositories pr LEFT JOIN repos r ON r.id=pr.repository_id
              WHERE pr.project_id=?1 HAVING count(*)=1",
-            )
-            .ok();
-        let mut origin = con
-            .prepare(
+            )?)
+        } else {
+            None
+        };
+        let mut origin = if repositories_mapped && schema.has("repos", "remote_url") {
+            Some(con.prepare(
                 "SELECT min(r.remote_url) FROM project_repositories pr
                  LEFT JOIN repos r ON r.id=pr.repository_id WHERE pr.project_id=?1
                  HAVING count(*)=1 AND length(CAST(min(r.remote_url) AS BLOB)) <= 512",
-            )
-            .ok();
+            )?)
+        } else {
+            None
+        };
         let mut repositories = HashMap::new();
         let mut query=con.prepare(&format!("SELECT w.id,w.directory_name,coalesce(nullif(trim({alias}),''),nullif(trim(p.display_name),''),p.storage_name,''),coalesce(CASE WHEN {detached} THEN '' ELSE w.branch END,''), w.state,
          s.id,s.claude_session_id,s.agent_type,s.status,s.title,s.model,s.updated_at,s.created_by_session_id,
@@ -375,99 +573,113 @@ impl Engine {
         let mut listed = HashSet::new();
         let mut rows = query.query([])?;
         while let Some(r) = rows.next()? {
-            let get = |i: usize| {
-                r.get::<_, Option<String>>(i)
-                    .ok()
-                    .flatten()
-                    .unwrap_or_default()
+            let get = |i: usize| -> rusqlite::Result<String> {
+                Ok(r.get::<_, Option<String>>(i)?.unwrap_or_default())
             };
-            let (space, cid, sid) = (get(0), get(5), get(6));
+            let space = r.get::<_, String>(0)?;
+            let cid = get(5)?;
+            let sid = get(6)?;
             if !sid.is_empty() {
-                seen.insert(standalone_id(&get(7).to_ascii_lowercase(), &sid));
+                seen.insert(standalone_id(&get(7)?.to_ascii_lowercase(), &sid));
             }
-            let archived = get(4) == "archived";
-            if !(get(4) == "ready" || (history && archived)) {
+            let archived = get(4)? == "archived";
+            if !(get(4)? == "ready" || (history && archived)) {
                 continue;
             }
             if listed.insert(space.clone()) {
-                let (repository, repo_label) =
-                    repositories.entry(get(16)).or_insert_with_key(|project| {
-                        if project.trim().is_empty() {
-                            return (None, None);
-                        }
-                        // Derive identity from plain supported origins. Never expose raw URLs.
-                        let remote = origin
-                            .as_mut()
-                            .and_then(|query| {
-                                query
-                                    .query_row([project], |row| row.get::<_, String>(0))
-                                    .ok()
-                            })
-                            .and_then(|url| crate::forge::origin(&url));
-                        if let Some((key, label)) = remote {
-                            (Some(key), Some(label))
+                let project_id = get(16)?;
+                let (repository, repo_label) = match repositories.get(&project_id) {
+                    Some(known) => Clone::clone(known),
+                    None => {
+                        let found = if project_id.trim().is_empty() {
+                            (None, None)
                         } else {
-                            let hash = crate::agent_files::digest(project.as_bytes());
-                            (Some(format!("project:{hash}")), None)
-                        }
-                    });
-                let directory = get(1);
-                let name = names::clean(&get(18)).unwrap_or_else(|| directory.clone());
-                let project = names::clean(&get(2))
-                    .or_else(|| {
-                        let label: String = repo_name
-                            .as_mut()?
-                            .query_row([get(16)], |r| r.get(0))
-                            .ok()?;
-                        names::clean(&label)
-                    })
-                    .unwrap_or_default();
+                            // Derive identity from plain supported origins. Never expose raw URLs.
+                            // A failed lookup fails the whole read; it is not a missing origin.
+                            let url = match origin.as_mut() {
+                                Some(query) => query
+                                    .query_row([&project_id], |row| row.get::<_, Option<String>>(0))
+                                    .optional()?
+                                    .flatten(),
+                                None => None,
+                            };
+                            match url.and_then(|url| crate::forge::origin(&url)) {
+                                Some((key, label)) => (Some(key), Some(label)),
+                                None => {
+                                    let hash = crate::agent_files::digest(project_id.as_bytes());
+                                    (Some(format!("project:{hash}")), None)
+                                }
+                            }
+                        };
+                        repositories.insert(project_id.clone(), found.clone());
+                        found
+                    }
+                };
+                let directory = get(1)?;
+                let name = names::clean(&get(18)?).unwrap_or_else(|| directory.clone());
+                let project = match names::clean(&get(2)?) {
+                    Some(project) => project,
+                    None => {
+                        let label = match repo_name.as_mut() {
+                            Some(query) => query
+                                .query_row([&project_id], |r| r.get::<_, Option<String>>(0))
+                                .optional()?
+                                .flatten(),
+                            None => None,
+                        };
+                        label.and_then(|l| names::clean(&l)).unwrap_or_default()
+                    }
+                };
                 out.spaces.push(Space {
                     id: space.clone(),
-                    created: created_at(&get(20)),
+                    created: created_at(&get(20)?),
                     directory_name: (name != directory).then_some(directory),
                     name,
                     project,
-                    branch: get(3),
+                    branch: get(3)?,
                     source: "conductor".into(),
-                    repository: repository.clone(),
-                    repo_label: repo_label.clone(),
+                    repository,
+                    repo_label,
+                    stale: false,
                 });
             }
             let hidden = archived || r.get::<_, bool>(15)?;
             if cid.is_empty() || (hidden && !history) {
                 continue;
             }
-            let title = get(9);
+            let title = get(9)?;
             out.agents.push(Agent {
                 id: format!("s:{cid}"),
                 side_of: None,
                 space,
-                provider: get(7).to_ascii_lowercase(),
+                provider: get(7)?.to_ascii_lowercase(),
                 kind: "session".into(),
-                status: if hidden { "archived".into() } else { get(8) },
+                status: if hidden { "archived".into() } else { get(8)? },
                 history: hidden,
                 route_revision: Some(crate::handoff::route_revision(r, 17)?),
                 previous_title: None,
                 task_hint: None,
                 spawn_name: None,
                 title: names::clean(&title).unwrap_or_default(),
-                model: get(10),
-                created: created_at(&get(19)),
-                updated: millis(&get(11)),
+                model: get(10)?,
+                created: created_at(&get(19)?),
+                updated: millis(&get(11)?),
                 sid,
                 parent: r.get::<_, Option<String>>(12)?.map(|p| format!("s:{p}")),
                 total: r.get(13)?,
                 estimate_usd: r
-                    .get::<_, f64>(21)
-                    .ok()
+                    .get::<_, Option<f64>>(21)?
                     .filter(|n| n.is_finite() && *n >= 0.0),
                 context: r.get(14)?,
                 linked: false,
+                stale: false,
             });
         }
         Ok((out, seen))
     }
+}
+
+impl Engine {
     fn claude_children(&mut self, root: &Agent, p: &Path, now: i64, out: &mut Vec<Agent>) -> usize {
         let base = p.with_extension("").join("subagents");
         let mut candidates = HashMap::new();
@@ -578,18 +790,10 @@ impl Engine {
                 ..Default::default()
             };
         }
-        let (mut out, seen) = if cfg!(any(target_os = "macos", test)) {
-            self.conductor(history).unwrap_or_else(|_| {
-                let message =
-                    "Conductor unavailable. Use the standalone filter or create a managed agent.";
-                let fallback = Snapshot {
-                    warning: Some(message.into()),
-                    ..Default::default()
-                };
-                (fallback, HashSet::new())
-            })
+        let (mut out, seen, stale) = if cfg!(any(target_os = "macos", test)) {
+            self.refresh_conductor(history)
         } else {
-            (Snapshot::default(), HashSet::new())
+            (Snapshot::default(), HashSet::new(), false)
         };
         out.scanned = now;
         out.artifact_discovery = true;
@@ -765,13 +969,17 @@ impl Engine {
         let mut children = Vec::new();
         let mut codex_ids = HashMap::new();
         for a in &mut out.agents {
-            if let Some(cid) = a.id.strip_prefix("s:") {
+            // Only a live read may map a row to a sendable Conductor chat.
+            if let Some(cid) = a.id.strip_prefix("s:").filter(|_| !a.stale) {
                 self.sessions.insert(a.id.clone(), cid.to_string());
             }
             if let Some(ref parent) = a.parent {
                 if parent == &a.id || root_ids.get(parent) != Some(&a.space) {
                     a.parent = None
                 }
+            }
+            if a.stale {
+                continue;
             }
             let key = standalone_id(&a.provider, &a.sid);
             if a.provider == "codex" && !a.sid.is_empty() && !matches!(index.get(&key), Some(None))
@@ -898,8 +1106,24 @@ impl Engine {
             &self.files,
             &mut out.agents,
         );
-        if let Ok(db) = self.db() {
-            out.relations = crate::relations::database_relations(&db, &out.spaces, &out.agents);
+        // Children of retained rows inherit the stale marker. No route survives.
+        let stale_spaces: HashSet<String> = out
+            .spaces
+            .iter()
+            .filter(|s| s.stale)
+            .map(|s| s.id.clone())
+            .collect();
+        for agent in &mut out.agents {
+            if stale_spaces.contains(&agent.space) {
+                agent.stale = true;
+                agent.route_revision = None;
+            }
+        }
+        // A failed read is not retried here, and relations never mix two snapshots.
+        if !stale {
+            if let Ok(db) = self.db() {
+                out.relations = crate::relations::database_relations(&db, &out.spaces, &out.agents);
+            }
         }
         out.relations
             .extend(self.tool_index.collect(&self.files, &out.agents));
@@ -920,7 +1144,16 @@ impl Engine {
             b.at.cmp(&a.at)
                 .then_with(|| (&a.source, &a.target, &a.kind).cmp(&(&b.source, &b.target, &b.kind)))
         });
-        self.file_owners = crate::agent_files::owners(&out);
+        // File access is authorized only by live rows.
+        self.file_owners = if stale {
+            crate::agent_files::owners(&Snapshot {
+                spaces: out.spaces.iter().filter(|s| !s.stale).cloned().collect(),
+                agents: out.agents.iter().filter(|a| !a.stale).cloned().collect(),
+                ..Default::default()
+            })
+        } else {
+            crate::agent_files::owners(&out)
+        };
         out
     }
 }

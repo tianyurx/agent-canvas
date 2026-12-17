@@ -6,12 +6,13 @@ export const historyKey = 'canvas.conductor.handoffs.v1'
 export type Observation = Pick<Handoff, 'token' | 'posted' | 'replied'>
 
 export function canHandoff(agent: Agent | undefined): agent is Agent {
-  return !!agent && agent.kind === 'session' && !agent.history && agent.status !== 'archived'
+  return !!agent && agent.kind === 'session' && !agent.stale && !agent.history && agent.status !== 'archived'
 }
 
 export type RouteReview = { sourceRevision: string; targetRevision: string; acknowledged: string }
 
 export function revision(agent: Agent | undefined, preview: boolean) {
+  if (agent?.stale) return ''
   if (preview) return agent?.id ?? ''
   return agent?.routeRevision && /^[a-f0-9]{64}$/.test(agent.routeRevision) ? agent.routeRevision : ''
 }

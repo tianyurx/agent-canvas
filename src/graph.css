@@ -564,3 +564,10 @@
 }
 .canvas-related button[aria-pressed=true] { color: #8be2d2; background: #1c3335; }
 .canvas-related button:hover { background: #313544; }
+div.canvas-relation-badge { padding: 0; gap: 0; }
+.canvas-relation-badge :is(.relation-open,.wait-jump) {
+  display: inline-flex; align-items: center; gap: 4px; height: 100%; border: 0;
+  padding: 0 5px; font: inherit; color: inherit; background: transparent; cursor: pointer;
+}
+.canvas-relation-badge .wait-jump { border-left: 1px solid #655138; background: #edba7814; }
+.canvas-relation-badge :is(.relation-open,.wait-jump):hover { text-decoration: underline; }

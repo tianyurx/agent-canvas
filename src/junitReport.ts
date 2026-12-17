@@ -1,3 +1,5 @@
+import { reportRevision, type ReportRevision } from './waitReport.ts'
+
 // Read a single user-selected report in memory. Only retain counts and a
 // small number of case names. Paths, properties and diagnostic output stay out.
 const limit = 1024 * 1024
@@ -5,7 +7,7 @@ const unsupported = 'Use a JUnit XML report with individual test cases and match
 const invalid = (): never => { throw Error(unsupported) }
 
 type Counts = { tests: number; failures: number; errors: number; skipped: number }
-export type TestSummary = Counts & { issues: string[]; modified: number; name: string }
+export type TestSummary = Counts & { issues: string[]; modified: number; name: string; revision?: ReportRevision }
 
 export type Report = { pending: true } | { error: string } | { result: TestSummary; confirmed: boolean }
 
@@ -88,7 +90,7 @@ function summarize(node: Element, issues: string[], depth = 0): Counts {
   return counts
 }
 
-export async function readReport(file: File): Promise<TestSummary> {
+export async function readReport(file: File, checkRevision = false): Promise<TestSummary> {
   if (!file.size || file.size > limit) throw Error('Choose a nonempty JUnit XML report up to 1 MiB.')
   let xml: string
   try {
@@ -103,5 +105,5 @@ export async function readReport(file: File): Promise<TestSummary> {
   const counts = summarize(doc.documentElement, issues)
   if (!counts.tests) throw Error('No individual test results found. Choose a report with completed tests.')
   const name = file.name.replace(/[\s\u202a-\u202e\u2066-\u2069]+/g,' ').trim().slice(0,96)
-  return {...counts, issues, modified: file.lastModified, name}
+  return {...counts, issues, modified: file.lastModified, name, ...(checkRevision ? {revision: reportRevision(doc.documentElement)} : {})}
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { simulateImport, simulateReceipt } from './demo'
 import { invoke } from '@tauri-apps/api/core'
 import { ArrowLeftRight, ArrowRight, ArrowUpRight, Clipboard, FileText, GitBranch, Search, Settings2, Terminal, Workflow, X } from 'lucide-react'
@@ -9,7 +9,17 @@ import { readHandoffPreferences, recommended, saveHandoffPreferences, type Hando
 import { pendingRoute, revision, type RouteReview } from './handoffs'
 import type { Agent, Handoff, Space } from './types'
 import { HandoffTools, type ReviewGate } from './HandoffTools'
+import { HandoffRuleChange, type RuleStatus } from './RuleChangePanel'
+import { appendBlock, emptyRule, fitsBudget, hasRuleContent, hasRuleSection, removeBlock, replaceBlock, ruleBlock,
+  ruleIssues, ruleText, type RuleFields } from './handoffRuleChange'
+import { chatLanguage } from './CanvasComposer'
+import { profiles } from './profileData'
 import './handoffComposer.css'
+
+// Rule-change notes are bound to the target they were written for and live
+// only in this dialog. They are never saved or sent anywhere by themselves.
+type RuleNotes = { fields: RuleFields; target: string; label: string; inserted: string | null }
+const noRule: RuleNotes = { fields: emptyRule, target: '', label: '', inserted: null }
 
 type Props = {
   source: Agent | null
@@ -24,7 +34,7 @@ type Props = {
 }
 
 function eligible(agent: Agent | null | undefined, space: Space | undefined) {
-  return agent?.kind === 'session' && !agent.history && agent.status !== 'archived'
+  return agent?.kind === 'session' && !agent.stale && !agent.history && agent.status !== 'archived'
     && space?.source.toLowerCase() === 'conductor'
 }
 
@@ -102,6 +112,8 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   const [pending, setPending] = useState(false)
   const [continuing, setContinuing] = useState(false)
   const [error, setError] = useState('')
+  const zh = useSyncExternalStore(profiles.subscribe, chatLanguage)
+  const [rule, setRule] = useState<RuleNotes>(noRule)
 
   function lockContinuation(busy: boolean) {
     submitting.current = busy
@@ -177,15 +189,72 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     sourceSpace?.project && `Project: ${sourceSpace.project}`,
     sourceSpace?.branch && `Branch: ${sourceSpace.branch}`,
   ].filter(Boolean).join('\n') : ''
+  const ruleHas = hasRuleContent(rule.fields)
+  const ruleForeign = rule.target !== '' && rule.target !== targetId && (ruleHas || rule.inserted !== null)
+  const ruleCurrent = ruleBlock(rule.fields, zh)
   const brief = customBrief ?? [
     detailLines,
     goal.trim() && `Task goal\n${goal.trim()}`,
     nextAction.trim() && `Next action\n${nextAction.trim()}`,
     canUseExcerpt && includedExcerpt && `Recent excerpt\n${includedExcerpt}`,
+    // Notes written for another target never enter a field-built brief.
+    !ruleForeign && rule.inserted,
   ].filter(Boolean).join('\n\n')
+  const rulePresent = rule.inserted !== null && (customBrief === null ? !ruleForeign : customBrief.includes(rule.inserted))
+  const ruleStatus: RuleStatus = rulePresent ? (rule.inserted === ruleCurrent ? 'current' : 'stale')
+    : hasRuleSection(brief) ? (rule.inserted !== null && customBrief !== null ? 'edited' : 'other') : 'none'
+  const ruleProblems = ruleIssues(rule.fields, zh)
+  const ruleAdded = appendBlock(brief, ruleCurrent)
+  const ruleUpdated = ruleStatus === 'stale' && rule.inserted !== null ? replaceBlock(brief, rule.inserted, ruleCurrent) : null
+  const ruleRemoved = rulePresent && customBrief !== null && rule.inserted !== null ? removeBlock(customBrief, rule.inserted) : null
+  const canAddRule = !!chosen && !ruleForeign && ruleHas && !ruleProblems.length && ruleStatus === 'none' && fitsBudget(ruleAdded)
+  const canUpdateRule = !ruleForeign && !ruleProblems.length && ruleUpdated !== null && fitsBudget(ruleUpdated)
+  const ruleOverBudget = ruleHas && !ruleProblems.length && (ruleStatus === 'none' ? !fitsBudget(ruleAdded)
+    : ruleUpdated !== null ? !fitsBudget(ruleUpdated) : rulePresent && !fitsBudget(brief))
+  // An edited copy still counts as carried over until the user clears or keeps it.
+  const ruleForeignInBrief = ruleForeign && (rulePresent || (customBrief !== null && rule.inserted !== null && !!customBrief.trim()))
+  const ruleBlocked = ruleForeignInBrief || (rulePresent && (ruleStatus === 'stale' || !fitsBudget(brief)))
   const hasTask = customBrief === null ? goal.trim() || nextAction.trim() || (canUseExcerpt && includedExcerpt)
     : customBrief.trim() && customBrief.trim() !== detailLines.trim()
-  const ready = Boolean(sourceAvailable && chosen && hasTask && !pending && !missing && !changed && !needsApproval && excerptReview !== 'pending' && reviewGate === 'ready')
+  const ready = Boolean(sourceAvailable && chosen && hasTask && !pending && !missing && !changed && !needsApproval && excerptReview !== 'pending' && reviewGate === 'ready' && !ruleBlocked)
+
+  function editBrief(next: string) {
+    setCustomBrief(next)
+    if (excerptReview === 'checked') setExcerptReview('pending')
+  }
+
+  const ruleChange = <HandoffRuleChange zh={zh} fields={rule.fields} pending={pending || !sourceAvailable} status={ruleStatus}
+    issues={ruleProblems} needsTarget={!chosen} overBudget={ruleOverBudget}
+    foreign={ruleForeign ? { label: rule.label, inBrief: ruleForeignInBrief } : null}
+    canAdd={canAddRule} canUpdate={canUpdateRule} canRemove={rulePresent && (customBrief === null || ruleRemoved !== null)}
+    setField={(key, value) => setRule(r => r.target ? { ...r, fields: { ...r.fields, [key]: value } }
+      : { ...r, fields: { ...r.fields, [key]: value }, target: targetId, label: chosen ? routeLabel(chosen.agent, chosen.space) : '' })}
+    add={() => {
+      if (!canAddRule || !chosen) return
+      if (customBrief !== null) editBrief(ruleAdded)
+      setRule({ ...rule, target: targetId, label: routeLabel(chosen.agent, chosen.space), inserted: ruleCurrent })
+    }}
+    update={() => {
+      if (!canUpdateRule || ruleUpdated === null) return
+      if (customBrief !== null) editBrief(ruleUpdated)
+      setRule({ ...rule, inserted: ruleCurrent })
+    }}
+    remove={() => {
+      if (customBrief !== null) {
+        if (ruleRemoved === null) return
+        editBrief(ruleRemoved)
+      }
+      setRule({ ...rule, inserted: null })
+    }}
+    canClear={!ruleForeignInBrief || ruleRemoved !== null}
+    clear={() => {
+      if (ruleRemoved !== null) editBrief(ruleRemoved)
+      setRule(noRule)
+    }}
+    // Keeping notes for a new target never re-adds them to a field-built brief;
+    // text already in an edited brief stays exactly as the user left it.
+    keep={() => setRule({ ...rule, target: targetId, inserted: customBrief === null ? null : rule.inserted,
+      label: chosen ? routeLabel(chosen.agent, chosen.space) : '' })} />
 
   const recipient = route === 'another' ? chatProvider(chosen?.agent.provider) : otherProvider
   const canCheck = currentSource && sourceAvailable && provider && recipient && sourceRevision &&
@@ -495,6 +564,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
                 <FileText size={13} />{includedExcerpt ? 'Remove excerpt' : 'Add recent excerpt'}
               </button>}
             </fieldset>
+            {ruleChange}
             <div className="handoff-preview-label">
               <label htmlFor="handoff-brief">Handoff brief</label>
               {customBrief !== null && <button type="button" disabled={pending} onClick={() => {
@@ -532,6 +602,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
           <p><GitBranch size={13} aria-hidden="true" /> Agent Canvas adds a <code>[UAC:…]</code> line to detect when you post the brief in the target chat.</p>
           <p>{preview ? 'Demo mode simulates copying and opening the target.' : 'Review the selected chat in Conductor, then paste and send when ready.'}</p>
           {reviewGate === 'review' && <p className="handoff-problem">Review the ordering rule in Check tools before continuing.</p>}
+          {ruleBlocked && <p className="handoff-problem">{ruleText(zh).blocked}</p>}
           {chosen && (!hasTask || changed || missing || needsApproval) && <p className="handoff-problem">
             {missing ? 'Session verification unavailable.' : changed ? 'Review the changed route above.' : needsApproval ? 'Check the earlier handoffs above.' : 'Add a goal, next action or brief to continue.'}
           </p>}

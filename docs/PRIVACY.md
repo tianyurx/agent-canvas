@@ -8,11 +8,11 @@
 
 ## Team runs and tool access · 团队运行与工具权限
 
-In 0.43.1, check **Tool mode** before sending. Eligible Codex and Claude Code chats start in **Agent** mode. Codex can edit files and run commands in its workspace sandbox. Claude Code can request permission to edit or run a command. Select **Read only** for inspection, or **Chat** where offered. A managed branch uses a separate Canvas folder.
+In 0.43.2, check **Tool mode** before sending. Eligible Codex and Claude Code chats start in **Agent** mode. Codex can edit files and run commands in its workspace sandbox. Claude Code can request permission to edit or run a command. Select **Read only** for inspection, or **Chat** where offered. A managed branch uses a separate Canvas folder.
 
 A locked team can store the brief, prompts, model choices and any examples you select on this device. A scheduled run can send them to the selected providers, share reply excerpts between roles and incur charges. Confirm the destinations before enabling. Restarting Canvas requires a new approval. Pausing prevents future starts while current work continues. Exported plans and examples can contain private text. Review them before sharing.
 
-0.43.1 中，发送前请核对「执行模式」。支持的 Codex 和 Claude Code 对话默认使用 Agent 模式。Codex 可在工作区沙箱内修改文件和执行命令。Claude Code 可申请修改文件或运行命令。仅需检查文件时请选择「只读」，也可在支持的客户端选择「聊天」。托管分支使用独立 Canvas 目录。
+0.43.2 中，发送前请核对「执行模式」。支持的 Codex 和 Claude Code 对话默认使用 Agent 模式。Codex 可在工作区沙箱内修改文件和执行命令。Claude Code 可申请修改文件或运行命令。仅需检查文件时请选择「只读」，也可在支持的客户端选择「聊天」。托管分支使用独立 Canvas 目录。
 
 锁定团队会在本机保存任务说明、提示词、模型选择和你勾选的范例。定时运行可能把这些内容发给选定的模型服务商，并在角色间共享回复摘录，可能产生费用。启用前请核对接收方。重启后需重新授权，暂停定时不会终止已经开始的工作。分享导出方案和范例前，请检查是否包含隐私信息。
 
@@ -120,3 +120,9 @@ Optional hooks record tool names and counts, timing, model and available usage f
 在当前聊天中运行会使用该聊天的权限和额度。本机网页在聊天工具连接期间可用，请勿转发地址。本机连接的客户端可以访问所选客户空间的工作流。空间用于整理资料，互不信任的用户请使用不同的系统账号。原聊天可见自己的执行摘要和结果。桌面运行需要明确选择交回结果。分享前请检查摘录和接收方。
 
 可选的 hooks 记录关联运行的工具名称和次数、时间、模型和可用的用量信息。记录不含命令正文、消息或文件内容。任务输入、摘要及结果本身可能含敏感信息。请只提供愿意交给聊天服务商的文字。在线查找模板会把搜索词、仓库名和路径发送至 GitHub。使用前请检查导入的指令。
+
+## Review evidence in 0.43.2
+
+On a wait link, the report check reads a JUnit XML file you pick on this computer. The current window keeps counts, modification time, the revision comparison and your expected commit in memory. The check does not upload the report or accept a review. Rule-change notes enter an outgoing brief only when you add them. Review the brief before sharing. If the Conductor database read fails, the app may display its last complete list in memory for the same database and history setting. Those rows cannot authorize a handoff.
+
+等待连线中的报告核对只读取你在本机选择的 JUnit XML。当前窗口在内存中保留统计、修改时间、版本核对信息和你填写的提交号。此操作不会上传报告或自动验收。规则变更记录需手动加入交接简报，分享前请核对正文。Conductor 数据库读取失败时，应用可能显示内存中同一数据库和历史范围上一次完整读取的列表。这些旧记录不能用于授权交接。

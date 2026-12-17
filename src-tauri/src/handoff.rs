@@ -48,12 +48,17 @@ pub(crate) fn route_sql(db: &Connection) -> (&'static str, String) {
     } else {
         "0"
     };
-    let route = format!(
+    (detached, route_projection(detached))
+}
+
+// Callers that already read the schema in their own transaction pass the
+// detached expression directly, so the revision matches route_sql exactly.
+pub(crate) fn route_projection(detached: &str) -> String {
+    format!(
         "json_array('uac-route-v1',s.id,s.agent_type,s.claude_session_id,s.model,
          s.created_by_session_id,w.id,w.project_id,w.workspace_path,w.branch,
          CASE WHEN {detached} THEN 1 ELSE 0 END)"
-    );
-    (detached, route)
+    )
 }
 
 pub(crate) fn route_revision(row: &rusqlite::Row<'_>, column: usize) -> rusqlite::Result<String> {

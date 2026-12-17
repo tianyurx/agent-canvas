@@ -27,7 +27,7 @@ type OverlayGeometry = {
   activate: () => void
 }
 
-export type RelationEdgeType = Edge<OverlayGeometry & { relation: Relation }, 'relation'>
+export type RelationEdgeType = Edge<OverlayGeometry & { relation: Relation; report?: string; jump: () => void }, 'relation'>
 export type HandoffEdgeType = Edge<OverlayGeometry & { record: Handoff }, 'handoff'>
 export const handoffColor = '#85b7ff'
 
@@ -44,15 +44,19 @@ export const RelationEdge = memo(function RelationEdge({
     <>
       <BaseEdge id={id} path={path} markerEnd={markerEnd} style={style} interactionWidth={interactionWidth} />
       <EdgeLabelRenderer>
-        <button type="button" className={`canvas-relation-badge nopan nodrag${emphasized ? ' is-emphasized' : ''}`}
-          style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, color: relationColor(relation.kind) }}
+        <div className={`canvas-relation-badge nopan nodrag${emphasized ? ' is-emphasized' : ''}`}
+          style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, color: relationColor(relation.kind) }}>
+          <button type="button" className="relation-open"
           title={`${label} · ${relation.count.toLocaleString()} · Open evidence`}
           aria-label={`Open ${label.toLowerCase()} evidence (${relation.count.toLocaleString()})`}
           data-testid="graph-relation" data-relation-kind={relation.kind}
           data-relation-source={relation.source} data-relation-target={relation.target}
           onClick={event => { event.stopPropagation(); activate() }}>
           <span>{label}</span><span className="canvas-relation-count">{relation.count.toLocaleString()}</span>
-        </button>
+          </button>
+          {data.report && <button type="button" className="wait-jump" data-testid="wait-jump"
+            onClick={e => { e.stopPropagation(); data.jump() }}>{data.report} ↗</button>}
+        </div>
       </EdgeLabelRenderer>
     </>
   )
