@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agent-canvas-planner",
+  "version": "1.0.0",
+  "description": "Turn a project brief into a task map, handoff checklists and acceptance criteria in chat.",
+  "author": {"name":"Agent Canvas","url":"https://canvas.playrill.app/"},
+  "homepage": "https://github.com/tianyurx/agent-canvas/tree/planner-directory/integrations/planner",
+  "repository": "https://github.com/tianyurx/agent-canvas",
+  "license": "Apache-2.0",
+  "keywords": ["planning", "handoffs", "dependencies"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Agent Canvas Planner",
+        "shortDescription": "Map tasks and plan handoffs",
+        "longDescription": "Turn a project brief into a dependency map, role assignments and handoff checklists. See which work can start in parallel and what evidence each reviewer needs. Planner drafts the plan in chat and does not execute tasks.",
+        "developerName": "Agent Canvas",
+        "category": "Productivity",
+        "capabilities": ["Map task dependencies", "Draft handoffs", "Define acceptance criteria"],
+        "websiteURL": "https://github.com/tianyurx/agent-canvas/tree/planner-directory/integrations/planner",
+        "supportURL": "https://github.com/tianyurx/agent-canvas/issues",
+        "privacyPolicyURL": "https://github.com/tianyurx/agent-canvas/blob/planner-directory/integrations/planner/PRIVACY.md",
+        "termsOfServiceURL": "https://github.com/tianyurx/agent-canvas/blob/planner-directory/integrations/planner/TERMS.md",
+        "defaultPrompt": [
+          "Map the tasks for a CSV release with a developer, a tester and a reviewer.",
+          "Draft a handoff from a designer and a developer to a QA lead.",
+          "Build a checklist for accepting a data migration plan."
+        ],
+        "brandColor": "#6754BC",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png"
+      }
+    }
+  }
+}
