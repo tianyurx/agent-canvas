@@ -1,4 +1,6 @@
 # Agent Canvas 使用指南
+**[0.43.2 · 测试过了，测的是这次提交吗？](review-evidence/README.zh-CN.md)** 给等待箭头加上报告要求，直接看到「缺测试报告」或「版本不符」，点一下就能找到负责的任务。Mac 版还可以在 Conductor 交接时分别记录原有默认值和新增例外。
+
 
 **[运行团队、锁定版本与定时重跑](team-runs/README.zh-CN.md)** · 用四个角色研究 Alphabet。查看每位助手会拿到哪些资料，确认后再运行。
 

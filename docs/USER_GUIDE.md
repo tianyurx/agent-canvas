@@ -1,4 +1,6 @@
 # Agent Canvas user guide
+**[0.43.2 · Did the tests run on this commit?](review-evidence/README.md)** Mark a wait that needs a JUnit report. See a missing report or a commit mismatch on the arrow and jump to the task that owes the result. Mac users can also track rule changes in a Conductor handoff.
+
 
 **[Run a team and schedule a repeat](team-runs/README.md)** · Follow four roles through an Alphabet research memo and check what each role will receive before it starts.
 

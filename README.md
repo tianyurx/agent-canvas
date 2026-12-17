@@ -6,6 +6,8 @@
 
 **Build your AI team once. Reuse it everywhere.** Map recent chats, see who’s waiting on whom and pair Codex with Claude Code. Save the team for your next project. Free and open source.
 
+**[0.43.2 · Did the tests run on this commit?](docs/review-evidence/README.md)** Mark a wait that needs a JUnit report. See a missing report or a commit mismatch on the arrow and jump to the task that owes the result. Mac users can also track rule changes in a Conductor handoff.
+
 ## Run a workflow in Codex or Claude Code
 
 On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, paste this into your local Codex or Claude Code chat.
@@ -14,7 +16,7 @@ On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, paste this into your
 
 [Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). Use the plugin on Mac or register the installed MCP executable directly on Windows or Ubuntu. Use just one connection. A new chat may be needed before tools appear.
 
-Compare [three team diagrams](https://github.com/tianyurx/agent-canvas/blob/main/integrations/chat-plugin/plugins/agent-canvas/skills/agent-canvas-workflows/references/diagrams.md) in chat, with text arrows where needed. With a workflow-aware MCP, your chat draws three more charts from a fresh n8n workflow search and links to the originals. The full workflow editor opens in your browser. In **Roles**, change the team or its dependencies. **Run and results** shows progress and outputs. **Versions** keeps previous edits. Desktop 0.43.1 includes live workflow search. Keep the local diagrams if workflow search is unavailable.
+Compare [three team diagrams](https://github.com/tianyurx/agent-canvas/blob/main/integrations/chat-plugin/plugins/agent-canvas/skills/agent-canvas-workflows/references/diagrams.md) in chat, with text arrows where needed. With a workflow-aware MCP, your chat draws three more charts from a fresh n8n workflow search and links to the originals. The full workflow editor opens in your browser. In **Roles**, change the team or its dependencies. **Run and results** shows progress and outputs. **Versions** keeps previous edits. Desktop 0.43.2 includes live workflow search. Keep the local diagrams if workflow search is unavailable.
 
 Try “Add a reviewer before delivery” or “Build my own team for a weekly report.” Ask to save the workflow on this device. Reopen it in **Workflows**, or use **Export file** for a backup. No Agent Canvas sign-in required.
 
@@ -40,13 +42,13 @@ If the team has a previous run, choose **Roles** to edit its diagram. Keep the c
 
 ## Download
 
-[**0.43.1 · macOS / Windows / Ubuntu**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.1) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt)
+[**0.43.2 · macOS / Windows / Ubuntu**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.2) · [Terminal installation](INSTALL.md) · [SHA-256 checksums](SHA256SUMS.txt)
 
 | Download | Verification |
 | --- | --- |
-| [**macOS Apple Silicon**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-macOS-arm64.dmg) · 0.43.1 DMG | Developer ID signed and notarized |
-| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Windows-x64.zip) · 0.43.1 ZIP / MSI | OpenPGP only. No Authenticode. |
-| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Ubuntu-24.04-amd64.zip) · 0.43.1 ZIP / DEB | OpenPGP and signed APT |
+| [**macOS Apple Silicon**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.2/Agent-Canvas-0.43.2-macOS-arm64.dmg) · 0.43.2 DMG | Developer ID signed and notarized |
+| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.2/Agent-Canvas-0.43.2-Windows-x64.zip) · 0.43.2 ZIP / MSI | OpenPGP only. No Authenticode. |
+| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.2/Agent-Canvas-0.43.2-Ubuntu-24.04-amd64.zip) · 0.43.2 ZIP / DEB | OpenPGP and signed APT |
 
 [Verify signatures or use the signed Ubuntu APT repository](docs/signing/README.md)
 
@@ -110,7 +112,7 @@ For a different company, copy the template, update the question and replace the 
 
 Browse 10 templates online. On Mac, Windows or Ubuntu, open the Google template to run the team now or schedule it for later.
 
-**[Short video · The first 2 seconds](https://canvas.playrill.app/templates.html#canvas/opening-review)** · Test three openings against your original, then check the result after posting. In 0.43.1, download and import the JSON. You supply the clips and metrics.
+**[Short video · The first 2 seconds](https://canvas.playrill.app/templates.html#canvas/opening-review)** · Test three openings against your original, then check the result after posting. In 0.43.2, download and import the JSON. You supply the clips and metrics.
 
 ### See how your agents connect
 
@@ -142,7 +144,7 @@ Browse 10 templates online. On Mac, Windows or Ubuntu, open the Google template 
 
 ### Run once or on a schedule
 
-Available on Mac 0.43.1 and on Windows and Ubuntu 0.43.1.
+Available on Mac 0.43.2 and on Windows and Ubuntu 0.43.2.
 
 11. **Run the whole team** · Select Run team on a team node. Review models, accounts and shared excerpts. After approval, eligible roles can work in parallel and pass results on. Pause or resume between batches.
 12. **Schedule a locked version** · Schedule daily, weekday or weekly runs. Keep Canvas open. Missed starts are skipped. After a restart, review and authorize again. Model fees may apply.
@@ -167,7 +169,7 @@ Available on Mac 0.43.1 and on Windows and Ubuntu 0.43.1.
 <details>
 <summary>Walkthroughs for workspaces, waits and shared files</summary>
 
-**0.43.1 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
+**0.43.2 · [All workspaces, grouped by project](docs/preview/workbenches/README.md)** · [Switch views](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#workbenches)
 
 Find a project on a green card. Click its number to expand workspaces in place, or select the card to open every branch. Standalone sessions keep their own entry.
 
@@ -185,7 +187,7 @@ Find a project on a green card. Click its number to expand workspaces in place, 
 
 ### What needs attention? How did it get here?
 
-**0.43.1** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](docs/collaboration/README.md)
+**0.43.2** · Open **At a glance** to find the session that needs you. In **Collaboration timeline**, follow a wait or a handoff back to its evidence. [**Walk through a checkout release →**](docs/collaboration/README.md)
 
 [![The timeline distinguishes a past wait request from a message with a confirmed receipt.](docs/collaboration/task-trail.png)](docs/collaboration/README.md)
 
@@ -206,7 +208,7 @@ Open **Next up**. In the example, both export subagents have finished while thei
 
 **[Hand off (combine)](docs/multi-select/README.md#combine)** appears when you select two or more sources. Check the labeled excerpts in one message for one recipient. With a single source, the button reads **Hand off**.
 
-**0.43.1** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off (combine)** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](docs/multi-select/README.md)
+**0.43.2** · Search for a subagent by task or original name. Choose **Select** to pick several agents, then **Hand off (combine)** to edit one combined brief. Preview the full text before confirming. [**See the four steps, queue controls and restore options →**](docs/multi-select/README.md)
 
 [![Two labeled sources feed a single Review handoff dialog for Design team.](docs/multi-select/multi-brief.png)](docs/multi-select/README.md)
 
@@ -214,7 +216,7 @@ Open **Next up**. In the example, both export subagents have finished while thei
 
 ### Start a branch or hand off to an existing agent?
 
-**0.43.1 · Apple silicon Mac, Windows x64 and Ubuntu 24.04 amd64**
+**0.43.2 · Apple silicon Mac, Windows x64 and Ubuntu 24.04 amd64**
 
 Right-click an agent or open its details. Choose **Branch** to try a different plan. Edit the starting context and file paths. Creating the branch sends nothing. **Start** sends the reviewed text with your first message. Choose **Hand off** to continue in an existing chat and review the destination before sending.
 
@@ -288,7 +290,7 @@ Try the [seven-step tour](https://canvas.playrill.app/quick-start.html) in your 
 
 ### What did the agent check before saying “Ready for review”?
 
-**0.43.1** · Expand progress updates and available provider summaries in Chat.
+**0.43.2** · Expand progress updates and available provider summaries in Chat.
 
 Select an agent or subagent and open **Chat** on the right. Expand **Reasoning summary** above the reply to see the mobile and tablet checks alongside a progress update. Open **1 tool call** separately to see which file the agent read.
 
@@ -304,17 +306,17 @@ Simulated session · [Compare five Chat views](https://canvas.playrill.app/#step
 <summary>Release notes, tutorials and earlier versions</summary>
 
 <!-- workspace-preview -->
-**0.43.1 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
+**0.43.2 · [Which workspace needs you first?](docs/preview/workspace/README.md)** · [See the screenshots](https://canvas.playrill.app/#workspace-preview)
 
-Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. Available on Mac 0.43.1 and Windows and Ubuntu 0.43.1. All examples use simulated data.
+Find the right Codex chat, group workspaces, check token coverage and choose which earlier decisions and file paths to pass on. Available on Mac 0.43.2 and Windows and Ubuntu 0.43.2. All examples use simulated data.
 
-**0.43.1 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
+**0.43.2 · [Find a screenshot from an agent reply](docs/preview/artifact-paths/README.md)** · [Path diagram](https://canvas.playrill.app/#artifact-paths)
 
 A worker repeated a directory, left out the folder after a pattern, or shortened the last filename in a range? Choose **Rescan outputs**. Canvas checks the literal location first, skips uncertain paths and leaves bookmarks untouched.
 
-**0.43.1 · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
+**0.43.2 · [Which order came last, 850 or 900?](docs/preview/last-order/README.md)**
 
-Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Available in 0.43.1. [See the example on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
+Compare the rules in Claude Code and Codex before sending a brief. The walkthrough also covers related agents, the calendar, older dashboards and Mac permissions. Available in 0.43.2. [See the example on your phone or computer](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
 
 [![Two sample skill files disagree on which order comes last.](docs/preview/last-order/lo-review.png)](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#last-order)
 
@@ -326,7 +328,7 @@ Compare the rules in Claude Code and Codex before sending a brief. The walkthrou
 
 **[Agent reports](docs/preview/reports/README.md)** · Which agent checked the export? [Switch between the two agents](https://canvas.playrill.app/?utm_source=github&utm_campaign=repo#reports)
 
-**Available on Mac 0.43.1 and Windows / Ubuntu 0.43.1.** Both examples use simulated Conductor sessions on macOS.
+**Available on Mac 0.43.2 and Windows / Ubuntu 0.43.2.** Both examples use simulated Conductor sessions on macOS.
 
 The parent prepared a website. Its subagent checked the mobile and desktop layouts. Select either one to read its latest reply in **Chat** and inspect its own **Artifacts**.
 
@@ -336,13 +338,13 @@ Copy keeps the original Markdown. Tool calls start collapsed with a failure coun
 
 ### Forwarding · Can I take back a forwarded message?
 
-Available on Apple Silicon Macs with 0.43.1, Windows x64 and Ubuntu 24.04 amd64 with 0.43.1.
+Available on Apple Silicon Macs with 0.43.2, Windows x64 and Ubuntu 24.04 amd64 with 0.43.2.
 
 Send a mobile tester only the question about an expired link. Choose the excerpt in **Forward** and check its receipt under **Handoffs → Managed forwards**. Withdraw one queued message or request a local stop after submission. Remote work may continue. [Follow the walkthrough](docs/preview/forwarding/README.md).
 
 [![Simulated receipts show how to withdraw a queued message or request a local stop.](docs/preview/forwarding/choices.png)](docs/preview/forwarding/README.md)
 
-**Settings feedback · 0.43.1** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
+**Settings feedback · 0.43.2** · Want to compare two agents’ edits to the same page? Draft an idea in **Settings → Feedback**. Select **Copy draft**, then paste and review it on GitHub before posting. Opening the link sends no draft. [See the screenshots or give feedback directly](docs/preview/feedback/README.md)
 
 ### 0.41.1 · Which agent asked the question?
 
@@ -368,7 +370,7 @@ Follow a shared file back to the agents that edited it. In **Next up**, let desi
 
 ### 0.41.0 · Is the CSV fix ready?
 
-This walkthrough uses local Conductor on Mac. Use the 0.43.1 Apple Silicon build.
+This walkthrough uses local Conductor on Mac. Use the 0.43.2 Apple Silicon build.
 
 Codex replied in the right thread, but one test still fails. [Follow the review](docs/preview/review/README.md) from the local reply record to the file changes and the next test run. This example uses the macOS Conductor workflow.
 

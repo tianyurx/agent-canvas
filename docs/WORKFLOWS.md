@@ -8,7 +8,7 @@ Use [one installation prompt](../INSTALL.md) for Apple silicon Macs, Windows x64
 
 ## Mac plugin
 
-Install the [signed 0.43.1 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
+Install the [signed 0.43.2 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
 
 **Codex**
 
