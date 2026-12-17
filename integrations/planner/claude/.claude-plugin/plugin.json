@@ -3,8 +3,17 @@
   "displayName": "Agent Canvas Planner",
   "version": "1.0.0",
   "description": "Turn a project brief into a task map, handoff checklists and acceptance criteria in chat.",
-  "author": { "name": "Agent Canvas", "url": "https://canvas.playrill.app/" },
+  "author": {
+    "name": "Agent Canvas",
+    "url": "https://canvas.playrill.app/"
+  },
   "homepage": "https://github.com/tianyurx/agent-canvas/tree/planner-directory/integrations/planner",
   "repository": "https://github.com/tianyurx/agent-canvas",
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "keywords": [
+    "planning",
+    "handoffs",
+    "dependencies"
+  ],
+  "documentationUrl": "https://github.com/tianyurx/agent-canvas/blob/planner-directory/integrations/planner/claude/README.md"
 }
