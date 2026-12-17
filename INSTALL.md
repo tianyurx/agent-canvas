@@ -12,9 +12,9 @@ Automatic setup checks start enabled. Installed clients may contact their provid
 
 ## Run a workflow in Codex or Claude Code
 
-On an Apple Silicon Mac, paste this prompt into Codex. After installation, open a new chat and ask “Run **research-brief** with Agent Canvas.” Add your question and material. Watch the local page for each role’s progress and results.
+On an Apple Silicon Mac, paste this one prompt into either Codex or Claude Code. Only that client needs its plugin. After installation, open a new chat and ask “Run **research-brief** with Agent Canvas.” Add your question and material. Watch the local page for each role’s progress and results.
 
-> Install Agent Canvas and its Codex plugin on this Mac, following https://canvas.playrill.app/#codex. Download first, check the checksum and signature, tell me the result and wait for my approval before installing. Do not run any workflow. When done, remind me to start a new chat.
+> Follow https://canvas.playrill.app/#codex on this Mac, verify the Agent Canvas download checksum and signature, report the results, wait for my approval to install the app and the plugin for this client only, then remind me to open a new chat without running a workflow.
 
 Your chat uses its own quota. Keep it open for live updates. Activity summaries are shown. Optional Codex Settings → Hooks enables measured tool counts and available usage. Template results have not all been tested.
 
@@ -27,14 +27,21 @@ codex plugin marketplace add tianyurx/agent-canvas
 codex plugin add agent-canvas@agent-canvas
 ```
 
-**Claude Code**
+**Claude Code · Terminal**
+
+```sh
+claude plugin marketplace add tianyurx/agent-canvas
+claude plugin install agent-canvas@agent-canvas
+```
+
+For manual setup inside Claude Code, use these commands instead.
 
 ```text
 /plugin marketplace add tianyurx/agent-canvas
 /plugin install agent-canvas@agent-canvas
 ```
 
-[Workflow guide and Claude Code setup](docs/WORKFLOWS.md) · [Try the demo without installing](https://canvas.playrill.app/Agent-Canvas.html)
+[Workflow guide for both clients](docs/WORKFLOWS.md) · [Try the demo without installing](https://canvas.playrill.app/Agent-Canvas.html)
 
 ## Windows x64 · PowerShell
 

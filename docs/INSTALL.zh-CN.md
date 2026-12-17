@@ -12,9 +12,9 @@ Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，
 
 ## 在 Codex 或 Claude Code 里跑工作流
 
-在 Apple 芯片 Mac 上，把下方指令发给 Codex。安装后新开聊天，输入「用 Agent Canvas 跑 **research-brief**」，附上问题和材料。打开的本机网页会逐步显示每个角色的进度和结果。
+在 Apple 芯片 Mac 上，把同一句话发给 Codex 或 Claude Code，任选一个即可。安装后新开聊天，输入「用 Agent Canvas 跑 **research-brief**」，附上问题和材料。打开的本机网页会逐步显示每个角色的进度和结果。
 
-> 在这台 Mac 上安装 Agent Canvas 和它的 Codex 插件，按 https://canvas.playrill.app/#codex 的步骤做。先下载并核对校验值和签名，告诉我结果，等我同意后再安装。不要运行任何工作流。装好后提醒我新开一个聊天。
+> 请按 https://canvas.playrill.app/#codex 在这台 Mac 上下载 Agent Canvas，核对校验值和签名并告诉我结果，等我确认后安装应用和当前客户端的插件，装好提醒我新开聊天，先别运行工作流。
 
 运行使用当前聊天的额度。聊天开着时可看网页和步骤摘要。可在 Codex 的「设置 → Hooks」核对并信任插件，以查看工具次数和可用的用量。模板效果未逐一验证。
 
@@ -27,14 +27,21 @@ codex plugin marketplace add tianyurx/agent-canvas
 codex plugin add agent-canvas@agent-canvas
 ```
 
-**Claude Code**
+**Claude Code · 终端**
+
+```sh
+claude plugin marketplace add tianyurx/agent-canvas
+claude plugin install agent-canvas@agent-canvas
+```
+
+在 Claude Code 聊天里手动安装可改用下列指令，无需重复执行。
 
 ```text
 /plugin marketplace add tianyurx/agent-canvas
 /plugin install agent-canvas@agent-canvas
 ```
 
-[工作流指南与 Claude Code 接入](WORKFLOWS.md) · [免安装演示](https://canvas.playrill.app/Agent-Canvas.html)
+[双客户端工作流指南](WORKFLOWS.md) · [免安装演示](https://canvas.playrill.app/Agent-Canvas.html)
 
 ## Windows x64 · PowerShell
 

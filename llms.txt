@@ -3,15 +3,18 @@
 ## Run workflows in a chat · 在当前聊天运行工作流
 
 For requests to install the app and plugin, follow https://canvas.playrill.app/#codex or https://canvas.playrill.app/zh.html#codex on Apple Silicon macOS only. Read the verification steps below and the matching INSTALL guide. Verify the DMG and inner app against the macos-arm64 record, including SHA-256, size, code signature, notarization and Gatekeeper. Report and wait for explicit approval before installation. Never replace an existing app without approval. Do not run a workflow as part of installation.
-After approval install the Mac app and only the requested client plugin.
+After approval install the Mac app and only the requested client plugin. For “this client”, use the client receiving the prompt. If unclear, ask whether to use Codex or Claude Code. Do not select by installed programs. Skip matching installations, report any client restrictions, and do not enable hooks automatically.
 Codex commands
   codex plugin marketplace add tianyurx/agent-canvas
   codex plugin add agent-canvas@agent-canvas
-Claude Code commands
+Claude Code terminal commands
+  claude plugin marketplace add tianyurx/agent-canvas
+  claude plugin install agent-canvas@agent-canvas
+Alternative manual commands inside Claude Code only (do not run both sets)
   /plugin marketplace add tianyurx/agent-canvas
   /plugin install agent-canvas@agent-canvas
 Open a new chat. On request, run research-brief with the user's own material. No substitute run if tools are missing. The current chat uses its own quota. Optional Settings → Hooks trust is separate. The local browser page is available while connected. Share only activity summaries. Template performance varies.
-安装前先核对大小、校验值、签名和公证，报告并等待同意。仅限 Apple 芯片 Mac，按用户指定的客户端安装插件。安装不触发运行。新开聊天后可附上材料说「用 Agent Canvas 跑 research-brief」。使用当前聊天额度，工具记录需单独选择。
+安装前先核对大小、校验值、签名和公证，报告并等待同意。仅限 Apple 芯片 Mac，只为收到本指令的客户端安装对应插件，无法识别时先询问，已安装且版本匹配可跳过。安装不触发运行。新开聊天后可附上材料说「用 Agent Canvas 跑 research-brief」。使用当前聊天额度，工具记录需单独选择。
 Guide https://github.com/tianyurx/agent-canvas/blob/v0.43.0/docs/WORKFLOWS.md
 Browser-only demo https://canvas.playrill.app/Agent-Canvas.html
 
