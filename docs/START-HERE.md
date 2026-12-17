@@ -6,7 +6,8 @@ Use a local Codex or Claude Code client with terminal access. A browser-only cha
 
 - Identify the current client, operating system and CPU. Ask only if unclear. In WSL or a remote environment, first confirm where both the desktop app and chat client run. Never guess by finding an installed CLI.
 - Use [downloads.json](https://canvas.playrill.app/downloads.json) for exactly one supported target. For this guide the selected entry must be version 0.43.0. Stop on an unsupported system, another version, an untrusted source or a warning.
-- Follow the [installation](../INSTALL.md) and [signature](signing/README.md) guides. Download from the official release into an empty temporary folder. Verify size, SHA-256 and signatures, including the inner installer. The Windows MSI lacks Authenticode. Report findings, any existing setup and intended changes. Wait for explicit approval before installing, updating or replacing anything. Do not auto-trust a folder or bypass platform checks.
+- Follow the [installation](../INSTALL.md) and [signature](signing/README.md) guides. Download from the official release into an empty temporary folder. Verify size, SHA-256 and signatures, including the inner installer. The Windows MSI lacks Authenticode. Stop on any verification failure or unexpected warning.
+- If the user explicitly requested installation, proceed with the verified installer and connect the requested client without asking the same question again. The INSTALL prompts in the manual examples are for interactive terminal use. Respect all system and client permission prompts. Ask before updating or replacing an existing installation or configuration. For download-only requests, report the paths and checksums and stop. Do not auto-trust a folder or bypass platform checks.
 - If already installed, confirm the version, provenance and executable. Reuse a working installation. Avoid duplicate connections. Do not launch an old app with the mcp argument.
 
 ## 2. Connect just this client
@@ -68,7 +69,7 @@ Wait for a specific choice and a request to run. Check missing material and ment
 
 ## 中文摘要
 
-先识别设备、系统与当前客户端，按清单核验下载、签名及内部文件，报告结果并等待同意。只连接当前客户端。Apple 芯片 Mac 用插件，Windows x64 和 Ubuntu 24.04 amd64 直接登记已核验的应用。已有连接先检查，不重复添加。遇到信任提醒由用户自行决定。
+先识别设备、系统与当前客户端，按清单核验下载、签名及内部文件，用户明确要求安装时，核验通过就直接安装并连接当前客户端，无需在聊天里重复确认。只要求下载时，报告路径和校验值后停止。更新或替换现有安装或配置前先确认。Apple 芯片 Mac 用插件，Windows x64 和 Ubuntu 24.04 amd64 直接登记已核验的应用。已有连接先检查，不重复添加。遇到信任提醒由用户自行决定。
 
 用当前客户端实际调用一次 canvas_template_search，参数为 {}。若工具还没加载，请说明「已配置，待新聊天验证」，给出可复制的话「用 Agent Canvas 检查本地模板，按我的工作背景推荐三个工作流，缺少背景先问我，等我选好再运行」。不要把配置成功或独立诊断当成客户端已连通。
 

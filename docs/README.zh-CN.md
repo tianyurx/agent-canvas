@@ -10,7 +10,7 @@
 
 在 Apple 芯片 Mac、Windows x64 或 Ubuntu 24.04 amd64 上，复制给本机的 Codex 或 Claude Code。
 
-> 请按 https://canvas.playrill.app/#codex 识别我的系统和芯片，下载并核验 Agent Canvas，等我确认后安装并为当前客户端接好 MCP，验证连通后根据我在本次对话中提供的背景推荐 3 个工作流，先别运行。
+> 请按 https://canvas.playrill.app/#codex 识别我的操作系统和处理器，安装 Agent Canvas，并为当前客户端接入 MCP。测试连接后，根据我在这次对话中分享的背景，推荐 3 个工作流。
 
 [连接并验证 MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md)。Mac 用插件，Windows 和 Ubuntu 直接登记已安装的程序，只选一种方式。工具未加载时请新开聊天。
 

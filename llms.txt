@@ -2,10 +2,10 @@
 
 ## Connect the current local client · 安装并接入 MCP
 
-Read https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md and the matching INSTALL and signature guides. Select one 0.43.0 target in downloads.json for the actual machine. Verify signatures, size and SHA-256 including the installer. Report results and wait for consent before installing or replacing anything. Never bypass trust controls. No auto-run or schedule.
+Read https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md and the matching INSTALL and signature guides. Select one 0.43.0 target in downloads.json for the actual machine. Verify signatures, size and SHA-256 including the installer. For an explicit install request, proceed with a verified fresh installation and connect the requested client without asking twice. Reuse a working setup. Ask before updating or replacing an existing installation or configuration. Never bypass trust controls. No auto-run or schedule.
 Only connect the requesting local client. Detect an existing registration first. Mac uses the plugin. Windows and Ubuntu use the verified executable directly as a stdio MCP server with argument mcp. Do not install both. For Codex use codex mcp add agent-canvas -- "<verified absolute executable>" mcp. For Claude Code use claude mcp add --scope user agent-canvas -- "<verified absolute executable>" mcp.
 Confirm client registration, check tools/list and call canvas_template_search with {}. If tools are unavailable, explain the pending step and offer a new-chat prompt. Do not claim success until the tool works. Use only volunteered work context from this conversation to recommend three distinct returned template codes with fit, inputs, output and run prompt. If missing ask one question or provide general examples. Wait for the person to choose and request a run. Uses the current client's quota. The local web page needs an active connection.
-按系统与架构选择安装包，核验后先汇报，等用户同意再安装。仅连接当前客户端，Mac 用插件，Windows 和 Ubuntu 直接登记已验签的本地程序。实际读取模板后，用用户在本次对话自愿提供的背景推荐三个工作流。缺少背景先问一句，未选择不运行、不排期。工具未加载时提示新开聊天继续验证。
+按系统与架构选择安装包。用户明确要求安装时，核验通过就直接安装。已有可用配置就沿用，更新或替换前先确认。仅连接当前客户端，Mac 用插件，Windows 和 Ubuntu 直接登记已验签的本地程序。实际读取模板后，用用户在本次对话自愿提供的背景推荐三个工作流。缺少背景先问一句，未选择不运行、不排期。工具未加载时提示新开聊天继续验证。
 Guide https://github.com/tianyurx/agent-canvas/blob/main/docs/WORKFLOWS.md
 Browser-only demo https://canvas.playrill.app/Agent-Canvas.html
 
@@ -39,8 +39,8 @@ Key https://canvas.playrill.app/apt/agent-canvas-release.gpg
 Fingerprint 05CA213F4ED04A847DB939CB4C65B801BFF9268A
 Key SHA-256 c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 Instructions https://github.com/tianyurx/agent-canvas/blob/main/docs/signing/README.md
-Check the pinned key digest before using the key. Verify both the signature and checksum. The signed flag in downloads.json describes embedded platform signing. Windows has no Authenticode signature. Ubuntu 24.04 amd64 also has a signed APT repository with packaging revision 0.43.0-1. Obtain approval before adding a source or installing anything.
-另见 https://canvas.playrill.app/zh.html#signatures 。独立验签不改变 Windows 发布者状态，Ubuntu 可选签名 APT 源。添加软件源或安装前先征得同意。
+Check the pinned key digest before using the key. Verify both the signature and checksum. The signed flag in downloads.json describes embedded platform signing. Windows has no Authenticode signature. Ubuntu 24.04 amd64 also has a signed APT repository with packaging revision 0.43.0-1. Ask separately before adding a package source.
+另见 https://canvas.playrill.app/zh.html#signatures 。独立验签不改变 Windows 发布者状态，Ubuntu 可选签名 APT 源。添加软件源前另行征得同意。
 
 Downloads are public. No sign-in, application or Discord membership is required.
 Select one exact target in downloads.json using the computer’s actual OS and CPU.
@@ -52,15 +52,15 @@ Download over HTTPS into a fresh temporary directory. Check bytes and SHA-256 fi
 - Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.43.0 · ZIP with unsigned DEB.
 Reject unsafe or duplicate ZIP paths before extracting. Keep all notices.
 Verify installer.path, installer.bytes and installer.sha256 inside the verified archive or mounted volume.
-Stop on errors or unexpected warnings. Report paths and hashes. Stop before installation.
-Only install after separate user confirmation. Never bypass system warnings or run a remote shell script.
+Stop on errors or unexpected warnings. Report paths and hashes. If the user only asked to download or verify, stop there.
+Install only when the user requests it. Respect system and client permission prompts. Never bypass system warnings or run a remote shell script.
 Automatic local setup checks are enabled on first launch. Installed clients may contact their providers.
 
 按各平台条目的版本、公开提交和 URL 选择安装包。0.43.0 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。指定版本不符时停止。
 匹配实际系统和架构。可匿名下载到新的临时目录，先核对大小及 SHA-256。
 Apple 芯片 Mac 的 DMG 已签名、公证并装订票据。通过系统检查后只读挂载，验证应用签名、Gatekeeper 和主程序文件，完成后推出镜像。
 Windows x64 和 Ubuntu 24.04 amd64 的 ZIP 内分别为未签名 MSI 与 DEB。保留声明并校验内部文件。
-遇到错误、意外警告或平台不匹配时停止。报告路径和校验值，安装前另行征求用户确认。
+遇到错误、意外警告或平台不匹配时停止。报告路径和校验值。只要求下载或核验时到此停止。用户明确要求安装时才继续，保留系统和客户端的权限提示。
 
 Quit older versions completely before upgrading. Recheck Allow in Auto for named account profiles after the upgrade. Never retry an unconfirmed request automatically.
 升级前请彻底退出旧版。升级后重新核对具名账号的 Allow in Auto。结果待核实时不要自动重发。
@@ -122,7 +122,7 @@ Use Branch to create a managed chat for the current Canvas window. Check and edi
 Preview files only · https://canvas.playrill.app/mcp-preview.json
 
 Optional research-team preview · mcp-preview-v0.1.1 · https://canvas.playrill.app/Agent-Canvas.html
-For an explicit research-team preview request only. Keep ordinary desktop downloads on the existing verification and stop-before-install flow.
+For an explicit research-team preview request only. For desktop installation, follow the current-client instructions above.
 - No install needed for https://canvas.playrill.app/Agent-Canvas.html
 - Mac only for this installer. Use the requested Codex or Claude Code client. Check its prerequisites in https://github.com/tianyurx/agent-canvas/blob/main/docs/mcp-preview/README.md
 - Fixed ZIP https://github.com/tianyurx/agent-canvas/releases/download/mcp-preview-v0.1.1/Agent-Canvas-Preview.zip
@@ -134,7 +134,7 @@ For an explicit research-team preview request only. Keep ordinary desktop downlo
 - Verify the displayed team diagram. Report registration and browser opening separately. This preview can only inspect, simulate and export. Do not run models, send requests to agents, save to desktop, schedule work or approve charges. The chat client itself may use quota.
 
 科研团队只读预览 · https://canvas.playrill.app/Agent-Canvas.html
-仅在明确要求预览科研团队时使用，对普通桌面版仍按下载校验后停止的流程处理。可直接打开 https://canvas.playrill.app/Agent-Canvas.html 。Mac 安装前阅读 https://github.com/tianyurx/agent-canvas/blob/main/docs/mcp-preview/README.zh-CN.md
+仅在明确要求预览科研团队时使用，桌面版安装请按上方当前客户端接入说明操作。可直接打开 https://canvas.playrill.app/Agent-Canvas.html 。Mac 安装前阅读 https://github.com/tianyurx/agent-canvas/blob/main/docs/mcp-preview/README.zh-CN.md
 只下载上面的固定 ZIP，核对字节数和 SHA-256，报告目录和摘要，等待用户单独确认安装。出现异常时停止。确认后检查解压出的脚本，只执行与所选客户端对应的一条命令。
   Codex：sh Agent-Canvas-Preview/install.sh codex zh-CN
   Claude Code：sh Agent-Canvas-Preview/install.sh claude zh-CN

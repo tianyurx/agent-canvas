@@ -4,7 +4,9 @@
 
 **0.43.0 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
 
-Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，MSI 无 Authenticode，ZIP 内的 DEB 无内嵌签名。选择匹配的平台，先运行第一段下载并校验，再检查下载的文件。确定安装后，在同一终端运行第二段并确认。遇到错误或意外警告请停止，保留随包声明。哈希用于验证文件完整性，无法验证发布者身份。
+Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，MSI 无 Authenticode，ZIP 内的 DEB 无内嵌签名。在本机聊天里明确要求安装后，客户端会在核验通过后直接完成首次安装。系统或客户端仍可能提示你授予权限。
+
+如需手动安装，选择匹配的平台，先运行第一段下载并校验，再检查下载的文件。确定安装后，在同一终端运行第二段并确认。遇到错误或意外警告请停止，保留随包声明。哈希用于验证文件完整性，无法验证发布者身份。
 
 自动设置检查默认开启，已安装客户端可能联系服务商。
 
@@ -14,7 +16,7 @@ Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，
 
 在 Apple 芯片 Mac、Windows x64 或 Ubuntu 24.04 amd64 上，复制给本机的 Codex 或 Claude Code。
 
-> 请按 https://canvas.playrill.app/#codex 识别我的系统和芯片，下载并核验 Agent Canvas，等我确认后安装并为当前客户端接好 MCP，验证连通后根据我在本次对话中提供的背景推荐 3 个工作流，先别运行。
+> 请按 https://canvas.playrill.app/#codex 识别我的操作系统和处理器，安装 Agent Canvas，并为当前客户端接入 MCP。测试连接后，根据我在这次对话中分享的背景，推荐 3 个工作流。
 
 [连接并验证 MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md)。Mac 用插件，Windows 和 Ubuntu 直接登记已安装的程序，只选一种方式。工具未加载时请新开聊天。
 

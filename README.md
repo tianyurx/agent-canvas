@@ -10,7 +10,7 @@
 
 On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, paste this into your local Codex or Claude Code chat.
 
-> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, verify Agent Canvas, wait for my approval to install it and connect MCP to this client, then test the connection and recommend three workflows based on what I’ve shared here, without running them.
+> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, install Agent Canvas, and connect MCP to this client. Then test the connection and recommend three workflows based on what I’ve shared here.
 
 [Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). Use the plugin on Mac or register the installed MCP executable directly on Windows or Ubuntu. Use just one connection. A new chat may be needed before tools appear.
 

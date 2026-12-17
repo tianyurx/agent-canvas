@@ -4,7 +4,9 @@
 
 **0.43.0 · Apple silicon Mac, Windows x64 and Ubuntu 24.04 amd64**
 
-The Mac DMG is **signed and notarized**. Windows and Ubuntu downloads have detached OpenPGP signatures. The MSI lacks Authenticode and the DEB in the ZIP has no embedded signature. Choose the matching platform. Run the first block to download and verify, then inspect the download. To install, run the second block in the same terminal and confirm. Stop on any error or unexpected warning. Keep the notices with the package. Hashes verify file integrity. They do not establish publisher identity.
+The Mac DMG is **signed and notarized**. Windows and Ubuntu downloads have detached OpenPGP signatures. The MSI lacks Authenticode and the DEB in the ZIP has no embedded signature. When you ask a local chat to install, it verifies the package and proceeds with a fresh installation. System or client permission prompts may still appear.
+
+For manual installation, choose the matching platform. Run the first block to download and verify, then inspect the download. To install, run the second block in the same terminal and confirm. Stop on any error or unexpected warning. Keep the notices with the package. Hashes verify file integrity. They do not establish publisher identity.
 
 Automatic setup checks start enabled. Installed clients may contact their providers.
 
@@ -14,7 +16,7 @@ Automatic setup checks start enabled. Installed clients may contact their provid
 
 On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, paste this into your local Codex or Claude Code chat.
 
-> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, verify Agent Canvas, wait for my approval to install it and connect MCP to this client, then test the connection and recommend three workflows based on what I’ve shared here, without running them.
+> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, install Agent Canvas, and connect MCP to this client. Then test the connection and recommend three workflows based on what I’ve shared here.
 
 [Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). Use the plugin on Mac or register the installed MCP executable directly on Windows or Ubuntu. Use just one connection. A new chat may be needed before tools appear.
 
