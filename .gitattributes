@@ -9,3 +9,8 @@ vendor/skills/roots.rs text eol=lf
 
 # Template import checks the canonical UTF-8 JSON bytes on every platform.
 templates/teams/**/*.json text eol=lf
+
+# Workflow fixtures use upstream Git blob IDs. Bundle their exact bytes and licenses.
+tests/fixtures/clawteam-*/** -text
+templates/workflows/*.json text eol=lf
+docs/WORKFLOW-LICENSES.txt -text
