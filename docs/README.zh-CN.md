@@ -10,15 +10,17 @@
 
 在 Apple 芯片 Mac、Windows x64 或 Ubuntu 24.04 amd64 上，复制给本机的 Codex 或 Claude Code。
 
-> 请按 https://canvas.playrill.app/#codex 识别我的系统和处理器，安装 Agent Canvas 并为当前客户端连接 MCP。测试连接后，根据这次对话从模板库推荐 3 个工作流，并按星标数展示 3 个 GitHub 热门 Agent 项目。把最适合我的本地模板保存下来，在浏览器打开团队架构，先不运行。
+> 请按 https://canvas.playrill.app/#codex 识别系统和处理器，安装 Agent Canvas，给当前客户端连接并测试 MCP。根据这次聊天推荐 3 个本地工作流，再实时查询 3 个热门 Agent 工作流。在聊天里分别画出全部 6 张流程图。只保存首选本地工作流，在浏览器的 Agent Canvas 完整工作流编辑器中打开，先不运行。告诉我怎样在聊天里改图或按自己的想法新建团队，以及如何免登录保存到本机。
 
 [连接并验证 MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md)。Mac 用插件，Windows 和 Ubuntu 直接登记已安装的程序，只选一种方式。工具未加载时请新开聊天。
 
-聊天里会分别列出本地模板和按星标数排序的 GitHub 热门项目。浏览器打开首选本地模板的团队架构，展示角色和依赖。进入**模板库 → GitHub 实时 → 热门架构**可以查看更多。查询只发送公开主题词，GitHub 不可用时仍可预览本地模板。
+聊天会分别画出三个推荐团队的[架构图](https://github.com/tianyurx/agent-canvas/blob/main/integrations/chat-plugin/plugins/agent-canvas/skills/agent-canvas-workflows/references/diagrams.md)，无法渲染时用文字箭头，再从 n8n 实时查询热门工作流，另画三张图并提供原文链接。浏览器打开完整工作流编辑器。点「流程」改角色和依赖，点「运行与结果」看进度和产出，点「版本」查看历史修改。桌面版 0.43.1 支持实时查询工作流。缺少工作流查询能力时保留本地推荐，并说明原因。
+
+试试说「交付前加一个复核员」或「按我的想法搭一个周报团队」。可以请聊天把工作流保存在本机，以后在「工作流」里复用，或点「导出文件」备份。无需登录 Agent Canvas。
 
 准备好后，输入「用 Agent Canvas 跑 **research-brief**」并附上问题和材料。运行使用当前客户端的额度，保持聊天连接可看实时进度。
 
-[双客户端工作流指南](WORKFLOWS.md) · [免安装演示](https://canvas.playrill.app/Agent-Canvas.html)
+[双客户端工作流指南](WORKFLOWS.md)
 
 **按需运行，定时复用** · 在 Mac、Windows 或 Ubuntu 上 [试用 Google 四角色案例](team-runs/README.zh-CN.md)。
 
@@ -28,26 +30,23 @@ Claude Code 曾暂停评审，等 Codex 给出导出方案。[打开互动示例
 
 **已经在用 Conductor？** 在 Mac 上可以直接查看已有工作区，无需迁移。macOS、Windows 和 Ubuntu 均支持独立会话。
 
-## 在浏览器里看科研团队
+## 打开完整版工作流编辑器
 
-[打开免安装示例](https://canvas.playrill.app/Agent-Canvas.html)，查看角色分工和依赖。Mac 用户也可以把下面的指令复制给 Codex 或 Claude Code。
+已经连接 MCP 时，在原聊天里补上工作流名称，然后说
 
-```text
-帮我在 Mac 上安装 Agent Canvas 的只读 MCP 预览版，搭一个科研团队并在浏览器打开给我看。请先检查安装包，等我确认后再安装。不要调用模型、执行任务或设置定时。
-https://canvas.playrill.app/zh.html#mcp-preview
-```
+> 用 Agent Canvas 在浏览器打开我已保存的工作流，进入完整工作流编辑器。调用 canvas_workflow_open，view 设为 "web"，先不运行。
 
-[只读 MCP 预览 0.1.1](https://github.com/tianyurx/agent-canvas/releases/tag/mcp-preview-v0.1.1) 只支持预览、模拟和导出，不执行模型任务、不写入桌面版，也不设置定时。[安装与校验](mcp-preview/README.zh-CN.md) · [一键复制](https://canvas.playrill.app/zh.html#mcp-preview)
+已有运行记录时，点「流程」即可编辑架构。保持原聊天连接，无需另装预览插件。
 
 ## 下载
 
-[**0.43.0 · macOS / Windows / Ubuntu**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.0) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt)
+[**0.43.1 · macOS / Windows / Ubuntu**](https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.1) · [终端安装](INSTALL.zh-CN.md) · [SHA-256 校验值](../SHA256SUMS.txt)
 
 | 直接下载 | 验证状态 |
 | --- | --- |
-| [**macOS Apple 芯片**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-macOS-arm64.dmg) · 0.43.0 DMG | Developer ID 签名，已通过 Apple 公证 |
-| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Windows-x64.zip) · 0.43.0 ZIP / MSI | 独立 OpenPGP 签名，MSI 无 Authenticode |
-| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Ubuntu-24.04-amd64.zip) · 0.43.0 ZIP / DEB | 独立 OpenPGP 签名，另有签名 APT 源 |
+| [**macOS Apple 芯片**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-macOS-arm64.dmg) · 0.43.1 DMG | Developer ID 签名，已通过 Apple 公证 |
+| [**Windows x64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Windows-x64.zip) · 0.43.1 ZIP / MSI | 独立 OpenPGP 签名，MSI 无 Authenticode |
+| [**Ubuntu 24.04 amd64**](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Ubuntu-24.04-amd64.zip) · 0.43.1 ZIP / DEB | 独立 OpenPGP 签名，另有签名 APT 源 |
 
 [OpenPGP 验签与 Ubuntu 签名 APT 源](signing/README.zh-CN.md)
 
@@ -58,7 +57,7 @@ https://canvas.playrill.app/zh.html#mcp-preview
 <details>
 <summary>首次启动、平台限制和用 Agent 下载</summary>
 
-[Windows](https://github.com/tianyurx/agent-canvas/actions/runs/49983341854) · [Ubuntu](https://github.com/tianyurx/agent-canvas/actions/runs/49983065794)
+[Windows](https://github.com/tianyurx/agent-canvas/actions/runs/50000621443) · [Ubuntu](https://github.com/tianyurx/agent-canvas/actions/runs/50000253356)
 
 直接下载，无需申请、登录或加入 Discord。安装前请核对下载包及内部文件的校验值，保留随附声明，遇到意外系统警告请停止。Windows 和 Ubuntu 支持独立会话及托管 Agent 界面。Conductor 操作和限定范围的 Agent 文件编辑需要 macOS。
 
@@ -109,9 +108,9 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 [在线查看四个角色](https://canvas.playrill.app/templates-zh.html#canvas/google-equity) · [操作图解](team-runs/README.zh-CN.md) · [查看 10 套模板](https://canvas.playrill.app/templates-zh.html) · [模拟回测](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab)
 
-网页模板库提供 10 套模板。在 Mac 0.43.0 或 Windows、Ubuntu 0.43.0 中打开 Google 模板，就能立即运行整支团队，或安排定时重跑。
+网页模板库提供 10 套模板。在 Mac 0.43.1 或 Windows、Ubuntu 0.43.1 中打开 Google 模板，就能立即运行整支团队，或安排定时重跑。
 
-**[短视频开头预审 · 前 2 秒](https://canvas.playrill.app/templates-zh.html#canvas/opening-review)** · 原片和三个新开头，哪一个值得保留？先盲看，再用真实留存核对。0.43.0 请下载并导入 JSON，片段和后台数据由你提供。
+**[短视频开头预审 · 前 2 秒](https://canvas.playrill.app/templates-zh.html#canvas/opening-review)** · 原片和三个新开头，哪一个值得保留？先盲看，再用真实留存核对。0.43.1 请下载并导入 JSON，片段和后台数据由你提供。
 
 ### 看清 Agent 之间的关系
 
@@ -143,7 +142,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 ### 按需运行，定时复用
 
-适用于 Mac、Windows 和 Ubuntu 的 0.43.0。
+适用于 Mac、Windows 和 Ubuntu 的 0.43.1。
 
 11. **整队运行** · 在团队节点点「运行团队」，核对模型、账号和共享摘录。确认后，符合条件的角色可并行工作并交接结果。可在批次之间暂停或继续。
 12. **定时重跑** · 让锁定的团队每天、工作日或每周重跑。保持 Canvas 打开，错过不补跑，重启后需重新授权。运行可能产生模型费用。
@@ -168,7 +167,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 <details>
 <summary>工作区、等待和共享文件图解</summary>
 
-**0.43.0 · [所有工作区，按项目归组](preview/workbenches/README.zh-CN.md)** · [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
+**0.43.1 · [所有工作区，按项目归组](preview/workbenches/README.zh-CN.md)** · [切换两种视图](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#workbenches)
 
 找到绿色工作台，点右上角数字就能原地展开工作区，点卡片主体进入完整分支。独立会话仍有自己的入口。
 
@@ -186,7 +185,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 ### 谁在等？先看哪一步？
 
-**0.43.0** · 打开「当前概况」查看哪个会话需要你，再从「协作时间线」查到等待或交接的依据。 [**查看结账页上线示例 →**](collaboration/README.zh-CN.md)
+**0.43.1** · 打开「当前概况」查看哪个会话需要你，再从「协作时间线」查到等待或交接的依据。 [**查看结账页上线示例 →**](collaboration/README.zh-CN.md)
 
 [![工作区时间线分别列出曾请求等待、送达未知、已收到消息和已记录回复。](collaboration/task-trail-zh.png)](collaboration/README.zh-CN.md)
 
@@ -207,7 +206,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 **[交接（合并上下文）](multi-select/README.zh-CN.md#combine)** · 选中至少两个来源时显示新名称。逐段核对摘录，确认后交给一个接收方。只选一个时仍叫「交接」。
 
-**0.43.0** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接（合并上下文）」核对摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)
+**0.43.1** · 用任务标题或原名查找子 Agent。点「多选」选中几个会话，再点「交接（合并上下文）」核对摘录，预览完整消息后确认。 [**查看四步图解、队列控制和归档恢复 →**](multi-select/README.zh-CN.md)
 
 [![交接预览按来源列出两份摘录，接收方为设计组。](multi-select/multi-brief-zh.png)](multi-select/README.zh-CN.md)
 
@@ -215,7 +214,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 ### 另开分支，还是交给已有的 Agent？
 
-**0.43.0 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
+**0.43.1 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。**
 
 右键点击 Agent，或者打开详情。想单独试一个方案，选 **Branch**，检查起始背景和文件位置。创建时不发送消息，点 **Start** 才把背景随第一条消息发出。想让已有的 Agent 接着做，选 **Hand off**，点选接收方并复核。
 
@@ -289,7 +288,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 ### Agent 说「可以验收了」，它检查了什么？
 
-**0.43.0** · 在 Chat 中展开执行进度和服务商提供的思考摘要。
+**0.43.1** · 在 Chat 中展开执行进度和服务商提供的思考摘要。
 
 选中一个 Agent 或子 Agent，打开右侧 **Chat**。展开答复上方的「思考摘要」，查看手机和平板布局检查，以及中间的一条进度。再单独展开 **1 tool call**，看看它读了哪个文件。
 
@@ -305,17 +304,17 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 <summary>版本记录、实操教程与早期更新</summary>
 
 <!-- workspace-preview -->
-**0.43.0 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
+**0.43.1 · [先处理哪个工作区？](preview/workspace/README.zh-CN.md)** · [查看配图](https://canvas.playrill.app/zh.html#workspace-preview)
 
-区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。适用于 Apple 芯片 Mac 0.43.0 和 Windows、Ubuntu 0.43.0。示例使用模拟数据。
+区分同名的 Codex 主对话和侧对话，给工作区分组、核对 Token 统计范围，选择交给下一个 Agent 的早期决定和文件位置。适用于 Apple 芯片 Mac 0.43.1 和 Windows、Ubuntu 0.43.1。示例使用模拟数据。
 
-**0.43.0 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
+**0.43.1 · [找回 Agent 回复里的截图](preview/artifact-paths/README.zh-CN.md)** · [路径示意图](https://canvas.playrill.app/zh.html#artifact-paths)
 
 目录多写了一层、同一行省略了截图目录，或只写了编号范围的末尾？选择 **Rescan outputs** 重新扫描。Canvas 先核对原路径，无法确认就跳过，已有收藏保持不变。
 
-**0.43.0 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
+**0.43.1 · 抢先体验版 1 · [最后一笔订单是 850 还是 900？](preview/last-order/README.zh-CN.md)**
 
-发送简报前，核对 Claude Code 与 Codex 各自采用的验收规则。图解还包括关联 Agent、排期日历、早期看板和 Mac 授权。 0.43.0 已提供这些功能。Conductor 集成限 Mac。 [在手机或电脑上看交接示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#last-order)
+发送简报前，核对 Claude Code 与 Codex 各自采用的验收规则。图解还包括关联 Agent、排期日历、早期看板和 Mac 授权。 0.43.1 已提供这些功能。Conductor 集成限 Mac。 [在手机或电脑上看交接示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#last-order)
 
 [![两份模拟技能文件分别按流水号和订单号判定末笔订单。](preview/last-order/lo-review.png)](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#last-order)
 
@@ -327,7 +326,7 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 **[Agent 汇报](preview/reports/README.zh-CN.md)** · 导出结果是谁核对的？ [切换母子 Agent 示例](https://canvas.playrill.app/zh.html?utm_source=github&utm_campaign=repo#reports)
 
-**0.43.0** · 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用 macOS 上的 Conductor 模拟会话。
+**0.43.1** · 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。示例使用 macOS 上的 Conductor 模拟会话。
 
 母 Agent 准备网站预览，子 Agent 核对手机和桌面布局。在画布上分别选中它们，打开 **Chat** 阅读各自的最新回复，再到 **Artifacts** 查看各自关联的成果。
 
@@ -337,13 +336,13 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 ### 消息转交 · 刚转交的消息还能撤回吗？
 
-Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.43.0 中提供此功能。
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.43.1 中提供此功能。
 
 测试手机注册流程时，你只想转交链接过期的问题。点 **Forward** 选择本轮摘录，再到 **Handoffs → Managed forwards** 查看回执。排队中可以单独撤回，已提交可请求在本机停止。远端可能仍在执行，重试前请检查原工具。[查看操作图解](preview/forwarding/README.zh-CN.md)。
 
 [![模拟会话展示排队时撤回和提交后请求本机停止的区别。](preview/forwarding/choices-zh.png)](preview/forwarding/README.zh-CN.md)
 
-**设置反馈 · 0.43.0**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
+**设置反馈 · 0.43.1**　两个 Agent 都改了同一个网页，想并排看看差异？在 **Settings → Feedback** 写下建议，点 **Copy draft**，再到 GitHub 粘贴、检查并决定是否发布。打开链接不会发送草稿。[看示意图或直接反馈](preview/feedback/README.zh-CN.md)
 
 ### 0.41.1 · 哪个 Agent 在等你回答？
 
@@ -369,7 +368,7 @@ Claude Code 在写欢迎邮件，Codex 在检查注册表单。在 Canvas chat �
 
 ### 0.41.0 · CSV 修复可以验收了吗？
 
-本例需要在 Mac 上安装 Conductor。请使用 0.43.0 Apple 芯片版。
+本例需要在 Mac 上安装 Conductor。请使用 0.43.1 Apple 芯片版。
 
 Codex 在正确的线程回复了，但还有一项测试失败。这个 macOS 本地 Conductor [验收图解](preview/review/README.zh-CN.md)展示如何核对回复、找出改动并查看下一次测试结果。
 

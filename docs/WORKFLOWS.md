@@ -8,7 +8,7 @@ Use [one installation prompt](../INSTALL.md) for Apple silicon Macs, Windows x64
 
 ## Mac plugin
 
-Install the [signed 0.43.0 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
+Install the [signed 0.43.1 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
 
 **Codex**
 
@@ -76,7 +76,11 @@ The page listens on this computer only. Each command needs a key stored in your 
 
 Ten templates come unchanged from [paperclipai/companies](https://github.com/paperclipai/companies) `514503b`, each with its MIT licence. Their run order, acceptance checks and material field are our reading and are marked as inferred. Packages that are larger than 12 roles or not under MIT are not bundled. Import those with **Import a template or steps**. Template results vary by model and have not been verified individually. See [the complete licenses](WORKFLOW-LICENSES.txt). Rebuild the list with `scripts/workflow-templates.mjs`.
 
-**Live from GitHub** reads GitHub when you open it and lists role collections, popular systems and projects created in the last 90 days, or searches by words or address. Each entry shows stars, licence and last update.
+**Popular workflows in chat** uses the [n8n public workflow catalog](https://n8n.io/workflows/). Each MCP lookup makes a fresh request. It samples up to two high-view agent templates per topic across six topics, or up to six for an explicit public search. Only published graphs with 3–14 connected main steps are eligible. The result favors recent views, then total views and distinct topics. These figures describe attention within the sample. The source defines its own refresh interval. A repeat can return the same workflows.
+
+Use `canvas_template_online` with `{"kind":"trending"}`. Read `found.workflows` for main edges, output ports, a Mermaid chart, view counts and a source link. `found.at` records lookup time in Unix milliseconds. Connections to models or tools are omitted. No external code, credentials, node configurations or schedules are imported. Offline and incomplete results are reported. Older callers using `systems` or `roles` now get workflows. Consumers must migrate from `found.projects`. Workflow search requires 0.43.1 or newer.
+
+The separate manual browser **Live from GitHub** reads GitHub when you open it and lists role collections, popular systems and projects created in the last 90 days, or searches by words or address. Each entry shows stars, licence and last update.
 
 - Projects with role files (`agents/*.md` and similar) or Agent Companies packages can be imported. Choose up to 12 roles in working order. The text is read at one exact commit and saved with its address and licence. Nothing from the project is installed or run.
 - The files rarely state an order, so the order is marked as inferred. A model named in a file is listed but never selected for you.
@@ -206,6 +210,6 @@ ChatGPT and Claude on the web cannot reach this local server. Remote access need
 | `canvas_workflow_run_here` | Start a run that this chat performs, by workflow ID or template code |
 | `canvas_workflow_report` | Report a role's state, reasoning summary, result and applied settings |
 | `canvas_template_search`, `canvas_template_use` | Find a template by code or words, or add it to the library |
-| `canvas_template_online` | List or search open source agent projects on GitHub |
+| `canvas_template_online` | Find current agent workflows and chart their main steps from the n8n catalog |
 
 [Server](../src-tauri/src/workflow_mcp.rs) · [Storage](../src-tauri/src/workflow_store.rs) · [Editor](../src/WorkflowStudio.tsx) · [End-to-end test](../tests/workflows.spec.ts) · [Component decisions](REUSE.md#workflows)

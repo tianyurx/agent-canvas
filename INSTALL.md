@@ -2,7 +2,7 @@
 
 [简体中文](docs/INSTALL.zh-CN.md) · [Checksums](SHA256SUMS.txt) · [Privacy](docs/PRIVACY.md)
 
-**0.43.0 · Apple silicon Mac, Windows x64 and Ubuntu 24.04 amd64**
+**0.43.1 · Apple silicon Mac, Windows x64 and Ubuntu 24.04 amd64**
 
 The Mac DMG is **signed and notarized**. Windows and Ubuntu downloads have detached OpenPGP signatures. The MSI lacks Authenticode and the DEB in the ZIP has no embedded signature. When you ask a local chat to install, it verifies the package and proceeds with a fresh installation. System or client permission prompts may still appear.
 
@@ -16,11 +16,13 @@ Automatic setup checks start enabled. Installed clients may contact their provid
 
 On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, paste this into your local Codex or Claude Code chat.
 
-> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, install Agent Canvas and connect MCP to this client. Test MCP. Based on this chat, recommend three workflows from the local library. Show three popular GitHub agent projects by stars. Save the best local match and open its team diagram in my browser without running it.
+> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, install Agent Canvas, and connect and test MCP in this client. Recommend three local workflows based on this chat and look up three popular agent workflows now. Draw all six workflow charts here. Save only the best local match and open it in the full Agent Canvas workflow editor in my browser without running it. Show how to edit or build my own team and save locally without signing in.
 
 [Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). Use the plugin on Mac or register the installed MCP executable directly on Windows or Ubuntu. Use just one connection. A new chat may be needed before tools appear.
 
-Your chat shows local templates alongside popular GitHub projects ranked by stars. The browser opens one saved local team with its roles and dependencies. Browse **Template library → Live from GitHub → Popular systems** for more. GitHub receives public topic queries only. If it is unavailable, the local preview still works.
+Compare [three team diagrams](https://github.com/tianyurx/agent-canvas/blob/main/integrations/chat-plugin/plugins/agent-canvas/skills/agent-canvas-workflows/references/diagrams.md) in chat, with text arrows where needed. With a workflow-aware MCP, your chat draws three more charts from a fresh n8n workflow search and links to the originals. The full workflow editor opens in your browser. In **Roles**, change the team or its dependencies. **Run and results** shows progress and outputs. **Versions** keeps previous edits. Desktop 0.43.1 includes live workflow search. Keep the local diagrams if workflow search is unavailable.
+
+Try “Add a reviewer before delivery” or “Build my own team for a weekly report.” Ask to save the workflow on this device. Reopen it in **Workflows**, or use **Export file** for a backup. No Agent Canvas sign-in required.
 
 To start a run, say “Run **research-brief** with Agent Canvas” and add a question and materials. Running uses your chat quota. Keep the chat open for live progress.
 
@@ -47,11 +49,11 @@ For manual setup inside Claude Code, use these commands instead.
 /plugin install agent-canvas@agent-canvas
 ```
 
-[Workflow guide for both clients](docs/WORKFLOWS.md) · [Try the demo without installing](https://canvas.playrill.app/Agent-Canvas.html)
+[Workflow guide for both clients](docs/WORKFLOWS.md)
 
 ## Windows x64 · PowerShell
 
-[Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Windows-x64.zip) · Unsigned MSI
+[Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Windows-x64.zip) · Unsigned MSI
 
 **1. Download and verify**
 
@@ -66,15 +68,15 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem -or
 $folder = Join-Path ([IO.Path]::GetTempPath()) ('canvas-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $folder | Out-Null
 $archive = Join-Path $folder 'canvas.zip'
-Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Windows-x64.zip' -OutFile $archive
-if ((Get-Item -LiteralPath $archive).Length -ne 8804584 -or
-    (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne 'b9c9bcb8fe571bdb80022e9593c234adf946e271a0988fe3381b8340ff6d4dd4') {
+Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Windows-x64.zip' -OutFile $archive
+if ((Get-Item -LiteralPath $archive).Length -ne 8319254 -or
+    (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne 'fac63aaef78efe275b2f76574998cae0cbc8ea739222dd9371d670ec938d8438') {
     throw 'ZIP verification failed'
 }
 Expand-Archive -LiteralPath $archive -DestinationPath $folder
-$candidate = Join-Path $folder 'Agent-Canvas-0.43.0-Windows-x64/Agent-Canvas-0.43.0-Windows-x64.msi'
-if ((Get-Item -LiteralPath $candidate).Length -ne 8937472 -or
-    (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash -ne '4c78767f8806fa18a824aa2ef552c5dbb99460ca3762007c0eec9b7070378d87') {
+$candidate = Join-Path $folder 'Agent-Canvas-0.43.1-Windows-x64/Agent-Canvas-0.43.1-Windows-x64.msi'
+if ((Get-Item -LiteralPath $candidate).Length -ne 8454144 -or
+    (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash -ne '0be99e2b583f3594daf516ed0a4df9fab9c836dc895a18ed25e60f78c7d572fd') {
     throw 'MSI verification failed'
 }
 Write-Host "Verified unsigned MSI at $candidate"
@@ -85,7 +87,7 @@ return $candidate
 **2. Install after review**
 
 ```powershell
-if (!$canvasMsi -or (Get-FileHash -Algorithm SHA256 -LiteralPath $canvasMsi).Hash -ne '4c78767f8806fa18a824aa2ef552c5dbb99460ca3762007c0eec9b7070378d87') {
+if (!$canvasMsi -or (Get-FileHash -Algorithm SHA256 -LiteralPath $canvasMsi).Hash -ne '0be99e2b583f3594daf516ed0a4df9fab9c836dc895a18ed25e60f78c7d572fd') {
     throw 'Stop and verify the download again'
 }
 if ((Read-Host 'Install unsigned Agent Canvas? Type INSTALL to continue') -ceq 'INSTALL') {
@@ -96,7 +98,7 @@ if ((Read-Host 'Install unsigned Agent Canvas? Type INSTALL to continue') -ceq '
 
 ## Ubuntu 24.04 amd64 · Bash
 
-[Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Ubuntu-24.04-amd64.zip) · Unsigned DEB
+[Download ZIP](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Ubuntu-24.04-amd64.zip) · Unsigned DEB
 
 Requires curl and unzip. **1. Download and verify**
 
@@ -111,13 +113,13 @@ canvas_fetch_042() (
   umask 077
   folder=$(mktemp -d /tmp/agent-canvas.XXXXXXXX) || exit 1
   cd "$folder" || exit 1
-  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-Ubuntu-24.04-amd64.zip' || exit 1
-  test "$(stat -c %s canvas.zip)" = 8733192 || exit 1
-  echo '8915b9875821a37426cab167c4ff92a2adcb802522358d8bc60e4df7adb894c6  canvas.zip' | sha256sum -c - >&2 || exit 1
+  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-Ubuntu-24.04-amd64.zip' || exit 1
+  test "$(stat -c %s canvas.zip)" = 8255454 || exit 1
+  echo 'e009149b74aa520ff38f04816dff080b3af8df993c67115bb97821868eb755b8  canvas.zip' | sha256sum -c - >&2 || exit 1
   unzip -q canvas.zip || exit 1
-  file='Agent-Canvas-0.43.0-Ubuntu-24.04-amd64/Agent-Canvas-0.43.0-Ubuntu-24.04-amd64.deb'
-  test "$(stat -c %s "$file")" = 8630716 || exit 1
-  echo "d7c7b98b607c658e89dd2c818d8d1c34accd7fa18bfd21811756774c9a4b84b9  $file" | sha256sum -c - >&2 || exit 1
+  file='Agent-Canvas-0.43.1-Ubuntu-24.04-amd64/Agent-Canvas-0.43.1-Ubuntu-24.04-amd64.deb'
+  test "$(stat -c %s "$file")" = 8154918 || exit 1
+  echo "ef972a4dd728070f9e2a5be10b1fa34ca373aa5ab492e2979c305e320d97a010  $file" | sha256sum -c - >&2 || exit 1
   printf '%s\n' "$folder/$file"
 )
 canvas_deb=$(canvas_fetch_042)
@@ -130,7 +132,7 @@ canvas_deb=$(canvas_fetch_042)
 (
   set -eu
   test -n "${canvas_deb:-}"
-  echo "d7c7b98b607c658e89dd2c818d8d1c34accd7fa18bfd21811756774c9a4b84b9  $canvas_deb" | sha256sum -c -
+  echo "ef972a4dd728070f9e2a5be10b1fa34ca373aa5ab492e2979c305e320d97a010  $canvas_deb" | sha256sum -c -
   read -r -p 'Install unsigned Agent Canvas? Type INSTALL to continue: ' answer
   if [ "$answer" = INSTALL ]; then sudo apt install "$canvas_deb"; fi
 )
@@ -138,7 +140,7 @@ canvas_deb=$(canvas_fetch_042)
 
 ## macOS · Apple Silicon · zsh / Bash
 
-[Download DMG](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-macOS-arm64.dmg) · Developer ID signed and notarized
+[Download DMG](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-macOS-arm64.dmg) · Developer ID signed and notarized
 
 Use a native Apple Silicon terminal. The first block verifies the DMG and the app, then ejects the image. The second installs in ~/Applications and stops if a copy already exists there or in /Applications. To install manually, open the verified DMG, drag the app to Applications and eject the volume.
 
@@ -153,16 +155,16 @@ canvas_fetch_mac_043() (
   umask 077
   dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-canvas.XXXXXXXX") || exit 1
   cd "$dir" || exit 1
-  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.0/Agent-Canvas-0.43.0-macOS-arm64.dmg' || exit 1
-  test "$(stat -f %z canvas.dmg)" = 8797842 || exit 1
-  echo '14bee85a6a47e9043e4cea2240c1a659dc9fff482fa099f80e54748add0b9a82  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
+  curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.1/Agent-Canvas-0.43.1-macOS-arm64.dmg' || exit 1
+  test "$(stat -f %z canvas.dmg)" = 8838239 || exit 1
+  echo '6fdfd2c11e074e34c7c6b0dfefd35dcfa313d135b420c466319f2236c5314c61  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
   spctl --assess --type open --context context:primary-signature -vv canvas.dmg >&2 || exit 1
   mkdir volume || exit 1
   hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
   trap 'hdiutil detach -quiet "$dir/volume"' EXIT
   app='volume/Universal Agent Canvas.app'
-  test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 19357424 || exit 1
-  echo '4de8f7b8bc586ddf84527d48f9593d89384a2abe03eaecfd3e407dfcfb842f6f  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
+  test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 19456048 || exit 1
+  echo '32599000e7d144e4613b0691d6023d8ab3b006b163fa5624a370e0286dca6823  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
   codesign --verify --deep --strict "$app" || exit 1
   spctl --assess --type execute -vv "$app" >&2 || exit 1
   hdiutil detach -quiet "$dir/volume" || exit 1
@@ -181,7 +183,7 @@ canvas_dmg=$(canvas_fetch_mac_043)
   test -n "${canvas_dmg:-}" || exit 1
   dir=$(dirname "$canvas_dmg")
   cd "$dir" || exit 1
-  echo '14bee85a6a47e9043e4cea2240c1a659dc9fff482fa099f80e54748add0b9a82  canvas.dmg' | shasum -a 256 -c - || exit 1
+  echo '6fdfd2c11e074e34c7c6b0dfefd35dcfa313d135b420c466319f2236c5314c61  canvas.dmg' | shasum -a 256 -c - || exit 1
   name='Universal Agent Canvas.app'
   dst="$HOME/Applications/$name"
   for existing in "$dst" "/Applications/$name"; do
@@ -193,7 +195,7 @@ canvas_dmg=$(canvas_fetch_mac_043)
   [ "$answer" = INSTALL ] || exit 0
   hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
   trap 'hdiutil detach -quiet "$dir/volume"' EXIT
-  echo '4de8f7b8bc586ddf84527d48f9593d89384a2abe03eaecfd3e407dfcfb842f6f  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
+  echo '32599000e7d144e4613b0691d6023d8ab3b006b163fa5624a370e0286dca6823  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
   codesign --verify --deep --strict "volume/$name" || exit 1
   spctl --assess --type execute -vv "volume/$name" || exit 1
   mkdir -p "$HOME/Applications" || exit 1
