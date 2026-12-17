@@ -1,6 +1,8 @@
 {
   "name": "agent-canvas-me",
-  "version": "0.5.1",
-  "description": "Draft your Agent Canvas Me creator page in chat and send it to your web studio with a one-time pairing code.",
-  "author": {"name": "Agent Canvas"}
+  "version": "0.6.0",
+  "description": "Draft your Agent Canvas Me creator page in chat, connect your account with one click, and prepare replies to inquiries and orders that you send yourself.",
+  "author": {
+    "name": "Agent Canvas"
+  }
 }
