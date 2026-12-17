@@ -10,6 +10,25 @@ for(const lang of ['en','zh-CN'])for(const id of officialIds){
   const path='../templates/teams/canvas/'+id+'/v1.'+lang+'.json'
   files[path]=readFileSync(new URL(path,import.meta.url),'utf8')
 }
+test('test the opening before publishing without changing the script team',()=>{
+  for(const lang of ['en','zh-CN']){
+    const examples=builtIns(files,lang), all=catalog(examples,[],[],[],lang==='zh-CN')
+    const best=q=>rankTeams(q,all)[0]?.item
+    for(const q of ['帮我预审短视频开头','抖音 2 秒跳出率','Check short video retention','Test three TikTok video hooks']){
+      const candidate=best(q)
+      assert.equal(candidate.match,'opening-review')
+      assert.doesNotThrow(()=>compileTeam(candidate.people))
+    }
+    assert.equal(best('写一个短视频分镜').match,'short-video')
+    assert.equal(best('short video storyboard').match,'short-video')
+    assert.notEqual(best('website bounce rate')?.match,'opening-review')
+    for(const q of ['预审短视频开头','Test three TikTok video hooks'])assert.equal(teamIntent(q,false)?.kind,'pick')
+    const doc=examples.find(d=>d.name==='opening-review')
+    assert.deepEqual(doc.parts.map(p=>p.after),[[],['p1'],['p2'],['p3']])
+    assert.deepEqual(doc.permissions,[])
+    assert.deepEqual(editable(doc).targets,[null,null,null,null])
+  }
+})
 const docs=builtIns(files,'en'),items=catalog(docs,[],[],[],false),base=items.find(t=>t.match==='opus-astra')
 const team={name:'Checkout',people:expandGroups(base.people,true)}
 const {steps}=compileTeam(team.people)

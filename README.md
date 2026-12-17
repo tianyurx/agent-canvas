@@ -93,9 +93,11 @@ Did Alphabet’s free cash flow grow as fast as revenue? The lead sets the repor
 
 For a different company, copy the template, update the question and replace the company data. Keep the roles and review criteria. The example uses historical data. The browser preview makes no model calls.
 
-[Explore the four roles](https://canvas.playrill.app/templates.html#canvas/google-equity) · [Illustrated guide](docs/team-runs/README.md) · [Browse 9 templates](https://canvas.playrill.app/templates.html) · [Simulated backtest](https://canvas.playrill.app/templates.html#canvas/equity-lab)
+[Explore the four roles](https://canvas.playrill.app/templates.html#canvas/google-equity) · [Illustrated guide](docs/team-runs/README.md) · [Browse 10 templates](https://canvas.playrill.app/templates.html) · [Simulated backtest](https://canvas.playrill.app/templates.html#canvas/equity-lab)
 
-Browse 9 templates online. On Mac, Windows or Ubuntu, open the Google template in 0.42.20 EA1 to run the team now or schedule it for later.
+Browse 10 templates online. On Mac, Windows or Ubuntu, open the Google template in 0.42.20 EA1 to run the team now or schedule it for later.
+
+**[Short video · The first 2 seconds](https://canvas.playrill.app/templates.html#canvas/opening-review)** · Test three openings against your original, then check the result after posting. In 0.42.20 EA1, download and import the JSON. You supply the clips and metrics.
 
 ### See how your agents connect
 

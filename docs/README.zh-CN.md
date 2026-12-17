@@ -93,9 +93,11 @@ Alphabet 的自由现金流增速跟上营收了吗？负责人先确定年报�
 
 换家公司时，复制模板，更新问题和企业资料，沿用分工和验收标准。案例使用历史数据，网页预览不调用模型。
 
-[在线查看四个角色](https://canvas.playrill.app/templates-zh.html#canvas/google-equity) · [操作图解](team-runs/README.zh-CN.md) · [查看 9 套模板](https://canvas.playrill.app/templates-zh.html) · [模拟回测](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab)
+[在线查看四个角色](https://canvas.playrill.app/templates-zh.html#canvas/google-equity) · [操作图解](team-runs/README.zh-CN.md) · [查看 10 套模板](https://canvas.playrill.app/templates-zh.html) · [模拟回测](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab)
 
-网页模板库提供 9 套模板。在 Mac、Windows 或 Ubuntu 的 0.42.20 EA1 中打开 Google 模板，就能立即运行整支团队，或安排定时重跑。
+网页模板库提供 10 套模板。在 Mac、Windows 或 Ubuntu 的 0.42.20 EA1 中打开 Google 模板，就能立即运行整支团队，或安排定时重跑。
+
+**[短视频开头预审 · 前 2 秒](https://canvas.playrill.app/templates-zh.html#canvas/opening-review)** · 原片和三个新开头，哪一个值得保留？先盲看，再用真实留存核对。0.42.20 EA1 请下载并导入 JSON，片段和后台数据由你提供。
 
 ### 看清 Agent 之间的关系
 

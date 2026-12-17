@@ -6,6 +6,8 @@
 
 **[团队模板库](https://canvas.playrill.app/templates-zh.html)** · 选案例、看分工，复制简报到 **Next up → Projects**。[试试 AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) · [通过 PR 投稿自己的模板](../templates/README.zh-CN.md) · [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra)（手动选模型）
 
+**[短视频开头预审 · 前 2 秒](https://canvas.playrill.app/templates-zh.html#canvas/opening-review)** · 原片和三个新开头，哪一个值得保留？先盲看，再用真实留存核对。0.42.20 EA1 请下载并导入 JSON，片段和后台数据由你提供。
+
 **[一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review)** · 一份去重结果没有重复项，却改了顺序。你会让它通过吗？先在浏览器里试做，再把两步简报粘到桌面版。 [0.42.19 EA1 图解 · 在 Canvas Chat 组队和添加监督者](preview/reviewer/README.zh-CN.md)
 
 **0.42.19 EA1** · 在 Chat 中展开执行进度和服务商提供的思考摘要。

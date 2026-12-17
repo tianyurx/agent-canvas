@@ -10,6 +10,7 @@ A web template gives a team one goal, up to four roles, a handoff order and a wa
 | [AI equity research](https://canvas.playrill.app/templates.html#canvas/equity-lab) | Have a backtester and an auditor independently verify three simulated trades. Does the result hold up after costs? | [en](teams/canvas/equity-lab/v1.en.json) |
 | [Release readiness](https://canvas.playrill.app/templates.html#canvas/release-check) | Can the reviewer reproduce a missing CSV row and confirm the fix? | [en](teams/canvas/release-check/v1.en.json) |
 | [60-second explainer](https://canvas.playrill.app/templates.html#canvas/short-video) | Do the shots support the claims in the script? | [en](teams/canvas/short-video/v1.en.json) |
+| [Short video · The first 2 seconds](https://canvas.playrill.app/templates.html#canvas/opening-review) | Would you stay for five seconds? Compare four openings without seeing the metrics. | [en](teams/canvas/opening-review/v1.en.json) |
 | [Store listing](https://canvas.playrill.app/templates.html#canvas/store-listing) | Which bag features are actually documented? | [en](teams/canvas/store-listing/v1.en.json) |
 | [Pricing study](https://canvas.playrill.app/templates.html#canvas/pricing-study) | When does the cheapest plan change with team size? | [en](teams/canvas/pricing-study/v1.en.json) |
 | [Feedback triage](https://canvas.playrill.app/templates.html#canvas/feedback-triage) | Which reports describe the same bug? What still needs evidence? | [en](teams/canvas/feedback-triage/v1.en.json) |

@@ -10,6 +10,7 @@
 | [AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) | 回测员和复核员独立计算三笔模拟交易，扣费后能否过关？ | [中文](teams/canvas/equity-lab/v1.zh-CN.json) |
 | [软件发布验收](https://canvas.playrill.app/templates-zh.html#canvas/release-check) | 能否复现 CSV 漏掉最后一行的问题，确认修复是否有效？ | [中文](teams/canvas/release-check/v1.zh-CN.json) |
 | [60 秒视频策划](https://canvas.playrill.app/templates-zh.html#canvas/short-video) | 哪个镜头能证明口播中的每一条结论？ | [中文](teams/canvas/short-video/v1.zh-CN.json) |
+| [短视频开头预审 · 前 2 秒](https://canvas.playrill.app/templates-zh.html#canvas/opening-review) | 先隐藏数据，看完四个开头，你愿意留下五秒吗？ | [中文](teams/canvas/opening-review/v1.zh-CN.json) |
 | [电商商品上新](https://canvas.playrill.app/templates-zh.html#canvas/store-listing) | 哪些卖点有背包规格表支持？ | [中文](teams/canvas/store-listing/v1.zh-CN.json) |
 | [竞品定价调研](https://canvas.playrill.app/templates-zh.html#canvas/pricing-study) | 团队规模变大后，哪个套餐更省？ | [中文](teams/canvas/pricing-study/v1.zh-CN.json) |
 | [用户反馈分诊](https://canvas.playrill.app/templates-zh.html#canvas/feedback-triage) | 哪些反馈可能是同一问题？还需要什么证据？ | [中文](teams/canvas/feedback-triage/v1.zh-CN.json) |

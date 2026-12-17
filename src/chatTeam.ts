@@ -69,6 +69,7 @@ const terms:Record<string,RegExp>={
   'feedback-triage':/用户反馈|归类反馈|客诉|工单|反馈分流|customer comments|user reviews|support tickets?|feedback|bug triage/i,
   'pricing-study':/定价|调价|价格调研|付费意愿|比价|price[s]?|pricing|willingness to pay/i,
   'release-check':/发版|发布检查|上线前|上线验收|发布验收|rollout|release|launch readiness|preflight/i,
+  'opening-review':/(?:2|两|二)\s*(?:秒|s)\s*跳出|(?:5|五)\s*秒\s*(?:留存|完播)|(?:短视频|抖音|片头|视频开头).{0,12}(?:预审|盲测|划走|留存|开头测试)|(?:预审|盲测|对比|测试).{0,12}(?:片头|视频开头|短视频开头|抖音开头)|(?:shorts?|reels?|tiktok|video|douyin).{0,24}(?:retention|swipe|hook test|opening review|early exits?)|(?:test|review|compare).{0,20}(?:video hooks?|video openings?)|2[- ]?(?:s|seconds?) (?:swipe|skip|bounce)/i,
   'short-video':/短视频|短片|分镜|短剧|脚本拍摄|storyboard|tiktok|\breels?\b|short[- ](?:form|video|clip)/i,
   'store-listing':/商店页|应用商店|上架文案|商品详情|商品页|app store|product page|listing|store page/i,
   'dual-review':/一个做.{0,3}一个审|监督者|独立复核|让\s*b\s*(?:检查|复核)\s*a|one builds|independent reviewer|(?:have|let) b (?:check|review) a/i,
@@ -95,7 +96,7 @@ export function rankTeams(raw:string,items:Candidate[]){
     const explicit=q.includes(name)
     const domain=item.origin==='example'?terms[item.match]?.exec(q)?.[0]:''
     const role=item.parts?.find(p=>p.title.length>=3&&q.includes(p.title.toLowerCase()))?.title
-    const score=explicit?10:last&&item.origin==='personal'?8:domain?(item.match==='google-equity'?6:5):role?3:0
+    const score=explicit?10:last&&item.origin==='personal'?8:domain?(item.match==='opening-review'?7:item.match==='google-equity'?6:5):role?3:0
     return score?[{item,score,why:explicit?item.name:domain||role||item.name}]:[]
   }).sort((a,b)=>b.score-a.score).slice(0,3)
 }
@@ -132,6 +133,7 @@ export function teamIntent(text:string,active:boolean){
   const add=/^(?:给|add (?:a )?child (?:to|under) )([a-z]\w*)\s*(?:加(?:一个|一名)?下级|添加子节点)?$/i.exec(q)
   if(active&&add)return {kind:'add' as const,id:add[1]}
   if(/^(?:查看|浏览)?(?:团队)?模板库$|^(?:list |show )?(?:team )?templates$/i.test(q))return {kind:'browse' as const}
+  if(terms['opening-review'].test(q)&&/^(?:预审|盲测|对比|测试|test |compare )/i.test(q))return {kind:'pick' as const}
   if(terms['dual-review'].test(q)||topic||domain&&/^(?:帮我|请|验证|分析|做|研究|规划|检查|plan|help|check|verify|research|prepare|review|make|build|create|draft|study)/i.test(q))
     return {kind:'pick' as const}
 }

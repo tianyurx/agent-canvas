@@ -17,7 +17,7 @@ const json=doc=>JSON.stringify(doc)
 const custom={publisher:'work-shop',name:'team_42',version:1,category:'research',goal:'Example',description:'Team',language:'en'}
 for(const language of ['en','zh-CN'])test('shipped files and reviewed copies match the shared format · '+language,async()=>{
   const docs=builtIns(files,language)
-  assert.equal(docs.length,9)
+  assert.equal(docs.length,10)
   const other=builtIns(files,language==='en'?'zh-CN':'en')
   for(const [i,d] of docs.entries()){
     assert.equal(d.language,language)

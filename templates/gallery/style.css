@@ -87,3 +87,4 @@ textarea{resize:vertical;min-height:64px}label{display:block;min-width:0;font-si
 .body .notice{font-size:13px;color:var(--purple)}
 .bottom .notice:empty{display:none}
 @media(max-height:490px){dialog[open]{display:block}.body{overflow:visible}}
+#view button[aria-pressed="true"]{background:var(--purple);color:white;border-color:var(--purple)}

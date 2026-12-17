@@ -22,7 +22,7 @@ const labels={all:t('All','全部'),research:t('Research','研究'),engineering:
   content:t('Content','内容'),commerce:t('Commerce','电商'),operations:t('Operations','运营'),
   other:t('Other','其他'),local:t('On this device','本机收藏')}
 const kindNames={analysis:'分析',design:'设计',code:'开发',writing:'撰写',debug:'排查',review:'审核',general:'通用'}
-const examples=['google-equity','equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage','opus-astra','dual-review']
+const examples=['google-equity','equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage','opus-astra','dual-review','opening-review']
 const order=v=>v.publisher==='canvas'?examples.indexOf(v.name):99
 const pretty=v=>JSON.stringify(v,null,2)+'\n'
 const localKey='canvas.team.v1/'
@@ -61,13 +61,15 @@ function localized(){
 const library=localized()
 const icons=[
  'M3 3v18h18M6 15l5-6 4 3 6-8m-5 0h5v5',
+ 'M3 3v18h18M6 15l5-6 4 3 6-8m-5 0h5v5',
  'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-5',
  'M2 6q0-2 2-2h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2zM10 8l6 4-6 4z',
  'M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4',
  'M3 3h9l10 10-9 9L3 12zM7 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
  'M3 4h18v13H10l-6 4v-4H3zM7 9h10M7 12h6',
  'M9 3h6v5H9zM12 8v5M4 17v-4h16v4M12 13v4M2 17h4v4H2zM10 17h4v4h-4zM18 17h4v4h-4z',
- 'M3 4h15v6M3 4v16h6M6 8h7M6 12h3M21 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0M14 16l1.5 1.5 2.5-3'
+ 'M3 4h15v6M3 4v16h6M6 8h7M6 12h3M21 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0M14 16l1.5 1.5 2.5-3',
+ 'M3 5h18v14H3zM9 9l6 3-6 3zM7 2v3m10-3v3'
 ]
 function vector(tag,attrs){
   const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
@@ -226,6 +228,31 @@ function reviewExercise(){
   quiz.append(title,prompt,actions,answer)
   return quiz
 }
+function openingExercise(){
+  const box=el('section','box')
+  box.setAttribute('aria-labelledby','opening-question')
+  const prompt=el('strong','',t('Try it · Which first frame would you keep?', '试一试 · 哪个首帧能让你停下来？'))
+  prompt.id='opening-question'
+  const actions=el('div','actions')
+  const answer=el('p','')
+  answer.setAttribute('role','status')
+  const choices=[
+    [t('A · Logo','A · 标志'),t('A familiar brand might help a regular. A new viewer still needs to see the problem.','老观众可能认出品牌。新观众还看不到问题。')],
+    [t('B · Where did row 100 go?','B · 第 100 行去哪了？'),t('The question is clear even on mute. By second 5, show what went missing.','静音也能读懂问题。第 5 秒前要让人看到缺的那一行。')],
+    [t('C · 100 rows in, 99 out','C · 导入 100 行，导出 99 行'),t('The mismatch is visible at once. Keep both counts readable on a phone.','首帧就能看到差异。检查手机上能否看清两个数字。')],
+    [t('D · Missing row highlighted','D · 高亮缺行位置'),t('A highlight needs context. Show the original row beside the export so viewers can verify it.','单独的高亮可能让人困惑。把原表和导出结果并排放，方便核对。')]
+  ]
+  for(const [label,hint] of choices){
+    const pick=button(label,()=>{
+      for(const b of actions.children)b.setAttribute('aria-pressed',String(b===pick))
+      answer.textContent=hint
+    })
+    pick.setAttribute('aria-pressed','false')
+    actions.append(pick)
+  }
+  box.append(prompt,el('p','',t('Sample CSV export. Pick a shot for editing feedback. No real audience data.','模拟 CSV 导出。点选一版查看剪辑建议，结果不代表真实观众。')),actions,answer)
+  return box
+}
 function detail(v,source){
   if(source!=='library'&&location.hash.includes('/'))setHash('')
   const dialog=$('view'),body=$('detail'),actions=$('reviewActions')
@@ -236,6 +263,10 @@ function detail(v,source){
   body.replaceChildren(title,info,el('p','',v.description))
   if(!isOfficial(v,source))body.append(el('p','caution',t('The file names its author. Check every instruction for unsafe requests before copying.','作者名由文件提供。复制前请逐条检查指令，拒绝索取隐私或要求越权的内容。')))
   if(isOfficial(v,source)&&v.name==='dual-review'&&v.version===1)body.append(reviewExercise())
+  if(isOfficial(v,source)&&v.name==='opening-review'&&v.version===1){
+    body.append(openingExercise(),el('p','',t('Using 0.42.20 EA1? Download the JSON and import it. This team guides the review. Video cuts and real metrics come from you.',
+      '使用 0.42.20 EA1 时，请下载 JSON 后导入。模板负责分工，片段和后台数据由你提供。')))
+  }
   const brief=makeBrief(v)
   const where=t('In the desktop app, open Next up → Projects, select a saved project and paste into Project brief. Review the breakdown, accounts and permissions before assigning.','在桌面版打开 Next up → Projects，选一个已保存的项目，把简报粘到 Project brief。分派前核对拆分结果、账号和权限。')
   body.append(el('p','box',brief?where:t('This plan cannot be represented exactly as a brief. Use the full JSON or set up the roles manually.','这套分工无法完整转换成简报。请保留 JSON 或按下方分工手动设置。')),

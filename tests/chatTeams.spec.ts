@@ -77,7 +77,7 @@ test('negative and help turns stay read-only, new graph remains editable on a sm
   await hit(button(p,'Undo edit'))
   await expect(panel(p)).toContainText('3 agents')
   await hit(button(p,'Library'))
-  await expect(panel(p).getByRole('button',{name:/Built in/})).toHaveCount(9)
+  await expect(panel(p).getByRole('button',{name:/Built in/})).toHaveCount(10)
   expect(await panel(p).evaluate(x=>x.scrollWidth<=x.clientWidth+1)).toBe(true)
   expect(await turns(p)).toEqual([])
 })

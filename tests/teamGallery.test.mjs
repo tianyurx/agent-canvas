@@ -11,7 +11,7 @@ const amend=change=>{
 }
 
 test('each published starter has matching locales and a usable project brief',()=>{
-  for(const name of ['equity-lab','feedback-triage','dual-review','opus-astra','pricing-study','release-check','short-video','store-listing']){
+  for(const name of ['opening-review','google-equity','equity-lab','feedback-triage','dual-review','opus-astra','pricing-study','release-check','short-video','store-listing']){
     const pair=rows.filter(v=>v.publisher==='canvas'&&v.name===name&&v.version===1)
     assert.deepEqual(pair.map(v=>v.language).sort(),['en','zh-CN'])
     assert.deepEqual(pair[0].parts.map(p=>p.after),pair[1].parts.map(p=>p.after))

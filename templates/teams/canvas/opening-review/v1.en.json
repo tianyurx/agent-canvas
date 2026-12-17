@@ -1,0 +1,52 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "opening-review",
+  "version": 1,
+  "language": "en",
+  "category": "content",
+  "title": "Short video · The first 2 seconds",
+  "description": "Which opening would make you stay? Compare three edits with the original, record the first reason to swipe and check your choice against real retention later.",
+  "goal": "Test a short video before posting. Sample only: a CSV preview drops its last row. The original opens on a logo. Use approved clips only. No uploads or publishing.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Opening editor",
+      "kind": "design",
+      "instruction": "Draft three alternatives: show the missing row, ask where it went or show a row count. Keep the rest fixed. Shuffle the four cuts. Hand over only the first 2s with neutral IDs.",
+      "acceptance": "No titles, post metrics or later footage. Label scripts as drafts.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Blind viewer",
+      "kind": "analysis",
+      "instruction": "Watch only the 2s cuts as a newcomer, a muted viewer and a regular. For each, record stay or swipe, time and a visible or audible cue. Freeze these votes.",
+      "acceptance": "Separate simulations from measurements. Flag missing clips.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Five-second check",
+      "kind": "review",
+      "instruction": "Now check the first 5s. Did the promised evidence appear? Keep early exits. Rank by fewer 2s exits, then more 5s stays. Keep ties. Suggest one timed edit.",
+      "acceptance": "Lock the choice before seeing results. No view forecasts.",
+      "after": [
+        "p2"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Results analyst",
+      "kind": "analysis",
+      "instruction": "After manual release, match the exact cut, post and observation window. Record actual 2s skips and 5s retention separately. Compare with prior posts.",
+      "acceptance": "Missing data stays pending. Report gaps in percentage points.",
+      "after": [
+        "p3"
+      ]
+    }
+  ]
+}

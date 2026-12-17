@@ -37,7 +37,7 @@ function recipe(job:string){
   // Persisted v1 role references must exist even before a preview mounts.
   const sizes:Record<typeof officialIds[number],number>={
     'google-equity':4,'equity-lab':4,'feedback-triage':3,'pricing-study':3,'release-check':4,
-    'short-video':4,'store-listing':4,'opus-astra':4,'dual-review':2,
+    'short-video':4,'opening-review':4,'store-listing':4,'opus-astra':4,'dual-review':2,
   }
   return officialIds.some(name=>[0,1,2,3].some(i=>i<sizes[name]&&name+'.'+i===job))
 }
