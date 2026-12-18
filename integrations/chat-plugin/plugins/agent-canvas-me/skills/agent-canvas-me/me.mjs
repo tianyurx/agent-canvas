@@ -5,9 +5,11 @@
 //   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, open preview
 //   node me.mjs inbox                 messages waiting for a reply
 //   node me.mjs reply-draft < {"id":"...","draft":"..."}      save a reply draft for the creator to send
-//   node me.mjs open [studio|preview|inbox|public]   (default studio)
+//   node me.mjs orders                paid orders waiting for delivery, with the buyer's request
+//   node me.mjs delivery-draft < {"id":"...","draft":"..."}   save a delivery draft for the creator to deliver
+//   node me.mjs open [studio|preview|inbox|public|orders]   (default studio)
 //   node me.mjs disconnect            forget the local token
-// It never publishes and never sends anything to a visitor: the creator does that in the browser.
+// It never publishes, never sends anything to a visitor and never delivers an order: the creator does that in the browser.
 import {readFileSync, writeFileSync, mkdirSync, rmSync, existsSync} from 'node:fs'
 import {homedir, platform} from 'node:os'
 import {join} from 'node:path'
@@ -83,6 +85,7 @@ async function connect() {
 
 // What the chat should do next, from the account state. Printed after connect and status.
 function next(d) {
+  if (d.orders_to_deliver) return `NEXT: ${d.orders_to_deliver} paid order(s) are waiting for delivery. Tell the creator so in one line, then start step 6 of the skill right away: run orders, read each request, make the deliverable, self-check it, and save it as a delivery draft for the creator to check and deliver.`
   if (!d.draft) return 'NEXT: This account has no page yet. Do not just link the studio and do not ask a list of questions first: write a complete first draft now (step 1 of the skill: from this chat, an earlier draft and what you already know about the creator), check it, show it, and ask whether to save it as their private draft.'
   if (d.waiting) return `NEXT (say this to the creator now): "${d.waiting} message(s) are waiting for a reply. Want me to prepare replies?" Then follow step 5 of the skill.`
   if (!d.published) return `NEXT (say this to the creator now): "Your page draft isn't published yet. Want me to go through it with you before you publish?" Preview: ${d.links.preview}`
@@ -92,7 +95,7 @@ function next(d) {
 async function summary() {
   const r = await api('/me/api/me/')
   const d = r.data
-  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, revision: d.revision, links: d.links})
+  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, revision: d.revision, links: d.links})
   out(next(d))
 }
 
@@ -124,10 +127,25 @@ const commands = {
     if (args.includes('--open')) browse(r.data.review)
     out(`Saved as a draft, not sent. The creator sends it from ${r.data.review}`)
   },
+  async orders() {
+    const r = await api('/me/api/orders/')
+    if (!r.data.payments) out('Payments are not turned on for this site yet, so there are no orders.')
+    else out({orders_to_deliver: r.data.to_deliver, orders_page: r.data.orders})
+  },
+  async 'delivery-draft'() {
+    const input = stdin()
+    if (!/^[0-9a-f-]{36}$/.test(input.id || '') || typeof input.draft !== 'string') die('Needs {"id": "<order id>", "draft": "<delivery text>"}.', 2)
+    const r = await api(`/me/api/orders/${input.id}/draft/`, {method: 'POST', body: {draft: input.draft}})
+    if (r.status === 404) die('That order is not waiting for delivery (already delivered, refunded or not yours).')
+    if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Keep it under 4000 characters.`)
+    if (args.includes('--open')) browse(r.data.review)
+    out(`Saved as a delivery draft, not delivered. The creator checks it and clicks Deliver at ${r.data.review}`)
+  },
   async open() {
     const me = await api('/me/api/me/')
-    const url = me.data.links[args[0] || 'studio']
-    if (!url) die('Use: open [studio|preview|inbox|public]', 2)
+    const links = {...me.data.links, orders: me.data.links.studio.replace(/studio\/$/, 'test/')}
+    const url = links[args[0] || 'studio']
+    if (!url) die('Use: open [studio|preview|inbox|public|orders]', 2)
     browse(url); out('Opened ' + url)
     out(next(me.data))
   },
@@ -137,5 +155,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, open, disconnect', 2)
 await commands[cmd]()

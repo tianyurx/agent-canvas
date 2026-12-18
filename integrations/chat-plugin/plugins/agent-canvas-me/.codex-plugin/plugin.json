@@ -1,6 +1,6 @@
 {
   "name": "agent-canvas-me",
-  "version": "0.6.6",
+  "version": "0.7.0",
   "description": "Draft your Agent Canvas Me creator page in chat, connect with one click, and prepare reply drafts for inquiries that you send yourself.",
   "author": {
     "name": "Agent Canvas"
@@ -18,7 +18,7 @@
       "Draw a portrait and banner as vector art",
       "Save a private draft and open the preview",
       "Prepare reply drafts for inquiries",
-      "Check a delivery against the service scope"
+      "Draft deliveries for paid orders and check them against the request"
     ],
     "defaultPrompt": [
       "Make my Agent Canvas Me page: a short intro, my services with prices, and a portrait and banner.",
