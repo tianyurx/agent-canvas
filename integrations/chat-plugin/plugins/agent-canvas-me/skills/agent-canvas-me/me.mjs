@@ -121,16 +121,18 @@ function next(d) {
   if (d.order_messages_waiting) return `NEXT: ${d.order_messages_waiting} buyer message(s) on paid orders are waiting for a reply. Tell the creator so in one line, then follow step 6 of the skill: run orders, read the messages, and draft replies (and any updated deliveries) for the creator to check and send.`
   if (d.orders_to_deliver) return `NEXT: ${d.orders_to_deliver} paid order(s) are waiting for delivery. Tell the creator so in one line, then start step 6 of the skill right away: run orders, read each request, make the deliverable, self-check it, and save it as a delivery draft for the creator to check and deliver.`
   if (!d.draft) return 'NEXT: This account has no page yet. Do not just link the studio and do not ask a list of questions first: write a complete first draft now (step 1 of the skill: from this chat, an earlier draft and what you already know about the creator), check it, show it, and ask whether to save it as their private draft.'
-  if (d.waiting) return `NEXT (say this to the creator now): "${d.waiting} message(s) are waiting for a reply. Want me to prepare replies?" Then follow step 5 of the skill.`
+  if (d.waiting) return `NEXT (say this to the creator now, in their language): "${d.waiting} message(s) are waiting for a reply. Want me to prepare replies?" Then follow step 5 of the skill.`
   if (!d.published) return `NEXT (say this to the creator now): "Your page draft isn't published yet. Want me to go through it with you before you publish?" Preview: ${d.links.preview}`
+  const priced = (d.draft.services || []).some((s) => s && s.price)
+  if (priced && (d.payments === 'not_set_up' || d.payments === 'verifying')) return `NEXT (say this to the creator now, in their language): "Your page is live, but buyers can't pay you yet: ${d.payments === 'verifying' ? 'Stripe is still checking your payout account. Open Orders and click Continue setup to finish it' : 'set up payouts once on the Orders page (choose your country, then Stripe asks for your details)'}. Until then visitors can only message you. Want me to open the Orders page?" If they agree, run open orders. Never fill in Stripe forms or bank details for them.`
   if (!d.draft.about) return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to add a few optional details, like the languages you work in, your skills or a couple of work samples? Buyers trust pages with them more." If they agree, follow the optional details step of the skill.'
-  return 'NEXT (say this to the creator now): "Your page is live and no messages are waiting. Want to update anything on it?"'
+  return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to update anything on it?"'
 }
 
 async function summary() {
   const r = await api('/me/api/me/')
   const d = r.data
-  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, revision: d.revision, links: d.links})
+  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, payments: d.payments || 'unknown', revision: d.revision, links: d.links})
   out(next(d))
 }
 
@@ -244,7 +246,8 @@ const commands = {
   },
   async open() {
     const me = await api('/me/api/me/')
-    const links = {...me.data.links, orders: me.data.links.studio.replace(/studio\/$/, 'test/')}
+    // Older servers don't list the Orders page; it lives next to the studio.
+    const links = {orders: me.data.links.studio.replace(/studio\/$/, 'orders/'), ...me.data.links}
     const url = links[args[0] || 'studio']
     if (!url) die('Use: open [studio|preview|inbox|public|orders]', 2)
     browse(url); out('Opened ' + url)
