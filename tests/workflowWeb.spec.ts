@@ -24,6 +24,25 @@ const studio=(p:Page)=>p.locator('.wf-dialog')
 const node=(p:Page,name:string)=>studio(p).locator('.react-flow__node',{hasText:name})
 const brief='Synthetic question: do always-on labels help novices read charts? Sample A n=40, 72% against 64%.'
 
+for(const zh of [true,false])test(`a daily report run in a chat shows the figures Canvas calculated · ${zh?'zh':'en'}`,async({page:p})=>{
+  await language(p,zh)
+  const run=await client.call('canvas_workflow_run_here',{id:'shop-daily',language:zh?'zh-CN':'en',requestId:'d1',inputs:{
+    sales:'date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n2026-12-15,Demo,B,20,1000,200,USD',
+    costs:'date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD'}})
+  // Nothing is calculated until the page is open.
+  expect(run.state).toBe('requested')
+  await p.goto(run.page.url)
+  const figures=studio(p).locator('.wf-run .wf-figures')
+  await expect(figures).toContainText('-50.00 USD')
+  await expect(figures).toContainText(zh?'缺少成本':'cost missing')
+  await expect.poll(async()=>(await client.call('canvas_workflow_status',{id:'shop-daily',runId:run.runId,receipt:run.receipt})).state).toBe('running')
+  // A run without calculated figures shows no table.
+  const plain=await client.call('canvas_workflow_run_here',{id:'release-check',requestId:'r1',inputs:{evidence:'Commit b92f. 30 rows in, 29 rows out.'}})
+  await p.goto('about:blank');await p.goto(plain.page.url)
+  await expect(studio(p).getByRole('region',{name:zh?'实时运行':'Live run'})).toBeVisible()
+  await expect(studio(p).locator('.wf-figures')).toHaveCount(0)
+})
+
 for(const zh of [true,false])test(`a run handed to a chat says who has it at each stage · ${zh?'zh':'en'}`,async({page:p})=>{
   const l=(en:string,cn:string)=>zh?cn:en
   await language(p,zh)

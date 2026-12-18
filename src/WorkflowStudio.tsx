@@ -138,6 +138,15 @@ function Inputs({workflow,change}:{workflow:Workflow;change:(w:Workflow)=>void})
   </section>
 }
 
+// A chat run shows the figures Canvas gave the chat, so the person can check the reply against them.
+function RunFigures({run,workflow}:{run:WorkflowRun;workflow:Workflow}){
+  const report=useMemo(()=>{
+    if(!run.derived?.figures)return null
+    try{return applyRules(workflow,run.inputs).report}catch{return null}
+  },[run.derived?.figures,run.inputs,workflow])
+  return report?<Figures report={report}/>:null
+}
+
 // Only a click here creates the task. Models, accounts and costs are still reviewed there.
 function Figures({report}:{report:Report}){
   const l=useLanguage(),unknown=l('unknown','未知')
@@ -223,6 +232,7 @@ function Runs({rows,workflow,versions,openTask,share,control,client,activity}:{c
   return <>{rows.map((r,i)=><details key={r.id} className="wf-run" open={i===0}>
     <summary><strong>{runLabel(r.state,l)}</strong><span>{l('Revision ','第 ')+r.revision+l('',' 版')} · {when(r.requestedAt)} · {chatRun(r)?chatLine(r,l):r.by==='chat'?l('from chat','聊天发起'):r.by==='schedule'?l('from the locked version','锁定版本运行'):l('from Canvas','在 Canvas 发起')}</span></summary>
     {r.note&&<p>{r.note}</p>}
+    {chatRun(r)&&<RunFigures run={r} workflow={versions.find(v=>v.revision===r.revision)?.workflow??workflow}/>}
     {chatRun(r)&&<LiveRun activity={activity} client={client} run={r} workflow={versions.find(v=>v.revision===r.revision)?.workflow??workflow} control={c=>control(r,c)}/>}
     {!chatRun(r)&&r.roles.map(x=><article key={x.id}><div className="pp-line"><strong>{x.title}</strong>
       <small>{[(providerNames as Record<string,string>)[x.provider]??x.provider,x.model,x.seconds===null?'':Math.round(x.seconds)+l(' s',' 秒'),
