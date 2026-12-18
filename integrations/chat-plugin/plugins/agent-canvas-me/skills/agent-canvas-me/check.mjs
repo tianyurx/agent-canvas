@@ -60,6 +60,75 @@ export function about(a,errs){
   const extra=Object.keys(a).filter(k=>!known.includes(k));if(extra.length)errs.push('about: unexpected fields '+extra.join(', '))
 }
 
+// Page look (canvas.playrill.app with page-look): tokens and blocks only, no HTML.
+export const THEMES=['','t0','t1','t2','t3','t4','t5','t6','t7','t8','t9','t10','t11','dark']
+export const FONTS=['','serif','round','mono'],CORNERS=['','square','pill']
+export const HEADS=['squircle','round','tall','wide','blob','drop']
+export const EARS=['none','antenna','cat','bear','bunny','headset','bee','bow','sprout','horns','nightcap','band','chef']
+export const EYES=['oval','dot','happy','sleepy','glasses','wink','star','heart','screen']
+export const MOUTHS=['smile','grin','open','o','flat']
+export const PROPS=['bag','bars','book','browser','bubble','bug','bulb','card','cards','check','chefhat','cloud','d20','dice','dumbbell','gear','gift','glass','globe','grid','heart','magnifier','megaphone','mic','moonbook','moonstar','note','pen','pin','pot','pulse','quill','slide','sprout','star','tag','tie','trend','yinyang']
+export const SCENES=['none','plain','dots','stars','hearts','rays','tags','lines','steps','nodes','waves']
+export const CARD_KINDS=['link','course','product','video','newsletter','community','social','event','book']
+export const SECTIONS=['services','links','story','about','faq','text1','text2','text3']
+// Direct payment links skip Me's buyer protection; short links hide where they go. The server refuses both.
+const PAY=/^(www\.)?(paypal\.me|buy\.stripe\.com|donate\.stripe\.com|checkout\.stripe\.com|venmo\.com|account\.venmo\.com|cash\.app|revolut\.me|monzo\.me|qr\.alipay\.com|pay\.weixin\.qq\.com)$/i
+const SHORT=/^(www\.)?(bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|rebrand\.ly|cutt\.ly|shorturl\.at|rb\.gy|t\.ly|s\.id|tiny\.cc|dub\.sh|url\.cn|dwz\.cn)$/i
+
+export function look(l,errs){
+  if(l==null)return
+  if(typeof l!=='object'||Array.isArray(l)){errs.push('look: an object');return}
+  const one=(v,list,label)=>{if(v!=null&&!list.includes(v))errs.push(`${label}: one of ${list.filter(Boolean).join(', ')}`)}
+  const list=(v,n,label)=>{if(v==null)return[];if(!Array.isArray(v)||v.length>n){errs.push(`${label}: at most ${n} items`);return[]}return v}
+  one(l.theme,THEMES,'look.theme');one(l.font,FONTS,'look.font');one(l.corners,CORNERS,'look.corners');one(l.banner,SCENES,'look.banner')
+  if(l.night!=null&&typeof l.night!=='boolean')errs.push('look.night: true or false')
+  if(l.mascot!=null){const m=l.mascot
+    if(typeof m!=='object'){errs.push('look.mascot: an object')}else{
+      if(!Number.isInteger(m.hue)||m.hue<0||m.hue>359)errs.push('look.mascot.hue: a whole number 0-359')
+      one(m.head,HEADS,'look.mascot.head');one(m.ears,EARS,'look.mascot.ears');one(m.eyes,EYES,'look.mascot.eyes');one(m.mouth,MOUTHS,'look.mascot.mouth');one(m.prop,PROPS,'look.mascot.prop')}}
+  list(l.cards,12,'look.cards').forEach((c,i)=>{
+    text(c?.title,70,`look.cards[${i}].title`,errs)
+    let u=null;try{u=new URL(c?.url)}catch{}
+    if(!u||u.protocol!=='https:'||u.username||u.password||(u.port&&u.port!=='443'))errs.push(`look.cards[${i}].url: a full https:// link the creator gave you`)
+    else if(PAY.test(u.hostname)||/^(www\.)?paypal\.com$/i.test(u.hostname)&&/^\/(paypalme|donate|ncp\/payment)/.test(u.pathname)||/^wise\.com$/i.test(u.hostname)&&u.pathname.startsWith('/pay'))errs.push(`look.cards[${i}].url: payment links aren't allowed (buyers pay for the creator's work through Me)`)
+    else if(SHORT.test(u.hostname))errs.push(`look.cards[${i}].url: use the full address, not a short link`)
+    one(c?.kind??'link',CARD_KINDS,`look.cards[${i}].kind`)
+    if(c?.note!=null&&c.note!=='')text(c.note,160,`look.cards[${i}].note`,errs,false)
+    if(c?.price!=null&&c.price!==''&&!/^((?:[A-Z]{3} )?[0-9]{1,6}(?:\.[0-9]{1,2})?(?: ?[A-Z]{3})?|[$£€¥][0-9]{1,6}(?:\.[0-9]{1,2})?|free|Free|FREE|免费)$/.test(c.price))errs.push(`look.cards[${i}].price: like "$49", "USD 49" or "Free"`)
+  })
+  if(l.story!=null){text(l.story?.body,2000,'look.story.body',errs);if(l.story?.title)text(l.story.title,60,'look.story.title',errs)}
+  list(l.faq,8,'look.faq').forEach((x,i)=>{text(x?.q,140,`look.faq[${i}].q`,errs);text(x?.a,600,`look.faq[${i}].a`,errs)})
+  list(l.texts,3,'look.texts').forEach((x,i)=>{if(x&&Object.keys(x).length){text(x.title,60,`look.texts[${i}].title`,errs);text(x.body,1500,`look.texts[${i}].body`,errs)}})
+  list(l.order,8,'look.order').forEach((k,i)=>{if(!SECTIONS.includes(k))errs.push(`look.order[${i}]: one of ${SECTIONS.join(', ')}`)})
+  list(l.hidden,7,'look.hidden').forEach((k,i)=>{if(!SECTIONS.includes(k)||k==='services')errs.push(`look.hidden[${i}]: one of ${SECTIONS.slice(1).join(', ')} (services are always shown)`)})
+  const known=['theme','font','corners','mascot','banner','night','cards','story','faq','texts','order','hidden']
+  const extra=Object.keys(l).filter(k=>!known.includes(k));if(extra.length)errs.push('look: unexpected fields '+extra.join(', ')+' (no HTML, CSS or scripts)')
+}
+
+// English version (canvas.playrill.app 0.4.16+): when the page isn't written in English,
+// `lang` names its language and `en` mirrors only its words, by position. Prices,
+// links and currencies are never translated; a missing English field shows the original.
+export function english(d,errs){
+  if(d.lang!=null&&d.lang!==''&&!LANGUAGES.includes(d.lang))errs.push(`lang: one of ${LANGUAGES.join(', ')}`)
+  const e=d.en;if(e==null)return
+  if(typeof e!=='object'||Array.isArray(e)){errs.push('en: an object');return}
+  const opt=(v,n,label)=>{if(v!=null&&v!=='')text(v,n,label,errs,false)}
+  const rows=(v,n,label)=>{if(v==null)return[];if(!Array.isArray(v)||v.length>n){errs.push(`${label}: at most ${n} items, in the same order as the original`);return[]}return v}
+  const obj=(v,label,keys)=>{if(v==null)return{};if(typeof v!=='object'||Array.isArray(v)){errs.push(`${label}: an object`);return{}}const x=Object.keys(v).filter(k=>!keys.includes(k));if(x.length)errs.push(`${label}: unexpected fields ${x.join(', ')} (prices and links are never translated)`);return v}
+  obj(e,'en',['name','headline','expertise','services','about','look','of'])
+  opt(e.name,45,'en.name');opt(e.headline,90,'en.headline');opt(e.expertise,500,'en.expertise')
+  rows(e.services,(d.services||[]).length,'en.services').forEach((x,i)=>{obj(x,`en.services[${i}]`,['title','scope']);opt(x?.title,80,`en.services[${i}].title`);opt(x?.scope,350,`en.services[${i}].scope`)})
+  const a=obj(e.about,'en.about',['skills','hours','samples']),da=d.about||{}
+  rows(a.skills,(da.skills||[]).length,'en.about.skills').forEach((x,i)=>opt(x,30,`en.about.skills[${i}]`))
+  opt(a.hours,60,'en.about.hours')
+  rows(a.samples,(da.samples||[]).length,'en.about.samples').forEach((x,i)=>{obj(x,`en.about.samples[${i}]`,['title','note']);opt(x?.title,80,`en.about.samples[${i}].title`);opt(x?.note,140,`en.about.samples[${i}].note`)})
+  const l=obj(e.look,'en.look',['story','faq','texts','cards']),dl=d.look||{}
+  const st=obj(l.story,'en.look.story',['title','body']);opt(st.title,60,'en.look.story.title');opt(st.body,2000,'en.look.story.body')
+  rows(l.faq,(dl.faq||[]).length,'en.look.faq').forEach((x,i)=>{obj(x,`en.look.faq[${i}]`,['q','a']);opt(x?.q,140,`en.look.faq[${i}].q`);opt(x?.a,600,`en.look.faq[${i}].a`)})
+  rows(l.texts,(dl.texts||[]).length,'en.look.texts').forEach((x,i)=>{obj(x,`en.look.texts[${i}]`,['title','body']);opt(x?.title,60,`en.look.texts[${i}].title`);opt(x?.body,1500,`en.look.texts[${i}].body`)})
+  rows(l.cards,(dl.cards||[]).length,'en.look.cards').forEach((x,i)=>{obj(x,`en.look.cards[${i}]`,['title','note']);opt(x?.title,70,`en.look.cards[${i}].title`);opt(x?.note,160,`en.look.cards[${i}].note`)})
+}
+
 export function check(d){
   const errs=[]
   if(!d||typeof d!=='object')return ['Expected a JSON object']
@@ -73,8 +142,8 @@ export function check(d){
     if(!CURRENCIES.includes(x?.currency))errs.push(`services[${i}].currency: one of ${CURRENCIES.join('/')}`)
     if(x?.price!=null&&x.price!==''&&!(typeof x.price==='string'&&/^[0-9]{1,6}(\.[0-9]{1,2})?$/.test(x.price)))errs.push(`services[${i}].price: a string like "49" or "49.50", or null to ask for a quote`)
   })
-  art(d.portrait_art,'portrait_art',errs);art(d.banner_art,'banner_art',errs);about(d.about,errs)
-  const extra=Object.keys(d).filter(k=>!['name','headline','expertise','services','portrait_art','banner_art','about'].includes(k))
+  art(d.portrait_art,'portrait_art',errs);art(d.banner_art,'banner_art',errs);about(d.about,errs);look(d.look,errs);english(d,errs)
+  const extra=Object.keys(d).filter(k=>!['name','headline','expertise','services','portrait_art','banner_art','about','look','lang','en'].includes(k))
   if(extra.length)errs.push('Unexpected fields: '+extra.join(', '))
   if(Buffer.byteLength(JSON.stringify(d))>32000)errs.push('Over 32 KB in total; simplify the artwork')
   return errs
@@ -83,5 +152,5 @@ export function check(d){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const d=JSON.parse(readFileSync(0,'utf8')),errs=check(d)
   if(errs.length){console.error(errs.join('\n'));process.exit(1)}
-  console.log(`OK · ${d.name} · ${d.services.map(x=>`${x.title} (${x.price?x.currency+' '+x.price:'ask for a quote'})`).join(', ')} · artwork ${['portrait_art','banner_art'].filter(k=>d[k]).length}/2`)
+  console.log(`OK · ${d.name} · ${d.services.map(x=>`${x.title} (${x.price?x.currency+' '+x.price:'ask for a quote'})`).join(', ')} · artwork ${['portrait_art','banner_art'].filter(k=>d[k]).length}/2${d.lang&&d.lang!=='en'?` · ${d.lang} page, English version ${d.en?'included':'MISSING (add en, step 4d)'}`:''}`)
 }
