@@ -6,6 +6,9 @@
 //   node me.mjs preview               a fresh private preview link to the draft (no login needed, 30 minutes)
 //   node me.mjs publish < {"creator_said_yes":true}   publish the draft, only after the creator said yes in this chat
 //   node me.mjs withdraw < {"creator_said_yes":true}  take the page offline, same rule
+//   node me.mjs history               published versions and earlier drafts, newest first
+//   node me.mjs restore <id> < {"creator_said_yes":true}   copy an earlier version into the private draft (then preview, publish)
+//   node me.mjs listing on|off < {"creator_said_yes":true}   let AI assistants find the page in search, or stop it
 //   node me.mjs inbox                 messages waiting for a reply
 //   node me.mjs reply-draft < {"id":"...","draft":"...","quote":{...}}  save a reply (and quote) draft for the creator to send
 //   node me.mjs orders                paid orders waiting for delivery, and order messages waiting for a reply
@@ -122,6 +125,7 @@ async function connect() {
 
 // What the chat should do next, from the account state. Printed after connect and status.
 function next(d) {
+  if (d.orders_to_accept) return `NEXT: ${d.orders_to_accept} protected order(s) are waiting for the creator to accept (the buyer's card is held; unaccepted holds are released after 24 hours). Tell the creator so in one line, run orders, summarise each request, and ask whether to accept it on the Orders page.`
   if (d.order_messages_waiting) return `NEXT: ${d.order_messages_waiting} buyer message(s) on paid orders are waiting for a reply. Tell the creator so in one line, then follow step 6 of the skill: run orders, read the messages, and draft replies (and any updated deliveries) for the creator to check and send.`
   if (d.orders_to_deliver) return `NEXT: ${d.orders_to_deliver} paid order(s) are waiting for delivery. Tell the creator so in one line, then start step 6 of the skill right away: run orders, read each request, make the deliverable, self-check it, and save it as a delivery draft for the creator to check and deliver.`
   if (!d.draft) return 'NEXT: This account has no page yet. Do not just link the studio and do not ask a list of questions first: write a complete first draft now (step 1 of the skill: from this chat, an earlier draft and what you already know about the creator), check it, show it, and ask whether to save it as their private draft.'
@@ -130,6 +134,7 @@ function next(d) {
   const priced = (d.draft.services || []).some((s) => s && s.price)
   if (priced && (d.payments === 'not_set_up' || d.payments === 'verifying')) return `NEXT (say this to the creator now, in their language): "Your page is live, but buyers can't pay you yet: ${d.payments === 'verifying' ? 'Stripe is still checking your payout account. Open Orders and click Continue setup to finish it' : 'set up payouts once on the Orders page (choose your country, then Stripe asks for your details)'}. Until then visitors can only message you. Want me to open the Orders page?" If they agree, run open orders. Never fill in Stripe forms or bank details for them.`
   if (d.english === 'missing' || d.english === 'stale') return `NEXT (say this to the creator now, in their language): "${d.english === 'stale' ? 'You changed your page after its English version was written, so parts of the English may be out of date. Want me to update it?' : 'Most buyers on Me read English. Want me to add an English version of your page? Visitors see it first and can switch to your original; prices and orders stay the same.'}" If they agree, follow step 4d of the skill.`
+  if (d.listed_for_ai === false && d.payments === 'ready') return 'NEXT (say this to the creator now, in their language): "Your page is live and can take payments. Want people\'s AI assistants (Claude, ChatGPT…) to be able to find it when their user looks for a service like yours? Buyers still check and pay themselves." Only after a clear yes, run listing on with {"creator_said_yes": true}.'
   if (!d.draft.about) return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to add a few optional details, like the languages you work in, your skills or a couple of work samples? Buyers trust pages with them more." If they agree, follow the optional details step of the skill.'
   if (!d.draft.look) return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to make it more yours? I can pick colours and a mascot that fit you, and add your website, courses, newsletter or a short story." If they agree, follow step 4c of the skill.'
   return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to update anything on it?"'
@@ -138,7 +143,7 @@ function next(d) {
 async function summary() {
   const r = await api('/me/api/me/')
   const d = r.data
-  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, payments: d.payments || 'unknown', revision: d.revision, links: d.links})
+  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, payments: d.payments || 'unknown', ...(d.listed_for_ai === undefined ? {} : {listed_for_ai: d.listed_for_ai}), ...(d.orders_to_accept ? {orders_to_accept: d.orders_to_accept} : {}), ...(d.protected_orders === undefined ? {} : {protected_orders: d.protected_orders}), revision: d.revision, links: d.links})
   out(next(d))
 }
 
@@ -180,6 +185,35 @@ const commands = {
     if (r.status === 404 && r.data.error === 'no_draft') die('There is no draft yet. Write one first (step 1 of the skill).')
     if (r.status !== 201) { const me = await api('/me/api/me/'); browse(me.data.links.preview); return out(`This server has no private preview links yet. Opened the studio preview: ${me.data.links.preview}`) }
     out(`Private preview, no login needed, valid 30 minutes: ${r.data.preview}`)
+  },
+  async history() {
+    const r = await api('/me/api/history/')
+    if (r.status === 404) die(`This server has no history from chat yet. The creator can open ${(await api('/me/api/me/')).data.links.history}`)
+    out(r.data)
+  },
+  async restore() {
+    const id = args.find((a) => /^\d+$/.test(a))
+    if (!id) die('Needs the version id from history: node me.mjs restore <id>', 2)
+    const input = stdin()
+    if (input.creator_said_yes !== true) die('Ask the creator first, in their language: "Copy this earlier version into your private draft? Your current draft stays in History." Then send {"creator_said_yes": true}.', 2)
+    const r = await api(`/me/api/history/${id}/restore/`, {method: 'POST', body: {creator_said_yes: true}})
+    if (r.status === 404) die('No such version on this page. Run history for the ids.')
+    if (r.status === 409) die('The draft changed a moment ago. Run history and try again.')
+    if (r.status !== 201) die(`Not restored (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
+    const pv = await api('/me/api/preview/', {method: 'POST', body: {}}).catch(() => ({status: 0}))
+    out(`Restored into the private draft (not published).${pv.status === 201 ? ' Private preview: ' + pv.data.preview : ''}`)
+    out('NEXT (say this to the creator now, in their language): show the preview and ask "Publish this version?" Only after a clear yes, run publish.')
+  },
+  async listing() {
+    const mode = args.find((a) => a === 'on' || a === 'off')
+    if (!mode) die('Use: node me.mjs listing on|off', 2)
+    const input = stdin()
+    if (input.creator_said_yes !== true) die(`Ask the creator first, in their language: ${mode === 'on' ? '"Let people\'s AI assistants find your page in search? They prepare the order; buyers check and pay themselves."' : '"Stop AI assistants from finding your page in search? Your link keeps working."'} Then send {"creator_said_yes": true}.`, 2)
+    const r = await api('/me/api/listing/', {method: 'POST', body: {listed: mode === 'on', creator_said_yes: true}})
+    if (r.status === 404) die(`This server can't change this from chat yet. The creator can do it at ${base}/me/agents/`)
+    if (r.status === 409) die(r.data.message || 'Publish the page first.')
+    if (r.status !== 200) die(`Not changed (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
+    out(mode === 'on' ? `Listed for AI assistants.${r.data.note ? ' ' + r.data.note : ''}` : 'No longer listed. The page link keeps working.')
   },
   publish: () => setLive('publish'),
   withdraw: () => setLive('withdraw'),
@@ -291,5 +325,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, preview, publish, withdraw, inbox, reply-draft, orders, delivery-draft, order-reply-draft, profile, profile-set, track-consent, start, usage, quote-stats, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, preview, publish, withdraw, history, restore, listing, inbox, reply-draft, orders, delivery-draft, order-reply-draft, profile, profile-set, track-consent, start, usage, quote-stats, open, disconnect', 2)
 await commands[cmd]()

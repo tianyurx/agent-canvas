@@ -87,6 +87,12 @@ JSON
 
 It prints the public link. Publishing again keeps the same link. `withdraw` (same input, after a clear yes) takes the page offline; the draft and History stay. A "draft changed" error means it was edited somewhere else a moment ago: run `preview`, show them, and ask again. If the server can't publish from chat yet, the command opens the preview instead: they tick the box and click **Publish** there.
 
+## 4e. History, and being found by AI assistants
+
+- **Earlier versions.** When the creator wants an earlier version back, run `node "<this skill folder>/me.mjs" history`, show the versions (date, what changed), and after a clear yes to one, restore it into the private draft with `node "<this skill folder>/me.mjs" restore <id>` and `{"creator_said_yes":true}` on stdin. It prints a private preview; publish only after another clear yes (step 4).
+- **AI assistants' search.** `status` shows `listed_for_ai`. When the page is live and can take payments but isn't listed, `status` suggests offering it: people's AI assistants (Claude, ChatGPT…) can then find the page through Me's buyer connector and prepare an order the buyer checks and pays. After a clear yes, run `node "<this skill folder>/me.mjs" listing on` with `{"creator_said_yes":true}` on stdin; `listing off` the same way stops it. The page link works either way.
+- **Protected orders to accept.** `status` shows `orders_to_accept` when a buyer's card is held for a protected order. Tell the creator, summarise the request from `orders`, and let them accept it on the Orders page (the hold is released if nobody accepts within 24 hours).
+
 ## 4c. Make the page theirs (look, links, story)
 
 Offer this once the page exists, or when the creator asks to change colours, add their website, a course, a newsletter, a story or anything else around their services. Design it from what you know about them (their field, taste and background), show it, and change whatever they ask. Everything goes in `look`; only these fields exist (no HTML, CSS, scripts, images or embeds):
