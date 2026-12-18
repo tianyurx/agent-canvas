@@ -53,7 +53,7 @@ sudo apt-get update
 if [[ "$TEST_CHANNEL" == true ]]; then
   apt-cache policy "$pkg"
   apt-get download "$target"
-  echo 'The signed 0.43.3-1 APT package is awaiting verification.' >&2 && exit 1
+  echo "69c333b0c2e0fdaf9bd5a5f6f2c09d45e1e8c029ab02567d2eb616d0d9ef1473  $candidate" | sha256sum -c -
 fi
 sudo apt-get install -y --no-install-recommends xvfb xauth dbus-x11 "$deb"
 test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.43.3
