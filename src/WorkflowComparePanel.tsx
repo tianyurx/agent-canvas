@@ -78,7 +78,7 @@ export function WorkflowCompare({revision,history,runs}:{revision:Revision;histo
         {field('costUsd',l('Cost in USD','费用（美元）'))}{field('minutes',l('Tool minutes','工具用时（分钟）'))}{field('people',l('Your minutes','人工分钟'))}
         <button type="button" disabled={!validManual(entry)} onClick={()=>{if(change(n=>({...n,manual:[...n.manual,entry]})))edit({...draft,job:'',costUsd:'',minutes:'',people:''})}}><Plus size={13}/>{l('Add','登记')}</button></div></details>
     {error&&<p role="alert">{error}</p>}
-    {rows.length>0&&<div className="pp-line"><label>{l('Seller code','卖家代号')} <input type="text" maxLength={16} placeholder="S-01" value={seller} onChange={e=>code(e.target.value.trim())}/></label>
+    {rows.length>0&&<div className="pp-line"><label>{l('Participant code','参与者代号')} <input type="text" maxLength={16} placeholder="S-01" value={seller} onChange={e=>code(e.target.value.trim())}/></label>
       <button type="button" disabled={!sellerCode(seller)} onClick={download}><Download size={13}/>{l('Export comparison','导出对照表')}</button>
       <small>{l('Codes, dates, outcomes, time and cost only. No material, replies or accounts.','只含代号、日期、结果、用时和费用，不含材料、回复和账号。')}</small></div>}
   </section>

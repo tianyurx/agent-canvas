@@ -387,7 +387,7 @@ for(const zh of [true,false])test('comparison explains a cheaper attempt that co
   await form.getByRole('button',{name:l('Add','登记')}).click()
   await expect(studio(p).locator('.wf-table')).toContainText(l('1 costs unknown','1 笔费用未知'))
   await p.screenshot({path:info.outputPath('9-compare.png')})
-  await studio(p).getByLabel(l('Seller code','卖家代号')).fill('S-01')
+  await studio(p).getByLabel(l('Participant code','参与者代号')).fill('S-01')
   const saved=p.waitForEvent('download')
   await studio(p).getByRole('button',{name:l('Export comparison','导出对照表')}).click()
   const csv=readFileSync(await (await saved).path(),'utf8')

@@ -180,7 +180,8 @@ export function toTeam(w:Workflow,reviewSharing=true):{team:Team;order:string[]}
 }
 export function inputProblem(w:Workflow,values:Record<string,string>,l:(en:string,zh:string)=>string){
   const missing=w.inputs.find(i=>i.required&&!values[i.id]?.trim())
-  if(missing)return l('Add '+missing.label+'.','请填写「'+missing.label+'」。')
+  // Quoted, because the label can be in the workflow's language rather than the page's.
+  if(missing)return l('Fill in “'+missing.label+'”.','请填写「'+missing.label+'」。')
   for(const r of w.roles){
     const size=w.inputs.filter(i=>i.roles.includes(r.id)).reduce((n,i)=>n+(values[i.id]?.length??0),0)
     if(size>inputText)return l(`${r.title} receives ${size} characters. Shorten the material to ${inputText}.`,
