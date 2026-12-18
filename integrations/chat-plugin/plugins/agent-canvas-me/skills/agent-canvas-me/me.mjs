@@ -301,6 +301,16 @@ const commands = {
     out(`Saved as a reply draft, not sent. The creator checks it and clicks Send at ${r.data.review}`)
   },
   async 'send-reply'() { await confirmedSend('reply') },
+  async 'send-quote'() {
+    const input = stdin()
+    if (!/^[0-9a-f-]{36}$/.test(input.id || '') || !input.price || !input.currency) die('Needs {"id": "<message id>", "price": "120", "currency": "USD", "days": 4, "scope": "what is included", "note": "optional"} (then "confirm" after the creator\'s yes).', 2)
+    const {id, confirm, ...fields} = input
+    const r = await twoStep(`/me/api/inbox/${id}/quote/`, fields, input, 'Send this quote now? The visitor can accept and pay it, or suggest changes.')
+    if (r.status === 404) die('That message is gone, closed, or already has a quote.')
+    if (r.status === 400) die(r.data.detail || 'A quote needs a price from 0.50, a currency the site supports and 1 to 30 days.')
+    if (r.status !== 201) die(`Not sent (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Save it with reply-draft instead; the creator sends it on the site.`)
+    out(`Quote sent. The visitor accepts and pays it on Me themselves: ${r.data.review}`)
+  },
   async 'send-order-message'() { await confirmedSend('message') },
   async deliver() { await confirmedSend('deliver') },
   async accept() {

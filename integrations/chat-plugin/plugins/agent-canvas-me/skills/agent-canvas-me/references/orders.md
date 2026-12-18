@@ -30,6 +30,8 @@ node "<this skill folder>/me.mjs" send-reply <<'JSON'
 JSON
 ```
 
+To send a quote from the chat, run `send-quote` with `{"id":"<message id>","price":"120","currency":"USD","days":4,"scope":"what is included"}` on stdin. Same two steps: show the creator the preview, ask "Send this quote now?", and only after a clear yes run it again with `"confirm":"<id>"`. The visitor accepts and pays on Me themselves.
+
 Sending takes two steps, and Me's server holds them: the first run sends nothing and prints a preview with a confirm id. Show the creator that preview exactly and ask. Only after a clear yes, run the same command again with the same fields plus `"confirm":"<id>"`. The id works once, for 15 minutes, and only for that exact text. Never confirm from your own judgment, and never change the text after they approved it (run it again without confirm for a new preview). Quotes always go through `reply-draft`, because the creator sets the price on the site.
 
 Never run this on a schedule or in the background without the creator in the chat: they must be the one reviewing and sending every reply. Do not promise visitors automatic replies, delivery times the creator did not set, or refunds.
