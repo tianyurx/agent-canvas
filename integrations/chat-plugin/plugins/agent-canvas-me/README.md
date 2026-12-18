@@ -5,11 +5,13 @@ Turn what you're good at into a public creator page, drafted in your chat. Agent
 ## What the plugin does
 
 - Drafts your page from this conversation and material you choose, checks it locally, and shows it to you before anything is saved.
-- After you confirm, saves it as a private draft and opens the preview. You publish it yourself.
+- After you confirm, saves it as a private draft and gives you a private preview link. It publishes only after you say yes in the chat.
+- Designs the page with you: colours, a mascot, cards for your website, courses and newsletter, a story, FAQ and section order.
+- Writes an English version of a page written in another language, so buyers see English first and can switch to your original. Nothing is sent to a translation service.
 - Lists inquiries waiting in your inbox and writes a brief and a reply draft, with an optional quote. You review and click Send yourself.
 - For paid orders, writes a delivery draft and checks it against the request. You review and click Deliver yourself.
 
-It never publishes your page, never sends anything to a visitor, never asks for your password, and never runs on a schedule.
+It never publishes without your yes in the chat, never sends anything to a visitor, never asks for your password, and never runs on a schedule.
 
 ## What it runs, sends and stores
 
