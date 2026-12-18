@@ -7,6 +7,9 @@ const open = async (page: Page) => {
   return page.getByRole('dialog', {name:'Draft handoff'})
 }
 const sections = (text: string) => text.split('\n').filter(line => line === 'Rule change evidence').length
+// Made-up repository and commit IDs.
+const oldLink = 'https://example.test/acme/rules/blob/3c1e9a7d5b2f4086a1c3e5d7f9b0a2c4e6d8f0a1/export.md#L10-L14'
+const newLink = 'https://example.test/acme/rules/blob/9f0e1d2c3b4a59687766554433221100ffeeddcc/export.md#L10-L18'
 
 test('rule-change evidence is optional, flagged when incomplete and added only on request', async ({page}) => {
   const dialog = await open(page)
@@ -23,6 +26,7 @@ test('rule-change evidence is optional, flagged when incomplete and added only o
   await section.getByLabel('New rule evidence').fill('rules/export.md rev 4')
   await section.getByLabel('Check · new exception').fill('An explicit TSV request produces TSV')
   await expect(section).toContainText('Human review needed · missing Old rule evidence, Check · default unchanged')
+  await expect(section).toContainText('Unresolved · New rule evidence.')
   await expect(trigger).toContainText('Review needed')
   await expect(draft).toHaveValue(original)
 
@@ -31,14 +35,15 @@ test('rule-change evidence is optional, flagged when incomplete and added only o
   expect(text.startsWith(original)).toBeTruthy()
   expect(text).toContain('Old rule evidence: Not provided — human review required')
   expect(text).toContain('Check · default unchanged: Not provided — human review required')
-  expect(text).toContain('New rule evidence: rules/export.md rev 4')
+  expect(text).toContain('New rule evidence: rules/export.md rev 4\nNew rule evidence · status: supplied, unresolved.')
   expect(text).toContain('Check · new exception: An explicit TSV request produces TSV')
   expect(text).toContain('Human review required before relying on this rule change.')
   await expect(section.getByRole('button',{name:'Add rule change to brief'})).toHaveCount(0)
   await expect(submit).toBeEnabled()
 
   // Changing the notes after adding them blocks sending until the brief matches.
-  await section.getByLabel('Old rule evidence').fill('rules/export.md rev 3')
+  await section.getByLabel('Old rule evidence').fill(oldLink)
+  await section.getByLabel('New rule evidence').fill(newLink)
   await section.getByLabel('Check · default unchanged').fill('Without an explicit request the export is still CSV')
   await expect(section.getByRole('alert')).toContainText('out of date')
   await expect(submit).toBeDisabled()
@@ -48,8 +53,9 @@ test('rule-change evidence is optional, flagged when incomplete and added only o
   await trigger.click()
   await section.getByRole('button',{name:'Update in brief'}).click()
   text = await draft.inputValue()
-  expect(text).toContain('Old rule evidence: rules/export.md rev 3')
+  expect(text).toContain('Old rule evidence: ' + oldLink + '\nOld rule evidence · status: supplied, not verified. Names commit 3c1e9a7d, lines 10–14.')
   expect(text).not.toContain('Not provided')
+  expect(text).not.toContain('unresolved')
   expect(text).not.toContain('Human review required')
   expect(sections(text)).toBe(1)
   await expect(submit).toBeEnabled()
@@ -74,7 +80,62 @@ test('rule-change evidence is optional, flagged when incomplete and added only o
   await expect(page.getByTestId('graph-handoff')).toHaveCount(0)
   await submit.click()
   await expect(page.getByTestId('graph-handoff')).toHaveCount(1)
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/rules\/export|explicit TSV|Rule change evidence/)
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/rules\/export|example\.test|3c1e9a7d|explicit TSV|Rule change evidence/)
+})
+
+test('a reference without a full commit ID stays unresolved until it names one', async ({page}) => {
+  const dialog = await open(page)
+  await dialog.getByRole('radio',{name:/Design release exports/}).check()
+  await dialog.getByLabel('Task goal').fill('Export the weekly orders')
+  const draft = dialog.locator('#handoff-brief')
+  const section = dialog.getByRole('region',{name:'Rule change'})
+  const trigger = section.locator('.hr-trigger')
+  const submit = dialog.getByRole('button',{name:'Simulate handoff'})
+  await trigger.click()
+  await section.getByLabel('Old rule evidence').fill('rules/export.md rev 3')
+  await section.getByLabel('New rule evidence').fill('https://example.test/acme/rules/blob/main/export.md#L10-L18')
+  await section.getByLabel('Check · default unchanged').fill('Without an explicit request the export is still CSV')
+  await section.getByLabel('Check · new exception').fill('An explicit TSV request produces TSV')
+
+  // All four fields are filled, yet the section still asks for review.
+  await expect(section).not.toContainText('Human review needed · missing')
+  await expect(section).toContainText('Unresolved · Old rule evidence, New rule evidence.')
+  await expect(section.locator('[data-pin=unresolved]')).toHaveCount(2)
+  await expect(trigger).toContainText('Review needed')
+
+  // An unresolved reference can still be sent, visibly marked.
+  await section.getByRole('button',{name:'Add rule change to brief'}).click()
+  let text = await draft.inputValue()
+  expect(text).toContain('Old rule evidence · status: supplied, unresolved. No full commit ID, so it is not fixed to one revision.')
+  expect(text).toContain('New rule evidence · status: supplied, unresolved.')
+  expect(text).toContain('Human review required before relying on this rule change.')
+  await expect(submit).toBeEnabled()
+
+  // Pinning one reference does not clear the other.
+  await section.getByLabel('Old rule evidence').fill(oldLink)
+  await expect(section.locator('[data-pin=pinned]')).toHaveText('supplied, not verified. Names commit 3c1e9a7d, lines 10–14.')
+  await expect(section.locator('[data-pin=unresolved]')).toHaveCount(1)
+  await expect(section).toContainText('Unresolved · New rule evidence.')
+  await expect(submit).toBeDisabled()
+  await section.getByRole('button',{name:'Update in brief'}).click()
+  text = await draft.inputValue()
+  expect(text).toContain('Old rule evidence · status: supplied, not verified. Names commit 3c1e9a7d, lines 10–14.')
+  expect(text).toContain('New rule evidence · status: supplied, unresolved.')
+  expect(text).toContain('Human review required before relying on this rule change.')
+
+  // Both pinned: nothing is unresolved, and nothing claims to be verified.
+  await section.getByLabel('New rule evidence').fill(newLink)
+  await expect(section.locator('[data-pin=unresolved]')).toHaveCount(0)
+  await expect(section.locator('[data-pin=pinned]')).toHaveCount(2)
+  await expect(section).not.toContainText('Unresolved')
+  await section.getByRole('button',{name:'Update in brief'}).click()
+  text = await draft.inputValue()
+  expect(text).toContain('New rule evidence · status: supplied, not verified. Names commit 9f0e1d2c, lines 10–18.')
+  expect(text).not.toContain('unresolved')
+  expect(text).not.toContain('Human review required')
+  expect(text.replace(/not verified/g, '')).not.toMatch(/verified/i)
+  expect(sections(text)).toBe(1)
+  await expect(submit).toBeEnabled()
 })
 
 test('notes written for one target never carry over to another', async ({page}) => {

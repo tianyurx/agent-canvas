@@ -32,12 +32,14 @@ In the Mac Conductor handoff composer, select another chat and expand **Rule cha
 
 | Field | Example |
 | --- | --- |
-| Old rule evidence | Export spec, revision 3 |
-| New rule evidence | Export spec, revision 4 |
+| Old rule evidence | `https://example.test/acme/rules/blob/<full commit ID>/export.md#L10-L14` |
+| New rule evidence | `https://example.test/acme/rules/blob/<full commit ID>/export.md#L10-L18` |
 | Default unchanged | With no format flag, expect CSV. |
 | New exception | With an explicit TSV request, expect TSV. |
 
-Choose **Add rule change to brief** and read the outgoing text. Missing entries are marked for human review. If you change the fields after adding them, update the brief. Check the destination again if you switch chats. Canvas does not fetch the references or decide which rule applies.
+Paste each reference as a link that contains the full commit ID, with a line range if you have one. The brief adds a status line under each reference. A reference that names a full 40- or 64-character commit ID reads **supplied, not verified** and shows the short ID and the lines. A branch link, a tag, a short hash or a revision number reads **supplied, unresolved**, because it is not fixed to one revision. You can still send it that way.
+
+Choose **Add rule change to brief** and read the outgoing text. Missing entries and unresolved references are marked for human review. If you change the fields after adding them, update the brief. Check the destination again if you switch chats. Canvas does not open the links, check that the commit or the lines exist, or decide which rule applies. A status line describes only the text you pasted.
 
 ## If Conductor is busy
 

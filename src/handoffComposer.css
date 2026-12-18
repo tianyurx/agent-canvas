@@ -167,6 +167,8 @@
 .hr-warning svg { display: inline-block; margin-right: 4px; vertical-align: text-bottom; }
 .hr-body fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .hr-body label { display: grid; gap: 3px; color: #d3d0df; font-size: 10px; font-weight: 620; }
+.hr-body .hr-pin { color: var(--muted); font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
+.hr-body .hr-pin::first-letter { text-transform: uppercase; }
 .handoff-draft .hr-body textarea { min-height: 28px; max-height: 120px; font-size: 11px; }
 .handoff-draft .hr-body textarea[aria-invalid=true] { border-color: #65513a; }
 .hr-alert { display: grid; gap: 5px; padding: 6px 8px; color: #ffd99d; border: 1px solid #65513a; border-radius: 6px; background: #302923; font-size: 10px; overflow-wrap: anywhere; }
