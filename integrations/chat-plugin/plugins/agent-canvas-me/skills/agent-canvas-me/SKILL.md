@@ -78,6 +78,7 @@ Fill in every setting of every service yourself, from the kind of work, and show
   - `mixed` (both): `rounds` answers within `days`, whichever runs out first. A good default.
   One answer is the creator's first reply of 10+ characters after the buyer writes. Consultations have no rounds of changes and are charged when ordered.
 - `price`: suggest one from the work, the time it takes and `quote-stats` if there are past orders, in your message (as step 1 says); put it in the draft once the creator agrees. Leave `null` if they want to quote each job.
+- `addons` (optional, a one-off delivery with a fixed price only): up to 3 extras the buyer can tick when ordering, each `{"name": "≤40", "price": "15", "type": "rush|revision|extra"}`; a `rush` also has `days`, fewer than the service's own days. Suggest the ones buyers of this kind of work usually want (for example rush delivery, one more round of changes, source files) with prices, and add only those the creator agrees to. The buyer pays one total; Me adds no fee for buyers.
 
 Explain each suggestion in a few words ("5 answers within 7 days: enough for a CV and two follow-ups"). Consultations need protected orders: if `protected_orders` is false, tell the creator that publishing a consultation needs protected orders turned on in Orders (`open orders`), and offer to make it a delivery instead. Consultations can't be legal, medical, investment or psychological-diagnosis services; suggest a delivery or leave such a service out.
 
