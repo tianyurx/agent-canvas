@@ -1,6 +1,6 @@
 ---
 name: agent-canvas-me
-description: Draft or revise a creator's Agent Canvas Me page (intro, services, prices, vector portrait and banner), connect this chat to their account at canvas.playrill.app with one click in the browser, send the draft, and help answer the inquiries and orders waiting in their inbox with reply drafts they send themselves. Use when someone asks to make, update or sync an Agent Canvas Me page, check their Me messages or orders, or pastes an instruction from the Me studio that contains a pairing code.
+description: Draft or revise a creator's Agent Canvas Me page (intro, services, prices, vector portrait and banner), connect this chat to their account at canvas.playrill.app with one click in the browser, send the draft, and help answer the inquiries and orders waiting in their inbox with reply drafts they send themselves. Use when someone mentions Agent Canvas Me at all (open, connect, check, make, update or sync their page, or check messages or orders); start by checking their account and offering the next step, or pastes an instruction from the Me studio that contains a pairing code.
 ---
 
 # Agent Canvas Me · start from this chat
@@ -13,7 +13,7 @@ All commands below run `node "<this skill folder>/me.mjs" <command>`. Give each 
 
 ## 0. Connect and check where things stand (start here every time)
 
-Whenever this skill is used, first run `node "<this skill folder>/me.mjs" status`. If it is connected, it prints the account state and a `NEXT:` line. Do what that line says straight away, in your own words, without waiting to be asked: offer to draft the page when there is none (reusing a draft already in this chat), offer to prepare replies when messages are waiting, or to publish a draft that is not live yet.
+Whenever this skill is used, first run `node "<this skill folder>/me.mjs" status`. If it is connected, it prints the account state and a `NEXT` line (so do `connect` and `open`). Always act on it and end your reply with that offer, in the creator's language, even when they only asked to open or check something. Never reply with just a link or a status summary: write a first draft of the page right away when there is none (step 1, reusing any draft already in this chat), offer to prepare replies when messages are waiting, or to publish a draft that is not live yet.
 
 If it says not connected, tell the creator a browser tab is about to open, then run:
 
@@ -23,9 +23,14 @@ node "<this skill folder>/me.mjs" connect --client "<your app name, e.g. Codex o
 
 It opens canvas.playrill.app. The creator signs up or logs in (email, Google or Apple), checks the code matches the one you show, and clicks **Allow**. The command finishes by itself and prints the same account state and `NEXT:` line as `status`: act on it. If it exits saying it is still waiting, ask the creator whether they clicked Allow, then run the same command again (it resumes, no new code). If the browser did not open, give them the printed link. The token is saved only on this computer (`~/.config/agent-canvas-me/`, owner-only); never print it, copy it into chat, or put it in a file in the project.
 
-## 1. Gather material (one question)
+## 1. Write a first draft straight away (no questionnaire)
 
-Ask once for the public material they want on the page: what they do, for whom, examples of work, and a price idea per service. Use only what they choose to share in this chat. Do not scan files, accounts or memory without being asked, invent credentials or clients, or include private messages, client names or contact details. If a price is unclear, leave it null (shown as "Ask for a quote").
+Don't open with questions. Write a complete first draft right away from what you already know about the creator: this conversation, a page draft from an earlier chat, the profile or memory your app already gives you about them, and the work in the current project if there is one. Then show it and ask what to change. Questions come after the draft, never before.
+
+- Use only what fits a public page: what they do, for whom, the kinds of work they've done. Leave out private messages, client names, contact details, health, money or anything they wouldn't put on a public page. Don't open their accounts, mail or unrelated files to find material.
+- Never invent credentials, clients, results or reviews. Where you are guessing (a service, a scope), say so when you show the draft.
+- If you know very little, still draft: a short, honest page with one or two services the creator can correct.
+- Prices you don't know stay null (shown as "Ask for a quote"). Suggest a price in your message instead of putting it in the draft.
 
 ## 2. Draft the page as JSON
 
@@ -35,7 +40,7 @@ Write one JSON object with exactly these fields:
 - `services`: 1–5 items, each `title` (≤80), `scope` (≤350, what is delivered and by when), `price` as a string like `"49"` or `"49.50"`, or `null`, and `currency` `USD`, `CNY` or `EUR`.
 - `portrait_art` (square) and `banner_art` (3:1), optional but recommended. Each is `{"top":"#rrggbb","bottom":"#rrggbb","layers":[{"fill":"#rrggbb","path":"M 0 80 C 25 20 75 20 100 80 L 100 100 L 0 100 Z"}]}` with 1–32 layers. Paths use only absolute `M`, `L`, `C`, closing `Z`, integers 0–100 separated by single spaces, starting with `M` and ending with `Z`. No SVG markup, text, URLs or images.
 
-For the art, ask for one optional style cue. Pick an original motif, two related main colours and one accent: a bold centred mark in the square, a matching scene in the banner.
+For the art, choose a style yourself from what you know about them (they can ask for another afterwards). Pick an original motif, two related main colours and one accent: a bold centred mark in the square, a matching scene in the banner.
 
 Mention that the creator does the work, with AI helping where they choose, and is responsible for every delivery. Do not promise automatic replies or automatic delivery.
 
@@ -47,7 +52,7 @@ Save the draft to a temporary file and run the checker next to this file:
 node "<this skill folder>/check.mjs" < draft.json
 ```
 
-Fix every reported problem. Then show the creator the full text, each service with its price, and describe the two illustrations. Revise until they say it is ready.
+Fix every reported problem. Then show the creator the full text, each service with its price, and describe the two illustrations, and name anything you guessed. Ask: "Want me to save this to your page as a private draft, or change something first?" Revise until they say it is ready.
 
 ## 4. Send the draft (only after the creator confirms)
 
