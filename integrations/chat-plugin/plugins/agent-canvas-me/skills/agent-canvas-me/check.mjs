@@ -36,7 +36,9 @@ function art(a,label,errs){
 export function check(d){
   const errs=[]
   if(!d||typeof d!=='object')return ['Expected a JSON object']
-  text(d.name,45,'name',errs);text(d.headline,90,'headline',errs);text(d.expertise,500,'expertise',errs)
+  text(d.name,45,'name',errs);
+  if(typeof d.name==='string'&&/your name|creator name|placeholder|\[name\]|^name$|你的名字|姓名|名字/i.test(d.name.trim()))errs.push('name: use a real public name, not a placeholder; ask the creator for it')
+  text(d.headline,90,'headline',errs);text(d.expertise,500,'expertise',errs)
   const s=Array.isArray(d.services)?d.services:[]
   if(s.length<1||s.length>5)errs.push('services: 1 to 5 items')
   s.forEach((x,i)=>{

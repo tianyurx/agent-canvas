@@ -30,6 +30,7 @@ Don't open with questions. Write a complete first draft right away from what you
 - Use only what fits a public page: what they do, for whom, the kinds of work they've done. Leave out private messages, client names, contact details, health, money or anything they wouldn't put on a public page. Don't open their accounts, mail or unrelated files to find material.
 - Never invent credentials, clients, results or reviews. Where you are guessing (a service, a scope), say so when you show the draft.
 - If you know very little, still draft: a short, honest page with one or two services the creator can correct.
+- Never put a placeholder such as "Your Name" in the draft. Use the creator's name if you know it, or the account name from `status` if it looks like a real name (not something like `google-1a2b` or `newcreator123`). Otherwise use the most fitting short public name you have and ask for their name in the same message as the draft, so the draft still comes first.
 - Prices you don't know stay null (shown as "Ask for a quote"). Suggest a price in your message instead of putting it in the draft.
 
 ## 2. Draft the page as JSON
@@ -52,7 +53,7 @@ Save the draft to a temporary file and run the checker next to this file:
 node "<this skill folder>/check.mjs" < draft.json
 ```
 
-Fix every reported problem. Then show the creator the full text, each service with its price, and describe the two illustrations, and name anything you guessed. Ask: "Want me to save this to your page as a private draft, or change something first?" Revise until they say it is ready.
+Whenever the creator's details change what the page is about (their name, field or services), redraw `portrait_art` and `banner_art` to match the new focus too; never keep artwork that fits an earlier guess. Fix every reported problem. Then show the creator the full text, each service with its price, and describe the two illustrations, and name anything you guessed. Ask: "Want me to save this to your page as a private draft, or change something first?" Revise until they say it is ready.
 
 ## 4. Send the draft (only after the creator confirms)
 
