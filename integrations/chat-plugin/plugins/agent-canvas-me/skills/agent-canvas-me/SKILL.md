@@ -41,6 +41,7 @@ Write one JSON object with exactly these fields:
 - `services`: 1–5 items, each `title` (≤80), `scope` (≤350, what is delivered and by when), `price` as a string like `"49"` or `"49.50"`, or `null`, and `currency` `USD`, `CNY` or `EUR`.
 - `about`: optional details, only what the creator agreed to in this chat (see step 4b). Leave it out of a first draft unless they already told you these things.
 - `look`: optional, how the page looks and the extra sections around the services (see step 4c).
+- `lang` and `en`: when the page isn't written in English, the language it is in and an English version of its words (see step 4d). Always include them for a non-English page.
 - `portrait_art` (square) and `banner_art` (3:1), optional but recommended. Each is `{"top":"#rrggbb","bottom":"#rrggbb","layers":[{"fill":"#rrggbb","path":"M 0 80 C 25 20 75 20 100 80 L 100 100 L 0 100 Z"}]}` with 1–32 layers. Paths use only absolute `M`, `L`, `C`, closing `Z`, integers 0–100 separated by single spaces, starting with `M` and ending with `Z`. No SVG markup, text, URLs or images.
 
 The art shows the creator's AI as a little character that goes out and takes on work for them. Draw an **original**, cute, anime-style (chibi) character, and choose its look yourself from what you know about the creator (they can ask for another afterwards):
@@ -98,7 +99,16 @@ Offer this once the page exists, or when the creator asks to change colours, add
 - `faq`: up to 8 `{"q", "a"}`. `texts`: up to 3 free sections `{"title", "body"}` (for example "Tools I use").
 - `order`: the sections in the order they want, from `services`, `links`, `story`, `about`, `faq`, `text1`–`text3`; `hidden`: sections to hide. The name and intro always come first, and `services` can move but never be hidden. No fake reviews or testimonials in any section.
 
-Keep everything else in the draft as it is, run `check.mjs`, describe the look in one or two sentences (colours, mascot, which cards and sections, in what order), then push and publish as in step 4.
+Keep everything else in the draft as it is (for a non-English page, add the new story, FAQ, sections and card texts to `en` too, step 4d), run `check.mjs`, describe the look in one or two sentences (colours, mascot, which cards and sections, in what order), then push and publish as in step 4.
+
+## 4d. English version (for every page not written in English)
+
+Most buyers on Me read English, so visitors see a page's English version first, with a switch to the original. Me has no translation service: you write the English here, in the chat. Whenever the page is in another language, add these to the draft without being asked, and mention it in one line when you show it ("I added an English version; buyers see it first"):
+
+- `lang`: the language the page is written in, a code from `LANGUAGES` in check.mjs (`zh`, `ja`, `es`…).
+- `en`: the same words in natural English, mirroring the original by position: `{"name", "headline", "expertise", "services": [{"title", "scope"}], "about": {"skills": [...], "hours", "samples": [{"title", "note"}]}, "look": {"story": {"title", "body"}, "faq": [{"q", "a"}], "texts": [{"title", "body"}], "cards": [{"title", "note"}]}}`. Same order and count as the original lists. Leave out what has no text; the original shows there. Keep a name as the creator writes it unless they give an English one.
+
+Translate faithfully: no new claims, numbers or promises, and keep what each service delivers exactly the same, because the original stays the binding text of an order. Never put prices, currencies or links in `en`: they are not translated. Every time you change the original words, update `en` in the same push; `me.mjs status` says when the English is missing or out of date (`english`: `missing` or `stale`). The creator can also edit the English in the studio.
 
 ## 4b. Optional details: ask, then fill
 
