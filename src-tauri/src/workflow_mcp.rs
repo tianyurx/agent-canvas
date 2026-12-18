@@ -76,7 +76,7 @@ pub struct WorkflowSpec {
     pub goal: String,
     #[serde(default)]
     pub description: String,
-    /// 1 to 48 roles are kept in full. One run supports up to 4.
+    /// 1 to 48 roles are kept in full. A run in this chat supports up to 12, a run started in the Canvas app up to 4.
     pub roles: Vec<RoleSpec>,
     /// Text that changes between runs, such as today's sources.
     #[serde(default)]
@@ -383,6 +383,15 @@ fn spec(w: &Workflow) -> WorkflowSpec {
 }
 
 /// Waves that can run side by side.
+/// Issues that only block a run started in the Canvas app, not a run in this chat.
+fn app_only(w: &Workflow) -> Vec<Issue> {
+    let chat: Vec<_> = w.issues_for(true).into_iter().map(|i| (i.code, i.role)).collect();
+    w.issues()
+        .into_iter()
+        .filter(|i| !chat.contains(&(i.code, i.role.clone())))
+        .collect()
+}
+
 fn waves(w: &Workflow) -> Vec<Vec<String>> {
     let mut done: Vec<&str> = vec![];
     let mut out = vec![];
@@ -595,7 +604,10 @@ impl Server {
     fn overview(w: &Workflow) -> Value {
         json!({
             "title": w.title, "roles": w.roles.len(), "order": waves(w),
-            "readyToRun": w.issues().is_empty(), "issues": w.issues(), "gaps": w.gaps,
+            // This server answers a chat, so readiness means a run in this chat.
+            // Limits of a run started in the Canvas app are reported separately.
+            "readyToRun": w.issues_for(true).is_empty(), "issues": w.issues_for(true),
+            "readyInCanvasApp": w.issues().is_empty(), "canvasAppIssues": app_only(w), "gaps": w.gaps,
             "inputs": w.inputs,
         })
     }
@@ -684,7 +696,8 @@ impl Server {
             .iter()
             .map(|r| {
                 json!({"id": r.id, "revision": r.revision, "title": r.workflow.title, "roles": r.workflow.roles.len(),
-                "savedAt": r.saved_at, "lastEditedIn": r.by, "readyToRun": r.workflow.issues().is_empty()})
+                "savedAt": r.saved_at, "lastEditedIn": r.by, "readyToRun": r.workflow.issues_for(true).is_empty(),
+                "readyInCanvasApp": r.workflow.issues().is_empty()})
             })
             .collect();
         reply(Ok(json!({"workflows": workflows, "unreadable": damaged})))
@@ -742,7 +755,11 @@ impl Server {
                     .save(&args.id, args.base_revision, "chat", &args.note, &workflow)?;
             Ok(
                 json!({"id": row.id, "revision": row.revision, "saved": true, "changed": created, "check": Self::overview(&row.workflow),
-            "next": "Saved in Canvas. The person can open it to edit visually. Offer canvas_workflow_open or canvas_workflow_run."}),
+            "next": if row.workflow.issues_for(true).is_empty() {
+                "Saved in Canvas. The person can open it to edit visually. Offer canvas_workflow_open, or canvas_workflow_run_here when they ask for a run."
+            } else {
+                "Saved in Canvas, but it cannot run yet. Show the issues and offer to fix them. The person can open it to edit visually with canvas_workflow_open."
+            }}),
             )
         })();
         reply(result)
