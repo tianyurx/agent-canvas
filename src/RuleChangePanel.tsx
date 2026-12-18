@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { Fragment, useId, useState } from 'react'
 import { ChevronDown, CircleAlert, GitCompareArrows } from 'lucide-react'
 import { hasRuleContent, missingRule, refPin, refStatus, ruleKeys, ruleText, unresolvedRefs, type RuleFields, type RuleKey } from './handoffRuleChange'
 
@@ -52,13 +52,16 @@ export function HandoffRuleChange(p: Props) {
         <legend className="handoff-visually-hidden">{t.title}</legend>
         {ruleKeys.map(key => {
           const state = key === 'oldRef' || key === 'newRef' ? refPin(p.fields[key]).state : 'missing'
-          return <label key={key}>{t.labels[key]}
-            <textarea rows={1} value={p.fields[key]} placeholder={t.placeholders[key]}
-              aria-invalid={content && !p.fields[key].trim() ? true : undefined}
-              onChange={e => p.setField(key, e.target.value)} />
-            {/* How the reference is written, never whether it is true. */}
-            {state !== 'missing' && <span className={'hr-pin' + (state === 'unresolved' ? ' hr-warning' : '')} data-pin={state}>{refStatus(p.fields[key], p.zh)}</span>}
-          </label>
+          const pin = state === 'missing' ? undefined : region + '-' + key
+          return <Fragment key={key}>
+            <label>{t.labels[key]}
+              <textarea rows={1} value={p.fields[key]} placeholder={t.placeholders[key]}
+                aria-invalid={content && !p.fields[key].trim() ? true : undefined} aria-describedby={pin}
+                onChange={e => p.setField(key, e.target.value)} />
+            </label>
+            {/* How the reference is written, never whether it is true. Kept outside the label so the field name stays the same. */}
+            {pin && <span id={pin} className="hr-pin" data-pin={state}>{refStatus(p.fields[key], p.zh)}</span>}
+          </Fragment>
         })}
       </fieldset>
       {p.foreign && <div className="hr-alert" role="alert">

@@ -9,8 +9,10 @@ export type RuleFields = Record<RuleKey, string>
 export const emptyRule: RuleFields = { oldRef: '', newRef: '', defaultCheck: '', exceptionCheck: '' }
 export const refKeys = ['oldRef', 'newRef'] as const
 export type RefKey = typeof refKeys[number]
-// "pinned" means the text names a full commit ID. It never means the claim was checked.
-export type RefPin = { state: 'missing' } | { state: 'unresolved' } | { state: 'pinned'; commit: string; lines: string }
+// "pinned" means the text carries exactly one full-length ID where a commit ID
+// would sit. It never means the claim was checked, and form alone cannot tell a
+// commit ID from another hash of the same length.
+export type RefPin = { state: 'missing' } | { state: 'unresolved'; ids: number } | { state: 'pinned'; id: string; lines: string }
 
 // Per-field and whole-brief limits. Over-limit text is reported, never trimmed.
 export const fieldLimit = 1000
@@ -42,9 +44,10 @@ const en = {
   needsTarget: 'Choose a target before adding these notes.',
   flagged: (names: string[]) => 'Human review needed · missing ' + names.join(', ') + '.',
   statusLabel: (name: string) => name + ' · status',
-  pinned: (commit: string, lines: string) => 'supplied, not verified. Names commit ' + commit + (lines ? ', lines ' + lines : '') + '.',
-  unresolved: 'supplied, unresolved. No full commit ID, so it is not fixed to one revision.',
-  unpinned: (names: string[]) => 'Unresolved · ' + names.join(', ') + '. Paste a link that includes the full commit ID, or send it marked unresolved.',
+  pinned: (id: string, lines: string) => 'supplied, not verified. Has a full-length ID starting ' + id + (lines ? ', lines ' + lines : '') + '.',
+  unresolved: 'supplied, unresolved. No full-length commit ID, so it is not fixed to one revision.',
+  several: 'supplied, unresolved. More than one full-length ID, so it is not fixed to one revision.',
+  unpinned: (names: string[]) => 'Unresolved · ' + names.join(', ') + '. Paste a link with one full commit ID, or send it marked unresolved.',
   noDecision: 'Your text is added with a status line for each reference. Agent Canvas does not open links, verify them or decide which rule applies.',
   tooLong: (name: string) => name + ' is over ' + fieldLimit.toLocaleString('en') + ' characters. Shorten it; nothing is trimmed.',
   marker: (name: string) => 'Remove the [UAC:…] tracking line from ' + name + '.',
@@ -81,9 +84,10 @@ const zh: typeof en = {
   needsTarget: '请先选择目标会话。',
   flagged: (names: string[]) => '需要人工复核 · 缺少' + names.join('、') + '。',
   statusLabel: (name: string) => name + ' · 状态',
-  pinned: (commit: string, lines: string) => '已提供，未核实。指向提交 ' + commit + (lines ? '，第 ' + lines + ' 行' : '') + '。',
+  pinned: (id: string, lines: string) => '已提供，未核实。含完整长度的 ID，开头为 ' + id + (lines ? '，第 ' + lines + ' 行' : '') + '。',
   unresolved: '已提供，未解析。没有完整提交号，无法确定对应哪个版本。',
-  unpinned: (names: string[]) => '未解析 · ' + names.join('、') + '。请贴入带完整提交号的链接，或保留“未解析”标记后发送。',
+  several: '已提供，未解析。有多个完整长度的 ID，无法确定对应哪个版本。',
+  unpinned: (names: string[]) => '未解析 · ' + names.join('、') + '。请贴入只带一个完整提交号的链接，或保留“未解析”标记后发送。',
   noDecision: '加入你填写的文字，并为每条引用附一行状态。Agent Canvas 不打开链接、不核实，也不判断应采用哪条规则。',
   tooLong: (name: string) => name + '超过 ' + fieldLimit + ' 个字符。请缩短；不会自动截断。',
   marker: (name: string) => '请从' + name + '中删除 [UAC:…] 跟踪行。',
@@ -98,33 +102,49 @@ const zh: typeof en = {
 export const ruleText = (isZh: boolean) => isZh ? zh : en
 
 const marker = /\[UAC:[0-9a-f]{32}\]/i
-const clean = (value: string) => value.replace(/\r\n?/g, '\n').trim()
+// Every kind of line break becomes "\n", so no typed character can start a
+// line that the indenting below does not see.
+const clean = (value: string) => value.replace(/\r\n?|[\u0085\u2028\u2029\v\f]/g, '\n').trim()
 
 export const hasRuleContent = (f: RuleFields) => ruleKeys.some(k => clean(f[k]) !== '')
 export const missingRule = (f: RuleFields) => ruleKeys.filter(k => clean(f[k]) === '')
 
-// A full 40- or 64-character hex ID that is not part of a longer hex run.
-// Branch names, tags and abbreviated hashes do not count: they can move or be ambiguous.
-// (No lookbehind: older system WebViews cannot parse it.)
-const fullCommit = /(?:^|[^0-9a-f])([0-9a-f]{64}|[0-9a-f]{40})(?![0-9a-f])/i
-// #L10, #L10-L14, #L10-14, L10-L14, "lines 10-14", "第 10–14 行".
-const lineRange = /#L(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?)?|\bL(\d+)-L(\d+)\b|\blines?\s+(\d+)(?:\s*(?:-|–|to)\s*(\d+))?|第\s*(\d+)(?:\s*(?:-|–|至|到)\s*(\d+))?\s*行/i
+// One full-length ID: 40 or 64 hex characters standing as a whole word or as a
+// whole part of a link (between / @ : = ? & #). A hex run inside a longer name,
+// such as a file called <hash>.txt, does not count. Branch names, tags and short
+// hashes do not count either: they can move or be ambiguous.
+const fullId = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i
+const wrapping = /^["'`(<[{]+|["'`)>\]},.;!?]+$/g
+// A line range counts only as the ending of the word that carries the ID:
+// #L10, #L10-L14, #L10-14, #L10C5-L14C2. Lines mentioned elsewhere in the text
+// are left in the text and are not repeated in the status.
+const lineEnd = /#L(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?)?$/i
 
 // Reads only the form of the typed text. A line range helps a reader find the
-// source; it is reported next to the commit and never changes the state.
+// source; it is reported next to the ID and never changes the state.
 export function refPin(value: string): RefPin {
   const text = clean(value)
   if (!text) return { state: 'missing' }
-  const commit = text.match(fullCommit)
-  if (!commit) return { state: 'unresolved' }
-  const [from, to] = (text.match(lineRange) ?? []).slice(1).filter(Boolean)
-  return { state: 'pinned', commit: commit[1].slice(0, 8).toLowerCase(), lines: !from ? '' : to && to !== from ? from + '–' + to : from }
+  const found = new Map<string, string>()
+  for (const raw of text.split(/\s+/)) {
+    const word = raw.replace(wrapping, '')
+    for (const part of word.split(/[/@:=?&#]/)) {
+      const id = part.toLowerCase()
+      if (fullId.test(part) && !(found.has(id) && lineEnd.test(found.get(id)!))) found.set(id, word)
+    }
+  }
+  // Two different IDs in one reference do not say which revision is meant.
+  if (found.size !== 1) return { state: 'unresolved', ids: found.size }
+  const [id, word] = [...found][0]
+  const range = word.match(lineEnd)
+  const from = range ? Number(range[1]) : 0, to = range && range[2] ? Number(range[2]) : from
+  return { state: 'pinned', id: id.slice(0, 8), lines: from < 1 || to < from ? '' : to > from ? from + '–' + to : String(from) }
 }
 export const unresolvedRefs = (f: RuleFields) => refKeys.filter(k => refPin(f[k]).state === 'unresolved')
 
 export function refStatus(value: string, isZh: boolean) {
   const t = ruleText(isZh), pin = refPin(value)
-  return pin.state === 'missing' ? '' : pin.state === 'pinned' ? t.pinned(pin.commit, pin.lines) : t.unresolved
+  return pin.state === 'missing' ? '' : pin.state === 'pinned' ? t.pinned(pin.id, pin.lines) : pin.ids > 1 ? t.several : t.unresolved
 }
 
 export function ruleIssues(f: RuleFields, isZh: boolean) {

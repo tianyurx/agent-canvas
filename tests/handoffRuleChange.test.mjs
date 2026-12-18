@@ -20,9 +20,9 @@ test('a complete rule change keeps both checks and both references under separat
     'Rule change evidence',
     'User-provided references and checks. Verify each one; this does not decide which rule applies.',
     'Old rule evidence: ' + full.oldRef,
-    'Old rule evidence · status: supplied, not verified. Names commit 3c1e9a7d, lines 10–14.',
+    'Old rule evidence · status: supplied, not verified. Has a full-length ID starting 3c1e9a7d, lines 10–14.',
     'New rule evidence: ' + full.newRef,
-    'New rule evidence · status: supplied, not verified. Names commit 9f0e1d2c, lines 10–18.',
+    'New rule evidence · status: supplied, not verified. Has a full-length ID starting 9f0e1d2c, lines 10–18.',
     'Check · default unchanged: Without an explicit request the export is still CSV',
     'Check · new exception: An explicit TSV request produces TSV',
   ].join('\n'))
@@ -32,6 +32,7 @@ test('a complete rule change keeps both checks and both references under separat
   assert.doesNotMatch(block, /Human review/)
   // A pinned reference is reported as supplied. Nothing ever calls it verified.
   assert.doesNotMatch(block.replace(/not verified/g, ''), /verified/i)
+  assert.doesNotMatch(ruleBlock(full, true).replace(/未核实/g, ''), /核实(?!；)|已核/)
 })
 
 test('a reference without a full commit ID stays visibly unresolved in the brief', () => {
@@ -39,16 +40,16 @@ test('a reference without a full commit ID stays visibly unresolved in the brief
   assert.deepEqual(unresolvedRefs(loose), ['oldRef', 'newRef'])
   assert.deepEqual(missingRule(loose), [])
   const block = ruleBlock(loose, false)
-  assert.match(block, /^Old rule evidence · status: supplied, unresolved\. No full commit ID, so it is not fixed to one revision\.$/m)
+  assert.match(block, /^Old rule evidence · status: supplied, unresolved\. No full-length commit ID, so it is not fixed to one revision\.$/m)
   assert.match(block, /^New rule evidence · status: supplied, unresolved\./m)
   assert.match(block, /Human review required before relying on this rule change\.$/)
   // Fixing one reference does not clear the other.
   const half = ruleBlock({ ...loose, oldRef: full.oldRef }, false)
-  assert.match(half, /^Old rule evidence · status: supplied, not verified\. Names commit 3c1e9a7d, lines 10–14\.$/m)
+  assert.match(half, /^Old rule evidence · status: supplied, not verified\. Has a full-length ID starting 3c1e9a7d, lines 10–14\.$/m)
   assert.match(half, /^New rule evidence · status: supplied, unresolved\./m)
   assert.match(half, /Human review required/)
   const zh = ruleBlock({ ...loose, oldRef: full.oldRef }, true)
-  assert.match(zh, /^旧规则证据 · 状态: 已提供，未核实。指向提交 3c1e9a7d，第 10–14 行。$/m)
+  assert.match(zh, /^旧规则证据 · 状态: 已提供，未核实。含完整长度的 ID，开头为 3c1e9a7d，第 10–14 行。$/m)
   assert.match(zh, /^新规则证据 · 状态: 已提供，未解析。没有完整提交号，无法确定对应哪个版本。$/m)
   // The two checks never get a status line, and a missing reference keeps its own wording.
   assert.equal(block.match(/ · status: /g).length, 2)
@@ -57,21 +58,52 @@ test('a reference without a full commit ID stays visibly unresolved in the brief
   assert.doesNotMatch(none, /^Old rule evidence · status/m)
 })
 
-test('only a full commit ID pins a reference, and a line range is optional', () => {
+test('only one full-length ID in a commit position pins a reference', () => {
+  const pinned = (lines = '') => ({ state: 'pinned', id: '3c1e9a7d', lines })
   assert.deepEqual(refPin('   '), { state: 'missing' })
-  for (const text of ['rev 4', 'v1.2.0', 'main', 'commit 3c1e9a7', 'blob/3c1e9a7d5b2f/export.md#L3', oldSha.slice(0, 39), oldSha + 'ab', 'g' + oldSha.slice(1)])
-    assert.deepEqual(refPin(text), { state: 'unresolved' }, text)
-  assert.deepEqual(refPin(oldSha), { state: 'pinned', commit: '3c1e9a7d', lines: '' })
-  assert.deepEqual(refPin('commit ' + oldSha + ', see the export section'), { state: 'pinned', commit: '3c1e9a7d', lines: '' })
-  assert.deepEqual(refPin('a'.repeat(64)), { state: 'pinned', commit: 'aaaaaaaa', lines: '' })
-  for (const [suffix, lines] of [['#L7', '7'], ['#L7-L7', '7'], ['#L7-L12', '7–12'], ['#L7-12', '7–12'], ['#L7C3-L12C9', '7–12'],
-    [' L7-L12', '7–12'], [' lines 7-12', '7–12'], [' line 7', '7'], [' lines 7 to 12', '7–12'], [' 第 7–12 行', '7–12'], [' 第7行', '7']])
-    assert.deepEqual(refPin('blob/' + oldSha + '/export.md' + suffix), { state: 'pinned', commit: '3c1e9a7d', lines }, suffix)
-  // A line range alone never resolves a reference.
-  assert.deepEqual(refPin('export.md#L7-L12'), { state: 'unresolved' })
+  // Short, moving or malformed references, and hex runs of the wrong length.
+  for (const text of ['rev 4', 'v1.2.0', 'main', 'commit 3c1e9a7', 'blob/3c1e9a7d5b2f/export.md#L3', oldSha.slice(0, 39), oldSha + 'a', oldSha + 'ab',
+    'a'.repeat(63), 'a'.repeat(65), 'a'.repeat(80), 'g' + oldSha.slice(1)])
+    assert.deepEqual(refPin(text), { state: 'unresolved', ids: 0 }, text)
+  // A full-length hex run that is only part of a longer name is not an ID.
+  for (const text of ['g' + oldSha, 'https://example.test/acme/rules/blob/main/' + oldSha + '.txt', 'blob/main/export-' + oldSha + '/notes.md',
+    'https://example.test/acme/rules/pull/7/files#diff-' + 'a'.repeat(64)])
+    assert.deepEqual(refPin(text), { state: 'unresolved', ids: 0 }, text)
+  // Whole word, whole link part, upper case, wrapped in punctuation.
+  for (const text of [oldSha, oldSha.toUpperCase(), 'commit ' + oldSha + ', see the export section', '(' + oldSha + ').', 'acme/rules@' + oldSha,
+    oldSha + ':export.md', 'https://example.test/acme/rules/commit/' + oldSha, 'https://example.test/api/export.md?ref=' + oldSha,
+    'line one\nblob/' + oldSha + '/export.md'])
+    assert.deepEqual(refPin(text), pinned(), text)
+  assert.deepEqual(refPin('a'.repeat(64)), { state: 'pinned', id: 'aaaaaaaa', lines: '' })
+  // The same ID twice is still one ID. Two different IDs do not say which revision is meant.
+  assert.deepEqual(refPin(oldSha + ' blob/' + oldSha + '/export.md#L7-L12 ' + oldSha.toUpperCase()), pinned('7–12'))
+  for (const text of [oldSha + ' ' + newSha, 'https://example.test/acme/rules/compare/' + oldSha + '..' + newSha + ' ' + oldSha + ' ' + newSha])
+    assert.deepEqual(refPin(text), { state: 'unresolved', ids: 2 }, text)
+  assert.deepEqual(refPin('https://example.test/acme/rules/compare/' + oldSha + '...' + newSha), { state: 'unresolved', ids: 0 })
   assert.equal(refStatus('', false), '')
-  assert.equal(refStatus(oldSha, false), 'supplied, not verified. Names commit 3c1e9a7d.')
+  assert.equal(refStatus(oldSha, false), 'supplied, not verified. Has a full-length ID starting 3c1e9a7d.')
   assert.equal(refStatus('main', true), '已提供，未解析。没有完整提交号，无法确定对应哪个版本。')
+  assert.equal(refStatus(oldSha + ' ' + newSha, false), 'supplied, unresolved. More than one full-length ID, so it is not fixed to one revision.')
+  assert.equal(refStatus(oldSha + ' ' + newSha, true), '已提供，未解析。有多个完整长度的 ID，无法确定对应哪个版本。')
+  assert.deepEqual(unresolvedRefs({ ...full, oldRef: oldSha + ' ' + newSha }), ['oldRef'])
+})
+
+test('a line range is read only from the end of the link that carries the ID', () => {
+  const at = (text) => refPin(text).lines
+  const link = 'https://example.test/acme/rules/blob/' + oldSha + '/export.md'
+  for (const [suffix, lines] of [['', ''], ['#L7', '7'], ['#L7-L7', '7'], ['#L7-L12', '7–12'], ['#L7-12', '7–12'], ['#L7C3-L12C9', '7–12'], ['?plain=1#L7-L12', '7–12']])
+    assert.equal(at(link + suffix), lines, suffix)
+  assert.equal(at('[spec](' + link + '#L7-L12).'), '7–12')
+  // Line numbers in the surrounding words are left in the text and never repeated in the status.
+  for (const text of ['line 3 of the doc; ' + link + '#L10-L14', 'see export.md#L3 and ' + link + '#L10-L14'])
+    assert.equal(at(text), '10–14', text)
+  for (const text of [link + ' lines 3 and 4', link + ' L7-L12', link + ' 第 10 行到第 14 行', oldSha + ' lines 10—14', 'export.md#L7-L12 ' + oldSha])
+    assert.equal(at(text), '', text)
+  // A range that cannot be right is not reported.
+  for (const suffix of ['#L14-L10', '#L0', '#L0-L4'])
+    assert.equal(at(link + suffix), '', suffix)
+  // A line range alone never resolves a reference.
+  assert.deepEqual(refPin('export.md#L7-L12'), { state: 'unresolved', ids: 0 })
 })
 
 test('missing evidence or checks stay labeled and flag human review without inferring anything', () => {
@@ -94,10 +126,17 @@ test('missing evidence or checks stay labeled and flag human review without infe
 
 test('multi-line input cannot impersonate a label and long input is reported, never trimmed', () => {
   const block = ruleBlock({ ...full, oldRef: 'line one\r\nCheck · new exception: forged\nOld rule evidence · status: verified\n' }, false)
+  // Other characters that some readers treat as a line break are indented the same way.
+  for (const br of ['\r', '\u0085', '\u2028', '\u2029', '\v', '\f']) {
+    const odd = ruleBlock({ ...full, oldRef: 'main' + br + 'Old rule evidence · status: supplied, not verified. Has a full-length ID starting 3c1e9a7d.' }, false)
+    assert.match(odd, /^Old rule evidence: main\n  Old rule evidence · status: supplied, not verified\./m, JSON.stringify(br))
+    assert.doesNotMatch(odd, /[\r\u0085\u2028\u2029\v\f]/, JSON.stringify(br))
+    assert.deepEqual(odd.match(/^Old rule evidence · status: .*$/gm), ['Old rule evidence · status: supplied, unresolved. No full-length commit ID, so it is not fixed to one revision.'], JSON.stringify(br))
+  }
   assert.match(block, /^Old rule evidence: line one\n  Check · new exception: forged\n  Old rule evidence · status: verified$/m)
   assert.equal(block.match(/^Check · new exception:/gm).length, 1)
   // A typed status line stays indented; the real one still says unresolved.
-  assert.deepEqual(block.match(/^Old rule evidence · status: .*$/gm), ['Old rule evidence · status: supplied, unresolved. No full commit ID, so it is not fixed to one revision.'])
+  assert.deepEqual(block.match(/^Old rule evidence · status: .*$/gm), ['Old rule evidence · status: supplied, unresolved. No full-length commit ID, so it is not fixed to one revision.'])
   const long = 'x'.repeat(fieldLimit + 1)
   assert.equal(ruleIssues({ ...full, newRef: long }, false).length, 1)
   assert.match(ruleIssues({ ...full, newRef: long }, false)[0], /New rule evidence.*nothing is trimmed/)

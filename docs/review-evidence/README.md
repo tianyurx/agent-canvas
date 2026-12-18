@@ -37,9 +37,9 @@ In the Mac Conductor handoff composer, select another chat and expand **Rule cha
 | Default unchanged | With no format flag, expect CSV. |
 | New exception | With an explicit TSV request, expect TSV. |
 
-Paste each reference as a link that contains the full commit ID, with a line range if you have one. The brief adds a status line under each reference. A reference that names a full 40- or 64-character commit ID reads **supplied, not verified** and shows the short ID and the lines. A branch link, a tag, a short hash or a revision number reads **supplied, unresolved**, because it is not fixed to one revision. You can still send it that way.
+Paste each reference as a link that contains the full commit ID, with a line range if you have one. The brief adds a status line under each reference you fill in. A reference with exactly one full-length ID, 40 or 64 hex characters standing on their own or as a whole part of the link, reads **supplied, not verified**. The status shows how the ID starts, and the lines when the link ends in a range such as `#L10-L14`. Anything else reads **supplied, unresolved**, because the text does not fix it to one revision: a branch link, a tag, a short hash, a revision number, or two different IDs at once. You can still send it that way.
 
-Choose **Add rule change to brief** and read the outgoing text. Missing entries and unresolved references are marked for human review. If you change the fields after adding them, update the brief. Check the destination again if you switch chats. Canvas does not open the links, check that the commit or the lines exist, or decide which rule applies. A status line describes only the text you pasted.
+Choose **Add rule change to brief** and read the outgoing text. Missing entries and unresolved references are marked for human review. If you change the fields after adding them, update the brief. Check the destination again if you switch chats. Canvas does not open the links, check that the commit or the lines exist, or decide which rule applies. A status line describes only the form of the text you pasted, so it cannot tell a commit ID from another hash of the same length.
 
 ## If Conductor is busy
 
