@@ -241,6 +241,8 @@ function Runs({rows,workflow,versions,openTask,share,control,client,activity}:{c
   </details>)}</>
 }
 
+// The Mac install guide connects a chat through the plugin. A second registration would double the tools.
+const mac=/Macintosh|Mac OS/.test(navigator.userAgent)
 const quoted=(s:string)=>"'"+s.replace(/'/g,"'\\''")+"'"
 function CopyLine({label,text}:{label:string;text:string}){
   const l=useLanguage(),[done,mark]=useState(false)
@@ -255,6 +257,8 @@ function Connect(){
     <h3>{l('Build workflows from Codex or Claude Code','在 Codex 或 Claude Code 里说出想法')}</h3>
     <p>{l('Run one command in Terminal once, then start a new chat. Workflows and runs stay on this computer.',
       '在终端里运行一次对应命令，然后新开一个聊天即可。工作流和运行记录都保存在这台电脑上。')}</p>
+    {mac&&<p className="wf-connect-note">{l('Installed the Agent Canvas plugin from the install guide? It already includes this connection, so skip these commands. Use one connection, not both.',
+      '已经按安装指南装了 Agent Canvas 插件？插件自带这个连接，下面的命令不用再运行。两种方式只用一种。')}</p>}
     {path&&<><CopyLine label="Codex" text={(path.codex?quoted(path.codex):'codex')+' mcp add agent-canvas -- '+quoted(path.app)+' mcp'}/>
       <CopyLine label="Claude Code" text={'claude mcp add --scope user agent-canvas -- '+quoted(path.app)+' mcp'}/></>}
     <CopyLine label={l('Then say','然后这样说')} text={l(

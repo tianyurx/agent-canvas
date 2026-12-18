@@ -341,6 +341,8 @@ for(const zh of [true,false])test('the daily report button and the template libr
   await expect(studio(p).getByRole('button',{name:l('Save as my copy','保存为我的副本')})).toHaveCount(0)
   // Asking again opens that copy.
   await studio(p).getByRole('button',{name:l('Connect a chat','连接聊天')}).click()
+  // On a Mac the guide installs the plugin, so the page warns against a second connection.
+  if(/Macintosh|Mac OS/.test(await p.evaluate(()=>navigator.userAgent)))await expect(studio(p).locator('.wf-connect-note')).toContainText(l('Use one connection, not both.','两种方式只用一种。'))
   await studio(p).getByRole('button',{name:l('Open the daily report','打开电商日报')}).click()
   await expect(studio(p).locator('.wf-code')).toHaveText('shop-daily')
   await expect(studio(p).locator('.wf-item')).toHaveCount(1)
