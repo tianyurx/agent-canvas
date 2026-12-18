@@ -539,10 +539,24 @@ impl Workflow {
             })
         };
         if self.roles.len() > limit {
-            add("too-many-roles", None, format!(
-                "{} roles are saved and shown in full. One run supports up to {limit}. Combine roles or save a smaller copy to run it.",
-                self.roles.len()
-            ));
+            let message = if chat {
+                format!(
+                    "{} roles are saved and shown in full. A run in a chat supports up to {CHAT_ROLES}. Combine roles or save a smaller copy to run it.",
+                    self.roles.len()
+                )
+            } else if self.roles.len() <= CHAT_ROLES {
+                format!(
+                    "{} roles are saved and shown in full. A run started in the Canvas app supports up to {RUN_ROLES}. A chat can still run all {} with canvas_workflow_run_here.",
+                    self.roles.len(),
+                    self.roles.len()
+                )
+            } else {
+                format!(
+                    "{} roles are saved and shown in full. A run supports up to {RUN_ROLES} in the Canvas app and {CHAT_ROLES} in a chat. Combine roles or save a smaller copy to run it.",
+                    self.roles.len()
+                )
+            };
+            add("too-many-roles", None, message);
         }
         let mut seen = HashSet::new();
         for r in &self.roles {

@@ -10,9 +10,19 @@
 
 ## Run a workflow in Codex or Claude Code
 
-On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, paste this into your local Codex or Claude Code chat.
+On an Apple silicon Mac, Windows x64 or Ubuntu 24.04 amd64, set up once, then pick a team. Two short prompts keep each step quick and easy to approve.
 
-> Follow https://canvas.playrill.app/#codex to detect my OS and CPU, install Agent Canvas, and connect and test MCP in this client. Recommend three local workflows based on this chat and look up three popular agent workflows now. Draw all six workflow charts here. Save only the best local match and open it in the full Agent Canvas workflow editor in my browser without running it. Show how to edit or build my own team and save locally without signing in.
+**1. Install and connect.** Paste this into your local Codex or Claude Code chat.
+
+> Install Agent Canvas for this computer from https://canvas.playrill.app/#codex and connect it to this chat. Stop when the template list loads.
+
+Your client asks before it downloads, verifies and installs. If Agent Canvas is already installed, it only connects. Open a new chat if the tools don't appear.
+
+**2. Pick a team.** In the new chat, describe your work in one line and add this.
+
+> Show me three Agent Canvas workflows that fit, save the best one and open it in my browser. Don't run it.
+
+Add “and three popular workflows from n8n” to compare with public examples.
 
 [Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). Use the plugin on Mac or register the installed MCP executable directly on Windows or Ubuntu. Use just one connection. A new chat may be needed before tools appear.
 

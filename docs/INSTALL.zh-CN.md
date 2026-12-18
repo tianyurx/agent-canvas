@@ -14,9 +14,19 @@ Mac 镜像已签名并公证，Windows 和 Ubuntu 提供独立 OpenPGP 签名，
 
 ## 在 Codex 或 Claude Code 里跑工作流
 
-在 Apple 芯片 Mac、Windows x64 或 Ubuntu 24.04 amd64 上，复制给本机的 Codex 或 Claude Code。
+在 Apple 芯片 Mac、Windows x64 或 Ubuntu 24.04 amd64 上，先装好并连接一次，再挑团队。分成两句短指令，每一步都快，也方便确认权限。
 
-> 请按 https://canvas.playrill.app/#codex 识别系统和处理器，安装 Agent Canvas，给当前客户端连接并测试 MCP。根据这次聊天推荐 3 个本地工作流，再实时查询 3 个热门 Agent 工作流。在聊天里分别画出全部 6 张流程图。只保存首选本地工作流，在浏览器的 Agent Canvas 完整工作流编辑器中打开，先不运行。告诉我怎样在聊天里改图或按自己的想法新建团队，以及如何免登录保存到本机。
+**1. 安装并连接。** 复制给本机的 Codex 或 Claude Code。
+
+> 按 https://canvas.playrill.app/#codex 给这台电脑安装 Agent Canvas，并连接到当前聊天。能读到模板列表就停下。
+
+下载、核验和安装前，客户端会先征求你的同意。已经装过的话只做连接。工具没出现时请新开聊天。
+
+**2. 挑一个团队。** 在新聊天里用一句话说明你的工作，再加上这句。
+
+> 给我看 3 个合适的 Agent Canvas 工作流，保存最合适的一个并在浏览器打开，先不运行。
+
+想和公开案例对比，可以加一句「再查 3 个 n8n 热门工作流」。
 
 [连接并验证 MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md)。Mac 用插件，Windows 和 Ubuntu 直接登记已安装的程序，只选一种方式。工具未加载时请新开聊天。
 
