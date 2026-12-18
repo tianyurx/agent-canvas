@@ -24,6 +24,27 @@ const studio=(p:Page)=>p.locator('.wf-dialog')
 const node=(p:Page,name:string)=>studio(p).locator('.react-flow__node',{hasText:name})
 const brief='Synthetic question: do always-on labels help novices read charts? Sample A n=40, 72% against 64%.'
 
+for(const zh of [true,false])test(`a run handed to a chat says who has it at each stage · ${zh?'zh':'en'}`,async({page:p})=>{
+  const l=(en:string,cn:string)=>zh?cn:en
+  await language(p,zh)
+  await client.call('canvas_template_use',{code:'release-check',language:zh?'zh-CN':'en'})
+  await p.goto((await client.call('canvas_workflow_open',{id:'release-check',view:'web'})).page.url)
+  await studio(p).getByRole('button',{name:new RegExp(l('^Run and results','^运行与结果'))}).click()
+  await studio(p).locator('textarea').first().fill('Commit b92f. 30 rows in, 29 rows out.')
+  await studio(p).getByRole('button',{name:l('Run in a chat','在聊天里运行')}).click()
+  const line=studio(p).locator('.wf-run summary').first()
+  // Nobody has it yet, so nothing is "done by" anyone.
+  await expect(line).toContainText(l('waiting for a chat','等待聊天接手'))
+  await expect(line).not.toContainText(l('done by','执行：'))
+  const ask=await studio(p).locator('.wf-live .wf-copy pre').textContent()
+  const runId=/(?:runId|runId 是) ([\w-]+)/.exec(ask!)![1]
+  const run=await client.call('canvas_workflow_run_here',{id:'release-check',runId})
+  await expect(line).toContainText(l('in progress in ','执行中：'))
+  const say=(role:string)=>client.call('canvas_workflow_report',{id:'release-check',runId,receipt:run.receipt,role,state:'done',result:'ok'})
+  for(const role of ['p1','p2','p3','p4'])await say(role)
+  await expect(line).toContainText(l('done by ','执行：'))
+})
+
 for(const zh of [true,false])test(`a code said in the chat runs there and the page follows every step · ${zh?'zh':'en'}`,async({page:p})=>{
   const l=(en:string,cn:string)=>zh?cn:en,errors:string[]=[]
   // WebKit reports a resize that waits for the next frame as an error. It is not one.
