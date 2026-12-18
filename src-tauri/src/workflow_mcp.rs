@@ -565,14 +565,16 @@ impl Server {
             self.store().claim(&args.id, id, &hash, host)?
         } else {
             let at = now();
+            // Checked first, so a refused call does not leave a template copy behind.
+            let request_id = args.request_id.ok_or(
+                "Supply requestId for a new run, or runId to take over a prepared run.",
+            )?;
             let revision = match args.revision {
                 Some(n) => n,
                 None => self.resolve(&args.id, &args.language)?.revision,
             };
             let (run, created) = self.store().request(Run {
-                id: args.request_id.ok_or(
-                    "Supply requestId for a new run, or runId to take over a prepared run.",
-                )?,
+                id: request_id,
                 workflow: args.id,
                 revision,
                 requested_at: at,
@@ -1294,5 +1296,25 @@ mod tests {
         // Two named templates still need a choice, and an unknown code is never guessed.
         assert!(!codes("release-check or shop-daily").0);
         assert_eq!(codes("release-chek"), (false, vec![]));
+    }
+
+    #[test]
+    fn a_refused_run_leaves_no_template_copy() {
+        let home = std::env::temp_dir().join(format!("canvas-mcp-{}", uuid::Uuid::new_v4()));
+        let server = Server::new(home.clone(), false, Arc::new(|_| None));
+        let refused = server.run_here(
+            RunHereArgs {
+                id: "release-check".into(),
+                language: "en".into(),
+                run_id: None,
+                revision: None,
+                request_id: None,
+                inputs: BTreeMap::new(),
+            },
+            "test",
+        );
+        assert!(refused.unwrap_err().contains("requestId"));
+        assert!(server.store().ids().is_empty());
+        let _ = std::fs::remove_dir_all(home);
     }
 }
