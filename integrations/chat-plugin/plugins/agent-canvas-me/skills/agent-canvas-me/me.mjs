@@ -4,7 +4,7 @@
 //   node me.mjs status                account, page state, messages waiting
 //   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, open preview
 //   node me.mjs inbox                 messages waiting for a reply
-//   node me.mjs reply-draft < {"id":"...","draft":"..."}      save a reply draft for the creator to send
+//   node me.mjs reply-draft < {"id":"...","draft":"...","quote":{...}}  save a reply (and quote) draft for the creator to send
 //   node me.mjs orders                paid orders waiting for delivery, and order messages waiting for a reply
 //   node me.mjs delivery-draft < {"id":"...","draft":"..."}   save a delivery draft for the creator to deliver
 //   node me.mjs order-reply-draft < {"id":"...","draft":"..."}   save a reply to a buyer's order message for the creator to send
@@ -155,10 +155,11 @@ const commands = {
   },
   async 'reply-draft'() {
     const input = stdin()
-    if (!/^[0-9a-f-]{36}$/.test(input.id || '') || typeof input.draft !== 'string') die('Needs {"id": "<message id>", "draft": "<reply text>"}.', 2)
-    const r = await api(`/me/api/inbox/${input.id}/draft/`, {method: 'POST', body: {draft: input.draft}})
-    if (r.status === 404) die('That message is gone or was already answered.')
-    if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Keep it under 1600 characters.`)
+    const quote = input.quote && typeof input.quote === 'object' ? input.quote : undefined
+    if (!/^[0-9a-f-]{36}$/.test(input.id || '') || (typeof input.draft !== 'string' && !quote)) die('Needs {"id": "<message id>", "draft": "<reply text>"} and optionally "quote": {"price": "280", "currency": "USD", "days": 6, "note": "what the price covers"}.', 2)
+    const r = await api(`/me/api/inbox/${input.id}/draft/`, {method: 'POST', body: {draft: input.draft || '', ...(quote ? {quote} : {})}})
+    if (r.status === 404) die(quote ? 'That message is gone, already answered, or already has a quote.' : 'That message is gone or was already answered.')
+    if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Keep the reply under 1600 characters; a quote needs a price from 0.50, a currency the site supports and 1 to 30 days.`)
     if (args.includes('--open')) browse(r.data.review)
     out(`Saved as a draft, not sent. The creator sends it from ${r.data.review}`)
   },
