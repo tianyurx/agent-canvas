@@ -2,7 +2,7 @@
 // Agent Canvas Me helper. Node 18+, no dependencies.
 //   node me.mjs connect [--client Codex] [--wait 90]   open the browser, creator clicks Allow, token saved locally
 //   node me.mjs status                account, page state, messages waiting
-//   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, get a private preview link
+//   node me.mjs push    < {"confirmed":true,"draft":{...},"imported_from":["fiverr.com"]?}   replace the private draft, get a private preview link
 //   node me.mjs preview               a fresh private preview link to the draft (no login needed, 30 minutes)
 //   node me.mjs publish < {"creator_said_yes":true}   publish the draft, only after the creator said yes in this chat
 //   node me.mjs withdraw < {"creator_said_yes":true}  take the page offline, same rule
@@ -14,6 +14,11 @@
 //   node me.mjs orders                paid orders waiting for delivery, and order messages waiting for a reply
 //   node me.mjs delivery-draft < {"id":"...","draft":"..."}   save a delivery draft for the creator to deliver
 //   node me.mjs order-reply-draft < {"id":"...","draft":"..."}   save a reply to a buyer's order message for the creator to send
+//   node me.mjs send-reply < {"id":"...","text":"...","creator_said_yes":true}   send a reply to a message, after the creator approved the exact text
+//   node me.mjs send-order-message < {"id":"...","text":"...","creator_said_yes":true}   send a message in an order chat, same rule
+//   node me.mjs deliver < {"id":"...","text":"...","creator_said_yes":true}   deliver an order, same rule
+//   node me.mjs accept <order id> < {"creator_said_yes":true}   accept a held (protected) order, same rule
+//   node me.mjs stats                 the creator's numbers: page visits, AI assistant lookups, messages, orders, earnings
 //   node me.mjs profile               this member's optional buyer profile (seen only by creators they message or order from)
 //   node me.mjs profile-set < {"confirmed":true,"profile":{...}}   save it, after the member agreed to every field
 //   node me.mjs track-consent [yes|no]   ask once: may this computer track time and tokens per order
@@ -22,8 +27,7 @@
 //   node me.mjs quote-stats [--service "..."] [--rate 40]   reference figures for quoting, from past orders
 //   node me.mjs open [studio|preview|inbox|public|orders]   (default studio)
 //   node me.mjs disconnect            forget the local token
-// It publishes or withdraws the page only after the creator says yes in the chat. It never sends anything to a
-// visitor and never delivers an order: the creator does that in the browser.
+// It publishes, withdraws, sends, delivers or accepts only after the creator said yes to the exact text in the chat.
 import {readFileSync, writeFileSync, mkdirSync, rmSync, existsSync} from 'node:fs'
 import {homedir, platform} from 'node:os'
 import {join} from 'node:path'
@@ -144,7 +148,7 @@ function next(d) {
 async function summary() {
   const r = await api('/me/api/me/')
   const d = r.data
-  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, payments: d.payments || 'unknown', ...(d.listed_for_ai === undefined ? {} : {listed_for_ai: d.listed_for_ai}), ...(d.orders_to_accept ? {orders_to_accept: d.orders_to_accept} : {}), ...(d.protected_orders === undefined ? {} : {protected_orders: d.protected_orders}), revision: d.revision, links: d.links})
+  out({account: d.account, ...(d.seller_type ? {seller_type: d.seller_type, seller_type_hint: d.seller_type_hint} : {}), published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, payments: d.payments || 'unknown', ...(d.listed_for_ai === undefined ? {} : {listed_for_ai: d.listed_for_ai}), ...(d.orders_to_accept ? {orders_to_accept: d.orders_to_accept} : {}), ...(d.protected_orders === undefined ? {} : {protected_orders: d.protected_orders}), revision: d.revision, links: d.links})
   out(next(d))
 }
 
@@ -160,6 +164,23 @@ async function setLive(mode) {
   out(mode === 'publish' ? `Published. Public link: ${r.data.links.public} (version ${r.data.version}; every earlier version stays in History: ${r.data.links.history})` : `Withdrawn. Visitors no longer see the page. The draft and History are kept: ${r.data.links.history}`)
 }
 
+// Chat-confirm: send exactly the text the creator approved in this chat. Same as their click on the web.
+async function confirmedSend(kind) {
+  const input = stdin()
+  const what = {reply: 'reply to this message', message: 'message to the buyer', deliver: 'delivery'}[kind]
+  if (!/^[0-9a-f-]{36}$/.test(input.id || '') || typeof input.text !== 'string' || !input.text.trim()) die(`Needs {"id": "<${kind === 'reply' ? 'message' : 'order'} id>", "text": "<the exact text>", "creator_said_yes": true}.`, 2)
+  if (input.creator_said_yes !== true) die(`Show the creator the exact ${what} first${kind === 'deliver' ? ', with how it meets what the buyer asked for' : ''}, and ask, in their language: "Send this now?" Only after a clear yes, send it again with "creator_said_yes": true. To let them send it themselves instead, save a draft.`, 2)
+  const path = kind === 'reply' ? `/me/api/inbox/${input.id}/answer/` : `/me/api/orders/${input.id}/${kind === 'message' ? 'message' : 'deliver'}/`
+  const body = {creator_said_yes: true, ...(kind === 'reply' ? {answer: input.text} : kind === 'message' ? {text: input.text} : {delivery: input.text})}
+  const r = await api(path, {method: 'POST', body})
+  if (r.status === 404) die(kind === 'reply' ? 'That message is gone or was already answered.' : 'That order is not open for this (not paid, already delivered, or not yours).')
+  if (r.status === 409) die(r.data.detail || 'The order changed a moment ago. Run orders again.')
+  if (r.status === 403 && r.data.error === 'needs_creator_yes') die('This server needs the creator\'s yes. Ask them, then send again with "creator_said_yes": true.')
+  if (r.status !== 201) die(`Not sent (${r.status}${r.data.error ? ': ' + r.data.error : ''}).${r.status === 403 ? ' This server can\'t send from chat yet: save a draft instead.' : ''}`)
+  out(kind === 'deliver' ? `Delivered. The buyer can approve it or ask for changes: ${r.data.order}` : 'Sent.')
+  if (kind === 'deliver') await finishTracking(input.id)
+}
+
 const commands = {
   connect,
   status: summary,
@@ -169,7 +190,8 @@ const commands = {
     const errs = check(input.draft)
     if (errs.length) die(errs.join('\n'))
     const me = await api('/me/api/me/')
-    const r = await api('/me/api/draft/', {method: 'POST', body: {...input.draft, revision: me.data.revision}})
+    const from = [].concat(input.imported_from || []).filter((x) => typeof x === 'string').slice(0, 5)
+    const r = await api('/me/api/draft/', {method: 'POST', body: {...input.draft, revision: me.data.revision, ...(from.length ? {imported_from: from} : {})}})
     if (r.status === 409) die('The draft changed in the studio a moment ago. Run push again.')
     if (r.status !== 201) die(`Not saved (${r.status}${r.data.message ? ': ' + r.data.message : r.data.error ? ': ' + r.data.error : ''}).`)
     const pv = await api('/me/api/preview/', {method: 'POST', body: {}}).catch(() => ({status: 0}))
@@ -258,6 +280,26 @@ const commands = {
     if (args.includes('--open')) browse(r.data.review)
     out(`Saved as a reply draft, not sent. The creator checks it and clicks Send at ${r.data.review}`)
   },
+  async 'send-reply'() { await confirmedSend('reply') },
+  async 'send-order-message'() { await confirmedSend('message') },
+  async deliver() { await confirmedSend('deliver') },
+  async accept() {
+    const id = args.find((a) => ORDER_ID.test(a))
+    if (!id) die('Use: accept <order id>  with {"creator_said_yes": true} on stdin', 2)
+    const input = stdin()
+    if (input.creator_said_yes !== true) die('Ask the creator first, in their language, with the order summary: "Accept this order? The delivery clock starts now." Then send {"creator_said_yes": true}.', 2)
+    const r = await api(`/me/api/orders/${id}/accept/`, {method: 'POST', body: {creator_said_yes: true}})
+    if (r.status === 404) die('That order is not waiting to be accepted (already accepted, released, or not yours).')
+    if (r.status === 409) die('The order changed a moment ago. Run orders again.')
+    if (r.status !== 201) die(`Not accepted (${r.status}${r.data.error ? ': ' + r.data.error : ''}).${r.status === 403 ? ' Update the server or accept it on the Orders page.' : ''}`)
+    out(`Accepted. The delivery clock has started: ${r.data.order}`)
+  },
+  async stats() {
+    const r = await api('/me/api/stats/')
+    if (r.status === 404) die(`This server can't show numbers in chat yet.`)
+    out(r.data)
+    out('Say this to the creator in plain words, in their language: visits, what AI assistants looked at, messages and how fast they replied, orders and earnings over the last 30 days. Suggest one concrete next step if a number stands out.')
+  },
   async profile() {
     const r = await api('/me/api/profile/')
     if (r.status === 404) die('This Me server does not support buyer profiles yet.')
@@ -326,5 +368,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, preview, publish, withdraw, history, restore, listing, inbox, reply-draft, orders, delivery-draft, order-reply-draft, profile, profile-set, track-consent, start, usage, quote-stats, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, preview, publish, withdraw, history, restore, listing, inbox, reply-draft, send-reply, orders, delivery-draft, deliver, accept, order-reply-draft, send-order-message, stats, profile, profile-set, track-consent, start, usage, quote-stats, open, disconnect', 2)
 await commands[cmd]()
