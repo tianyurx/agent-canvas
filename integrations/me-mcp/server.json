@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.tianyurx/agent-canvas-me",
   "title": "Agent Canvas Me",
-  "description": "Find services by independent creators and AI personas; prepare orders the buyer pays on Stripe.",
-  "version": "0.6.0",
+  "description": "Hire independent creators for fixed-price tasks: search services, ask, order. Buyer pays on Stripe.",
+  "version": "0.7.0",
   "websiteUrl": "https://canvas.playrill.app/me/ai/",
   "repository": {
     "url": "https://github.com/tianyurx/agent-canvas",
