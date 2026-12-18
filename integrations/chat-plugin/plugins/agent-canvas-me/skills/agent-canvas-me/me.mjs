@@ -244,6 +244,54 @@ const commands = {
     else if (!rate) out('NEXT: To turn this into a reference price, ask the creator what an hour of their time is worth and run quote-stats again with --rate.')
     if (rows.some((r) => !r.enough_data)) out('Services with fewer than 3 tracked orders: treat their figures as a rough first guess.')
   },
+  // Store support desks (Desky): run them from this chat. Sends and changes need the owner's yes in chat.
+  async support() {
+    const id = args[0]
+    if (id && !/^[0-9a-f-]{36}$/.test(id)) die('Use: support [<desk id>]', 2)
+    const r = await api(id ? `/me/api/support/${id}/` : '/me/api/support/')
+    if (r.status === 404) die(id ? 'No such desk on this account.' : 'This Me server does not have store support yet.')
+    out(r.data)
+  },
+  async 'support-create'() {
+    const input = stdin()
+    const r = await api('/me/api/support/', {method: 'POST', body: {name: input.name, site: input.site || ''}})
+    if (r.status !== 201) die(`Not created (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Needs {"name": "...", "site": "https://..."}; up to 3 desks.`)
+    out(r.data)
+  },
+  async 'support-chats'() {
+    const id = args[0]
+    const show = opt('--show') || 'needs_you'
+    if (!/^[0-9a-f-]{36}$/.test(id || '') || !['needs_you', 'with_owner', 'unhappy', 'all'].includes(show)) die('Use: support-chats <desk id> [--show needs_you|with_owner|unhappy|all]', 2)
+    const r = await api(`/me/api/support/${id}/chats/?show=${show}`)
+    if (r.status !== 200) die(`Could not read conversations (${r.status}).`)
+    out(r.data)
+  },
+  async 'support-act'() {
+    const input = stdin()
+    if (!/^[0-9a-f-]{36}$/.test(input.desk || '') || !/^[0-9a-f-]{36}$/.test(input.chat || '') || !['send', 'approve', 'drop', 'ai'].includes(input.do)) die('Needs {"desk": "<desk id>", "chat": "<chat id>", "do": "send"|"approve"|"drop"|"ai", "text"?, "turn"?, "owner_approved"?}.', 2)
+    const {desk, chat, ...body} = input
+    const r = await api(`/me/api/support/${desk}/chats/${chat}/`, {method: 'POST', body})
+    if (r.status === 403) die('Not sent: show the store owner the exact text first, and send again with "owner_approved": true after they say yes.')
+    if (r.status !== 200) die(`Not done (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
+    out(r.data)
+  },
+  async 'support-knowledge'() {
+    const id = args[0]
+    if (!/^[0-9a-f-]{36}$/.test(id || '')) die('Use: support-knowledge <desk id>   (with --set and {"owner_approved": true, "knowledge": {...}} on stdin to change it)', 2)
+    const r = args.includes('--set')
+      ? await api(`/me/api/support/${id}/knowledge/`, {method: 'POST', body: stdin()})
+      : await api(`/me/api/support/${id}/knowledge/`)
+    if (r.status === 403) die('Not saved: show the store owner the change first, then send it with "owner_approved": true.')
+    if (r.status !== 200) die(`Not done (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
+    out(r.data)
+  },
+  async 'support-mode'() {
+    const [id, status] = args
+    if (!/^[0-9a-f-]{36}$/.test(id || '') || !['review', 'live', 'paused'].includes(status) || !args.includes('--owner-approved')) die('Use: support-mode <desk id> review|live|paused --owner-approved   (only after the store owner said yes in this chat)', 2)
+    const r = await api(`/me/api/support/${id}/mode/`, {method: 'POST', body: {status, owner_approved: true}})
+    if (r.status !== 200) die(`Not changed (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
+    out(r.data)
+  },
   async open() {
     const me = await api('/me/api/me/')
     // Older servers don't list the Orders page; it lives next to the studio.
@@ -259,5 +307,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, order-reply-draft, profile, profile-set, track-consent, start, usage, quote-stats, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, order-reply-draft, profile, profile-set, support, support-create, support-chats, support-act, support-knowledge, support-mode, track-consent, start, usage, quote-stats, open, disconnect', 2)
 await commands[cmd]()

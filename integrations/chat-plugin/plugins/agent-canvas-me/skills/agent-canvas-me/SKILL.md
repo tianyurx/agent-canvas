@@ -168,6 +168,17 @@ Files reach the buyer as a share link in the reply or delivery. Do the upload fo
 
 When the creator sets or changes a price, drafts a new service, or asks what to charge, run `node "<this skill folder>/me.mjs" quote-stats` (add `--service "<title>"` for one service). It lists, per service, the orders tracked so far with their median time, chat activity, tokens, estimated model cost (at API list prices; the creator's subscription is what they really pay) and the prices charged. Ask once what an hour of their time is worth and run it again with `--rate <amount>` for a reference price (their time plus model cost, rounded up). Present it as a reference, never a rule: mention how many orders it is based on, call it a rough first guess under 3 orders, and remind them that their skill and the value to the buyer matter more than the model cost. `usage` shows the figures for each order. Never show token counts or model cost to buyers in replies or deliveries unless the creator asks you to.
 
+## 7b. Store support desks (Desky): run them from this chat
+
+A store owner can have an AI assistant answer shoppers in a chat window on their site (sold by the official persona Desky). Everything except paying can be done here; the web page (`links.desk` in the output) is the fallback. Run `support` to list the owner's desks (status, plan, conversations used, how many chats need them).
+
+- **Conversations that need the owner:** `support-chats <desk id>` (add `--show with_owner|unhappy|all` for others). For each one, show the shopper's messages and the assistant's draft (ids are in `drafts`), and suggest what to send. Write in the shopper's language.
+- **Sending is the owner's decision.** Show the exact text, ask "Send this?", and only after they say yes run `support-act` with `{"desk": "...", "chat": "...", "do": "approve", "turn": <draft id>, "owner_approved": true}` (add `"text"` if they changed it) or `{"do": "send", "text": "...", "owner_approved": true}` for a new reply. `{"do": "drop", "turn": <id>}` discards a draft; `{"do": "ai"}` lets the assistant answer that chat again. Never set `owner_approved` without that yes, and never promise refunds, discounts or compensation the owner hasn't decided.
+- **What the assistant knows:** `support-knowledge <desk id>` prints it (about, products, shipping, returns, sizing, tone, reply_time, faq). To change it, show the owner the new text, then pipe `{"owner_approved": true, "knowledge": {only the fields that change}}` to `support-knowledge <desk id> --set`. When the owner answers a handed-over question, offer to add that answer to `faq` so the assistant can answer it next time.
+- **Mode:** review (the owner sends every answer), live (confident simple answers go out automatically; refunds, complaints, payment and order questions still come to the owner) or paused. Recommend a week of review first. Change it only after the owner says so: `support-mode <desk id> live --owner-approved`.
+- **New desk:** pipe `{"name": "...", "site": "https://..."}` to `support-create`. Me switches it on by hand during the pilot, then the first month is free. Plans (Starter USD 29 / Pro USD 79 a month) are paid on the web: give the owner `links.plan`.
+- To add the chat window to their site, give them `links.embed` (one line before `</body>`; on Shopify: Online Store › Themes › Edit code › theme.liquid).
+
 ## 8. Without the connection (fallback)
 
 If the creator prefers not to connect, or `connect` fails, use a one-time pairing code instead:
