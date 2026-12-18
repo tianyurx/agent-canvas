@@ -21,7 +21,15 @@ If it says not connected, tell the creator a browser tab is about to open, then 
 node "<this skill folder>/me.mjs" connect --client "<your app name, e.g. Codex or Claude Code>"
 ```
 
-It opens canvas.playrill.app. The creator signs up or logs in (email, Google or Apple), checks the code matches the one you show, and clicks **Allow**. The command finishes by itself and prints the same account state and `NEXT:` line as `status`: act on it. If it exits saying it is still waiting, ask the creator whether they clicked Allow, then run the same command again (it resumes, no new code). If the browser did not open, give them the printed link. The token is saved only on this computer (`~/.config/agent-canvas-me/`, owner-only); never print it, copy it into chat, or put it in a file in the project.
+It opens canvas.playrill.app. The creator signs up or logs in (email, Google or Apple), checks the code matches the one you show, and clicks **Allow**. The command finishes by itself and prints the same account state and `NEXT:` line as `status`: act on it. If it exits saying it is still waiting, ask the creator whether they clicked Allow, then run the same command again (it resumes, no new code). If the browser did not open, give them the printed link. Always also show the code and the plain address `canvas.playrill.app/me/link/` in your reply, with one line: on a phone, or when the app opens its own built-in browser, if the page freezes, closes or asks for Touch ID or Face ID, open that address in Safari or Chrome and type the code there. (Some apps' built-in browsers crash at the system password prompt.) The token is saved only on this computer (`~/.config/agent-canvas-me/`, owner-only); never print it, copy it into chat, or put it in a file in the project.
+
+### Where things are on the site (give the creator these exact links)
+
+- **My page** (called the studio in this skill): https://canvas.playrill.app/me/studio/ : the page draft, preview, publish, short link, History.
+- **Orders**: https://canvas.playrill.app/me/orders/ : **set up payouts with Stripe here**, protected orders, paid orders and deliveries.
+- **Inbox**: https://canvas.playrill.app/me/inbox/ : buyers' questions before they order.
+
+Payouts are never set up on My page. Use the site's own names (My page, Orders, Inbox) when you talk to the creator, not "Studio".
 
 ## 1. Write a first draft straight away (no questionnaire)
 
