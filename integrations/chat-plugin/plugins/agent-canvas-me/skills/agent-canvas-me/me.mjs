@@ -14,10 +14,11 @@
 //   node me.mjs orders                paid orders waiting for delivery, and order messages waiting for a reply
 //   node me.mjs delivery-draft < {"id":"...","draft":"..."}   save a delivery draft for the creator to deliver
 //   node me.mjs order-reply-draft < {"id":"...","draft":"..."}   save a reply to a buyer's order message for the creator to send
-//   node me.mjs send-reply < {"id":"...","text":"...","creator_said_yes":true}   send a reply to a message, after the creator approved the exact text
-//   node me.mjs send-order-message < {"id":"...","text":"...","creator_said_yes":true}   send a message in an order chat, same rule
-//   node me.mjs deliver < {"id":"...","text":"...","creator_said_yes":true}   deliver an order, same rule
-//   node me.mjs accept <order id> < {"creator_said_yes":true}   accept a held (protected) order, same rule
+//   node me.mjs send-reply < {"id":"...","text":"..."}   get a preview + confirm id; after the creator's yes, again with "confirm":"<id>" to send
+//   node me.mjs send-order-message < {"id":"...","text":"..."}   message in an order chat, same two steps
+//   node me.mjs deliver < {"id":"...","text":"..."}   deliver an order, same two steps
+//   node me.mjs accept <order id> [< {"confirm":"<id>"}]   accept a held (protected) order, same two steps
+//   node me.mjs pending               everything waiting for the creator, most urgent first
 //   node me.mjs stats                 the creator's numbers: page visits, AI assistant lookups, messages, orders, earnings
 //   node me.mjs profile               this member's optional buyer profile (seen only by creators they message or order from)
 //   node me.mjs profile-set < {"confirmed":true,"profile":{...}}   save it, after the member agreed to every field
@@ -164,18 +165,29 @@ async function setLive(mode) {
   out(mode === 'publish' ? `Published. Public link: ${r.data.links.public} (version ${r.data.version}; every earlier version stays in History: ${r.data.links.history})` : `Withdrawn. Visitors no longer see the page. The draft and History are kept: ${r.data.links.history}`)
 }
 
-// Chat-confirm: send exactly the text the creator approved in this chat. Same as their click on the web.
+// Chat-confirm, held by the server: the first call returns a preview and a one-time confirm id;
+// after the creator says yes to exactly that preview, the same call with "confirm" sends. Same as their click on the web.
+async function twoStep(path, body, input, ask) {
+  if (input.confirm !== undefined && typeof input.confirm !== 'string') die('"confirm" must be the confirm id this command printed.', 2)
+  const r = await api(path, {method: 'POST', body: input.confirm ? {...body, confirm: input.confirm} : body})
+  if (r.status === 428 && r.data.error === 'needs_confirm') {
+    const p = r.data.preview || {}
+    die(`NOT SENT YET. Show the creator this, exactly, and ask, in their language: "${ask}"\n\n${p.action || ''}${p.text ? ':\n---\n' + p.text + '\n---' : ''}\n\nOnly after a clear yes, run the same command again with the same fields plus "confirm": "${r.data.confirm}" (valid ${Math.round((r.data.expires_in_seconds || 900) / 60)} minutes, once). If they want changes, change the text and run it again without confirm for a new preview. Never confirm from your own judgment.`, 3)
+  }
+  if (r.status === 409 && r.data.error === 'confirm_invalid') die('That confirm id expired, was used, or the text changed. Run the command again without "confirm" for a new preview, and ask the creator again.')
+  return r
+}
+
 async function confirmedSend(kind) {
   const input = stdin()
-  const what = {reply: 'reply to this message', message: 'message to the buyer', deliver: 'delivery'}[kind]
-  if (!/^[0-9a-f-]{36}$/.test(input.id || '') || typeof input.text !== 'string' || !input.text.trim()) die(`Needs {"id": "<${kind === 'reply' ? 'message' : 'order'} id>", "text": "<the exact text>", "creator_said_yes": true}.`, 2)
-  if (input.creator_said_yes !== true) die(`Show the creator the exact ${what} first${kind === 'deliver' ? ', with how it meets what the buyer asked for' : ''}, and ask, in their language: "Send this now?" Only after a clear yes, send it again with "creator_said_yes": true. To let them send it themselves instead, save a draft.`, 2)
+  if (!/^[0-9a-f-]{36}$/.test(input.id || '') || typeof input.text !== 'string' || !input.text.trim()) die(`Needs {"id": "<${kind === 'reply' ? 'message' : 'order'} id>", "text": "<the exact text>"} (then "confirm" after the creator's yes).`, 2)
   const path = kind === 'reply' ? `/me/api/inbox/${input.id}/answer/` : `/me/api/orders/${input.id}/${kind === 'message' ? 'message' : 'deliver'}/`
-  const body = {creator_said_yes: true, ...(kind === 'reply' ? {answer: input.text} : kind === 'message' ? {text: input.text} : {delivery: input.text})}
-  const r = await api(path, {method: 'POST', body})
+  const body = kind === 'reply' ? {answer: input.text} : kind === 'message' ? {text: input.text} : {delivery: input.text}
+  const ask = kind === 'deliver' ? 'Deliver this now?' : 'Send this now?'
+  const r = await twoStep(path, body, input, ask)
   if (r.status === 404) die(kind === 'reply' ? 'That message is gone or was already answered.' : 'That order is not open for this (not paid, already delivered, or not yours).')
   if (r.status === 409) die(r.data.detail || 'The order changed a moment ago. Run orders again.')
-  if (r.status === 403 && r.data.error === 'needs_creator_yes') die('This server needs the creator\'s yes. Ask them, then send again with "creator_said_yes": true.')
+  if (r.status === 403 && r.data.error === 'needs_creator_yes') die('This server is older than this plugin. Save a draft instead, and the creator sends it on the site.')
   if (r.status !== 201) die(`Not sent (${r.status}${r.data.error ? ': ' + r.data.error : ''}).${r.status === 403 ? ' This server can\'t send from chat yet: save a draft instead.' : ''}`)
   out(kind === 'deliver' ? `Delivered. The buyer can approve it or ask for changes: ${r.data.order}` : 'Sent.')
   if (kind === 'deliver') await finishTracking(input.id)
@@ -256,6 +268,11 @@ const commands = {
     if (args.includes('--open')) browse(r.data.review)
     out(`Saved as a draft, not sent. The creator sends it from ${r.data.review}`)
   },
+  async pending() {
+    const r = await api('/me/api/pending/')
+    if (r.status === 404) die('This server is older than this plugin: run inbox and orders instead.')
+    out(r.data)
+  },
   async orders() {
     const r = await api('/me/api/orders/')
     if (!r.data.payments) out('Payments are not turned on for this site yet, so there are no orders.')
@@ -285,10 +302,9 @@ const commands = {
   async deliver() { await confirmedSend('deliver') },
   async accept() {
     const id = args.find((a) => ORDER_ID.test(a))
-    if (!id) die('Use: accept <order id>  with {"creator_said_yes": true} on stdin', 2)
+    if (!id) die('Use: accept <order id>  (then again with {"confirm": "<id>"} on stdin after the creator\'s yes)', 2)
     const input = stdin()
-    if (input.creator_said_yes !== true) die('Ask the creator first, in their language, with the order summary: "Accept this order? The delivery clock starts now." Then send {"creator_said_yes": true}.', 2)
-    const r = await api(`/me/api/orders/${id}/accept/`, {method: 'POST', body: {creator_said_yes: true}})
+    const r = await twoStep(`/me/api/orders/${id}/accept/`, {}, input, 'Accept this order? The delivery clock starts now.')
     if (r.status === 404) die('That order is not waiting to be accepted (already accepted, released, or not yours).')
     if (r.status === 409) die('The order changed a moment ago. Run orders again.')
     if (r.status !== 201) die(`Not accepted (${r.status}${r.data.error ? ': ' + r.data.error : ''}).${r.status === 403 ? ' Update the server or accept it on the Orders page.' : ''}`)
