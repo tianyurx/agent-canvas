@@ -10,6 +10,7 @@ Turn what you're good at into a public creator page, drafted in your chat. Agent
 - Designs the page with you: colours, a mascot, cards for your website, courses and newsletter, a story, FAQ and section order.
 - Writes an English version of a page written in another language, so buyers see English first and can switch to your original. Nothing is sent to a translation service.
 - Lists inquiries waiting in your inbox and writes a brief and a reply draft, with an optional quote. You send it on the site, or say yes to the exact text in the chat and it sends that text for you (quotes are always sent on the site). Me's server holds each send: the first call only returns a preview and a one-time confirm id, and the text is sent when the plugin calls again with that id after your yes.
+- Can set up an hourly scheduled check in apps Me can't wake yet (claude.ai, Codex): it only saves reply and delivery drafts, never sends (skill `watch-my-me-inbox`).
 - Shows everything waiting for you in one list (late deliveries, orders to accept, change requests, buyers waiting, new questions), most urgent first.
 - For paid orders, writes a delivery draft and checks it against the request. You deliver on the site, or say yes to the exact delivery in the chat. The same goes for messages to a buyer and accepting a held order.
 - Shows your numbers for the last 30 days: page visits, what AI assistants looked at, messages and reply time, orders and earnings.
