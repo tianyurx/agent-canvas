@@ -83,10 +83,10 @@ async function connect() {
 
 // What the chat should do next, from the account state. Printed after connect and status.
 function next(d) {
-  if (!d.draft) return 'NEXT: This account has no page yet. Offer to draft it now: reuse a page draft from this chat if there is one, otherwise ask the one question in step 1 of the skill.'
-  if (d.waiting) return `NEXT: ${d.waiting} message(s) are waiting for a reply. Offer to prepare replies (step 5 of the skill).`
-  if (!d.published) return `NEXT: There is a private draft that is not published yet. Offer to review or improve it, then have the creator publish it at ${d.links.preview}`
-  return 'NEXT: The page is live and no messages are waiting. Offer to update the page or check back later.'
+  if (!d.draft) return 'NEXT: This account has no page yet. Do not just link the studio and do not ask a list of questions first: write a complete first draft now (step 1 of the skill: from this chat, an earlier draft and what you already know about the creator), check it, show it, and ask whether to save it as their private draft.'
+  if (d.waiting) return `NEXT (say this to the creator now): "${d.waiting} message(s) are waiting for a reply. Want me to prepare replies?" Then follow step 5 of the skill.`
+  if (!d.published) return `NEXT (say this to the creator now): "Your page draft isn't published yet. Want me to go through it with you before you publish?" Preview: ${d.links.preview}`
+  return 'NEXT (say this to the creator now): "Your page is live and no messages are waiting. Want to update anything on it?"'
 }
 
 async function summary() {
@@ -128,7 +128,8 @@ const commands = {
     const me = await api('/me/api/me/')
     const url = me.data.links[args[0]]
     if (!url) die('Use: open studio|preview|inbox|public', 2)
-    browse(url); out(url)
+    browse(url); out('Opened ' + url)
+    out(next(me.data))
   },
   disconnect() {
     if (existsSync(file)) rmSync(file)
