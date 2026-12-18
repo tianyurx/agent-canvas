@@ -600,7 +600,8 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
             {switchError && <p className="handoff-problem" role="alert">{switchError}</p>}
           </> : <>
           <p><GitBranch size={13} aria-hidden="true" /> Agent Canvas adds a <code>[UAC:…]</code> line to detect when you post the brief in the target chat.</p>
-          <p>{preview ? 'Demo mode simulates copying and opening the target.' : 'Review the selected chat in Conductor, then paste and send when ready.'}</p>
+          <p>{preview ? 'Demo mode simulates copying and opening the target.' : 'This copies the brief, replacing your clipboard, and opens the chat in Conductor. Nothing is sent: review the chat, then paste and send.'}</p>
+          {!chosen && <p className="handoff-problem">Choose a target chat to continue.</p>}
           {reviewGate === 'review' && <p className="handoff-problem">Review the ordering rule in Check tools before continuing.</p>}
           {ruleBlocked && <p className="handoff-problem">{ruleText(zh).blocked}</p>}
           {chosen && (!hasTask || changed || missing || needsApproval) && <p className="handoff-problem">
