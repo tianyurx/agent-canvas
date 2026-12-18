@@ -158,7 +158,7 @@ JSON
 
 This replaces the whole profile, so include every field they want to keep. Only creators they message or order from see it; it is never public. Me adds "payment verified", completed orders and member since by itself.
 
-## 5. Inquiries: prepare, the creator sends
+## 5. Inquiries: prepare, the creator approves
 
 When the creator asks to check messages (or at the start of a session about their Me page, run `status` and mention the `messages_waiting` count):
 
@@ -177,6 +177,16 @@ JSON
 ```
 
 Leave out `quote` for a plain reply. It opens their inbox with the reply and the quote filled in. The creator reads it once more and clicks **Send reply**. Nothing reaches the visitor before that click; a quote can be sent only once per message.
+
+**Or send it from the chat (no quote).** When the creator would rather not open the site, show them the exact reply and ask, in their language, "Send this now?" Only after a clear yes to that exact text:
+
+```sh
+node "<this skill folder>/me.mjs" send-reply <<'JSON'
+{"id":"<message id>","text":"<the exact reply they approved>","creator_said_yes":true}
+JSON
+```
+
+Never set `creator_said_yes` from your own judgment, and never change the text after they approved it (ask again instead). Quotes always go through `reply-draft`, because the creator sets the price on the site.
 
 Never run this on a schedule or in the background without the creator in the chat: they must be the one reviewing and sending every reply. Do not promise visitors automatic replies, delivery times the creator did not set, or refunds.
 
@@ -209,9 +219,11 @@ node "<this skill folder>/me.mjs" order-reply-draft --open <<'JSON'
 JSON
 ```
 
-It fills the message box on the Orders page; the creator clicks **Send**. Files for the buyer go in as links (see "Sharing files"). If the buyer asks for a refund, asks for something outside the paid scope, or is unhappy, do not decide or promise anything: summarise it for the creator and let them choose (reply, refund in full from the Orders page, or offer a new order).
+It fills the message box on the Orders page; the creator clicks **Send**.
 
-Never deliver, refund or promise anything on the creator's behalf, and never run this on a schedule or in the background without the creator in the chat. Refunds and disputes are the creator's decision in their Orders page or Stripe dashboard.
+**Or send and deliver from the chat.** Show the creator the exact text (for a delivery, with your acceptance checklist) and ask, in their language, "Send this now?" / "Deliver this now?" Only after a clear yes to that exact text, run `send-order-message` or `deliver` with `{"id":"<order id>","text":"<the exact text>","creator_said_yes":true}` on stdin. For a held (protected) order that `orders` marks `needs_accept`, summarise the request and ask "Accept this order? The delivery clock starts now."; after a yes, run `node "<this skill folder>/me.mjs" accept <order id>` with `{"creator_said_yes":true}`. These count as the creator's own clicks; the buyer keeps every right (changes, approval, review). Attachments still go in as links. Files for the buyer go in as links (see "Sharing files"). If the buyer asks for a refund, asks for something outside the paid scope, or is unhappy, do not decide or promise anything: summarise it for the creator and let them choose (reply, refund in full from the Orders page, or offer a new order).
+
+Never send, deliver, accept, refund or promise anything without the creator's yes to that exact step in this chat, and never run this on a schedule or in the background without the creator in the chat. Refunds and disputes are the creator's decision in their Orders page or Stripe dashboard.
 
 ### Sharing files
 
@@ -221,6 +233,10 @@ Files reach the buyer as a share link in the reply or delivery. Do the upload fo
 2. Put the files in a folder named after the service and the order (or the message) date, share the folder as "anyone with the link can view" (never public on the web, never edit or comment access), and put that link in the draft. Check the link opens as view-only before you use it.
 3. Share only the deliverable: never the creator's other files, source material they didn't mean to hand over, or anything with passwords or personal data.
 4. With no file tool in this chat, suggest connecting Google Drive in their AI app's connector settings, and meanwhile offer the fallbacks: the creator attaches the files on the site when they send (up to 5 files of 10 MB each per message or delivery), or uploads them anywhere they like and gives you the link. Never invent a link.
+
+## 6b. Their numbers
+
+When the creator asks how their page is doing (visits, messages, orders, earnings), or once a week when they open the chat about Me, run `node "<this skill folder>/me.mjs" stats`. It covers the last 30 days: page visits (and the last 7 days), how often people's AI assistants looked at the page and prepared orders or questions, messages received, answered, waiting and the median reply time, quotes sent, orders paid, completed, in progress and refunded, and earnings per currency (charged minus refunds, before Stripe fees). Say it in a few plain sentences in their language, and suggest one concrete next step if a number stands out (for example, slow replies, many visits but no messages). Numbers are totals only: there is no visitor or buyer data in them.
 
 ## 7. Pricing from past orders
 

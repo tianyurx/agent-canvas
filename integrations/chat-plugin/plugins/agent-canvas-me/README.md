@@ -9,15 +9,16 @@ Turn what you're good at into a public creator page, drafted in your chat. Agent
 - After you confirm, saves it as a private draft and gives you a private preview link. It publishes only after you say yes in the chat.
 - Designs the page with you: colours, a mascot, cards for your website, courses and newsletter, a story, FAQ and section order.
 - Writes an English version of a page written in another language, so buyers see English first and can switch to your original. Nothing is sent to a translation service.
-- Lists inquiries waiting in your inbox and writes a brief and a reply draft, with an optional quote. You review and click Send yourself.
-- For paid orders, writes a delivery draft and checks it against the request. You review and click Deliver yourself.
+- Lists inquiries waiting in your inbox and writes a brief and a reply draft, with an optional quote. You send it on the site, or say yes to the exact text in the chat and it sends that text for you (quotes are always sent on the site).
+- For paid orders, writes a delivery draft and checks it against the request. You deliver on the site, or say yes to the exact delivery in the chat. The same goes for messages to a buyer and accepting a held order.
+- Shows your numbers for the last 30 days: page visits, what AI assistants looked at, messages and reply time, orders and earnings.
 
-It never publishes without your yes in the chat, never sends anything to a visitor, never asks for your password, and never runs on a schedule.
+It never publishes, sends, delivers or accepts anything without your yes to that exact step in the chat, never asks for your password, and never runs on a schedule.
 
 ## What it runs, sends and stores
 
 - Runs the bundled Node.js scripts (`me.mjs`, `check.mjs`, `sync.mjs`, `usage.mjs`). Requires Node 18 or later. No dependencies are installed.
-- Talks only to https://canvas.playrill.app over HTTPS: your page draft (including any optional details you agreed to add, such as languages, skills or samples), reply drafts you approve, an optional buyer profile you approve, the time and token totals of an order (only if you agreed), and requests for your account status and inbox.
+- Talks only to https://canvas.playrill.app over HTTPS: your page draft (including any optional details you agreed to add, such as languages, skills or samples), reply drafts you approve, replies, messages and deliveries you said yes to in the chat, an optional buyer profile you approve, the time and token totals of an order (only if you agreed), and requests for your account status and inbox.
 - Opens canvas.playrill.app pages in your default browser (to connect, preview, or review a reply).
 - If you agree (it asks once), times each paid order from when your chat starts on it to when the delivery draft is saved, and reads the token counters for that time from the Codex and Claude Code logs on your computer (`~/.codex/sessions`, `~/.claude/projects`). It reads usage numbers only, never the conversation text. The totals (minutes, tokens, estimated model cost) are kept in `~/.config/agent-canvas-me/usage.json` and saved on the order in your account, so your chat can suggest prices from your own history. Turn it off with `node me.mjs track-consent no`.
 - When a delivery has files, uses a file tool your chat already has (such as a Google Drive connector) to upload them to your own storage and share a view-only link, after telling you once in that chat. The plugin itself contains no upload code and sends no files to canvas.playrill.app; without a file tool you attach files on the site yourself.
