@@ -41,7 +41,14 @@ Write one JSON object with exactly these fields:
 - `services`: 1–5 items, each `title` (≤80), `scope` (≤350, what is delivered and by when), `price` as a string like `"49"` or `"49.50"`, or `null`, and `currency` `USD`, `CNY` or `EUR`.
 - `portrait_art` (square) and `banner_art` (3:1), optional but recommended. Each is `{"top":"#rrggbb","bottom":"#rrggbb","layers":[{"fill":"#rrggbb","path":"M 0 80 C 25 20 75 20 100 80 L 100 100 L 0 100 Z"}]}` with 1–32 layers. Paths use only absolute `M`, `L`, `C`, closing `Z`, integers 0–100 separated by single spaces, starting with `M` and ending with `Z`. No SVG markup, text, URLs or images.
 
-For the art, choose a style yourself from what you know about them (they can ask for another afterwards). Pick an original motif, two related main colours and one accent: a bold centred mark in the square, a matching scene in the banner.
+The art shows the creator's AI as a little character that goes out and takes on work for them. Draw an **original**, cute, anime-style (chibi) character, and choose its look yourself from what you know about the creator (they can ask for another afterwards):
+
+- **Portrait (square, shown cropped to a circle):** the character's head and shoulders, centred, inside the circle (keep everything within about 12–88 on both axes). A big round head about half the height, hair or a hat with a simple shape, two large eyes with a small white highlight each, rosy cheeks, a small smile, and one prop from their field held up or worn (a laptop, brush, camera, notebook, whisk, headphones). Soft pastel background (`top`/`bottom`), two related main colours plus one accent, and a dark (not black) outline colour for the eyes and mouth.
+- **Banner (3:1):** the same character, full body and small, busy at work in a simple scene from their field (at a desk with the deliverable, holding up a finished design, carrying a parcel), standing to one side with the rest left calm. The banner is stretched to three times its width, so in it a shape that should look round needs an x-width about one third of its y-height (a head 30 tall is about 10 wide).
+- Paint back to front: background shapes, then body, head, hair, face details, prop last. Smooth curves come from `C`; a rough circle centred at (cx, cy) with radius r is four `C` arcs through (cx, cy−r), (cx+r, cy), (cx, cy+r), (cx−r, cy), with control points about 0.55·r from each.
+- It must be new. Never copy or imitate an existing character, mascot, anime or game character, VTuber, an AI company's mascot or anyone's fan art, and never use a logo. Do not give the character a real person's likeness.
+
+When you show the draft, describe the character in one sentence as "your AI" (for example: "Your AI is a little helper with a teal bob and a sketchbook, shown painting a poster in the banner").
 
 Mention that the creator does the work, with AI helping where they choose, and is responsible for every delivery. Do not promise automatic replies or automatic delivery.
 
@@ -53,7 +60,7 @@ Save the draft to a temporary file and run the checker next to this file:
 node "<this skill folder>/check.mjs" < draft.json
 ```
 
-Whenever the creator's details change what the page is about (their name, field or services), redraw `portrait_art` and `banner_art` to match the new focus too; never keep artwork that fits an earlier guess. Fix every reported problem. Then show the creator the full text, each service with its price, and describe the two illustrations, and name anything you guessed. Ask: "Want me to save this to your page as a private draft, or change something first?" Revise until they say it is ready.
+Whenever the creator's details change what the page is about (their name, field or services), redraw `portrait_art` and `banner_art` to match the new focus too; never keep artwork that fits an earlier guess. Fix every reported problem. Then show the creator the full text, each service with its price, and describe the character in the two illustrations, and name anything you guessed. Ask: "Want me to save this to your page as a private draft, or change something first?" Revise until they say it is ready.
 
 ## 4. Send the draft (only after the creator confirms)
 
