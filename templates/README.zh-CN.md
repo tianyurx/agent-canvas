@@ -17,6 +17,18 @@
 | [Opus 规划，Astra 分工](https://canvas.playrill.app/templates-zh.html#canvas/opus-astra) | 模拟结账时，49 美元商品加上运费后能否用券？重复点击会怎样？ | [中文](teams/canvas/opus-astra/v1.zh-CN.json) |
 | [一个做，一个审](https://canvas.playrill.app/templates-zh.html#canvas/dual-review) | 去重后还有哪些条件要检查？ | [中文](teams/canvas/dual-review/v1.zh-CN.json) |
 
+**用模拟数据试一遍。** [30 笔订单，只导出 29 行，能发版吗？](https://canvas.playrill.app/release-check-zh.html?utm_source=github) · [每单广告费更低，为什么反而亏了？](https://canvas.playrill.app/shop-daily-zh.html?utm_source=github) 网页上可以直接体验。想试跑时，再复制指令到已连接的聊天。
+
+### 从官网到当前聊天 · 0.43.3
+
+官网十套官方示例的短码可以直接在本机 MCP 目录中搜索。原有 13 套工作流保留各自的短码，包括独立的店主日报 shop-daily。第三方上传的 JSON 不会自动加入目录。
+
+1. 打开一套模板，在 **Codex / Claude Code** 下复制预览指令，粘贴到已连接的聊天。核对短码。找不到或出现多个候选时，先检查安装版本。
+2. 预览会保存或打开本地副本，保留已有编辑。先检查角色与输入。角色名不等于已授权使用对应模型或账号。
+3. 试用 release-check 时，用 evidence 提交版本、同时间戳订单的预期和实际顺序、行数、末笔编号等文字证据。它不会访问 CI 或批准发版。JUnit XML 仍需在桌面版 Wait 箭头上手选。
+4. 试用 shop-daily 时，用 sales 提交销售表，另可用 costs 补充成本。本机运行页按销售额减广告费再减商品成本计算贡献额，成本缺失时标记未知，其他费用另计。请先用脱敏示例，确认后明确要求在当前聊天中试跑。运行会使用聊天额度。
+
+
 ## 一个做，一个审
 
 要求按首次出现的顺序给编号去重。A 交回 `[1, 2, 3]`，B 用原始输入 `[3, 1, 3, 2]` 复核。去重对了，排序却破坏了要求。B 应指出预期的 `[3, 1, 2]`，让 A 只修这一处。若缺少空列表或原输入不变的依据，先补证据。仅有命名建议时无需返工。

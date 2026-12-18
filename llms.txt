@@ -1,8 +1,8 @@
-# Agent Canvas 0.43.2 · Apple silicon Mac, Windows x64, Ubuntu 24.04 amd64
+# Agent Canvas 0.43.3 · Apple silicon Mac, Windows x64, Ubuntu 24.04 amd64
 
 ## Connect the current local client · 安装并接入 MCP
 
-Read https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md and the matching INSTALL and signature guides. Select one 0.43.2 target in downloads.json for the actual machine. Verify signatures, size and SHA-256 including the installer. For an explicit install request, proceed with a verified fresh installation and connect the requested client without asking twice. Reuse a working setup. Ask before updating or replacing an existing installation or configuration. Never bypass trust controls. No auto-run or schedule.
+Read https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md and the matching INSTALL and signature guides. Select one 0.43.3 target in downloads.json for the actual machine. Verify signatures, size and SHA-256 including the installer. For an explicit install request, proceed with a verified fresh installation and connect the requested client without asking twice. Reuse a working setup. Ask before updating or replacing an existing installation or configuration. Never bypass trust controls. No auto-run or schedule.
 Only connect the requesting local client. Detect an existing registration first. Mac uses the plugin. Windows and Ubuntu use the verified executable directly as a stdio MCP server with argument mcp. Do not install both. For Codex use codex mcp add agent-canvas -- "<verified absolute executable>" mcp. For Claude Code use claude mcp add --scope user agent-canvas -- "<verified absolute executable>" mcp.
 Confirm client registration, check tools/list and call canvas_template_search with {}. If tools are unavailable, explain the pending step and offer a new-chat prompt. Do not claim success until the tool works. Use only volunteered work context from this conversation to recommend three distinct returned template codes with fit, inputs, output and run prompt. Without context show general examples. For the full site prompt, draw a diagram for each recommended code in chat, using text arrows when needed. Match originals at https://github.com/tianyurx/agent-canvas/blob/main/integrations/chat-plugin/plugins/agent-canvas/skills/agent-canvas-workflows/references/diagrams.md and use the saved version for the first diagram. Invite the person to edit a team or describe a new one. Local saving requires no Agent Canvas login. To open the full workflow editor in the browser, save or reuse only the best local match via canvas_template_use with code and language, then call canvas_workflow_open with the returned id and view "web". Verify the tool accepts view and check page.opened. If missing, reconnect the workflow MCP. Never substitute a preview plugin, static page or run. Never expose access links. For six charts in chat, add three fresh n8n workflow diagrams to the three local choices. Only call canvas_template_online if its description advertises found.workflows. Use {"kind":"trending"} each time, with no private context. Use the returned graphs, sources and time. Skip project-only tools and disclose any shortfall. No online lookup, save or open for a simple connectivity check. Wait for the person to choose and request a run. Uses the current client's quota. The local web page needs an active connection.
 按系统与架构选择安装包。用户明确要求安装时，核验通过就直接安装。已有可用配置就沿用，更新或替换前先确认。仅连接当前客户端，Mac 用插件，Windows 和 Ubuntu 直接登记已验签的本地程序。实际读取模板后，用用户在本次对话自愿提供的背景推荐三个工作流。没有背景先展示通用示例。在聊天里分别画出三个推荐团队的依赖关系，提示可以改图或从头搭建。无需登录即可保存到本机。官网完整指令只保存首选模板，在浏览器打开完整工作流编辑器，已有运行记录时点「流程」可改图。不要改用静态预览。另用支持 found.workflows 的 canvas_template_online 每次实时查询三个热门工作流，按返回的节点和边单独画图，共六图。标注来源和时间。旧版只查项目时跳过，数量不足时说明原因，不上传聊天内容。只验证连接时不联网查询、不保存、不打开网页。用户明确要求运行前不执行、不排期。工具未加载时提示新开聊天继续验证。
@@ -27,19 +27,19 @@ The editable browser page opens through MCP. No fixed public URL.
 - Task summary and collaboration history https://canvas.playrill.app/#collaboration
 - 中文任务摘要和协作过程 https://canvas.playrill.app/zh.html#collaboration
 - Catalog https://canvas.playrill.app/downloads.json
-- Mac release https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.2
-- Windows and Ubuntu https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.2
+- Mac release https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.3
+- Windows and Ubuntu https://github.com/tianyurx/agent-canvas/releases/tag/v0.43.3
 - Checksums https://canvas.playrill.app/SHA256SUMS.txt
 - Terminal guide https://github.com/tianyurx/agent-canvas/blob/main/INSTALL.md
 - 中文安装指南 https://github.com/tianyurx/agent-canvas/blob/main/docs/INSTALL.zh-CN.md
 
 Each desktop ZIP, installer and DMG has a detached OpenPGP signature. Append .asc to the asset name in that platform’s release directory. For the MSI and DEB use the installer basename plus .asc in the same release directory.
-Verify the current catalog checksum file SHA256SUMS-0.43.2.txt against SHA256SUMS-0.43.2.txt.asc in v0.43.2.
+Verify the current catalog checksum file SHA256SUMS-0.43.3.txt against SHA256SUMS-0.43.3.txt.asc in v0.43.3.
 Key https://canvas.playrill.app/apt/agent-canvas-release.gpg
 Fingerprint 05CA213F4ED04A847DB939CB4C65B801BFF9268A
 Key SHA-256 c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 Instructions https://github.com/tianyurx/agent-canvas/blob/main/docs/signing/README.md
-Check the pinned key digest before using the key. Verify both the signature and checksum. The signed flag in downloads.json describes embedded platform signing. Windows has no Authenticode signature. Ubuntu 24.04 amd64 also has a signed APT repository with packaging revision 0.43.2-1. Ask separately before adding a package source.
+Check the pinned key digest before using the key. Verify both the signature and checksum. The signed flag in downloads.json describes embedded platform signing. Windows has no Authenticode signature. Ubuntu 24.04 amd64 also has a signed APT repository with packaging revision 0.43.3-1. Ask separately before adding a package source.
 另见 https://canvas.playrill.app/zh.html#signatures 。独立验签不改变 Windows 发布者状态，Ubuntu 可选签名 APT 源。添加软件源前另行征得同意。
 
 Downloads are public. No sign-in, application or Discord membership is required.
@@ -47,16 +47,16 @@ Select one exact target in downloads.json using the computer’s actual OS and C
 Use the version, public_source_commit and URL in the selected platform entry. The catalog version is the newest release. If the user requested another version, stop.
 Stop if the platform is unknown or unsupported. Never substitute another release.
 Download over HTTPS into a fresh temporary directory. Check bytes and SHA-256 first.
-- macOS Apple Silicon (macos-arm64) · 0.43.2 · Developer ID signed and notarized DMG with a stapled ticket. Check Gatekeeper on the image, mount read-only and verify the app signature and Gatekeeper assessment. installer.path points to the main executable relative to the mounted volume. Eject after verification.
-- Windows x64 (windows-x64) · 0.43.2 · ZIP with unsigned MSI.
-- Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.43.2 · ZIP with unsigned DEB.
+- macOS Apple Silicon (macos-arm64) · 0.43.3 · Developer ID signed and notarized DMG with a stapled ticket. Check Gatekeeper on the image, mount read-only and verify the app signature and Gatekeeper assessment. installer.path points to the main executable relative to the mounted volume. Eject after verification.
+- Windows x64 (windows-x64) · 0.43.3 · ZIP with unsigned MSI.
+- Ubuntu 24.04 amd64 (ubuntu-24.04-amd64) · 0.43.3 · ZIP with unsigned DEB.
 Reject unsafe or duplicate ZIP paths before extracting. Keep all notices.
 Verify installer.path, installer.bytes and installer.sha256 inside the verified archive or mounted volume.
 Stop on errors or unexpected warnings. Report paths and hashes. If the user only asked to download or verify, stop there.
 Install only when the user requests it. Respect system and client permission prompts. Never bypass system warnings or run a remote shell script.
 Automatic local setup checks are enabled on first launch. Installed clients may contact their providers.
 
-按各平台条目的版本、公开提交和 URL 选择安装包。0.43.2 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。指定版本不符时停止。
+按各平台条目的版本、公开提交和 URL 选择安装包。0.43.3 支持 Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64。指定版本不符时停止。
 匹配实际系统和架构。可匿名下载到新的临时目录，先核对大小及 SHA-256。
 Apple 芯片 Mac 的 DMG 已签名、公证并装订票据。通过系统检查后只读挂载，验证应用签名、Gatekeeper 和主程序文件，完成后推出镜像。
 Windows x64 和 Ubuntu 24.04 amd64 的 ZIP 内分别为未签名 MSI 与 DEB。保留声明并校验内部文件。
@@ -69,17 +69,17 @@ For standalone sessions, use the provider and session ID together. On versions b
 独立会话请同时核对平台和会话编号。使用 0.41.1 之前的版本时，转交前请与原会话逐字核对摘录并确认接收方。
 
 Forwarding · https://canvas.playrill.app/#forwarding
-Available on Apple Silicon Macs with 0.43.2, Windows x64 and Ubuntu 24.04 amd64 with 0.43.2.
+Available on Apple Silicon Macs with 0.43.3, Windows x64 and Ubuntu 24.04 amd64 with 0.43.3.
 Quote only the current request and its matching reply. Recheck the local excerpt if it changes. Opening a draft does not send it.
 Only use the exact live receipt in the current window. A queued message can be withdrawn before dispatch. A submitted turn can request a local stop. Verify remote execution and billing separately. Do not retry an uncertain delivery automatically.
 转交图解 https://canvas.playrill.app/zh.html#forwarding
-Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.43.2 中提供此功能。
+Apple 芯片 Mac、Windows x64 和 Ubuntu 24.04 amd64 均已在 0.43.3 中提供此功能。
 仅摘录本轮问题和匹配的答复，来源变动时先复核。打开草稿不会发送。只操作当前窗口中匹配的实时回执。排队中可单独撤回，提交后可请求在本机停止。远端执行与计费需另行确认，结果不明时不要自动重发。
 
 Agent reports · https://canvas.playrill.app/#reports
-In 0.43.2, compare parent and child replies in Chat and inspect each node’s own Artifacts. Activity can filter tool events. Check the original client if a record is missing or larger than 2 MiB. Reading longer replies does not expand Forward excerpts. Only copy or share text after review.
+In 0.43.3, compare parent and child replies in Chat and inspect each node’s own Artifacts. Activity can filter tool events. Check the original client if a record is missing or larger than 2 MiB. Reading longer replies does not expand Forward excerpts. Only copy or share text after review.
 Agent 汇报 https://canvas.playrill.app/zh.html#reports
-在 0.43.2 中分别查看母子 Agent 的 Chat 与 Artifacts，用 Activity 筛选工具记录。单条超过 2 MiB 或缺失时请回原应用核对。可读范围变长后，转交摘录范围不变。
+在 0.43.3 中分别查看母子 Agent 的 Chat 与 Artifacts，用 Activity 筛选工具记录。单条超过 2 MiB 或缺失时请回原应用核对。可读范围变长后，转交摘录范围不变。
 
 Feedback · https://canvas.playrill.app/#feedback
 Settings → Feedback prepares a draft locally. Review and remove sensitive information before posting. GitHub discussions and issues are public.
@@ -97,27 +97,32 @@ In All workspaces, the green card opens the focused branch view. The count toggl
 绿色卡片打开分支视图，右上角数字原地展开或收起。工作台归属不能证明转交或依赖关系。Next up 可先看回复再准备分配。Mac 的实验性直发可能产生费用，结果不明时先在 Conductor 核实。
 
 Order checks · https://canvas.playrill.app/#last-order
-In 0.43.2, open Check tools during handoff to compare explicit ordering rules. Confirm the active files. When the highest sequence number determines the last order, do not substitute the highest order ID. Keep the CSV order unchanged. Related shows direct connections. Week and Month show estimated starts. Opening a chat does not send a draft.
+In 0.43.3, open Check tools during handoff to compare explicit ordering rules. Confirm the active files. When the highest sequence number determines the last order, do not substitute the highest order ID. Keep the CSV order unchanged. Related shows direct connections. Week and Month show estimated starts. Opening a chat does not send a draft.
 
 末笔订单核对 · https://canvas.playrill.app/zh.html#last-order
 交接时可用 Check tools 比较明确的排序规则，实际加载的文件需自行确认。如果按最大流水号验收，请保留 CSV 原始顺序，不能用最大订单号替代。关联 Agent 仅展示直接关系，日历时间为预计启动时间。切换会话不会自动发送草稿。
 
 Image links · https://canvas.playrill.app/#artifact-paths
-In 0.43.2, Rescan outputs checks the reported relative path first. For a repeated folder, a filename after a matching pattern, or a shortened range endpoint, inspect the verified file before sharing it. Never infer intermediate filenames. Edit links corrects a saved bookmark. Conductor requires macOS.
+In 0.43.3, Rescan outputs checks the reported relative path first. For a repeated folder, a filename after a matching pattern, or a shortened range endpoint, inspect the verified file before sharing it. Never infer intermediate filenames. Edit links corrects a saved bookmark. Conductor requires macOS.
 
 图片路径 · https://canvas.playrill.app/zh.html#artifact-paths
 重新扫描时优先核对原始相对路径。遇到重复目录、同一行模式后省略的目录或缩写尾号，请在分享前预览核实。不要猜中间编号。已有收藏请用 Edit links 修改。Conductor 集成限 Mac。
 
 
 Conversation branches · https://canvas.playrill.app/#branches
-Available on Mac 0.43.2 and Windows and Ubuntu 0.43.2.
+Available on Mac 0.43.3 and Windows and Ubuntu 0.43.3.
 Use Branch to create a managed chat for the current Canvas window. Check and edit the excerpt and file paths before the first send. Confirm the target before using Hand off. A branch does not create a separate Git worktree. Keep changes to shared files coordinated.
 
 对话分支 · https://canvas.playrill.app/zh.html#branches
-适用于 Apple 芯片 Mac 0.43.2 和 Windows、Ubuntu 0.43.2。
+适用于 Apple 芯片 Mac 0.43.3 和 Windows、Ubuntu 0.43.3。
 从 Agent 右键菜单或详情进入 Branch。检查摘录与文件位置，首次发送时才提交。Hand off 需核对已有接收方。分支仅在本窗口保留，不隔离工作区文件。
 
 ## Wait reports and rule changes · 0.43.2
 https://canvas.playrill.app/#review-check
 https://github.com/tianyurx/agent-canvas/blob/main/docs/review-evidence/README.md
 Choose a wait explicitly and compare a full reviewed SHA with a user-selected local JUnit report. Never infer CI provenance or approval from the match. On Mac, Conductor handoffs can include old and new rule evidence, the unchanged default and the exception. A stale list cannot authorize a handoff.
+
+## Gallery workflows · 0.43.3
+https://canvas.playrill.app/release-check.html
+https://canvas.playrill.app/shop-daily.html
+Ten approved examples share their short codes with the local MCP catalog. Search first. When explicitly requested, preview the local copy and check for edits before running. release-check takes text evidence only. shop-daily needs sample sales rows, with missing costs left unknown. Do not send data or start a run on a preview request.

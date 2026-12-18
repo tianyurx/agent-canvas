@@ -17,6 +17,18 @@ A web template gives a team one goal, up to four roles, a handoff order and a wa
 | [Opus Planner + Astra Workers](https://canvas.playrill.app/templates.html#canvas/opus-astra) | Does shipping make a $49 cart eligible for a coupon? What happens on the second click? | [en](teams/canvas/opus-astra/v1.en.json) |
 | [One builds, one reviews](https://canvas.playrill.app/templates.html#canvas/dual-review) | What else should the reviewer check after removing duplicates? | [en](teams/canvas/dual-review/v1.en.json) |
 
+**Try a workflow with sample data.** [Would you ship a 29-row export from 30 orders?](https://canvas.playrill.app/release-check.html?utm_source=github) · [Which product leaves more after costs?](https://canvas.playrill.app/shop-daily.html?utm_source=github) Start in your browser. Copy the example into a connected chat when you want to run it.
+
+### From the gallery to your chat · 0.43.3
+
+All ten official [gallery examples](https://canvas.playrill.app/templates.html) share their codes with the local MCP catalog. The 13 earlier workflows keep their codes, including `shop-daily`. Community JSON stays separate until reviewed.
+
+1. Open an example. Under **Codex / Claude Code**, copy the preview prompt into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
+2. Review the local copy. Saving a preview preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
+3. To try `release-check`, provide the commit, expected and observed order, counts and last IDs as `evidence`. Text review cannot read CI or authorize a release. Select JUnit XML manually on the desktop Wait arrow.
+4. For `shop-daily`, provide `sales` and optionally `costs`. The local run page computes sales less ads and product cost. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
+
+
 ## One builds, one reviews
 
 Remove duplicate IDs in first-seen order. Agent A returns `[1, 2, 3]` for `[3, 1, 3, 2]`. Agent B spots the sort and asks for `[3, 1, 2]`. If the empty list or unchanged input still needs evidence, ask for it. A naming preference alone can wait.

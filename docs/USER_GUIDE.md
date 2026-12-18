@@ -1,4 +1,6 @@
 # Agent Canvas user guide
+**Try a workflow with sample data.** [Would you ship a 29-row export from 30 orders?](https://canvas.playrill.app/release-check.html?utm_source=github) · [Which product leaves more after costs?](https://canvas.playrill.app/shop-daily.html?utm_source=github) Start in your browser. Copy the example into a connected chat when you want to run it.
+
 **[0.43.2 · Did the tests run on this commit?](review-evidence/README.md)** Mark a wait that needs a JUnit report. See a missing report or a commit mismatch on the arrow and jump to the task that owes the result. Mac users can also track rule changes in a Conductor handoff.
 
 

@@ -2,13 +2,25 @@
 
 Describe the work in a local chat. Canvas saves it as a team you can see, edit, run and schedule.
 
+**Try a workflow with sample data.** [Would you ship a 29-row export from 30 orders?](https://canvas.playrill.app/release-check.html?utm_source=github) · [Which product leaves more after costs?](https://canvas.playrill.app/shop-daily.html?utm_source=github) Start in your browser. Copy the example into a connected chat when you want to run it.
+
+### From the gallery to your chat · 0.43.3
+
+All ten official [gallery examples](https://canvas.playrill.app/templates.html) share their codes with the local MCP catalog. The 13 earlier workflows keep their codes, including `shop-daily`. Community JSON stays separate until reviewed.
+
+1. Open an example. Under **Codex / Claude Code**, copy the preview prompt into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
+2. Review the local copy. Saving a preview preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
+3. To try `release-check`, provide the commit, expected and observed order, counts and last IDs as `evidence`. Text review cannot read CI or authorize a release. Select JUnit XML manually on the desktop Wait arrow.
+4. For `shop-daily`, provide `sales` and optionally `costs`. The local run page computes sales less ads and product cost. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
+
+
 ## Start from your current chat
 
 Use [one installation prompt](../INSTALL.md) for Apple silicon Macs, Windows x64 and Ubuntu 24.04 amd64. [Connect and verify](START-HERE.md) the current client. A successful catalog call confirms availability. The chat then suggests three workflows based on work you describe. Pick one before running.
 
 ## Mac plugin
 
-Install the [signed 0.43.2 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
+Install the [signed 0.43.3 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
 
 **Codex**
 

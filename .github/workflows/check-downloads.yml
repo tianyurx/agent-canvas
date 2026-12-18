@@ -35,15 +35,15 @@ jobs:
           $folder = Join-Path ([IO.Path]::GetTempPath()) ('canvas-' + [guid]::NewGuid())
           New-Item -ItemType Directory -Path $folder | Out-Null
           $archive = Join-Path $folder 'canvas.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.2/Agent-Canvas-0.43.2-Windows-x64.zip' -OutFile $archive
-          if ((Get-Item -LiteralPath $archive).Length -ne 8878115 -or
-              (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne '5440b17caeafaf944490ea1b01a4299d76355607918a9588c60280d5621048fc') {
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.3/Agent-Canvas-0.43.3-Windows-x64.zip' -OutFile $archive
+          if ((Get-Item -LiteralPath $archive).Length -ne 8359920 -or
+              (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne 'affb265443ddf9a30e7864571f01f634e2d86f6141d5aa96a0c5a3931a1fc538') {
               throw 'ZIP verification failed'
           }
           Expand-Archive -LiteralPath $archive -DestinationPath $folder
-          $candidate = Join-Path $folder 'Agent-Canvas-0.43.2-Windows-x64/Agent-Canvas-0.43.2-Windows-x64.msi'
-          if ((Get-Item -LiteralPath $candidate).Length -ne 9011200 -or
-              (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash -ne 'e758ed89d657a438d05e96e12e57c2d3f869506dbfed5c46f73df466d111674c') {
+          $candidate = Join-Path $folder 'Agent-Canvas-0.43.3-Windows-x64/Agent-Canvas-0.43.3-Windows-x64.msi'
+          if ((Get-Item -LiteralPath $candidate).Length -ne 8491008 -or
+              (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash -ne '10a2874bcac9beb91dd2529631668a62d16a0f7958957ce1eab7bac8c5764888') {
               throw 'MSI verification failed'
           }
           Write-Host "Verified unsigned MSI at $candidate"
@@ -90,20 +90,20 @@ jobs:
             umask 077
             folder=$(mktemp -d /tmp/agent-canvas.XXXXXXXX) || exit 1
             cd "$folder" || exit 1
-            curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.2/Agent-Canvas-0.43.2-Ubuntu-24.04-amd64.zip' || exit 1
-            test "$(stat -c %s canvas.zip)" = 8791913 || exit 1
-            echo '12cbb752b60aea31890881fe7551c888cb5a51b8149dad01eba85520ab3a0bab  canvas.zip' | sha256sum -c - >&2 || exit 1
+            curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.zip 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.3/Agent-Canvas-0.43.3-Ubuntu-24.04-amd64.zip' || exit 1
+            test "$(stat -c %s canvas.zip)" = 8289851 || exit 1
+            echo '2a75c0930498a6059b0a522cb2432b51029d93640d05546026170d4b384fb148  canvas.zip' | sha256sum -c - >&2 || exit 1
             unzip -q canvas.zip || exit 1
-            file='Agent-Canvas-0.43.2-Ubuntu-24.04-amd64/Agent-Canvas-0.43.2-Ubuntu-24.04-amd64.deb'
-            test "$(stat -c %s "$file")" = 8690326 || exit 1
-            echo "a4b851258f91f36e8a3b6ba914add5b357bdf2c25cefa58c888d0e63d83da28d  $file" | sha256sum -c - >&2 || exit 1
+            file='Agent-Canvas-0.43.3-Ubuntu-24.04-amd64/Agent-Canvas-0.43.3-Ubuntu-24.04-amd64.deb'
+            test "$(stat -c %s "$file")" = 8187288 || exit 1
+            echo "7c86a272461790a4ed31ed22a92bf55934309e0de158ea71aa703ad34fcdd892  $file" | sha256sum -c - >&2 || exit 1
             printf '%s\n' "$folder/$file"
           )
           canvas_deb=$(canvas_fetch_042)
           [ -n "$canvas_deb" ] && printf 'Verified unsigned DEB at %s\n' "$canvas_deb"
 
           test -f "$canvas_deb"
-          test "$(dpkg-deb -f "$canvas_deb" Version)" = 0.43.2
+          test "$(dpkg-deb -f "$canvas_deb" Version)" = 0.43.3
           test "$(dpkg-deb -f "$canvas_deb" Package)" = universal-agent-canvas
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth dbus-x11 "$canvas_deb"
@@ -129,16 +129,16 @@ jobs:
             umask 077
             dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-canvas.XXXXXXXX") || exit 1
             cd "$dir" || exit 1
-            curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.2/Agent-Canvas-0.43.2-macOS-arm64.dmg' || exit 1
-            test "$(stat -f %z canvas.dmg)" = 9899460 || exit 1
-            echo 'f1dfed1c597cb5e33d234571f00c04833fbb5e6144ca654b36f06ec5e6b8daa2  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
+            curl -qfSL --proto '=https' --proto-redir '=https' -o canvas.dmg 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.3/Agent-Canvas-0.43.3-macOS-arm64.dmg' || exit 1
+            test "$(stat -f %z canvas.dmg)" = 9908325 || exit 1
+            echo 'c1acadf40f62fe9837633d32bb53443f3a19a77a67bc6c9f4e451b10800a4e8b  canvas.dmg' | shasum -a 256 -c - >&2 || exit 1
             spctl --assess --type open --context context:primary-signature -vv canvas.dmg >&2 || exit 1
             mkdir volume || exit 1
             hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
             trap 'hdiutil detach -quiet "$dir/volume"' EXIT
             app='volume/Universal Agent Canvas.app'
-            test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 19472720 || exit 1
-            echo '578397f56a795600ecf77fc67fe44abf93d308f4b83d57e81e75f13118d8cdf5  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
+            test "$(stat -f %z 'volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas')" = 19505392 || exit 1
+            echo '027fcf653ef68d7bd98f0b39fde9f0e717add8fe36a0ee4876f6532f49497374  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - >&2 || exit 1
             codesign --verify --deep --strict "$app" || exit 1
             spctl --assess --type execute -vv "$app" >&2 || exit 1
             hdiutil detach -quiet "$dir/volume" || exit 1
@@ -156,7 +156,7 @@ jobs:
               test -n "${canvas_dmg:-}" || exit 1
               dir=$(dirname "$canvas_dmg")
               cd "$dir" || exit 1
-              echo 'f1dfed1c597cb5e33d234571f00c04833fbb5e6144ca654b36f06ec5e6b8daa2  canvas.dmg' | shasum -a 256 -c - || exit 1
+              echo 'c1acadf40f62fe9837633d32bb53443f3a19a77a67bc6c9f4e451b10800a4e8b  canvas.dmg' | shasum -a 256 -c - || exit 1
               name='Universal Agent Canvas.app'
               dst="$HOME/Applications/$name"
               for existing in "$dst" "/Applications/$name"; do
@@ -168,7 +168,7 @@ jobs:
               [ "$answer" = INSTALL ] || exit 0
               hdiutil attach -readonly -quiet -nobrowse -noautoopen -mountpoint "$dir/volume" canvas.dmg || exit 1
               trap 'hdiutil detach -quiet "$dir/volume"' EXIT
-              echo '578397f56a795600ecf77fc67fe44abf93d308f4b83d57e81e75f13118d8cdf5  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
+              echo '027fcf653ef68d7bd98f0b39fde9f0e717add8fe36a0ee4876f6532f49497374  volume/Universal Agent Canvas.app/Contents/MacOS/universal-agent-canvas' | shasum -a 256 -c - || exit 1
               codesign --verify --deep --strict "volume/$name" || exit 1
               spctl --assess --type execute -vv "volume/$name" || exit 1
               mkdir -p "$HOME/Applications" || exit 1
