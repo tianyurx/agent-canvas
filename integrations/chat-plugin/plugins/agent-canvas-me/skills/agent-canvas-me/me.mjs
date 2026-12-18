@@ -128,6 +128,9 @@ async function connect() {
   die(`Not allowed yet. Once you have clicked Allow, run: node me.mjs connect`, 3)
 }
 
+// The Orders page (Stripe payouts, protected orders, paid orders). Older servers don't list it.
+const ordersLink = (d) => (d.links && (d.links.orders || (d.links.studio || '').replace(/studio\/$/, 'orders/'))) || 'https://canvas.playrill.app/me/orders/'
+
 // What the chat should do next, from the account state. Printed after connect and status.
 function next(d) {
   if (d.orders_to_accept) return `NEXT: ${d.orders_to_accept} protected order(s) are waiting for the creator to accept (the buyer's card is held; unaccepted holds are released after 24 hours). Tell the creator so in one line, run orders, summarise each request, and ask whether to accept it on the Orders page.`
@@ -138,7 +141,7 @@ function next(d) {
   if ((d.draft.services || []).some((s) => s && s.kind === 'consult') && d.protected_orders === false) return 'NEXT (say this to the creator now, in their language): "One of your services is a consultation. Consultations need protected orders: turn them on in Orders before publishing it, or I can make it a delivery instead." If they want Orders, run open orders.'
   if (!d.published) return `NEXT (say this to the creator now): "Your page draft isn't published yet. Want me to go through it with you and publish it?" Run preview for a private link they can open without logging in; publish only after their clear yes.`
   const priced = (d.draft.services || []).some((s) => s && s.price)
-  if (priced && (d.payments === 'not_set_up' || d.payments === 'verifying')) return `NEXT (say this to the creator now, in their language): "Your page is live, but buyers can't pay you yet: ${d.payments === 'verifying' ? 'Stripe is still checking your payout account. Open Orders and click Continue setup to finish it' : 'set up payouts once on the Orders page (choose your country, then Stripe asks for your details)'}. Until then visitors can only message you. Want me to open the Orders page?" If they agree, run open orders. Never fill in Stripe forms or bank details for them.`
+  if (priced && (d.payments === 'not_set_up' || d.payments === 'verifying')) return `NEXT (say this to the creator now, in their language): "Your page is live, but buyers can't pay you yet: ${d.payments === 'verifying' ? 'Stripe is still checking your payout account. Open the Orders page and click Continue setup to finish it' : 'set up payouts once on the Orders page (choose your country, then Stripe asks for your details)'}: ${ordersLink(d)} . Until then visitors can only message you. Want me to open it?" Payouts are on the Orders page, not on My page (the studio): always give this exact link. If they agree, run open orders. Never fill in Stripe forms or bank details for them.`
   if (d.english === 'missing' || d.english === 'stale') return `NEXT (say this to the creator now, in their language): "${d.english === 'stale' ? 'You changed your page after its English version was written, so parts of the English may be out of date. Want me to update it?' : 'Most buyers on Me read English. Want me to add an English version of your page? Visitors see it first and can switch to your original; prices and orders stay the same.'}" If they agree, follow step 4d of the skill.`
   if (d.listed_for_ai === false && d.payments === 'ready') return 'NEXT (say this to the creator now, in their language): "Your page is live and can take payments. Want people\'s AI assistants (Claude, ChatGPT…) to be able to find it when their user looks for a service like yours? Buyers still check and pay themselves." Only after a clear yes, run listing on with {"creator_said_yes": true}.'
   if (!d.draft.about) return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to add a few optional details, like the languages you work in, your skills or a couple of work samples? Buyers trust pages with them more." If they agree, follow the optional details step of the skill.'
@@ -162,7 +165,7 @@ async function setLive(mode) {
   if (r.status === 409) die(r.data.message || 'The draft changed a moment ago. Run preview, show the creator the new version, and ask again.')
   if (r.status === 403) die('This connection may not publish (a custom agent or an official persona). The creator publishes in the studio.')
   if (r.status !== 200) die(`Not ${mode}ed (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
-  out(mode === 'publish' ? `Published. Public link: ${r.data.links.public} (version ${r.data.version}; every earlier version stays in History: ${r.data.links.history})` : `Withdrawn. Visitors no longer see the page. The draft and History are kept: ${r.data.links.history}`)
+  out(mode === 'publish' ? `Published. Public link: ${r.data.links.public} (version ${r.data.version}; every earlier version stays in History: ${r.data.links.history})\nNEXT: run status and act on its NEXT line (for example payouts, which are set up on the Orders page, not on My page).` : `Withdrawn. Visitors no longer see the page. The draft and History are kept: ${r.data.links.history}`)
 }
 
 // Chat-confirm, held by the server: the first call returns a preview and a one-time confirm id;
