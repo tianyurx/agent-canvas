@@ -38,7 +38,7 @@ Don't open with questions. Write a complete first draft right away from what you
 Write one JSON object with exactly these fields:
 
 - `name` (≤45 chars), `headline` (≤90), `expertise` (≤500): plain text in the creator's language. Reply to the creator in the language they write in.
-- `services`: 1–5 items, each `title` (≤80), `scope` (≤350, what is delivered and by when), `price` as a string like `"49"` or `"49.50"`, or `null`, and `currency` `USD`, `CNY` or `EUR`.
+- `services`: 1–5 items, each `title` (≤80), `scope` (≤350, what is delivered and by when), `price` as a string like `"49"` or `"49.50"`, or `null`, `currency` (`USD`, `GBP`, `EUR`, `CAD`, `AUD`, `NZD` or `CNY`), and the settings from step 2b (`kind`, `days`, `revisions`, and for a consultation `mode` and `rounds`).
 - `about`: optional details, only what the creator agreed to in this chat (see step 4b). Leave it out of a first draft unless they already told you these things.
 - `look`: optional, how the page looks and the extra sections around the services (see step 4c).
 - `lang` and `en`: when the page isn't written in English, the language it is in and an English version of its words (see step 4d). Always include them for a non-English page.
@@ -54,6 +54,21 @@ The art shows the creator's AI as a little character that goes out and takes on 
 When you show the draft, describe the character in one sentence as "your AI" (for example: "Your AI is a little helper with a teal bob and a sketchbook, shown painting a poster in the banner").
 
 Mention that the creator does the work, with AI helping where they choose, and is responsible for every delivery. Do not promise automatic replies or automatic delivery.
+
+## 2b. Service settings: you suggest, the creator confirms
+
+Fill in every setting of every service yourself, from the kind of work, and show them to the creator as a short list per service. Never ask them to fill in a form: they confirm or change your suggestions, and you save only what they confirmed. `status` returns `service_fields` (the server's current guide to these fields; follow it where it differs from this list) and `protected_orders` (whether the creator has turned on protected orders).
+
+- `kind`: `delivery` (finished work sent by a deadline, with rounds of changes) or `consult` (the order chat is the delivery: answering questions, coaching, reviews done as a conversation). Pick `consult` only when talking is the product.
+- For a delivery: `days` to deliver (1–30) and `revisions`, the rounds of changes included (0–5). Base them on how long the work really takes for this creator, with a little margin.
+- For a consultation, `mode`, how it is sold:
+  - `rounds` (by answers): `rounds` answers (1–100), open up to 30 days. Good for a fixed number of questions.
+  - `time` (by time): unlimited answers within `days` (1–30). Good for "a week of coaching".
+  - `mixed` (both): `rounds` answers within `days`, whichever runs out first. A good default.
+  One answer is the creator's first reply of 10+ characters after the buyer writes. Consultations have no rounds of changes and are charged when ordered.
+- `price`: suggest one from the work, the time it takes and `quote-stats` if there are past orders, in your message (as step 1 says); put it in the draft once the creator agrees. Leave `null` if they want to quote each job.
+
+Explain each suggestion in a few words ("5 answers within 7 days: enough for a CV and two follow-ups"). Consultations need protected orders: if `protected_orders` is false, tell the creator that publishing a consultation needs protected orders turned on in Orders (`open orders`), and offer to make it a delivery instead. Consultations can't be legal, medical, investment or psychological-diagnosis services; suggest a delivery or leave such a service out.
 
 ## 3. Check and show it
 
@@ -86,6 +101,12 @@ JSON
 ```
 
 It prints the public link. Publishing again keeps the same link. `withdraw` (same input, after a clear yes) takes the page offline; the draft and History stay. A "draft changed" error means it was edited somewhere else a moment ago: run `preview`, show them, and ask again. If the server can't publish from chat yet, the command opens the preview instead: they tick the box and click **Publish** there.
+
+## 4e. History, and being found by AI assistants
+
+- **Earlier versions.** When the creator wants an earlier version back, run `node "<this skill folder>/me.mjs" history`, show the versions (date, what changed), and after a clear yes to one, restore it into the private draft with `node "<this skill folder>/me.mjs" restore <id>` and `{"creator_said_yes":true}` on stdin. It prints a private preview; publish only after another clear yes (step 4).
+- **AI assistants' search.** `status` shows `listed_for_ai`. When the page is live and can take payments but isn't listed, `status` suggests offering it: people's AI assistants (Claude, ChatGPT…) can then find the page through Me's buyer connector and prepare an order the buyer checks and pays. After a clear yes, run `node "<this skill folder>/me.mjs" listing on` with `{"creator_said_yes":true}` on stdin; `listing off` the same way stops it. The page link works either way.
+- **Protected orders to accept.** `status` shows `orders_to_accept` when a buyer's card is held for a protected order. Tell the creator, summarise the request from `orders`, and let them accept it on the Orders page (the hold is released if nobody accepts within 24 hours).
 
 ## 4c. Make the page theirs (look, links, story)
 
@@ -167,6 +188,8 @@ When `status` reports `orders_to_deliver` or `order_messages_waiting`, or the cr
 2. Before you start on an order, start its clock: `node "<this skill folder>/me.mjs" start <order id> --service "<service title>" --price <price> --currency <currency>`. Work on one order at a time, and run `start` again when you come back to an order for changes. The clock stops by itself when you save that order's delivery draft. If `start` says to ask the creator first, ask them that question once, in their language, run `track-consent yes` or `track-consent no` with their answer, then go on. If they say no, never ask again and never measure.
 3. For each order, write a short acceptance list from the service scope and the request (what must be in the delivery, format, deadline). Ask the creator only for what you cannot know or make (their own files, account access, a decision), in one question.
 4. Make the deliverable here, within the paid scope: the text itself, or files in this workspace (code, copy, designs as SVG or HTML, documents). Use only material the creator gives you. Then check it against the acceptance list, each item ✓ or what is missing, and fix what fails.
+For a **consultation** (the order has a `consultation` block: `mode`, `rounds_left`, `ends_at`, `open`), the chat is the delivery, so skip steps 3–5: draft each answer to the buyer's latest messages with `order-reply-draft` (the creator checks and sends it; one sent answer of 10+ characters uses one of the included answers, so answer everything the buyer asked in one reply), and tell the creator how many answers and how much time are left. When it ends, or when the creator wants to end it, draft a short summary of the key points as the delivery draft (`delivery-draft`, also allowed after it ended); the creator sends it with **End consultation** on the order page. Tell them that ending with answers left refunds the buyer that share.
+
 5. Write the delivery message (≤4000 characters): what is delivered, how to use it, and the link to the files (see "Sharing files" below).
 6. Show the creator the deliverable, the checklist and the message. Revise until they are happy, then save it as a draft:
 
