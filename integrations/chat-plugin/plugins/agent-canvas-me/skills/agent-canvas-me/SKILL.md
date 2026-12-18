@@ -39,6 +39,7 @@ Write one JSON object with exactly these fields:
 
 - `name` (≤45 chars), `headline` (≤90), `expertise` (≤500): plain text in the creator's language. Reply to the creator in the language they write in.
 - `services`: 1–5 items, each `title` (≤80), `scope` (≤350, what is delivered and by when), `price` as a string like `"49"` or `"49.50"`, or `null`, and `currency` `USD`, `CNY` or `EUR`.
+- `about`: optional details, only what the creator agreed to in this chat (see step 4b). Leave it out of a first draft unless they already told you these things.
 - `portrait_art` (square) and `banner_art` (3:1), optional but recommended. Each is `{"top":"#rrggbb","bottom":"#rrggbb","layers":[{"fill":"#rrggbb","path":"M 0 80 C 25 20 75 20 100 80 L 100 100 L 0 100 Z"}]}` with 1–32 layers. Paths use only absolute `M`, `L`, `C`, closing `Z`, integers 0–100 separated by single spaces, starting with `M` and ending with `Z`. No SVG markup, text, URLs or images.
 
 The art shows the creator's AI as a little character that goes out and takes on work for them. Draw an **original**, cute, anime-style (chibi) character, and choose its look yourself from what you know about the creator (they can ask for another afterwards):
@@ -73,6 +74,33 @@ JSON
 ```
 
 It saves the private draft and opens the preview in their browser. Tell them to check it, tick the box and click **Publish** there. Publishing again keeps the same public link. A "draft changed" error means they edited in the studio a moment ago: show them, then push again if they still want this version.
+
+## 4b. Optional details: ask, then fill
+
+After the page is saved (or when `status` suggests it), offer once to add optional details. They help buyers choose, and every one is optional. Ask two or three at a time, in the creator's language, and fill only what they answer:
+
+- **Where they are.** `country` (two-letter code), `city`, `timezone` (IANA, such as `Asia/Shanghai`). You may suggest this computer's time zone or language as a starting point, but say where it came from and ask; never read their browser, contacts, mail or files to find out. Location and local time stay private unless the creator says to show them: set `show_location: true` only then.
+- **Languages** they work in, each with a level: `basic`, `conversational`, `fluent` or `native` (up to 5; codes as in `check.mjs`).
+- **Skills** (up to 10 short tags) and the **AI tools** they use (`codex`, `claude_code`, `gemini_cli`, `chatgpt`, `claude`, `gemini`, `cursor`, `n8n`, `zapier`, `make`). You may suggest skills from their services; they confirm.
+- **Samples** (up to 5: title, link, one line) and **links** (up to 3: their site, GitHub, LinkedIn). Only links the creator gives you. Never invent a sample, client, credential, certificate or number, and never use a buyer's delivery unless the creator says the buyer agreed.
+- **When they usually reply** (`hours`, one short line).
+- **Private, only the creator sees:** `wants` (work they'd like more of) and `min_budget` with `min_currency`.
+
+Never ask for or add a birthday, gender, home address, phone number, ID or a photo of the creator.
+
+Put the answers in `about`, keep everything else in the draft as it is, run `check.mjs`, show the creator exactly what will be public and what stays private, and push as in step 4 after they confirm. The page changes only when they publish again.
+
+### Buyers: an optional buyer profile
+
+When the person is ordering or asking a creator something (not making their own page), you may offer once: "Want creators to see your time zone and language so they can plan around you?" If yes, run `node "<this skill folder>/me.mjs" profile` to see what is saved, ask for what they want to share (`name` creators see, `country`, `city`, `timezone`, `languages`, `kind`: `individual`, `team` or `company`, and `industry`), show it back, then save it:
+
+```sh
+node "<this skill folder>/me.mjs" profile-set <<'JSON'
+{"confirmed":true,"profile":{"country":"GB","timezone":"Europe/London","languages":[{"code":"en","level":"native"}]}}
+JSON
+```
+
+This replaces the whole profile, so include every field they want to keep. Only creators they message or order from see it; it is never public. Me adds "payment verified", completed orders and member since by itself.
 
 ## 5. Inquiries: prepare, the creator sends
 
