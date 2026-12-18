@@ -3,7 +3,7 @@
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-export const CURRENCIES=['USD','CNY','EUR'] // canvas.playrill.app 0.4.1
+export const CURRENCIES=['USD','GBP','EUR','CAD','AUD','NZD','CNY']
 const HEX=/^#[0-9a-fA-F]{6}$/
 
 function text(v,max,label,errs,required=true){
@@ -129,6 +129,26 @@ export function english(d,errs){
   rows(l.cards,(dl.cards||[]).length,'en.look.cards').forEach((x,i)=>{obj(x,`en.look.cards[${i}]`,['title','note']);opt(x?.title,70,`en.look.cards[${i}].title`);opt(x?.note,160,`en.look.cards[${i}].note`)})
 }
 
+// Service settings (step 2b): the AI suggests them, the creator confirms.
+export const SERVICE_KEYS=['title','scope','price','currency','days','revisions','run','ai_only','kind','mode','rounds']
+export function service(x,i,errs){
+  if(!x||typeof x!=='object')return
+  const L=`services[${i}]`,int=(v)=>v==null||v===''?null:(typeof v==='number'||/^[0-9]+$/.test(v))?+v:NaN
+  const days=int(x.days),rev=int(x.revisions),rounds=int(x.rounds)
+  if(days!==null&&!(Number.isInteger(days)&&days>=1&&days<=30))errs.push(`${L}.days: a whole number 1-30`)
+  if(rev!==null&&!(Number.isInteger(rev)&&rev>=0&&rev<=5))errs.push(`${L}.revisions: a whole number 0-5`)
+  if(x.run!=null&&!['assisted','agent'].includes(x.run))errs.push(`${L}.run: assisted or agent`)
+  if(x.ai_only!=null&&typeof x.ai_only!=='boolean')errs.push(`${L}.ai_only: true or false`)
+  if(x.ai_only&&x.run!=='agent')errs.push(`${L}.ai_only: only for run "agent"`)
+  const kind=x.kind??'delivery'
+  if(!['delivery','consult'].includes(kind))errs.push(`${L}.kind: delivery or consult`)
+  if(kind==='consult'){
+    if(!['rounds','time','mixed'].includes(x.mode))errs.push(`${L}.mode: rounds (answers), time or mixed (both); say which one the creator chose`)
+    else if(x.mode!=='time'&&!(Number.isInteger(rounds)&&rounds>=1&&rounds<=100))errs.push(`${L}.rounds: answers included, 1-100`)
+  }else if(x.mode!=null||x.rounds!=null)errs.push(`${L}: mode and rounds are only for kind "consult"`)
+  const extra=Object.keys(x).filter(k=>!SERVICE_KEYS.includes(k));if(extra.length)errs.push(`${L}: unexpected fields ${extra.join(', ')}`)
+}
+
 export function check(d){
   const errs=[]
   if(!d||typeof d!=='object')return ['Expected a JSON object']
@@ -141,6 +161,7 @@ export function check(d){
     text(x?.title,80,`services[${i}].title`,errs);text(x?.scope,350,`services[${i}].scope`,errs)
     if(!CURRENCIES.includes(x?.currency))errs.push(`services[${i}].currency: one of ${CURRENCIES.join('/')}`)
     if(x?.price!=null&&x.price!==''&&!(typeof x.price==='string'&&/^[0-9]{1,6}(\.[0-9]{1,2})?$/.test(x.price)))errs.push(`services[${i}].price: a string like "49" or "49.50", or null to ask for a quote`)
+    service(x,i,errs)
   })
   art(d.portrait_art,'portrait_art',errs);art(d.banner_art,'banner_art',errs);about(d.about,errs);look(d.look,errs);english(d,errs)
   const extra=Object.keys(d).filter(k=>!['name','headline','expertise','services','portrait_art','banner_art','about','look','lang','en'].includes(k))
