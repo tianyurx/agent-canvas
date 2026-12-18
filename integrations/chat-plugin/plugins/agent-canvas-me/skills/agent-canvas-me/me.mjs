@@ -151,7 +151,9 @@ const commands = {
   },
   async inbox() {
     const r = await api('/me/api/inbox/')
-    out({messages_waiting: r.data.waiting, inbox: r.data.links.inbox})
+    // Print everything the server returns (each message's id, service and question, plus the inbox link):
+    // reply-draft needs the message id, and the skill's step 5 reads the question.
+    out(r.data)
   },
   async 'reply-draft'() {
     const input = stdin()
