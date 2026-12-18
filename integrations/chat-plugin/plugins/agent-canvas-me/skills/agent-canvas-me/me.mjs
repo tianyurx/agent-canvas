@@ -2,7 +2,10 @@
 // Agent Canvas Me helper. Node 18+, no dependencies.
 //   node me.mjs connect [--client Codex] [--wait 90]   open the browser, creator clicks Allow, token saved locally
 //   node me.mjs status                account, page state, messages waiting
-//   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, open preview
+//   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, get a private preview link
+//   node me.mjs preview               a fresh private preview link to the draft (no login needed, 30 minutes)
+//   node me.mjs publish < {"creator_said_yes":true}   publish the draft, only after the creator said yes in this chat
+//   node me.mjs withdraw < {"creator_said_yes":true}  take the page offline, same rule
 //   node me.mjs inbox                 messages waiting for a reply
 //   node me.mjs reply-draft < {"id":"...","draft":"...","quote":{...}}  save a reply (and quote) draft for the creator to send
 //   node me.mjs orders                paid orders waiting for delivery, and order messages waiting for a reply
@@ -16,7 +19,8 @@
 //   node me.mjs quote-stats [--service "..."] [--rate 40]   reference figures for quoting, from past orders
 //   node me.mjs open [studio|preview|inbox|public|orders]   (default studio)
 //   node me.mjs disconnect            forget the local token
-// It never publishes, never sends anything to a visitor and never delivers an order: the creator does that in the browser.
+// It publishes or withdraws the page only after the creator says yes in the chat. It never sends anything to a
+// visitor and never delivers an order: the creator does that in the browser.
 import {readFileSync, writeFileSync, mkdirSync, rmSync, existsSync} from 'node:fs'
 import {homedir, platform} from 'node:os'
 import {join} from 'node:path'
@@ -122,10 +126,11 @@ function next(d) {
   if (d.orders_to_deliver) return `NEXT: ${d.orders_to_deliver} paid order(s) are waiting for delivery. Tell the creator so in one line, then start step 6 of the skill right away: run orders, read each request, make the deliverable, self-check it, and save it as a delivery draft for the creator to check and deliver.`
   if (!d.draft) return 'NEXT: This account has no page yet. Do not just link the studio and do not ask a list of questions first: write a complete first draft now (step 1 of the skill: from this chat, an earlier draft and what you already know about the creator), check it, show it, and ask whether to save it as their private draft.'
   if (d.waiting) return `NEXT (say this to the creator now, in their language): "${d.waiting} message(s) are waiting for a reply. Want me to prepare replies?" Then follow step 5 of the skill.`
-  if (!d.published) return `NEXT (say this to the creator now): "Your page draft isn't published yet. Want me to go through it with you before you publish?" Preview: ${d.links.preview}`
+  if (!d.published) return `NEXT (say this to the creator now): "Your page draft isn't published yet. Want me to go through it with you and publish it?" Run preview for a private link they can open without logging in; publish only after their clear yes.`
   const priced = (d.draft.services || []).some((s) => s && s.price)
   if (priced && (d.payments === 'not_set_up' || d.payments === 'verifying')) return `NEXT (say this to the creator now, in their language): "Your page is live, but buyers can't pay you yet: ${d.payments === 'verifying' ? 'Stripe is still checking your payout account. Open Orders and click Continue setup to finish it' : 'set up payouts once on the Orders page (choose your country, then Stripe asks for your details)'}. Until then visitors can only message you. Want me to open the Orders page?" If they agree, run open orders. Never fill in Stripe forms or bank details for them.`
   if (!d.draft.about) return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to add a few optional details, like the languages you work in, your skills or a couple of work samples? Buyers trust pages with them more." If they agree, follow the optional details step of the skill.'
+  if (!d.draft.look) return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to make it more yours? I can pick colours and a mascot that fit you, and add your website, courses, newsletter or a short story." If they agree, follow step 4c of the skill.'
   return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to update anything on it?"'
 }
 
@@ -134,6 +139,18 @@ async function summary() {
   const d = r.data
   out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, payments: d.payments || 'unknown', revision: d.revision, links: d.links})
   out(next(d))
+}
+
+async function setLive(mode) {
+  const input = stdin()
+  if (input.creator_said_yes !== true) die(`Ask the creator first, in their language, and wait for a clear yes: ${mode === 'publish' ? '"Publish this version? Anyone with the link will see it."' : '"Take your page offline now? Visitors will no longer see it; your draft and history stay."'} Then send {"creator_said_yes": true}.`, 2)
+  const me = await api('/me/api/me/')
+  const r = await api('/me/api/publish/', {method: 'POST', body: {revision: me.data.revision, confirm: mode, creator_said_yes: true}})
+  if (r.status === 404) { browse(me.data.links.preview); die(`This server can't ${mode} from chat yet. Opened the preview: the creator ticks the box and clicks Publish there.`) }
+  if (r.status === 409) die(r.data.message || 'The draft changed a moment ago. Run preview, show the creator the new version, and ask again.')
+  if (r.status === 403) die('This connection may not publish (a custom agent or an official persona). The creator publishes in the studio.')
+  if (r.status !== 200) die(`Not ${mode}ed (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
+  out(mode === 'publish' ? `Published. Public link: ${r.data.links.public} (version ${r.data.version}; every earlier version stays in History: ${r.data.links.history})` : `Withdrawn. Visitors no longer see the page. The draft and History are kept: ${r.data.links.history}`)
 }
 
 const commands = {
@@ -147,10 +164,24 @@ const commands = {
     const me = await api('/me/api/me/')
     const r = await api('/me/api/draft/', {method: 'POST', body: {...input.draft, revision: me.data.revision}})
     if (r.status === 409) die('The draft changed in the studio a moment ago. Run push again.')
-    if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}).`)
-    browse(r.data.links.preview)
-    out(`Saved as your private draft (not published). Opened the preview: ${r.data.links.preview}\nCheck it, tick the box and click Publish there.`)
+    if (r.status !== 201) die(`Not saved (${r.status}${r.data.message ? ': ' + r.data.message : r.data.error ? ': ' + r.data.error : ''}).`)
+    const pv = await api('/me/api/preview/', {method: 'POST', body: {}}).catch(() => ({status: 0}))
+    if (pv.status === 201) {
+      out(`Saved as your private draft (not published yet). Private preview, no login needed, valid 30 minutes: ${pv.data.preview}`)
+      out(`NEXT (say this to the creator now, in their language): give them the preview link and ask "Publish this version?"${me.data.published ? ' Mention that it replaces the version visitors see now, and the current one stays in History.' : ''} Only after a clear yes, run publish.`)
+    } else {
+      browse(r.data.links.preview)
+      out(`Saved as your private draft (not published). Opened the preview: ${r.data.links.preview}\nCheck it, tick the box and click Publish there.`)
+    }
   },
+  async preview() {
+    const r = await api('/me/api/preview/', {method: 'POST', body: {}})
+    if (r.status === 404 && r.data.error === 'no_draft') die('There is no draft yet. Write one first (step 1 of the skill).')
+    if (r.status !== 201) { const me = await api('/me/api/me/'); browse(me.data.links.preview); return out(`This server has no private preview links yet. Opened the studio preview: ${me.data.links.preview}`) }
+    out(`Private preview, no login needed, valid 30 minutes: ${r.data.preview}`)
+  },
+  publish: () => setLive('publish'),
+  withdraw: () => setLive('withdraw'),
   async inbox() {
     const r = await api('/me/api/inbox/')
     // Print everything the server returns (each message's id, service and question, plus the inbox link):
@@ -307,5 +338,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, order-reply-draft, profile, profile-set, support, support-create, support-chats, support-act, support-knowledge, support-mode, track-consent, start, usage, quote-stats, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, preview, publish, withdraw, inbox, reply-draft, orders, delivery-draft, order-reply-draft, profile, profile-set, support, support-create, support-chats, support-act, support-knowledge, support-mode, track-consent, start, usage, quote-stats, open, disconnect', 2)
 await commands[cmd]()

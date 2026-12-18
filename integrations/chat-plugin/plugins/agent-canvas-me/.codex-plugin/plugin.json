@@ -1,6 +1,6 @@
 {
   "name": "agent-canvas-me",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "description": "Draft your Agent Canvas Me creator page in chat, connect with one click, and prepare reply drafts for inquiries that you send yourself.",
   "author": {
     "name": "Agent Canvas"
@@ -9,7 +9,7 @@
   "interface": {
     "displayName": "Agent Canvas Me",
     "shortDescription": "Creator page drafts in chat",
-    "longDescription": "Agent Canvas Me gives a creator a public page: a short intro, up to five services with prices, and two vector illustrations. This plugin lets your chat draft the page from material you choose, check it, and save it as a private draft after you connect once by clicking Allow in your browser. It turns new inquiries into a brief and a reply draft, with an optional quote, and paid orders into a delivery draft checked against the request. You publish the page and send every reply, quote and delivery yourself; the connection cannot do any of them. Needs Node 18+. No desktop app or API key. Data goes only to canvas.playrill.app, and the access key stays on your computer.",
+    "longDescription": "Agent Canvas Me gives a creator a public page: a short intro, up to five services with prices, and a look of its own: colours, a mascot, link and course cards, a story and FAQ. This plugin lets your chat draft and design the page from material you choose, check it, and save it as a private draft after you connect once by clicking Allow in your browser. It turns new inquiries into a brief and a reply draft, with an optional quote, and paid orders into a delivery draft checked against the request. It publishes the page only after you say yes in the chat to a private preview. You send every reply, quote and delivery yourself; the connection cannot. Needs Node 18+. No desktop app or API key. Data goes only to canvas.playrill.app, and the access key stays on your computer.",
     "developerName": "Agent Canvas",
     "category": "Productivity",
     "capabilities": [
