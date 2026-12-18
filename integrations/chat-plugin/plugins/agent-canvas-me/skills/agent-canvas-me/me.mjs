@@ -8,6 +8,8 @@
 //   node me.mjs orders                paid orders waiting for delivery, and order messages waiting for a reply
 //   node me.mjs delivery-draft < {"id":"...","draft":"..."}   save a delivery draft for the creator to deliver
 //   node me.mjs order-reply-draft < {"id":"...","draft":"..."}   save a reply to a buyer's order message for the creator to send
+//   node me.mjs profile               this member's optional buyer profile (seen only by creators they message or order from)
+//   node me.mjs profile-set < {"confirmed":true,"profile":{...}}   save it, after the member agreed to every field
 //   node me.mjs track-consent [yes|no]   ask once: may this computer track time and tokens per order
 //   node me.mjs start <order id> [--service "..."] [--price 49 --currency USD]   start the clock on one order
 //   node me.mjs usage [<order id>]    time, tokens and estimated model cost kept for orders
@@ -121,6 +123,7 @@ function next(d) {
   if (!d.draft) return 'NEXT: This account has no page yet. Do not just link the studio and do not ask a list of questions first: write a complete first draft now (step 1 of the skill: from this chat, an earlier draft and what you already know about the creator), check it, show it, and ask whether to save it as their private draft.'
   if (d.waiting) return `NEXT (say this to the creator now): "${d.waiting} message(s) are waiting for a reply. Want me to prepare replies?" Then follow step 5 of the skill.`
   if (!d.published) return `NEXT (say this to the creator now): "Your page draft isn't published yet. Want me to go through it with you before you publish?" Preview: ${d.links.preview}`
+  if (!d.draft.about) return 'NEXT (say this to the creator now, in their language): "Your page is live and no messages are waiting. Want to add a few optional details, like the languages you work in, your skills or a couple of work samples? Buyers trust pages with them more." If they agree, follow the optional details step of the skill.'
   return 'NEXT (say this to the creator now): "Your page is live and no messages are waiting. Want to update anything on it?"'
 }
 
@@ -183,6 +186,19 @@ const commands = {
     if (args.includes('--open')) browse(r.data.review)
     out(`Saved as a reply draft, not sent. The creator checks it and clicks Send at ${r.data.review}`)
   },
+  async profile() {
+    const r = await api('/me/api/profile/')
+    if (r.status === 404) die('This Me server does not support buyer profiles yet.')
+    out(r.data)
+  },
+  async 'profile-set'() {
+    const input = stdin()
+    if (input.confirmed !== true || typeof input.profile !== 'object') die('Show the member every field first, then send {"confirmed": true, "profile": {...}}.', 2)
+    const r = await api('/me/api/profile/', {method: 'POST', body: input.profile})
+    if (r.status !== 200) die(`Not saved (${r.status}${r.data.detail ? ': ' + r.data.detail : ''}).`)
+    out(r.data)
+    out(`Saved. Only creators this member messages or orders from see it. They can change or clear it at ${r.data.page}`)
+  },
   'track-consent'() {
     const led = loadLedger()
     const a = (args[0] || '').toLowerCase()
@@ -237,5 +253,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, order-reply-draft, track-consent, start, usage, quote-stats, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, order-reply-draft, profile, profile-set, track-consent, start, usage, quote-stats, open, disconnect', 2)
 await commands[cmd]()
