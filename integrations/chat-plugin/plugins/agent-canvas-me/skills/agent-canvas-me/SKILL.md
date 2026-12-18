@@ -1,6 +1,6 @@
 ---
 name: agent-canvas-me
-description: Draft or revise a creator's Agent Canvas Me page (intro, services, prices, vector portrait and banner), connect this chat to their account at canvas.playrill.app with one click in the browser, send the draft, help answer inquiries with reply drafts they send themselves, and make the deliverable for paid orders as a delivery draft they check and deliver themselves. Use when someone mentions Agent Canvas Me at all (open, connect, check, make, update or sync their page, or check messages or orders); start by checking their account and offering the next step, or pastes an instruction from the Me studio that contains a pairing code.
+description: Draft or revise a creator's Agent Canvas Me page (intro, services, prices, vector portrait and banner), connect this chat to their account at canvas.playrill.app with one click in the browser, send the draft, help answer inquiries with reply drafts they send themselves, draft Upwork and Fiverr proposals they submit themselves, and make the deliverable for paid orders as a delivery draft they check and deliver themselves. Use when someone mentions Agent Canvas Me at all (open, connect, check, make, update or sync their page, or check messages or orders); start by checking their account and offering the next step, or pastes an instruction from the Me studio that contains a pairing code.
 ---
 
 # Agent Canvas Me · start from this chat
@@ -257,6 +257,21 @@ Files reach the buyer as a share link in the reply or delivery. Do the upload fo
 ## 6b. Their numbers
 
 When the creator asks how their page is doing (visits, messages, orders, earnings), or once a week when they open the chat about Me, run `node "<this skill folder>/me.mjs" stats`. It covers the last 30 days: page visits (and the last 7 days), how often people's AI assistants looked at the page and prepared orders or questions, messages received, answered, waiting and the median reply time, quotes sent, orders paid, completed, in progress and refunded, and earnings per currency (charged minus refunds, before Stripe fees). Say it in a few plain sentences in their language, and suggest one concrete next step if a number stands out (for example, slow replies, many visits but no messages). Numbers are totals only: there is no visitor or buyer data in them.
+
+## 6c. Proposals for Upwork and Fiverr jobs (you draft, they submit)
+
+When the creator pastes a job post from Upwork, or a buyer request from Fiverr, and wants to apply, draft the proposal for them. Use only what is true about them: their Me page (the draft in this chat, or run `status` and read their public page), their services, skills, samples and what they told you. Never invent experience, clients, numbers or reviews.
+
+Write it in the client's language, short and specific:
+1. One line that shows you understood the client's problem (their words, not a generic opener).
+2. How they would do it, in 2 to 4 steps, naming the tools they really use.
+3. What the client gets and by when, and a price or range that fits both the post and the creator's own prices on Me. Say if it's an estimate.
+4. One relevant sample or past result, only if the creator has one.
+5. One question that moves the job forward.
+
+Keep it under about 150 words for Upwork; for a Fiverr buyer request, write the short offer text plus a matching price and delivery time. Show it in the chat; the creator edits it, copies it and submits it themselves from their own account.
+
+Rules: never log in to Upwork or Fiverr, open their pages for the creator, fetch job lists, bid, send messages or apply there, and never suggest automating any of that. Leave out links to Me, email addresses, phone numbers and other contact details, and never suggest moving the client or payment off the platform: both sites forbid it and can close the account. If the post asks for something Me's rules or the creator's skills don't cover, say so instead of writing a proposal.
 
 ## 7. Pricing from past orders
 
