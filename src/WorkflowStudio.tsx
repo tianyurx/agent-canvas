@@ -11,7 +11,7 @@ import {projectRuns} from './projectRun'
 import {providerNames,taskLabels} from './taskKinds'
 import {RoleSetup,setupChoice,settingName,wanted} from './RoleSetup'
 import {Graph,kindName} from './WorkflowGraph'
-import {Changes,chatRun,LiveRun,runText} from './WorkflowLive'
+import {Changes,chatLine,chatRun,LiveRun,runText} from './WorkflowLive'
 import {canvasWeb} from './canvasWeb'
 import {WebBar} from './WebBar'
 import {invoke} from '@tauri-apps/api/core'
@@ -221,7 +221,7 @@ function Runs({rows,workflow,versions,openTask,share,control,client,activity}:{c
   const l=useLanguage(),[done,copied]=useState('')
   if(!rows.length)return <p>{l('No runs yet.','还没有运行记录。')}</p>
   return <>{rows.map((r,i)=><details key={r.id} className="wf-run" open={i===0}>
-    <summary><strong>{runLabel(r.state,l)}</strong><span>{l('Revision ','第 ')+r.revision+l('',' 版')} · {when(r.requestedAt)} · {chatRun(r)?l('done by ','执行：')+(r.host||l('a chat','聊天')):r.by==='chat'?l('from chat','聊天发起'):r.by==='schedule'?l('from the locked version','锁定版本运行'):l('from Canvas','在 Canvas 发起')}</span></summary>
+    <summary><strong>{runLabel(r.state,l)}</strong><span>{l('Revision ','第 ')+r.revision+l('',' 版')} · {when(r.requestedAt)} · {chatRun(r)?chatLine(r,l):r.by==='chat'?l('from chat','聊天发起'):r.by==='schedule'?l('from the locked version','锁定版本运行'):l('from Canvas','在 Canvas 发起')}</span></summary>
     {r.note&&<p>{r.note}</p>}
     {chatRun(r)&&<LiveRun activity={activity} client={client} run={r} workflow={versions.find(v=>v.revision===r.revision)?.workflow??workflow} control={c=>control(r,c)}/>}
     {!chatRun(r)&&r.roles.map(x=><article key={x.id}><div className="pp-line"><strong>{x.title}</strong>
