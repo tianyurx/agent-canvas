@@ -1067,6 +1067,20 @@ fn search(query: &str) -> (bool, Vec<&'static Template>) {
         return (true, vec![t]);
     }
     let key = query.trim().to_lowercase();
+    // A code said aloud or typed loosely: "release check", "release_check", "releasecheck".
+    let spoken: Vec<&str> = key
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if key.is_ascii() && !spoken.is_empty() {
+        let (dashed, joined) = (spoken.join("-"), spoken.concat());
+        if let Some(t) = catalog()
+            .iter()
+            .find(|t| t.code == dashed || t.code.replace('-', "") == joined)
+        {
+            return (true, vec![t]);
+        }
+    }
     let titles: Vec<_> = catalog().iter()
         .filter(|t| t.title.iter().any(|title| title.to_lowercase() == key))
         .collect();
@@ -1080,7 +1094,7 @@ fn search(query: &str) -> (bool, Vec<&'static Template>) {
         .filter(|s| !s.is_empty()).collect();
     for t in catalog() {
         let phrases: &[&str] = match t.code.as_str() {
-            "release-check" => &["开发者验收", "发布验收", "csv 最后一行", "csv 漏单", "测试报告和提交号", "junit", "release readiness", "release acceptance", "last csv row", "last row of a csv"],
+            "release-check" => &["开发者验收", "发布验收", "csv 最后一行", "csv 漏单", "测试报告和提交号", "junit", "release readiness", "release acceptance", "release check", "last csv row", "last row of a csv"],
             "shop-daily" => &["电商日报", "店铺日报", "广告费", "shop report", "daily store report", "daily ecommerce report"],
             "opening-review" => &["短视频开头", "first 2 seconds"],
             "store-listing" => &["商品上新", "product listing"],
@@ -1255,3 +1269,30 @@ pub(crate) fn serve(context: tauri::Context<tauri::Wry>, args: &[String]) -> i32
     })
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn codes(query: &str) -> (bool, Vec<&'static str>) {
+        let (matched, found) = search(query);
+        (matched, found.iter().map(|t| t.code.as_str()).collect())
+    }
+
+    #[test]
+    fn a_loosely_typed_code_finds_its_template() {
+        for query in ["release check", "Release Check", "release_check", "releasecheck", " release  check "] {
+            assert_eq!(codes(query), (true, vec!["release-check"]), "{query}");
+        }
+        for query in ["shop daily", "shop_daily", "shopdaily"] {
+            assert_eq!(codes(query), (true, vec!["shop-daily"]), "{query}");
+        }
+        assert_eq!(
+            codes("run a release check on my build"),
+            (true, vec!["release-check"])
+        );
+        // Two named templates still need a choice, and an unknown code is never guessed.
+        assert!(!codes("release-check or shop-daily").0);
+        assert_eq!(codes("release-chek"), (false, vec![]));
+    }
+}
