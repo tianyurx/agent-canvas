@@ -328,6 +328,23 @@ for(const zh of [true,false])test('daily shop report: figures come from Canvas, 
   await expect(quoted.nth(1)).toContainText(l('contribution 88.00 ✓','贡献额 88.00 ✓'))
   await p.screenshot({path:info.outputPath('8-results.png')})
 })
+for(const zh of [true,false])test('the daily report button and the template library share the code shop-daily · '+(zh?'zh':'en'),async({page:p})=>{
+  const l=(en:string,cn:string)=>zh?cn:en
+  await open(p,zh)
+  await p.getByRole('button',{name:l('Workflows','工作流'),exact:true}).first().click()
+  await studio(p).getByRole('button',{name:l('Add the daily report','添加电商日报')}).click()
+  await expect(studio(p).locator('.wf-code')).toHaveText('shop-daily')
+  // The library offers the same copy instead of a second one.
+  await studio(p).getByRole('button',{name:l('Template library','模板库')}).click()
+  await studio(p).getByRole('button',{name:/shop-daily/}).click()
+  await expect(studio(p).getByRole('button',{name:l('Open my copy','打开我的副本')})).toBeVisible()
+  await expect(studio(p).getByRole('button',{name:l('Save as my copy','保存为我的副本')})).toHaveCount(0)
+  // Asking again opens that copy.
+  await studio(p).getByRole('button',{name:l('Connect a chat','连接聊天')}).click()
+  await studio(p).getByRole('button',{name:l('Open the daily report','打开电商日报')}).click()
+  await expect(studio(p).locator('.wf-code')).toHaveText('shop-daily')
+  await expect(studio(p).locator('.wf-item')).toHaveCount(1)
+})
 for(const zh of [true,false])test('a daily report asked for in a chat survives a failed save · '+(zh?'zh':'en'),async({page:p},info)=>{
   test.skip(!binary,'Needs the built MCP server')
   const l=(en:string,cn:string)=>zh?cn:en

@@ -27,6 +27,8 @@ import {bind,exportWorkflow,importWorkflow,maxFile} from './workflowPortable'
 import {applyRules,gapText,keyFigures,money,quotes,type Report} from './dailyReport'
 import dailyEn from '../templates/workflows/daily-report.en.json'
 import dailyZh from '../templates/workflows/daily-report.zh-CN.json'
+// The same code the template library and a chat use, so every route opens one copy.
+const dailyCode='shop-daily'
 import './workflowStudio.css'
 
 export type StartedWorkflow={task:string;team:Team;files:Material[]}
@@ -465,7 +467,7 @@ function Studio({initial,members,taskNames,createTask,started,openTask,close,cli
       {importing?<div className="wf-main"><WorkflowImport key={picked?'agents':importing===true?'files':'library'} library={importing==='library'} members={picked} busy={busy} save={(w,code)=>{create(w,code);drop(undefined)}} taken={state.workflows.map(r=>r.id)} have={open} cancel={()=>{showImport(false);drop(undefined)}}/></div>:guide||!base||!draft||!latest?<div className="wf-main"><Connect/>
         <section className="wf-connect"><h3>{l('Or start from a ready workflow','或者从现成的工作流开始')}</h3>
           <p>{l('Daily shop report. Canvas calculates ads per order, cost and contribution. Four roles check and explain them.','跨境电商日报。Canvas 计算每单广告费、成本和贡献额，四个角色负责核对和解释。')}</p>
-          <button onClick={()=>create(validateWorkflow(zh?dailyZh:dailyEn))} disabled={busy}><Plus size={14}/>{l('Add the daily report','添加电商日报')}</button></section></div>:<div className="wf-main">
+          <button onClick={()=>state.workflows.some(r=>r.id===dailyCode)?open(dailyCode):create(validateWorkflow(zh?dailyZh:dailyEn),dailyCode)} disabled={busy}>{state.workflows.some(r=>r.id===dailyCode)?<><FolderOpen size={14}/>{l('Open the daily report','打开电商日报')}</>:<><Plus size={14}/>{l('Add the daily report','添加电商日报')}</>}</button></section></div>:<div className="wf-main">
         <div className="wf-title">
           <input type="text" aria-label={l('Workflow name','工作流名称')} maxLength={80} value={draft.title} onChange={e=>change({...draft,title:e.target.value})}/>
           <small><code className="wf-code" title={l('Say this code in the chat','在聊天里说这个代码')}>{base.id}</code> {l('Revision ','第 ')+base.revision+l('',' 版')} · {base.by==='chat'?l('last edited in chat','最近由聊天修改'):l('last edited here','最近在这里修改')} · {sourceName(draft,l)}{draft.source.license&&' · '+draft.source.license}</small>
