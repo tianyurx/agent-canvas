@@ -5,7 +5,7 @@
 //   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, open preview
 //   node me.mjs inbox                 messages waiting for a reply
 //   node me.mjs reply-draft < {"id":"...","draft":"..."}      save a reply draft for the creator to send
-//   node me.mjs open studio|preview|inbox
+//   node me.mjs open [studio|preview|inbox|public]   (default studio)
 //   node me.mjs disconnect            forget the local token
 // It never publishes and never sends anything to a visitor: the creator does that in the browser.
 import {readFileSync, writeFileSync, mkdirSync, rmSync, existsSync} from 'node:fs'
@@ -126,8 +126,8 @@ const commands = {
   },
   async open() {
     const me = await api('/me/api/me/')
-    const url = me.data.links[args[0]]
-    if (!url) die('Use: open studio|preview|inbox|public', 2)
+    const url = me.data.links[args[0] || 'studio']
+    if (!url) die('Use: open [studio|preview|inbox|public]', 2)
     browse(url); out('Opened ' + url)
     out(next(me.data))
   },
