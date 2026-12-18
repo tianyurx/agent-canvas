@@ -88,3 +88,9 @@ textarea{resize:vertical;min-height:64px}label{display:block;min-width:0;font-si
 .bottom .notice:empty{display:none}
 @media(max-height:490px){dialog[open]{display:block}.body{overflow:visible}}
 #view button[aria-pressed="true"]{background:var(--purple);color:white;border-color:var(--purple)}
+.tryExamples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 24px}
+.tryExamples a{border:1px solid #d6d1f3;border-radius:16px;background:#eeeaff;color:#423290;padding:18px 22px;display:grid;gap:6px;align-content:start}
+.tryExamples a:last-child{border-color:#c2ded2;background:#e2f4ec;color:#175541}
+.tryExamples small{font:650 13px/1.5 ui-monospace,monospace}
+.tryExamples strong{color:#161b30;font-size:clamp(17px,2vw,21px);line-height:1.35;letter-spacing:-.35px}
+@media(max-width:700px){.tryExamples{grid-template-columns:1fr;gap:10px}.tryExamples a{padding:13px 16px;gap:3px}}

@@ -80,7 +80,7 @@ test('library, a run prepared on the page, chat edits on the graph and undo',asy
   await p.goto((await client.call('canvas_workflow_save',{id:'mine',baseRevision:0,workflow:{title:'我的流程',language:'zh-CN',goal:'写一句话。',
     roles:[{id:'a',title:'起草',instruction:'写一句话。',kind:'writing',acceptance:'一句话'}]}}),(await client.call('canvas_workflow_open',{id:'mine',view:'web'})).page.url))
   await studio(p).getByRole('button',{name:'模板库'}).click()
-  await expect(studio(p).locator('.wf-library button')).toHaveCount(13)
+  await expect(studio(p).locator('.wf-library button')).toHaveCount(23)
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/library.png'})
   await studio(p).getByLabel('搜索').fill('superpowers')
   await studio(p).locator('.wf-library button').click()
@@ -194,4 +194,58 @@ test('clients stay apart: one chat and one page per client, and nothing crosses 
   await expect(studio(q).locator('.wf-live')).toBeVisible()
   expect(await q.locator('body').innerText()).not.toMatch(/甲公司|SYNTHETIC-A/)
   second.close();own.close()
+})
+
+test('reviewed codes and titles resolve without running or overwriting edits',async()=>{
+  const all=JSON.parse(readFileSync('templates/workflows/catalog.json','utf8'))
+  for(const t of all){
+    for(const query of [t.code,...t.title]){
+      const found=await client.call('canvas_template_search',{query})
+      expect(found.matched,query).toBe(true)
+      expect(found.templates.map((x:any)=>x.code),query).toEqual([t.code])
+    }
+  }
+  const both=await client.call('canvas_template_search',{query:'release-check or shop-daily'})
+  expect(both.matched).toBe(false)
+  expect((await client.call('canvas_workflow_list',{})).workflows).toEqual([])
+  for(const t of all.filter((x:any)=>x.url.includes('#canvas/')||x.code==='shop-daily')){
+    const saved=await client.call('canvas_template_use',{code:t.code,language:'zh-CN'})
+    expect(saved.workflow?.title,JSON.stringify(saved.error)).toBe(t.title[1])
+    expect((await client.call('canvas_workflow_preview',{workflow:saved.workflow})).check.readyToRun).toBe(true)
+    expect((await client.call('canvas_workflow_status',{id:t.code})).error).toMatch(/not been run/)
+  }
+  const id='release-check'
+  const saved=await client.call('canvas_workflow_get',{id})
+  await client.call('canvas_workflow_save',{id,baseRevision:1,workflow:{...saved.workflow,title:'My local copy'}})
+  expect((await client.call('canvas_template_use',{code:id,language:'en'})).workflow.title).toBe('My local copy')
+})
+
+for(const id of ['release-check','shop-daily'])test('explicit four-role chat rehearsal · '+id,async({page:p})=>{
+  await language(p,false)
+  const daily=id==='shop-daily'
+  const inputs=daily?{sales:'date,shop,sku,orders,sales,ads,currency,cost\n2026-12-15,Demo,A,25,1000,100,USD,950\n2026-12-15,Demo,B,20,1000,200,USD,550\n2026-12-15,Demo,C,10,500,90,USD,'}
+    :{evidence:'Synthetic v2, tied timestamps. Expected 30, final ID 30. Observed 29, final ID 29. No versioned test output.'}
+  expect((await client.call('canvas_workflow_run_here',{id,requestId:'empty',inputs:{}})).error).toMatch(/required input/)
+  const run=await client.call('canvas_workflow_run_here',{id,requestId:'trial',inputs})
+  const ref={id,runId:run.runId,receipt:run.receipt}
+  await p.goto(run.page.url)
+  const todo=async()=>(await client.call('canvas_workflow_status',ref)).todo
+  await expect.poll(async()=>(await todo()).length).toBe(1)
+  const seen=new Set<string>()
+  for(let i=0;i<4;i++){
+    const [r]=await todo()
+    if(!daily){
+      expect(r.goal).toMatch(/Withhold approval/)
+      expect(r.material[0].text).toContain('Observed 29')
+    }else if(i>0){
+      const text=r.material.map((m:any)=>m.text).join(' ')
+      for(const n of ['-50.00','250.00','unknown | unknown'])expect(text).toContain(n)
+    }
+    seen.add(r.role)
+    for(const step of [{state:'working',thinking:'Reviewing synthetic input'},{state:'done',result:daily?'Synthetic daily check':'Synthetic hold for evidence'}]){
+      expect((await client.call('canvas_workflow_report',{...ref,role:r.role,...step})).error).toBeUndefined()
+    }
+  }
+  expect(seen.size).toBe(4)
+  await expect(studio(p).locator('.react-flow__node.wf-is-replied')).toHaveCount(4)
 })

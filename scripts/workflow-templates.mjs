@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {fromTeam,ordered,validateWorkflow} from '../src/workflowDraft.ts'
+import {galleryWorkflows} from './gallery-workflows.mjs'
 import {readPackage} from '../src/workflowPackage.ts'
 
 const root=process.argv[2]
@@ -72,6 +73,7 @@ const out=[
       needs:also('A description of the job. Skills named by the package are not installed.','还需要这次任务的说明。模板提到的技能不会安装。'),
       publisher:'paperclipai/companies · '+slug,license:'MIT',licenseText,url,workflow,zh:null}
   })),
+  ...galleryWorkflows(),
 ]
 if(new Set(out.map(t=>t.code)).size!==out.length)throw Error('Codes repeat')
 writeFileSync(new URL('../templates/workflows/catalog.json',import.meta.url),JSON.stringify(out,null,1)+'\n')

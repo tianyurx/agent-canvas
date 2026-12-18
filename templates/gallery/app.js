@@ -22,7 +22,6 @@ const labels={all:t('All','全部'),research:t('Research','研究'),engineering:
   content:t('Content','内容'),commerce:t('Commerce','电商'),operations:t('Operations','运营'),
   other:t('Other','其他'),local:t('On this device','本机收藏')}
 const kindNames={analysis:'分析',design:'设计',code:'开发',writing:'撰写',debug:'排查',review:'审核',general:'通用'}
-const examples=['google-equity','equity-lab','release-check','short-video','store-listing','pricing-study','feedback-triage','opus-astra','dual-review','opening-review']
 const order=v=>v.publisher==='canvas'?examples.indexOf(v.name):99
 const pretty=v=>JSON.stringify(v,null,2)+'\n'
 const localKey='canvas.team.v1/'
@@ -288,6 +287,15 @@ function detail(v,source){
   const notice=el('p','notice')
   notice.setAttribute('role','status')
   actions.replaceChildren()
+  if(isOfficial(v,source)&&v.version===1&&examples.includes(v.name)){
+    const code=v.name
+    const prompt=t(
+      `Use Agent Canvas MCP to find the exact code ${code}. If unavailable, stop. Show the local copy or preview its roles and inputs. Do not run it.`,
+      `用 Agent Canvas MCP 精确查找 ${code}。找不到就停下。有本地副本时展示已有版本，预览角色和输入，先不运行。`)
+    const d=disclosure('Codex / Claude Code · '+code,prompt)
+    d.append(button(t('Copy preview prompt','复制预览提示词'),()=>copy(d,notice,t('Copied','已复制'))))
+    body.append(d)
+  }
   if(brief){
     const d=disclosure(t('See exact project brief','查看将复制的项目简报'),brief)
     body.append(d)

@@ -53,5 +53,5 @@ test('every built-in template draws without hidden links', async () => {
     const roles=sorted(t.workflow.roles.map(r=>({id:r.id,after:r.after??[]})))
     assert.equal(hidden(roles,lanes(roles,W,H)),'',t.code)
   }
-  assert.equal(catalog.length,13)
+  assert.equal(catalog.length,23)
 })

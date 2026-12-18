@@ -6,7 +6,8 @@ import { catalog } from '../check.mjs'
 const out=process.argv[2]
 if(!out)throw new Error('Pass a destination folder for the static template gallery.')
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8')
-const script='(()=>{\n"use strict"\n'+read('team.mjs').replace(/^export /gm,'')+'\n'+read('../gallery/app.js')+'\n})()'
+const examples=JSON.parse(read('../gallery/codes.json'))
+const script='(()=>{\n"use strict"\n'+read('team.mjs').replace(/^export /gm,'')+'\n'+'const examples='+JSON.stringify(examples)+';\n'+read('../gallery/app.js')+'\n})()'
 if(/<\/script/i.test(script))throw new Error('Script contains an HTML closing tag')
 const hash=createHash('sha256').update(script).digest('base64')
 const page=read('../gallery/page.html')
@@ -17,6 +18,11 @@ writeFileSync(join(out,'templates.css'),read('../gallery/style.css'))
 for(const lang of ['en','zh-CN']){
   const t=(en,zh)=>lang==='en'?en:zh
   const dict={
+    TRY:t('Interactive examples with sample data','互动示例 · 模拟数据'), SUFFIX:t('','-zh'),
+    HOLD:t('30 orders, 29 rows. Would you ship?','30 笔订单，只导出 29 行。能发版吗？'),
+    TEST:t('Compare two test reports','对照两份测试报告'),
+    COST:t('Which product leaves more after ads?','每单广告费少 6 美元，反而亏了？'),
+    SHOP:t('Reveal the costs','揭晓商品成本'),
     LANG:lang,
     CSP:"default-src 'none'; style-src 'self'; img-src 'self'; script-src 'sha256-"+hash+"'; connect-src 'none'; base-uri 'none'; form-action 'none'",
     TITLE:t('Team template library','团队模板库'),

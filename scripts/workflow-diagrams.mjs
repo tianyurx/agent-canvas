@@ -15,7 +15,7 @@ export function diagram(roles){
   assert.equal(ids.size,roles.length)
   const lines=['flowchart LR']
   for(const role of roles){
-    assert.match(role.title,/^[\p{L}\p{N} .,&()’'/-]+$/u)
+    assert.match(role.title,/^[\p{L}\p{N} .·,&()’'/-]+$/u)
     lines.push('  '+ids.get(role.id)+'["'+role.title+'"]')
   }
   for(const role of roles)for(const parent of role.after){
