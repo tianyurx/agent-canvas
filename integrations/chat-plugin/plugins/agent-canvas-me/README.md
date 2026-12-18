@@ -6,16 +6,18 @@ Turn what you're good at into a public creator page, drafted in your chat. Agent
 
 - Drafts your page from this conversation and material you choose, checks it locally, and shows it to you before anything is saved.
 - After you confirm, saves it as a private draft and opens the preview. You publish it yourself.
-- Lists inquiries waiting in your inbox, writes a brief, a delivery draft and a reply draft. You review and click Send yourself.
+- Lists inquiries waiting in your inbox and writes a brief and a reply draft, with an optional quote. You review and click Send yourself.
+- For paid orders, writes a delivery draft and checks it against the request. You review and click Deliver yourself.
 
 It never publishes your page, never sends anything to a visitor, never asks for your password, and never runs on a schedule.
 
 ## What it runs, sends and stores
 
-- Runs the bundled Node.js scripts (`me.mjs`, `check.mjs`, `sync.mjs`). Requires Node 18 or later. No dependencies are installed.
+- Runs the bundled Node.js scripts (`me.mjs`, `check.mjs`, `sync.mjs`, `usage.mjs`). Requires Node 18 or later. No dependencies are installed.
 - Talks only to https://canvas.playrill.app over HTTPS: your page draft (including any optional details you agreed to add, such as languages, skills or samples), reply drafts you approve, an optional buyer profile you approve, the time and token totals of an order (only if you agreed), and requests for your account status and inbox.
 - Opens canvas.playrill.app pages in your default browser (to connect, preview, or review a reply).
 - If you agree (it asks once), times each paid order from when your chat starts on it to when the delivery draft is saved, and reads the token counters for that time from the Codex and Claude Code logs on your computer (`~/.codex/sessions`, `~/.claude/projects`). It reads usage numbers only, never the conversation text. The totals (minutes, tokens, estimated model cost) are kept in `~/.config/agent-canvas-me/usage.json` and saved on the order in your account, so your chat can suggest prices from your own history. Turn it off with `node me.mjs track-consent no`.
+- When a delivery has files, uses a file tool your chat already has (such as a Google Drive connector) to upload them to your own storage and share a view-only link, after telling you once in that chat. The plugin itself contains no upload code and sends no files to canvas.playrill.app; without a file tool you attach files on the site yourself.
 - Stores one access key on your computer at `~/.config/agent-canvas-me/` (owner-only). Remove it with `node me.mjs disconnect`, and revoke it in the studio under Connected AI apps.
 
 ## Privacy, terms and support
