@@ -10,10 +10,13 @@ test('a reviewed handoff follows the pair across workspaces without changing obs
   await expect(modal.getByRole('radio')).toHaveCount(2)
   const submit = modal.getByRole('button', { name: 'Simulate handoff' })
   await expect(submit).toBeDisabled()
+  // A disabled button says what is missing.
+  await expect(modal.getByText('Choose a target chat to continue.')).toBeVisible()
   const brief = modal.getByLabel('Handoff brief')
   await expect(brief).not.toHaveValue(/Original private draft|Recent excerpt/)
   await modal.getByLabel('Search target sessions').fill('orbit codex')
   await modal.getByRole('radio', { name: /Design release exports/ }).check()
+  await expect(modal.getByText('Choose a target chat to continue.')).toHaveCount(0)
   await modal.getByLabel('Task goal').fill('Verify the release')
   await modal.getByLabel('Next action').fill('Run the integration tests')
   await modal.getByRole('button', { name: 'Add recent excerpt' }).click()
