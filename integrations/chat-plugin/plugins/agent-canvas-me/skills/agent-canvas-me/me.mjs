@@ -8,6 +8,10 @@
 //   node me.mjs orders                paid orders waiting for delivery, and order messages waiting for a reply
 //   node me.mjs delivery-draft < {"id":"...","draft":"..."}   save a delivery draft for the creator to deliver
 //   node me.mjs order-reply-draft < {"id":"...","draft":"..."}   save a reply to a buyer's order message for the creator to send
+//   node me.mjs track-consent [yes|no]   ask once: may this computer track time and tokens per order
+//   node me.mjs start <order id> [--service "..."] [--price 49 --currency USD]   start the clock on one order
+//   node me.mjs usage [<order id>]    time, tokens and estimated model cost kept for orders
+//   node me.mjs quote-stats [--service "..."] [--rate 40]   reference figures for quoting, from past orders
 //   node me.mjs open [studio|preview|inbox|public|orders]   (default studio)
 //   node me.mjs disconnect            forget the local token
 // It never publishes, never sends anything to a visitor and never delivers an order: the creator does that in the browser.
@@ -16,6 +20,7 @@ import {homedir, platform} from 'node:os'
 import {join} from 'node:path'
 import {spawn} from 'node:child_process'
 import {check} from './check.mjs'
+import {measure, orderTotals, quoteStats, PRICES_AS_OF} from './usage.mjs'
 
 const BASE = 'https://canvas.playrill.app'
 // Test hook: only a loopback service can replace the public address.
@@ -23,12 +28,37 @@ const env = process.env.ME_SYNC_BASE
 const base = env && /^http:\/\/127\.0\.0\.1:\d{4,5}$/.test(env) ? env : BASE
 const dir = process.env.ME_CONFIG_DIR || join(homedir(), '.config', 'agent-canvas-me')
 const file = join(dir, base === BASE ? 'link.json' : 'link-local.json')
+const ledgerFile = join(dir, base === BASE ? 'usage.json' : 'usage-local.json')
 const [cmd, ...args] = process.argv.slice(2)
 const out = (o) => console.log(typeof o === 'string' ? o : JSON.stringify(o, null, 2))
 const die = (msg, code = 1) => { console.error(msg); process.exit(code) }
 const load = () => { try { return JSON.parse(readFileSync(file, 'utf8')) } catch { return {} } }
 const save = (o) => { mkdirSync(dir, {recursive: true, mode: 0o700}); writeFileSync(file, JSON.stringify(o), {mode: 0o600}) }
 const stdin = () => { try { return JSON.parse(readFileSync(0, 'utf8')) } catch { die('Expected JSON on stdin.', 2) } }
+const loadLedger = () => { try { return JSON.parse(readFileSync(ledgerFile, 'utf8')) } catch { return {orders: {}} } }
+const saveLedger = (o) => { mkdirSync(dir, {recursive: true, mode: 0o700}); writeFileSync(ledgerFile, JSON.stringify(o, null, 1), {mode: 0o600}) }
+const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
+const ORDER_ID = /^[0-9a-f-]{36}$/
+const CONSENT_ASK = 'ASK THE CREATOR FIRST (once, in their language): "Can I keep track of how long each order takes and how many tokens it uses? I read only the usage numbers from the Codex / Claude Code logs on this computer, never the chat text. The totals stay on this computer and are saved on the order in your account, so later I can suggest prices and show buyers a typical delivery time." Then run track-consent yes or track-consent no with their answer, and run start again.'
+
+// Close the open work session on an order: measure it and keep the numbers.
+async function finishTracking(id) {
+  const led = loadLedger()
+  const o = led.orders?.[id]
+  if (!led.consent || !o?.open) return
+  const to = Date.now()
+  const m = measure({home: homedir(), from: o.open.started, to, cwd: o.open.cwd})
+  o.sessions = [...(o.sessions || []), {started: new Date(o.open.started).toISOString(), ended: new Date(to).toISOString(), ...m}]
+  delete o.open
+  saveLedger(led)
+  const t = orderTotals(o)
+  const cost = t.est_cost_usd == null ? 'model cost unknown' : `about $${t.est_cost_usd} at API prices`
+  out(`Tracked this round: ${m.minutes} min (${m.active_minutes} min of chat activity), ${m.tokens.total} tokens${m.matched === 'any' ? ' (other chats active in those hours may be included)' : ''}. Order total so far: ${t.minutes} min, ${t.tokens} tokens, ${cost}, ${t.rounds} round(s).`)
+  const r = await api(`/me/api/orders/${id}/usage/`, {method: 'POST', body: {minutes: t.minutes, active_minutes: t.active_minutes, tokens: t.tokens, est_cost_usd: t.est_cost_usd, rounds: t.rounds, clients: m.clients, models: m.models, prices_as_of: PRICES_AS_OF}}).catch(() => ({status: 0}))
+  if (r.status === 201 || r.status === 200) { o.uploaded = true; saveLedger(led); out('The totals (numbers only) were saved on the order in your account.') }
+  else out('The totals are kept on this computer; the site does not store them on the order yet.')
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function browse(url) {
@@ -142,6 +172,7 @@ const commands = {
     if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Keep it under 4000 characters.`)
     if (args.includes('--open')) browse(r.data.review)
     out(`Saved as a delivery draft, not delivered. The creator checks it and clicks Deliver at ${r.data.review}`)
+    await finishTracking(input.id)
   },
   async 'order-reply-draft'() {
     const input = stdin()
@@ -151,6 +182,46 @@ const commands = {
     if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Keep it under 2000 characters.`)
     if (args.includes('--open')) browse(r.data.review)
     out(`Saved as a reply draft, not sent. The creator checks it and clicks Send at ${r.data.review}`)
+  },
+  'track-consent'() {
+    const led = loadLedger()
+    const a = (args[0] || '').toLowerCase()
+    if (a === 'yes' || a === 'no') { led.consent = a === 'yes'; led.consent_at = new Date().toISOString(); if (!led.consent) for (const o of Object.values(led.orders || {})) delete o.open; saveLedger(led) }
+    out(led.consent === undefined ? 'Not asked yet. ' + CONSENT_ASK : led.consent ? 'Tracking time and tokens per order: on.' : 'Tracking time and tokens per order: off. Nothing is measured.')
+  },
+  async start() {
+    const id = args[0]
+    if (!ORDER_ID.test(id || '')) die('Use: start <order id> [--service "..."] [--price 49 --currency USD]', 2)
+    const led = loadLedger()
+    if (led.consent === undefined) die(CONSENT_ASK, 5)
+    if (!led.consent) return out('Time and token tracking is off, so nothing is measured. Go on with the order.')
+    led.orders ||= {}
+    const o = (led.orders[id] ||= {})
+    if (o.open) return out(`The clock on this order has been running since ${new Date(o.open.started).toISOString()}. Go on.`)
+    for (const [k, v] of [['service', opt('--service')], ['price', opt('--price')], ['currency', opt('--currency')]]) if (v) o[k] = v
+    if (!o.service) {
+      const r = await api('/me/api/orders/').catch(() => null)
+      const all = [].concat(r?.data?.to_deliver || [], r?.data?.messages_waiting || []).filter((x) => x && typeof x === 'object')
+      const hit = all.find((x) => x.id === id)
+      if (hit) { o.service = hit.service?.title || hit.service || hit.title; o.price ??= hit.price ?? hit.service?.price; o.currency ??= hit.currency ?? hit.service?.currency }
+    }
+    o.open = {started: Date.now(), cwd: process.cwd()}
+    saveLedger(led)
+    out(`Clock started for this order${o.service ? ` (${o.service})` : ''}. It stops when you save the delivery draft.`)
+  },
+  usage() {
+    const led = loadLedger()
+    const pick = args[0] ? {[args[0]]: led.orders?.[args[0]]} : led.orders || {}
+    const rows = Object.entries(pick).filter(([, o]) => o).map(([id, o]) => ({order: id, service: o.service || null, price: o.price ? `${o.price} ${o.currency || ''}`.trim() : null, running_since: o.open ? new Date(o.open.started).toISOString() : undefined, ...orderTotals(o), saved_on_order: !!o.uploaded}))
+    out({tracking: led.consent === undefined ? 'not asked yet' : led.consent ? 'on' : 'off', cost_note: `Estimated at API list prices (${PRICES_AS_OF}); the creator's subscription is what they actually pay.`, orders: rows})
+  },
+  'quote-stats'() {
+    const rate = Number(opt('--rate')) || undefined
+    const rows = quoteStats(loadLedger(), {service: opt('--service'), rate})
+    out({rate_per_hour: rate || null, services: rows})
+    if (!rows.length) out('No tracked orders yet. Figures appear after the first delivery draft saved with tracking on.')
+    else if (!rate) out('NEXT: To turn this into a reference price, ask the creator what an hour of their time is worth and run quote-stats again with --rate.')
+    if (rows.some((r) => !r.enough_data)) out('Services with fewer than 3 tracked orders: treat their figures as a rough first guess.')
   },
   async open() {
     const me = await api('/me/api/me/')
@@ -166,5 +237,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, order-reply-draft, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, order-reply-draft, track-consent, start, usage, quote-stats, open, disconnect', 2)
 await commands[cmd]()

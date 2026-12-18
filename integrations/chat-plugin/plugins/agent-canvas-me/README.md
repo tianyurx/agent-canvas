@@ -13,8 +13,9 @@ It never publishes your page, never sends anything to a visitor, never asks for 
 ## What it runs, sends and stores
 
 - Runs the bundled Node.js scripts (`me.mjs`, `check.mjs`, `sync.mjs`). Requires Node 18 or later. No dependencies are installed.
-- Talks only to https://canvas.playrill.app over HTTPS: your page draft, reply drafts you approve, and requests for your account status and inbox.
+- Talks only to https://canvas.playrill.app over HTTPS: your page draft, reply drafts you approve, the time and token totals of an order (only if you agreed), and requests for your account status and inbox.
 - Opens canvas.playrill.app pages in your default browser (to connect, preview, or review a reply).
+- If you agree (it asks once), times each paid order from when your chat starts on it to when the delivery draft is saved, and reads the token counters for that time from the Codex and Claude Code logs on your computer (`~/.codex/sessions`, `~/.claude/projects`). It reads usage numbers only, never the conversation text. The totals (minutes, tokens, estimated model cost) are kept in `~/.config/agent-canvas-me/usage.json` and saved on the order in your account, so your chat can suggest prices from your own history. Turn it off with `node me.mjs track-consent no`.
 - Stores one access key on your computer at `~/.config/agent-canvas-me/` (owner-only). Remove it with `node me.mjs disconnect`, and revoke it in the studio under Connected AI apps.
 
 ## Privacy, terms and support
