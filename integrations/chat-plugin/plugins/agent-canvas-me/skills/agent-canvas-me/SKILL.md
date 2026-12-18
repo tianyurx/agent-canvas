@@ -73,7 +73,7 @@ node "<this skill folder>/me.mjs" push <<'JSON'
 JSON
 ```
 
-It saves the private draft and opens the preview in their browser. Tell them to check it, tick the box and click **Publish** there. Publishing again keeps the same public link. A "draft changed" error means they edited in the studio a moment ago: show them, then push again if they still want this version.
+It saves the private draft and opens the preview in their browser. Tell them to check it, tick the box and click **Publish** there. Publishing again keeps the same public link. If the page is already live, say before they publish that this replaces the version visitors see now, and that the current version stays in History (https://canvas.playrill.app/me/history/), where they can preview it and restore it as their draft any time. Every earlier draft your push replaces is kept there too. A "draft changed" error means they edited in the studio a moment ago: show them, then push again if they still want this version.
 
 ## 4b. Optional details: ask, then fill
 
@@ -198,6 +198,6 @@ A 409 means the code expired, was already used, or the studio draft changed afte
 
 ### Hand over
 
-Tell the creator to open https://canvas.playrill.app/me/receive/ within 10 minutes, review the preview, choose adopt (this replaces their private draft), and confirm publish in the studio. The studio then shows their public link. Inquiries appear in the studio inbox; they reply there. Visitors never trigger any model call.
+Tell the creator to open https://canvas.playrill.app/me/receive/ within 10 minutes, review the preview, choose adopt (this replaces their private draft; the old draft stays in History at /me/history/), and confirm publish in the studio. The studio then shows their public link. Inquiries appear in the studio inbox; they reply there. Visitors never trigger any model call.
 
 To revise later, edit the JSON here, get a new code and send again. Publishing again keeps the same public link.
