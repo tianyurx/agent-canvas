@@ -5,8 +5,9 @@
 //   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, open preview
 //   node me.mjs inbox                 messages waiting for a reply
 //   node me.mjs reply-draft < {"id":"...","draft":"..."}      save a reply draft for the creator to send
-//   node me.mjs orders                paid orders waiting for delivery, with the buyer's request
+//   node me.mjs orders                paid orders waiting for delivery, and order messages waiting for a reply
 //   node me.mjs delivery-draft < {"id":"...","draft":"..."}   save a delivery draft for the creator to deliver
+//   node me.mjs order-reply-draft < {"id":"...","draft":"..."}   save a reply to a buyer's order message for the creator to send
 //   node me.mjs open [studio|preview|inbox|public|orders]   (default studio)
 //   node me.mjs disconnect            forget the local token
 // It never publishes, never sends anything to a visitor and never delivers an order: the creator does that in the browser.
@@ -85,6 +86,7 @@ async function connect() {
 
 // What the chat should do next, from the account state. Printed after connect and status.
 function next(d) {
+  if (d.order_messages_waiting) return `NEXT: ${d.order_messages_waiting} buyer message(s) on paid orders are waiting for a reply. Tell the creator so in one line, then follow step 6 of the skill: run orders, read the messages, and draft replies (and any updated deliveries) for the creator to check and send.`
   if (d.orders_to_deliver) return `NEXT: ${d.orders_to_deliver} paid order(s) are waiting for delivery. Tell the creator so in one line, then start step 6 of the skill right away: run orders, read each request, make the deliverable, self-check it, and save it as a delivery draft for the creator to check and deliver.`
   if (!d.draft) return 'NEXT: This account has no page yet. Do not just link the studio and do not ask a list of questions first: write a complete first draft now (step 1 of the skill: from this chat, an earlier draft and what you already know about the creator), check it, show it, and ask whether to save it as their private draft.'
   if (d.waiting) return `NEXT (say this to the creator now): "${d.waiting} message(s) are waiting for a reply. Want me to prepare replies?" Then follow step 5 of the skill.`
@@ -95,7 +97,7 @@ function next(d) {
 async function summary() {
   const r = await api('/me/api/me/')
   const d = r.data
-  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, revision: d.revision, links: d.links})
+  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, revision: d.revision, links: d.links})
   out(next(d))
 }
 
@@ -130,7 +132,7 @@ const commands = {
   async orders() {
     const r = await api('/me/api/orders/')
     if (!r.data.payments) out('Payments are not turned on for this site yet, so there are no orders.')
-    else out({orders_to_deliver: r.data.to_deliver, orders_page: r.data.orders})
+    else out({orders_to_deliver: r.data.to_deliver, order_messages_waiting: r.data.messages_waiting || [], orders_page: r.data.orders})
   },
   async 'delivery-draft'() {
     const input = stdin()
@@ -140,6 +142,15 @@ const commands = {
     if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Keep it under 4000 characters.`)
     if (args.includes('--open')) browse(r.data.review)
     out(`Saved as a delivery draft, not delivered. The creator checks it and clicks Deliver at ${r.data.review}`)
+  },
+  async 'order-reply-draft'() {
+    const input = stdin()
+    if (!/^[0-9a-f-]{36}$/.test(input.id || '') || typeof input.draft !== 'string') die('Needs {"id": "<order id>", "draft": "<reply text>"}.', 2)
+    const r = await api(`/me/api/orders/${input.id}/reply/`, {method: 'POST', body: {draft: input.draft}})
+    if (r.status === 404) die('That order is not open for messages (not paid, or not yours).')
+    if (r.status !== 201) die(`Not saved (${r.status}${r.data.error ? ': ' + r.data.error : ''}). Keep it under 2000 characters.`)
+    if (args.includes('--open')) browse(r.data.review)
+    out(`Saved as a reply draft, not sent. The creator checks it and clicks Send at ${r.data.review}`)
   },
   async open() {
     const me = await api('/me/api/me/')
@@ -155,5 +166,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, inbox, reply-draft, orders, delivery-draft, order-reply-draft, open, disconnect', 2)
 await commands[cmd]()
