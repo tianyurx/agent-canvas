@@ -59,7 +59,7 @@ export function LiveRun({run,workflow,control,client,activity}:{client?:string;a
   const quiet=run.state==='running'&&!ended&&now-seen>600_000
   return <section className="wf-live" aria-label={l('Live run','实时运行')}>
     <div className="pp-line"><strong role="status">{run.state==='requested'?l('Waiting for a chat to take it','等待聊天接手'):
-      (run.host||l('A chat','聊天'))+l(' is doing this · ',' 执行 · ')+done+' / '+run.roles.length}</strong>
+      (run.host||l('A chat','聊天'))+(run.state==='running'?l(' is doing this · ',' 执行中 · '):l(' did this · ',' 已执行 · '))+done+' / '+run.roles.length}</strong>
       <small>{l('Last update ','最近更新 ')+clock(seen)}</small>
       {open&&<button type="button" onClick={()=>void control({action:'stop'})}><Square size={12}/>{l('Stop','停止')}</button>}</div>
     {run.state==='requested'&&run.by==='canvas'&&<div className="wf-copy"><span>{l('Paste this into your Codex or Claude Code chat','把这句话发给你的 Codex 或 Claude Code 对话')}</span><pre>{handover(run,workflow.title,l,client)}</pre>

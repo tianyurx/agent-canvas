@@ -172,7 +172,8 @@ pub struct RunHereArgs {
     /// Defaults to the latest revision.
     #[serde(default)]
     pub revision: Option<u64>,
-    /// A new ID for a new run.
+    /// Required for a new run: a new ID such as research-brief-1, lowercase letters, digits and hyphens.
+    /// Repeat it only to retry the same request. Leave it out when you pass runId.
     #[serde(default)]
     pub request_id: Option<String>,
     /// Input ID to text. Each role can receive up to 5000 characters in total.
@@ -233,7 +234,7 @@ pub struct OnlineArgs {
 #[schemars(crate = "rmcp::schemars")]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TemplateArgs {
-    /// A code or words to look for. Omit to list everything.
+    /// A template code, or the task in the person's own words in any language. Omit to list everything.
     #[serde(default)]
     pub query: String,
 }
@@ -883,28 +884,8 @@ impl Server {
         )
     )]
     fn canvas_template_search(&self, Parameters(args): Parameters<TemplateArgs>) -> CallToolResult {
-        let words: Vec<String> = args
-            .query
-            .to_lowercase()
-            .split_whitespace()
-            .map(Into::into)
-            .collect();
-        let mut found: Vec<&Template> = catalog()
-            .iter()
-            .filter(|t| {
-                let all = format!(
-                    "{} {} {} {}",
-                    t.code,
-                    t.title.join(" "),
-                    t.about.join(" "),
-                    t.publisher
-                )
-                .to_lowercase();
-                words.iter().all(|w| all.contains(w))
-            })
-            .collect();
-        let matched = !found.is_empty();
-        if !matched {
+        let (matched, mut found) = search(&args.query);
+        if found.is_empty() {
             let near = closest(&args.query.to_lowercase(), vec![]);
             found = catalog()
                 .iter()
@@ -1026,6 +1007,100 @@ fn catalog() -> &'static [Template] {
             .unwrap_or_default()
     })
 }
+/// Words of a query. Chinese and Japanese have no spaces, so runs of those characters
+/// are split into overlapping pairs, which matches phrases such as 研究空白 inside a sentence.
+fn terms(query: &str) -> Vec<String> {
+    const SKIP: [&str; 14] = [
+        "a", "an", "and", "the", "for", "my", "me", "to", "of", "in", "with", "help", "find", "check",
+    ];
+    let wide = |c: char| ('\u{3040}'..='\u{30ff}').contains(&c) || ('\u{3400}'..='\u{9fff}').contains(&c);
+    let mut out: Vec<String> = vec![];
+    for part in query
+        .to_lowercase()
+        .split(|c: char| !(c.is_alphanumeric() || c == '-'))
+        .filter(|p| !p.is_empty())
+    {
+        let mut latin = String::new();
+        let mut run: Vec<char> = vec![];
+        let flush = |latin: &mut String, run: &mut Vec<char>, out: &mut Vec<String>| {
+            if latin.chars().count() > 1 && !SKIP.contains(&latin.as_str()) {
+                out.push(std::mem::take(latin));
+            }
+            latin.clear();
+            match run.len() {
+                0 => {}
+                1 => out.push(run.iter().collect()),
+                _ => out.extend(run.windows(2).map(|w| w.iter().collect::<String>())),
+            }
+            run.clear();
+        };
+        for c in part.chars() {
+            if wide(c) {
+                if !latin.is_empty() {
+                    flush(&mut latin, &mut vec![], &mut out);
+                }
+                run.push(c);
+            } else {
+                if !run.is_empty() {
+                    flush(&mut String::new(), &mut run, &mut out);
+                }
+                latin.push(c);
+            }
+        }
+        flush(&mut latin, &mut run, &mut out);
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+/// Templates that fit the query, best first, and whether the best one is a clear fit.
+/// Names and roles count more than descriptions. An empty query lists everything.
+/// Without a clear fit the leads are returned unmatched, so the chat asks instead of guessing.
+fn search(query: &str) -> (bool, Vec<&'static Template>) {
+    let words = terms(query);
+    if words.is_empty() {
+        return (true, catalog().iter().collect());
+    }
+    if let Some(t) = catalog().iter().find(|t| t.code == query.trim().to_lowercase()) {
+        return (true, vec![t]);
+    }
+    let mut scored: Vec<(usize, &Template)> = catalog()
+        .iter()
+        .map(|t| {
+            let mut names = format!("{} {}", t.code, t.title.join(" "));
+            let mut body = format!("{} {} {}", t.about.join(" "), t.needs.join(" "), t.publisher);
+            for w in std::iter::once(&t.workflow).chain(t.zh.as_ref()) {
+                names.push(' ');
+                names.push_str(&w.title);
+                body.push(' ');
+                body.push_str(&w.goal);
+                for r in &w.roles {
+                    names.push(' ');
+                    names.push_str(&r.title);
+                    body.push(' ');
+                    body.push_str(&r.instruction);
+                }
+            }
+            let (names, body) = (names.to_lowercase(), body.to_lowercase());
+            let score = words
+                .iter()
+                .map(|w| if names.contains(w.as_str()) { 3 } else { usize::from(body.contains(w.as_str())) })
+                .sum();
+            (score, t)
+        })
+        .filter(|(score, _)| *score > 0)
+        .collect();
+    // Stable, so equal scores keep catalog order.
+    scored.sort_by(|a, b| b.0.cmp(&a.0));
+    let best = scored.first().map_or(0, |s| s.0);
+    let second = scored.get(1).map_or(0, |s| s.0);
+    let clear = best >= 6 || (best >= 4 && best >= 2 * second);
+    if clear {
+        scored.retain(|(score, _)| *score * 4 >= best * 3);
+    }
+    (clear, scored.into_iter().take(4).map(|(_, t)| t).collect())
+}
+
 /// The few codes that look most like the one that was asked for.
 fn closest(code: &str, saved: Vec<String>) -> Vec<(String, String)> {
     fn distance(a: &str, b: &str) -> usize {
@@ -1138,3 +1213,4 @@ pub(crate) fn serve(context: tauri::Context<tauri::Wry>, args: &[String]) -> i32
         }
     })
 }
+

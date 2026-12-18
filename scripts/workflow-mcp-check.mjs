@@ -52,6 +52,14 @@ try{
   assert.equal(preview.check.readyToRun,true)
   assert.deepEqual(preview.check.order,[['Evidence reader'],['Skeptic'],['Brief writer']])
   assert.deepEqual(readdirSync(home),[],'Preview must not write')
+  // People describe the task, often in a sentence without spaces.
+  const search=async query=>{const r=await c.call('canvas_template_search',{query});return [r.matched,r.templates.map(t=>t.code)]}
+  assert.deepEqual(await search('帮我找三篇论文的研究空白'),[true,['research-brief']])
+  assert.deepEqual(await search('广告费涨了，哪款商品还值得投'),[true,['shop-daily']])
+  assert.deepEqual(await search('backtest a trading rule'),[true,['us-stock']])
+  assert.deepEqual((await search('shop-daily')),[true,['shop-daily']])
+  assert.equal((await search('短视频开头两秒留不住人'))[0],false,'No template fits, so the chat must ask')
+  assert.equal((await c.call('canvas_template_search',{})).templates.length,13)
   // Five roles run in a chat. Only a run started in the Canvas app stops at four.
   const extra=i=>({...workflow.roles[0],id:'x'+i,title:'Reviewer '+i,instruction:'Check part '+i+' of the brief.',after:[]})
   const five=await c.call('canvas_workflow_preview',{workflow:{...workflow,roles:[...workflow.roles,extra(1),extra(2)]}})
