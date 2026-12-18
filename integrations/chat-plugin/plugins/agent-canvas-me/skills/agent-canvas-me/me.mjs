@@ -111,7 +111,7 @@ async function connect() {
     s = {pending: {device: r.data.device_code, code: r.data.user_code, url: r.data.verification_uri_complete, interval: r.data.interval, expires: Date.now() + r.data.expires_in * 1000}}
     save(s)
     browse(s.pending.url)
-    out(`Opened your browser. Log in if asked (email, Google or Apple), check the code ${s.pending.code} and click Allow.\nIf no browser opened, visit ${s.pending.url}`)
+    out(`Opened your browser. Log in if asked (email, Google or Apple), check the code ${s.pending.code} and click Allow.\nIf no browser opened, visit ${s.pending.url}\nOn a phone or in an app's built-in browser: if that page freezes, closes or asks for Touch ID or Face ID, open ${new URL('/me/link/', s.pending.url).href} in Safari or Chrome and enter the code ${s.pending.code}.`)
   } else out(`Still waiting for you to click Allow for code ${s.pending.code} at ${s.pending.url}`)
   const end = Date.now() + wait
   let gap = (s.pending.interval || 5) * 1000
