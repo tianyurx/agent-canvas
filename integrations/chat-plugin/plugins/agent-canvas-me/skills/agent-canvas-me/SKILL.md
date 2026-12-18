@@ -11,15 +11,17 @@ The creator stays in charge. You draft; they publish and send in their own brows
 
 All commands below run `node "<this skill folder>/me.mjs" <command>`. Give each call a timeout of at least 2 minutes where your tool allows it.
 
-## 0. Connect (once per computer)
+## 0. Connect and check where things stand (start here every time)
 
-Run `node "<this skill folder>/me.mjs" status`. If it says not connected, tell the creator a browser tab is about to open, then run:
+Whenever this skill is used, first run `node "<this skill folder>/me.mjs" status`. If it is connected, it prints the account state and a `NEXT:` line. Do what that line says straight away, in your own words, without waiting to be asked: offer to draft the page when there is none (reusing a draft already in this chat), offer to prepare replies when messages are waiting, or to publish a draft that is not live yet.
+
+If it says not connected, tell the creator a browser tab is about to open, then run:
 
 ```sh
 node "<this skill folder>/me.mjs" connect --client "<your app name, e.g. Codex or Claude Code>"
 ```
 
-It opens canvas.playrill.app. The creator signs up or logs in (email, Google or Apple), checks the code matches the one you show, and clicks **Allow**. The command finishes by itself. If it exits saying it is still waiting, ask the creator whether they clicked Allow, then run the same command again (it resumes, no new code). If the browser did not open, give them the printed link. The token is saved only on this computer (`~/.config/agent-canvas-me/`, owner-only); never print it, copy it into chat, or put it in a file in the project.
+It opens canvas.playrill.app. The creator signs up or logs in (email, Google or Apple), checks the code matches the one you show, and clicks **Allow**. The command finishes by itself and prints the same account state and `NEXT:` line as `status`: act on it. If it exits saying it is still waiting, ask the creator whether they clicked Allow, then run the same command again (it resumes, no new code). If the browser did not open, give them the printed link. The token is saved only on this computer (`~/.config/agent-canvas-me/`, owner-only); never print it, copy it into chat, or put it in a file in the project.
 
 ## 1. Gather material (one question)
 

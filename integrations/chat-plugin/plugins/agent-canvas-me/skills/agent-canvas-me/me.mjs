@@ -55,7 +55,7 @@ async function api(path, opts = {}) {
 async function connect() {
   const wait = Math.max(10, Math.min(600, Number(args[args.indexOf('--wait') + 1]) || 90)) * 1000
   let s = load()
-  if (s.token && (await call('/me/api/me/', {token: s.token})).status === 200) return out('Already connected. Run: node me.mjs status')
+  if (s.token && (await call('/me/api/me/', {token: s.token})).status === 200) { out('Already connected.'); return summary() }
   if (!s.pending || s.pending.expires < Date.now()) {
     const i = args.indexOf('--client')
     const client = (i >= 0 && args[i + 1]) || process.env.ME_CLIENT || 'AI app'
@@ -71,7 +71,7 @@ async function connect() {
   while (Date.now() < end) {
     await sleep(gap)
     const r = await call('/me/link/token/', {method: 'POST', body: {device_code: s.pending.device}})
-    if (r.status === 200) { save({token: r.data.access_token}); return out('Connected. Run: node me.mjs status') }
+    if (r.status === 200) { save({token: r.data.access_token}); out('Connected.'); return summary() }
     const e = r.data.error
     if (e === 'authorization_pending') continue
     if (e === 'slow_down') { gap += 2000; continue }
@@ -81,12 +81,24 @@ async function connect() {
   die(`Not allowed yet. Once you have clicked Allow, run: node me.mjs connect`, 3)
 }
 
+// What the chat should do next, from the account state. Printed after connect and status.
+function next(d) {
+  if (!d.draft) return 'NEXT: This account has no page yet. Offer to draft it now: reuse a page draft from this chat if there is one, otherwise ask the one question in step 1 of the skill.'
+  if (d.waiting) return `NEXT: ${d.waiting} message(s) are waiting for a reply. Offer to prepare replies (step 5 of the skill).`
+  if (!d.published) return `NEXT: There is a private draft that is not published yet. Offer to review or improve it, then have the creator publish it at ${d.links.preview}`
+  return 'NEXT: The page is live and no messages are waiting. Offer to update the page or check back later.'
+}
+
+async function summary() {
+  const r = await api('/me/api/me/')
+  const d = r.data
+  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, revision: d.revision, links: d.links})
+  out(next(d))
+}
+
 const commands = {
   connect,
-  async status() {
-    const r = await api('/me/api/me/')
-    out({account: r.data.account, published: r.data.published, messages_waiting: r.data.waiting, revision: r.data.revision, links: r.data.links, has_draft: !!r.data.draft})
-  },
+  status: summary,
   async push() {
     const input = stdin()
     if (input.confirmed !== true) die('The creator has to confirm this draft first ("confirmed": true).', 2)
