@@ -30,8 +30,19 @@ Don't open with questions. Write a complete first draft right away from what you
 - Use only what fits a public page: what they do, for whom, the kinds of work they've done. Leave out private messages, client names, contact details, health, money or anything they wouldn't put on a public page. Don't open their accounts, mail or unrelated files to find material.
 - Never invent credentials, clients, results or reviews. Where you are guessing (a service, a scope), say so when you show the draft.
 - If you know very little, still draft: a short, honest page with one or two services the creator can correct.
+- When `status` shows `seller_type` (the creator picked what they sell in the studio), follow `seller_type_hint`: draft three services that fit, and suggest a price for each in your message, saying it's a starting point they can change.
 - Never put a placeholder such as "Your Name" in the draft. Use the creator's name if you know it, or the account name from `status` if it looks like a real name (not something like `google-1a2b` or `newcreator123`). Otherwise use the most fitting short public name you have and ask for their name in the same message as the draft, so the draft still comes first.
 - Prices you don't know stay null (shown as "Ask for a quote"). Suggest a price in your message instead of putting it in the draft.
+
+## 1b. Import their own profile from another site
+
+When the creator says they already sell elsewhere (Fiverr, Upwork, their own site, LinkedIn…) or asks to import their profile, build the first draft from that instead:
+
+1. Ask them to paste their own profile and service texts into the chat, or give a link to a page they own that you can read. Work only from what they give you, and only their own profile, never someone else's.
+2. Rewrite it in their words as a Me draft (step 2): name, headline, expertise, and 1 to 5 services. Recommend each setting (step 2b) and say why; they decide. Prices are their choice here.
+3. Leave out reviews, ratings, levels, badges, order counts and client names from the other site (Me can't check them, and reviews belong to the people who wrote them), and that site's logos and images. Me shows its own facts once they have orders here.
+4. Don't write anything that tells buyers on the other site to leave it, and don't help them message their clients there about Me: most marketplaces forbid that and may close the account. Their Me link belongs on their own site, channel and newsletter.
+5. Save it with `push` as usual, adding `"imported_from": ["<site name or link>"]` next to `"draft"` (Me keeps only the site names, to count imports). Then the private preview, and they publish it themselves (step 4).
 
 ## 2. Draft the page as JSON
 

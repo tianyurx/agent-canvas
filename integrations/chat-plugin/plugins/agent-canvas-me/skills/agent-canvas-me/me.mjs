@@ -2,7 +2,7 @@
 // Agent Canvas Me helper. Node 18+, no dependencies.
 //   node me.mjs connect [--client Codex] [--wait 90]   open the browser, creator clicks Allow, token saved locally
 //   node me.mjs status                account, page state, messages waiting
-//   node me.mjs push    < {"confirmed":true,"draft":{...}}   replace the private draft, get a private preview link
+//   node me.mjs push    < {"confirmed":true,"draft":{...},"imported_from":["fiverr.com"]?}   replace the private draft, get a private preview link
 //   node me.mjs preview               a fresh private preview link to the draft (no login needed, 30 minutes)
 //   node me.mjs publish < {"creator_said_yes":true}   publish the draft, only after the creator said yes in this chat
 //   node me.mjs withdraw < {"creator_said_yes":true}  take the page offline, same rule
@@ -148,7 +148,7 @@ function next(d) {
 async function summary() {
   const r = await api('/me/api/me/')
   const d = r.data
-  out({account: d.account, published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, payments: d.payments || 'unknown', ...(d.listed_for_ai === undefined ? {} : {listed_for_ai: d.listed_for_ai}), ...(d.orders_to_accept ? {orders_to_accept: d.orders_to_accept} : {}), ...(d.protected_orders === undefined ? {} : {protected_orders: d.protected_orders}), revision: d.revision, links: d.links})
+  out({account: d.account, ...(d.seller_type ? {seller_type: d.seller_type, seller_type_hint: d.seller_type_hint} : {}), published: d.published, public_link: d.links.public, has_draft: !!d.draft, messages_waiting: d.waiting, orders_to_deliver: d.orders_to_deliver || 0, order_messages_waiting: d.order_messages_waiting || 0, payments: d.payments || 'unknown', ...(d.listed_for_ai === undefined ? {} : {listed_for_ai: d.listed_for_ai}), ...(d.orders_to_accept ? {orders_to_accept: d.orders_to_accept} : {}), ...(d.protected_orders === undefined ? {} : {protected_orders: d.protected_orders}), revision: d.revision, links: d.links})
   out(next(d))
 }
 
@@ -190,7 +190,8 @@ const commands = {
     const errs = check(input.draft)
     if (errs.length) die(errs.join('\n'))
     const me = await api('/me/api/me/')
-    const r = await api('/me/api/draft/', {method: 'POST', body: {...input.draft, revision: me.data.revision}})
+    const from = [].concat(input.imported_from || []).filter((x) => typeof x === 'string').slice(0, 5)
+    const r = await api('/me/api/draft/', {method: 'POST', body: {...input.draft, revision: me.data.revision, ...(from.length ? {imported_from: from} : {})}})
     if (r.status === 409) die('The draft changed in the studio a moment ago. Run push again.')
     if (r.status !== 201) die(`Not saved (${r.status}${r.data.message ? ': ' + r.data.message : r.data.error ? ': ' + r.data.error : ''}).`)
     const pv = await api('/me/api/preview/', {method: 'POST', body: {}}).catch(() => ({status: 0}))
