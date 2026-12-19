@@ -65,11 +65,11 @@ claude plugin install agent-canvas@agent-canvas
 
 免费做一个带服务和报价的个人主页。访客不用注册就能留言，你在网页工作台回复。只需要 Node 18 以上。把这句话贴进 Codex：
 
-> 运行 `codex plugin marketplace add tianyurx/agent-canvas` 和 `codex plugin add agent-canvas-me@agent-canvas` 装好 Agent Canvas Me，然后帮我做个人主页。装不上就直接按 github.com/tianyurx/agent-canvas 里 agent-canvas-me 的 SKILL.md 步骤做。
+> 运行 `codex plugin marketplace add tianyurx/agent-canvas-me` 和 `codex plugin add agent-canvas-me@agent-canvas-me` 装好 Agent Canvas Me，然后帮我做个人主页。装不上就直接按 github.com/tianyurx/agent-canvas-me 里 agent-canvas-me 的 SKILL.md 步骤做。
 
-Claude Code：`claude plugin marketplace add tianyurx/agent-canvas`，再 `claude plugin install agent-canvas-me@agent-canvas`。以前加过这个 marketplace 的，先刷新一次（Claude Code 里用 `/plugin marketplace update agent-canvas`）。
+Claude Code：`claude plugin marketplace add tianyurx/agent-canvas-me`，再 `claude plugin install agent-canvas-me@agent-canvas-me`。Me 现在有自己的仓库 [tianyurx/agent-canvas-me](https://github.com/tianyurx/agent-canvas-me)；以前从 `agent-canvas` marketplace 装过的，从新的再装一次才能继续收到更新。
 
-对话里起草主页和两幅插画。到 [canvas.playrill.app/me](https://canvas.playrill.app/me/signup/) 注册，点「从 Codex / Claude 同步主页与插画」，把带一次性配对码的指令贴回对话，再由你本人采用并发布。[技能说明](../integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
+对话里起草主页和两幅插画。到 [canvas.playrill.app/me](https://canvas.playrill.app/me/signup/) 注册，点「从 Codex / Claude 同步主页与插画」，把带一次性配对码的指令贴回对话，再由你本人采用并发布。[技能说明](https://github.com/tianyurx/agent-canvas-me/blob/main/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
 
 ## Windows x64 · PowerShell
 
