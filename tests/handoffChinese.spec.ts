@@ -21,6 +21,15 @@ test('the handoff flow reads as Chinese from the footer button to the receipt', 
     for (const text of english) await expect(root.getByText(text, { exact: true })).toHaveCount(0)
   }
   await noEnglish(modal)
+  // The preferences inside the draft follow the same language.
+  await modal.getByRole('button', { name: '交接偏好', exact: true }).click()
+  const preferences = modal.locator('#handoff-preferences')
+  await expect(preferences.getByRole('heading', { name: '交接偏好' })).toBeVisible()
+  await expect(preferences.getByLabel('默认方式')).toBeVisible()
+  await expect(preferences.getByRole('option', { name: '另一个聊天' })).toBeAttached()
+  await expect(preferences).toContainText('新的交接说明里带上最近摘录')
+  for (const text of ['Default route', 'Save preferences', 'Close preferences']) await expect(preferences.getByText(text)).toHaveCount(0)
+  await preferences.getByRole('button', { name: '关闭偏好' }).click()
   const submit = modal.getByRole('button', { name: '模拟交接' })
   await expect(submit).toBeDisabled()
   await expect(modal.getByText('请先选择目标聊天，才能继续。')).toBeVisible()
@@ -46,6 +55,8 @@ test('the handoff flow reads as Chinese from the footer button to the receipt', 
   await expect(page.getByText('已发到目标聊天')).toBeVisible()
   await expect(page.getByText('已看到回复')).toBeVisible()
   await expect(page.getByText('仅为模拟。')).toBeVisible()
+  // The simulate button is on screen here, so this checks its language.
+  await expect(page.getByRole('button', { name: /Simulate post/ })).toHaveCount(0)
   await page.getByRole('button', { name: '模拟发送' }).click()
   await page.getByRole('button', { name: '模拟回复' }).click()
   await expect(page.getByText('追踪编号')).toBeVisible()
@@ -54,7 +65,6 @@ test('the handoff flow reads as Chinese from the footer button to the receipt', 
   await expect(page.getByText('你的检查', { exact: true }).first()).toBeVisible()
   const panel = page.getByRole('complementary', { name: '交接记录' })
   await noEnglish(panel)
-  await expect(panel.getByText('Simulate post')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('zh-handoff-receipt.png') })
   await page.getByRole('button', { name: '全部交接记录' }).click()
   await expect(panel).toContainText('已看到回复')
