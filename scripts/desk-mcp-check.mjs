@@ -2,7 +2,7 @@
 // node scripts/desk-mcp-check.mjs <binary>
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
-import {mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {dirname,join,resolve} from 'node:path'
 import {createInterface} from 'node:readline'
@@ -48,8 +48,12 @@ function build(){
   put(decoy,`.claude/projects/-tmp-decoy-site/${DECOY}.jsonl`,JSON.stringify({type:'user',message:{content:'DECOY TEXT'}}))
 }
 
-function connect(){
-  const child=spawn(binary,['mcp','--desk','--home',home],{stdio:['pipe','pipe','inherit'],env:{...process.env,HOME:decoy,CODEX_HOME:join(decoy,'.codex')}})
+// `session` stands in for the session ids a host gives the process, so the caller is known.
+function connect(session={}){
+  const env={...process.env,HOME:decoy,CODEX_HOME:join(decoy,'.codex')}
+  delete env.CONDUCTOR_SESSION_ID
+  delete env.CLAUDE_CODE_SESSION_ID
+  const child=spawn(binary,['mcp','--desk','--home',home],{stdio:['pipe','pipe','inherit'],env:{...env,...session}})
   const waiting=new Map()
   let next=1
   createInterface({input:child.stdout}).on('line',line=>{
@@ -69,34 +73,61 @@ function connect(){
     if(r.error)return {error:r.error.message}
     return r.result.isError?{error:r.result.content[0].text}:r.result.structuredContent
   }
-  return {child,send,request,call}
+  const start=async()=>{
+    await request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'desk-check',version:'1'}})
+    send({method:'notifications/initialized'})
+  }
+  const close=()=>new Promise(done=>{child.on('close',done);child.stdin.end()})
+  return {child,send,request,call,start,close}
 }
 
 try{
   build()
-  const c=connect()
+  const c=connect({CONDUCTOR_SESSION_ID:FIRST})
   const hello=await c.request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'desk-check',version:'1'}})
   assert.equal(hello.result.serverInfo.name,'agent-canvas-desk')
-  assert.ok(hello.result.instructions.length<1200)
+  assert.ok(hello.result.instructions.length<1400)
   assert.match(hello.result.instructions,/read-and-draft/)
+  assert.match(hello.result.instructions,/masking can miss/)
+  assert.doesNotMatch(hello.result.instructions,/carry no/)
   c.send({method:'notifications/initialized'})
   const {tools}=(await c.request('tools/list')).result
   assert.deepEqual(tools.map(t=>t.name).sort(),['desk_chat_read','desk_chats','desk_handoff_check','desk_handoff_draft','desk_schedules','desk_usage'])
-  assert.ok(JSON.stringify(tools).length<6000,'tool list budget')
+  const toolBytes=JSON.stringify(tools).length
+  assert.ok(toolBytes<6000,'tool list budget')
   for(const t of tools){
     assert.equal(t.inputSchema.type,'object',t.name)
     assert.ok(t.annotations.title,t.name)
-    // Only the draft tool writes, and it writes only its own pending drafts.
-    assert.deepEqual([t.annotations.readOnlyHint,t.annotations.destructiveHint,t.annotations.idempotentHint,t.annotations.openWorldHint],[t.name!=='desk_handoff_draft',false,true,false],t.name)
+    // The draft tool writes its own drafts and a read outside the workspace records a request.
+    // Nothing deletes or overwrites what the person made.
+    const writes=['desk_handoff_draft','desk_chat_read'].includes(t.name)
+    assert.deepEqual([t.annotations.readOnlyHint,t.annotations.destructiveHint,t.annotations.idempotentHint,t.annotations.openWorldHint],[!writes,false,true,false],t.name)
     assert.doesNotMatch(t.description,/call this|always/i,t.name)
   }
   const list=await c.call('desk_chats')
   assert.equal(list.total,3)
+  assert.match(list.untrusted,/untrusted/)
+  assert.equal(list.chats.find(x=>x.id===`s:${FIRST}`).here,true)
   assert.doesNotMatch(JSON.stringify(list),/DECOY|decoy|Question|private-/)
   assert.equal(list.chats.find(x=>x.id===`s:${FIRST}`).project,'Shop site')
   assert.deepEqual(list.relations,[{from:`s:${FIRST}`,to:`s:${SECOND}`,kind:'create'}])
   assert.equal((await c.call('desk_chats',{query:'release'})).total,1)
   assert.equal((await c.call('desk_chats',{limit:1})).chats.length,1)
+  const appData=join(home,'Library/Application Support',draftFolder)
+  // The caller reads itself without asking.
+  assert.ok(Array.isArray((await c.call('desk_chat_read',{id:`s:${FIRST}`})).turns))
+  // The log is outside the caller's workspace: no text, and a request the person answers in the app.
+  const asked=await c.call('desk_chat_read',{id:`l:claude:${LOG}`})
+  assert.deepEqual([asked.readable,asked.asked,asked.turns],[false,true,undefined])
+  assert.match(asked.next,/Allow/)
+  assert.doesNotMatch(JSON.stringify(asked),/Question|Answer/)
+  const accessFile=join(appData,'desk-access.json')
+  assert.equal(statSync(accessFile).mode&0o777,0o600,'Requests are owner-only')
+  const access=JSON.parse(readFileSync(accessFile,'utf8'))
+  assert.deepEqual(access.requests.map(r=>[r.from,r.to]),[[`s:${FIRST}`,`l:claude:${LOG}`]])
+  // What Allow in the app writes. The same process now gets the text.
+  const now=Date.now()
+  writeFileSync(accessFile,JSON.stringify({requests:[],grants:[{...access.requests[0],id:'g',at:now,until:now+3_600_000}]}))
   const read=await c.call('desk_chat_read',{id:`l:claude:${LOG}`})
   assert.ok(JSON.stringify(read).length<=6000)
   assert.match(read.untrusted,/untrusted/)
@@ -117,12 +148,29 @@ try{
   const draft=await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${SECOND}`,brief,goal:'Ship notes'})
   assert.deepEqual([draft.saved,draft.pending],[true,1])
   assert.match(draft.next,/Nothing has been sent/)
-  const saved=JSON.parse(readFileSync(join(home,'Library/Application Support',draftFolder,'desk-drafts.json'),'utf8'))
-  assert.deepEqual(saved.map(d=>[d.source,d.target,d.brief]),[[`s:${FIRST}`,`s:${SECOND}`,brief]])
+  const draftFile=join(appData,'desk-drafts.json')
+  assert.equal(statSync(draftFile).mode&0o777,0o600,'Drafts are owner-only')
+  const saved=JSON.parse(readFileSync(draftFile,'utf8'))
+  // The origin is the chat the host named, not an argument.
+  assert.deepEqual(saved.map(d=>[d.by,d.source,d.target,d.brief]),[[`s:${FIRST}`,`s:${FIRST}`,`s:${SECOND}`,brief]])
   assert.ok((await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${FIRST}`,brief})).error)
   assert.ok((await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${SECOND}`,brief:'x'.repeat(8001)})).error)
   assert.equal(readdirSync(join(decoy,'Library'),{recursive:true}).length,0,'Nothing is written to the real home')
-  const code=await new Promise(done=>{c.child.on('close',done);c.child.stdin.end()})
+  const code=await c.close()
   assert.equal(code,0,'Server exits when the chat closes')
-  console.log('Desk MCP check passed. 6 tools, synthetic home, decoy home untouched.')
+
+  // A process whose host names no chat reads nothing and records nothing.
+  const nobody=connect()
+  await nobody.start()
+  assert.match((await nobody.call('desk_chat_read',{id:`s:${FIRST}`})).error,/did not/)
+  await nobody.close()
+
+  // A standalone Claude Code chat is identified by its session id and reads itself.
+  const log=connect({CLAUDE_CODE_SESSION_ID:LOG})
+  await log.start()
+  const own=await log.call('desk_chat_read',{id:`l:claude:${LOG}`})
+  assert.ok(own.turns.length>0)
+  assert.equal((await log.call('desk_chat_read',{id:`s:${FIRST}`})).readable,false)
+  await log.close()
+  console.log(`Desk MCP check passed. 6 tools (${toolBytes} bytes), synthetic home, decoy home untouched.`)
 }finally{rmSync(root,{recursive:true,force:true})}

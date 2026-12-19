@@ -14,13 +14,23 @@ async function setup(page: Page, language: 'en' | 'zh' = 'en') {
       id: (ids as any)[k], sid: '', kind: 'session', space, parent: null, linked: false, history: false, title, provider: 'claude',
       status: 'quiet', model: '', updated: now - 60000, total: null, context: null, routeRevision: c.repeat(64),
     }))
-    let drafts = [{ id: 'd1', source: ids.a, target: ids.b, brief: 'Continue the release notes from the plan.', goal: 'Ship notes', at: now }]
-    Object.assign(w, { isTauri: true, cleared: [], __TAURI_INTERNALS__: {
+    let drafts = [{ id: 'd1', by: ids.a, source: ids.a, target: ids.b, brief: 'Continue the release notes from the plan.', goal: 'Ship notes', at: now }]
+    let access = { requests: [{ id: 'r1', from: ids.a, to: ids.b, at: now }], grants: [] as any[] }
+    Object.assign(w, { isTauri: true, cleared: [], decided: [], revoked: [], __TAURI_INTERNALS__: {
       async invoke(command: string, args: any) {
         if (command === 'snapshot') return { spaces, agents: structuredClone(agents), scanned: Date.now(), warning: null, relations: [], artifactDiscovery: false }
         if (command === 'pending_questions' || command === 'artifact_sources') return []
         if (command === 'desk_drafts') return structuredClone(drafts)
         if (command === 'desk_draft_clear') { w.cleared.push(args.id); drafts = drafts.filter(d => d.id !== args.id); return drafts.length }
+        if (command === 'desk_access') return structuredClone(access)
+        if (command === 'desk_access_decide') {
+          w.decided.push([args.id, args.allow])
+          const request = access.requests.find(r => r.id === args.id)!
+          access = { requests: access.requests.filter(r => r.id !== args.id),
+            grants: args.allow ? [...access.grants, { ...request, id: 'g1', until: now + 86_400_000 }] : access.grants }
+          return structuredClone(access)
+        }
+        if (command === 'desk_access_revoke') { w.revoked.push(args.id); access = { ...access, grants: access.grants.filter(g => g.id !== args.id) }; return structuredClone(access) }
         if (command === 'runtime_detect') return []
         throw Error('Unexpected command ' + command)
       },
@@ -40,12 +50,23 @@ test('a draft saved by a chat is listed, opens the composer prefilled and sends 
   await expect(section).toContainText('Draft, not sent')
   await expect(section).toContainText('Plan the release')
   await expect(section).toContainText('Continue the release notes')
+  // The list says which chat wrote the draft, as its host identified it.
+  await expect(section).toContainText('Written by Plan the release')
   await section.getByRole('button', { name: 'Review and hand off' }).click()
   const dialog = page.getByRole('dialog', { name: 'Draft handoff' })
   await expect(dialog.getByRole('radio', { name: /Write the notes/ })).toBeChecked()
   const brief = dialog.locator('#handoff-brief')
   await expect(brief).toHaveValue(/Task goal\nShip notes\n\nContinue the release notes from the plan\./)
-  await expect(dialog.getByRole('button', { name: 'Copy and open target' })).toBeEnabled()
+  await expect(dialog).toContainText(/Written by Plan the release on .+\. Check every line/)
+  // Text a chat wrote needs the person's explicit check before the final step.
+  const go = dialog.getByRole('button', { name: 'Copy and open target' })
+  await expect(go).toBeDisabled()
+  const checked = dialog.getByRole('checkbox', { name: 'I checked this brief for the selected recipient' })
+  await checked.check()
+  await expect(go).toBeEnabled()
+  // Editing the text again asks for a new check.
+  await brief.fill('Continue the release notes. Edited.')
+  await expect(go).toBeDisabled()
   // Nothing is prepared or cleared until the person starts the handoff.
   expect(await page.evaluate(() => (window as any).cleared)).toEqual([])
 })
@@ -65,4 +86,39 @@ test('the draft list follows the app language', async ({ page }) => {
   const section = page.getByRole('region', { name: '聊天留下的交接草稿' })
   await expect(section).toContainText('草稿，还没有发送')
   await expect(section.getByRole('button', { name: '检查并交接' })).toBeEnabled()
+})
+
+test('a request to read another chat waits for Allow or Deny, and an Allow can be revoked', async ({ page }) => {
+  await setup(page)
+  await open(page)
+  const section = page.getByRole('region', { name: 'Chats asking to read other chats' })
+  await expect(section).toContainText('Asks to read')
+  await expect(section).toContainText('Plan the release')
+  await expect(section).toContainText('Write the notes')
+  await section.getByRole('button', { name: 'Allow' }).click()
+  await expect(section).toContainText('Allowed to read')
+  await expect(section).toContainText('Until')
+  expect(await page.evaluate(() => (window as any).decided)).toEqual([['r1', true]])
+  await section.getByRole('button', { name: 'Revoke' }).click()
+  await expect(section).toHaveCount(0)
+  expect(await page.evaluate(() => (window as any).revoked)).toEqual(['g1'])
+})
+
+test('a request can be denied', async ({ page }) => {
+  await setup(page)
+  await open(page)
+  const section = page.getByRole('region', { name: 'Chats asking to read other chats' })
+  await section.getByRole('button', { name: 'Deny' }).click()
+  await expect(section).toHaveCount(0)
+  expect(await page.evaluate(() => (window as any).decided)).toEqual([['r1', false]])
+})
+
+test('requests to read follow the app language', async ({ page }) => {
+  await setup(page, 'zh')
+  await open(page)
+  const section = page.getByRole('region', { name: '请求读取其他聊天' })
+  await expect(section).toContainText('请求读取')
+  await expect(section.getByRole('button', { name: '允许' })).toBeVisible()
+  await expect(section.getByRole('button', { name: '拒绝' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '聊天留下的交接草稿' })).toContainText('撰写者 Plan the release')
 })

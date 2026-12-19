@@ -119,7 +119,8 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, draf
     draft.nextAction && `${chatLanguage() ? '下一步' : 'Next action'}\n${draft.nextAction}`,
     draft.brief,
   ].filter(Boolean).join('\n\n'))
-  const [excerptReview, setExcerptReview] = useState<'original' | 'removed' | 'pending' | 'checked'>('original')
+  // A chat wrote the draft, so it needs the same explicit check as an edited brief before the final step.
+  const [excerptReview, setExcerptReview] = useState<'original' | 'removed' | 'pending' | 'checked'>(draft ? 'pending' : 'original')
   const [pending, setPending] = useState(false)
   const [continuing, setContinuing] = useState(false)
   const [error, setError] = useState('')
@@ -523,6 +524,11 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, draf
           </div>
         </div>
         {excerptReview === 'removed' && <p>{l('Automatic excerpts are off for this draft. Include only text you have checked.', '这份草稿不会自动加入摘录。只加入你已检查过的文字。')}</p>}
+        {draft && (() => {
+          const who = draft.by ? agents.find(agent => agent.id === draft.by)?.title || shortId(draft.by) : l('a chat that did not identify itself', '没有表明身份的聊天')
+          const when = new Date(draft.at).toLocaleString(zh ? 'zh-CN' : 'en-US')
+          return <p className="handoff-cross">{l(`Written by ${who} on ${when}. Check every line before you continue.`, `由 ${who} 于 ${when} 撰写。继续之前请逐行检查。`)}</p>
+        })()}
         {targetId && !chosen && <p className="handoff-problem" role="alert">{l('That target is unavailable. Choose another session.', '这个目标聊天不可用。请另选一个聊天。')}</p>}
         {sourceAvailable && (missing ? <p className="handoff-problem" role="alert">{l('Cannot verify the session route. Refresh before copying.', '无法确认聊天路径。请先刷新，再复制。')}</p>
           : changed ? <div className="handoff-check" role="alert">
