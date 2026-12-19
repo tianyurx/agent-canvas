@@ -24,7 +24,7 @@ import {executors,useExecutors,WorkflowExecutors} from './WorkflowExecutors'
 import {WorkflowImport} from './WorkflowImport'
 import {notes,WorkflowCompare} from './WorkflowComparePanel'
 import {bind,exportWorkflow,importWorkflow,maxFile} from './workflowPortable'
-import {applyRules,gapText,keyFigures,money,quotes,type Report} from './dailyReport'
+import {applyRules,gapText,keyFigures,money,quotes,savedFigures,type Report} from './dailyReport'
 import dailyEn from '../templates/workflows/daily-report.en.json'
 import dailyZh from '../templates/workflows/daily-report.zh-CN.json'
 // The same code the template library and a chat use, so every route opens one copy.
@@ -139,12 +139,17 @@ function Inputs({workflow,change}:{workflow:Workflow;change:(w:Workflow)=>void})
 }
 
 // A chat run shows the figures Canvas gave the chat, so the person can check the reply against them.
-function RunFigures({run,workflow}:{run:WorkflowRun;workflow:Workflow}){
-  const report=useMemo(()=>{
-    if(!run.derived?.figures)return null
-    try{return applyRules(workflow,run.inputs).report}catch{return null}
-  },[run.derived?.figures,run.inputs,workflow])
-  return report?<Figures report={report}/>:null
+// It shows the saved table itself and calculates nothing, so the two cannot differ.
+function RunFigures({run}:{run:WorkflowRun}){
+  const l=useLanguage(),saved=useMemo(()=>savedFigures(run.derived?.figures??''),[run.derived?.figures])
+  if(!saved)return null
+  const amount=(v:string,currency:string)=>/\d/.test(v)?v+' '+currency:v
+  return <div className="wf-figures"><strong>{l('Calculated by Canvas · ','Canvas 已计算 · ')+saved.shop}</strong>
+    <table><thead><tr>{[l('Date','日期'),'SKU',l('Ads per order','每单广告费'),l('Cost','成本'),l('Contribution','贡献额'),''].map((h,i)=><th key={i}>{h}</th>)}</tr></thead>
+      <tbody>{saved.lines.map(x=><tr key={x.date+x.sku}><td>{x.date}</td><td>{x.sku}</td><td>{x.adsPerOrder}</td><td>{x.cost}</td>
+        <td>{amount(x.contribution,x.currency)}</td><td>{x.gap&&<em>{x.gap}</em>}</td></tr>)}</tbody></table>
+    <small>{l('Contribution = sales − ads − cost. These are the figures the chat received. Agents explain them and cannot change them.',
+      '贡献额 = 销售额 − 广告费 − 成本。这是聊天收到的数字，Agent 只解释，不能改动。')}</small></div>
 }
 
 // Only a click here creates the task. Models, accounts and costs are still reviewed there.
@@ -232,7 +237,7 @@ function Runs({rows,workflow,versions,openTask,share,control,client,activity}:{c
   return <>{rows.map((r,i)=><details key={r.id} className="wf-run" open={i===0}>
     <summary><strong>{runLabel(r.state,l)}</strong><span>{l('Revision ','第 ')+r.revision+l('',' 版')} · {when(r.requestedAt)} · {chatRun(r)?chatLine(r,l):r.by==='chat'?l('from chat','聊天发起'):r.by==='schedule'?l('from the locked version','锁定版本运行'):l('from Canvas','在 Canvas 发起')}</span></summary>
     {r.note&&<p>{r.note}</p>}
-    {chatRun(r)&&<RunFigures run={r} workflow={versions.find(v=>v.revision===r.revision)?.workflow??workflow}/>}
+    {chatRun(r)&&<RunFigures run={r}/>}
     {chatRun(r)&&<LiveRun activity={activity} client={client} run={r} workflow={versions.find(v=>v.revision===r.revision)?.workflow??workflow} control={c=>control(r,c)}/>}
     {!chatRun(r)&&r.roles.map(x=><article key={x.id}><div className="pp-line"><strong>{x.title}</strong>
       <small>{[(providerNames as Record<string,string>)[x.provider]??x.provider,x.model,x.seconds===null?'':Math.round(x.seconds)+l(' s',' 秒'),

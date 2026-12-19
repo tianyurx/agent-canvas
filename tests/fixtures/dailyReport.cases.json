@@ -280,8 +280,8 @@
   "name": "missing column",
   "sales": "date,shop,sku,orders,sales,currency\n2026-12-15,Demo,A,1,10,USD",
   "expect": {
-   "en": "Sales table: add the column ads.",
-   "zh": "销售表：缺少列「广告费」。"
+   "en": "Sales table: add the column ads. The first row must be the header. The first row read: date, shop, sku, orders, sales, currency",
+   "zh": "销售表：缺少列「广告费」。第一行必须是表头，现在读到的第一行是：date, shop, sku, orders, sales, currency"
   }
  },
  {
@@ -441,8 +441,8 @@
   "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
   "costs": "date,shop,sku,cost\n2026-12-15,Demo,A,950",
   "expect": {
-   "en": "Cost table: add the column currency.",
-   "zh": "成本表：缺少列「币种」。"
+   "en": "Cost table: add the column currency. The first row must be the header. The first row read: date, shop, sku, cost",
+   "zh": "成本表：缺少列「币种」。第一行必须是表头，现在读到的第一行是：date, shop, sku, cost"
   }
  },
  {
@@ -563,8 +563,8 @@
   "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-15;Demo;B;5;;0;USD\n2026-12-15;Demo;A;5;999;abc;EUR\n2026-12-16;Demo;A;20;$3;1;usd\n2026-12-16;Demo;B;20;10;abc;usd",
   "zh": true,
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -673,8 +673,8 @@
   "name": "random 16",
   "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-14;Demo;A;20;2,000;abc;usd\r\n2026-12-14;Demo;C17;2.5;0;1,23;EUR\r\n2026-12-14;Demo;B;20;1;abc;EUR\r\n2026-12-14;Demo;A;0;12345678901234;2,000;2026-12-14",
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -698,8 +698,8 @@
   "name": "random 19",
   "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-15;Demo;C17;20;0.5;1,234.50;EUR\n2026-12-15;Other;B;2.5;12345678901234;999;USD\n2026-12-14;Demo;C17;2.5;0.5;0.00;usd",
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -727,8 +727,8 @@
   "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,B,0.00,USD",
   "zh": true,
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -916,8 +916,8 @@
   "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-16;Demo;A;x;1,23;2,000;EUR\n2026-12-15;Demo;C17;1;$3;100.1;EUR",
   "zh": true,
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -951,8 +951,8 @@
   "name": "random 48",
   "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-14;Demo;B;1;12.34;0.00;USD",
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -994,8 +994,8 @@
   "name": "random 53",
   "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-15;Demo;C17;x;12345678901234;1.234;EUR\r\n2026-12-15;Demo;B;1,23;0;12.34;EUR",
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -1020,8 +1020,8 @@
   "name": "random 56",
   "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-14;Demo;A;20;1.234;100.1;USD",
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -1129,8 +1129,8 @@
   "name": "random 69",
   "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-14;Demo;A;1;999;12.34;EUR",
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -1163,8 +1163,8 @@
   "name": "random 73",
   "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-16;Demo;A;5;0.5;abc\r\n2026-12-14;Demo;A;1;1000;2,000;EUR\r\n2026-12-14;Demo;C17;1;-5;;usd\r\n2026-12-14;Demo;C17;20;10;;USD",
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -1388,8 +1388,8 @@
   "name": "random 99",
   "sales": "date;shop;sku;orders;sales;ads;currency\r\n;Demo;A;5;999;$3;EUR\r\n2026-12-16;Demo;A;0;1;10;usd\r\n2026-12-15;Demo;A;x;B;;EUR\r\n2026-12-16;Demo;B;0;1000;999;USD",
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -1405,8 +1405,8 @@
   "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-15;Demo;A;0;$3;2,000;usd\n2026-12-15;Demo;B;20;12.34;0.00;USD\n2026-12-16;Demo;A;1;2,000;999;usd",
   "zh": true,
   "expect": {
-   "en": "Sales table: add the column date.",
-   "zh": "销售表：缺少列「日期」。"
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: date;shop;sku;orders;sales;ads;currency",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：date;shop;sku;orders;sales;ads;currency"
   }
  },
  {
@@ -1478,6 +1478,1056 @@
   "expect": {
    "en": "Sales table, row 3: the number of cells does not match the header.",
    "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "quoted last cell, CRLF rows",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Demo,A,25,1000,100,\"USD\"\r\n2026-12-15,Demo,B,1,1,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\n2026-12-15 | B | 1 | 1.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "line break inside a quoted header cell, CRLF rows, quoted last cell",
+  "sales": "\"note\nx\",date,shop,sku,orders,sales,ads,currency\r\n\"a\nb\",2026-12-15,Demo,A,25,1000,100,\"USD\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "line break inside a quoted header cell, CRLF rows",
+  "sales": "\"note\nx\",date,shop,sku,orders,sales,ads,currency\r\n\"a\nb\",2026-12-15,Demo,A,25,1000,100,USD\r\n\"c\",2026-12-15,Demo,B,1,1,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\n2026-12-15 | B | 1 | 1.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "CRLF inside a quoted header cell, LF rows",
+  "sales": "\"x\r\ny\",date,shop,sku,orders,sales,ads,currency\n1,2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "CR inside a quoted first cell, CR rows",
+  "sales": "\"a\rb\",date,shop,sku,orders,sales,ads,currency\r1,2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "space after a closing quote, then a comma",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n\"2026-12-15\" ,Demo,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "spaces and a tab after a closing quote, then a comma",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n\"2026-12-15\" \t ,Demo,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "space after a closing quote, then a line break",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,\"USD\" \n2026-12-15,Demo,B,1,1,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\n2026-12-15 | B | 1 | 1.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "CR after a closing quote in an LF table",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,\"USD\"\r\n2026-12-15,Demo,B,1,1,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\n2026-12-15 | B | 1 | 1.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "text after a closing quote",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n\"2026-12-15\"x,Demo,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "lone CR inside an LF table",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\r\n2026-12-15,Demo,B,1,1,1,USD\n2026-12-15,Demo,C,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\n2026-12-15 | B | 1 | 1.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\n2026-12-15 | C | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "quote pairs that span CRLF lines",
+  "sales": "note,date,shop,sku,orders,sales,ads,currency\r\n5\" a,2026-12-15,Demo,A,25,1000,100,USD\r\n7\" b,2026-12-15,Demo,B,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\n2026-12-15 | B | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "tab only inside a quoted first cell",
+  "sales": "\"a\tb\",date,shop,sku,orders,sales,ads,currency\n1,2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "tab table with a quoted cell",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-15\t\"Demo\"\tA\t25\t1000\t100\tUSD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "quoted empty last cell",
+  "sales": "date,shop,sku,orders,sales,ads,currency,note\n2026-12-15,Demo,A,25,1000,100,USD,\"\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "quoted cell, then a comma at the end",
+  "sales": "date,shop,sku,orders,sales,ads,currency,note\n2026-12-15,Demo,A,25,1000,100,USD,\"x\",",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "doubled quote at the end",
+  "sales": "date,shop,sku,orders,sales,ads,currency,note\n2026-12-15,Demo,A,25,1000,100,USD,\"a\"\"",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "doubled quotes inside a cell",
+  "sales": "date,shop,sku,orders,sales,ads,currency,note\n2026-12-15,Demo,A,25,1000,100,USD,\"say \"\"hi\"\" twice\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "quoted cell that never closes",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n\"2026-12-15,Demo,B,1,1,1,USD",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "blank lines between rows, with a quoted cell",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n\n\"2026-12-15\",Demo,A,25,1000,100,USD\n\n2026-12-15,Demo,B,1,1,1,USD\n",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\n2026-12-15 | B | 1 | 1.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "no-break space around an amount",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25, 1000 ,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "U+0085 before an amount",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "ideographic space before an amount",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,　1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "U+180E before an amount",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,᠎1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "zero width space before an amount",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,​1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "byte order mark inside a cell",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,﻿1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "byte order mark after a leading blank line",
+  "sales": "\n﻿date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "U+0085 in a header name",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table: add the column ads. The first row must be the header. The first row read: date, shop, sku, orders, sales, ads, currency",
+   "zh": "销售表：缺少列「广告费」。第一行必须是表头，现在读到的第一行是：date, shop, sku, orders, sales, ads, currency"
+  }
+ },
+ {
+  "name": "Kelvin sign in the sku header",
+  "sales": "date,shop,sKu,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "dotted capital I in a shop name",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,İstanbul,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: İstanbul\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "long s in a currency",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,uſd",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "shop name with a letter added in Unicode 15",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,𞀰x,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 𞀰x\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "shop name with a letter added in Unicode 16",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,𑬀x,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "shop name with a letter added in Unicode 17",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,𖺠x,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 𖺠x\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "shop name with an unassigned code point",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,񐀀x,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "shop name with an emoji",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Shop😀,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "shop name of 40 letters outside the basic plane",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "shop name of 41 letters",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "shop name that starts with a space inside quotes",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,\" .Demo\",A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "shop name that starts with a dot",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,.Demo,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "year 0000, 29 February",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n0000-02-29,Demo,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n0000-02-29 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "cost cell of spaces, cost table used",
+  "sales": "date,shop,sku,orders,sales,ads,currency,cost\n2026-12-15,Demo,A,25,1000,100,USD,   ",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | 950.00 | -50.00 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "cost table of white space only",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "  \n ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "empty cost table",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "sentence above the header",
+  "sales": "Here is the table:\ndate,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "en": "Sales table: add the column date. The first row must be the header. The first row read: Here is the table:",
+   "zh": "销售表：缺少列「日期」。第一行必须是表头，现在读到的第一行是：Here is the table:"
+  }
+ },
+ {
+  "name": "table 1",
+  "sales": "date,shop,\"sku\",orders,revenue,ads,\"currency\"\n2026-12-13,\"Café-Nord\",sku_9,148, 4289282.99 ,\"962.50\",USD\n2026-12-11,Café-Nord,X.2,248,\"9,598,865.50\",5.99,USD\n\"2026-12-10\",\"Café-Nord\", A ,\"294\" ,8,54334.50,USD\n",
+  "costs": " date ,shop,sku,cost,currency\n2026-12-13,Café-Nord,sku_9,\"66,686.5\" ,GBP\n2026-12-10,Café-Nord,A, 5.07 ,GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | sku_9 | 148 | 4289282.99 | 962.50 | 6.50 | unknown | unknown | USD | cost is in GBP\n2026-12-11 | X.2 | 248 | 9598865.50 | 5.99 | 0.02 | unknown | unknown | USD | cost missing\n2026-12-10 | A | 294 | 8.00 | 54334.50 | 184.81 | unknown | unknown | USD | cost is in GBP\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 2",
+  "sales": "date,shop,sku, orders ,revenue,ads,currency,total cost\r2026-12-10,Demo,A,18,\"20,343\",4834418.50,\"cny\",8075245.07\r2026-12-11,\"Demo\", B ,430,2031686.50,87890.5,cny,  \r2026-12-12,Demo,A,290,\"6,651,650.5\",\"9347\",cny,\"\"\r2026-12-13,Demo,X.2,403,300.50,55.99,cny,\"\" ",
+  "costs": "date,shop, sku ,cost,currency\r2026-12-09,\"Demo\" ,\"A\" ,801.5,CNY\r2026-12-11,Demo,B,773.07, GBP \r2026-12-12,Demo,\"A\",\"9025240.07\",\"CNY\"\r2026-12-13,Demo,X.2,\"1,019,080\",CNY",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | A | 18 | 20343.00 | 4834418.50 | 268578.81 | 8075245.07 | -12889320.57 | CNY | \n2026-12-11 | B | 430 | 2031686.50 | 87890.50 | 204.40 | unknown | unknown | CNY | cost is in GBP\n2026-12-12 | A | 290 | 6651650.50 | 9347.00 | 32.23 | 9025240.07 | -2382936.57 | CNY | \n2026-12-13 | X.2 | 403 | 300.50 | 55.99 | 0.14 | 1019080.00 | -1018835.49 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 3",
+  "sales": "Date\tshop\t\"sku\"\torders\trevenue\tad spend\tcurrency\r\n2026-12-11\tDemo\tB\t171\t649.99\t3344687\tEUR\r\n 2026-12-12 \tDemo\t\"sku_9\"\t 228 \t1.07\t83,560.50\t\"EUR\"\r\n",
+  "costs": "date\tshop\t\"sku\"\t\"cost\"\t currency \r\n2026-12-11\tDemo\t\"B\"\t\"1423019\"\t\"EUR\"\r\n2026-12-09\tDemo\t\"sku_9\"\t8\tEUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | B | 171 | 649.99 | 3344687.00 | 19559.57 | 1423019.00 | -4767056.01 | EUR | \n2026-12-12 | sku_9 | 228 | 1.07 | 83560.50 | 366.49 | unknown | unknown | EUR | cost is for 2026-12-09, not this date\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 4",
+  "sales": "Date,shop,\"SKU\",\"orders\" ,revenue,ads,currency\r\n2026-12-13,北岸店,sku_9,\"104\" ,3.99,\"88,139.50\" ,EUR\r\n2026-12-12, 北岸店 ,B,498,\"70896.5\" ,225.5,\"EUR\"\r\n2026-12-13,北岸店,A,33, 7 ,714,EUR\r\n",
+  "costs": "date,\"shop\", sku ,cost, currency \r\n2026-12-13,\"北岸店\",sku_9,6090844.07, EUR \r\n\"2026-12-12\",北岸店,\"B\", 527.07 ,\"EUR\" \r\n2026-12-13,\"北岸店\" ,A,97562.07,GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | sku_9 | 104 | 3.99 | 88139.50 | 847.50 | 6090844.07 | -6178979.58 | EUR | \n2026-12-12 | B | 498 | 70896.50 | 225.50 | 0.45 | 527.07 | 70143.93 | EUR | \n2026-12-13 | A | 33 | 7.00 | 714.00 | 21.64 | unknown | unknown | EUR | cost is in GBP\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 5",
+  "sales": "Date,shop,sku, orders ,revenue,ads,currency,total cost\r2026-12-11,Shop 2,X.2,434, 726.99 ,6236393.07,\"USD\",2723196.5",
+  "costs": "date,shop,sku, cost ,\"currency\" ",
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "table 6",
+  "sales": "date,\"store\",sku,orders,\"revenue\" ,ad spend,currency\n\"2026-12-11\",Shop 2,X.2, 382 ,\"5,929,936.50\",318,cny\n2026-12-10,\"Shop 2\",A,143,\"9\", 241.5 ,cny\n2026-12-10,Shop 2,C-1,0,8608.07,9,cny\n2026-12-13,Shop 2,C-1,\"358\",1.5,6560728.5,cny\n2026-12-11,Shop 2,sku_9,\"470\",98373.5,\"73,730.99\",cny",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | X.2 | 382 | 5929936.50 | 318.00 | 0.83 | unknown | unknown | CNY | cost missing\n2026-12-10 | A | 143 | 9.00 | 241.50 | 1.69 | unknown | unknown | CNY | cost missing\n2026-12-10 | C-1 | 0 | 8608.07 | 9.00 | no orders | unknown | unknown | CNY | cost missing\n2026-12-13 | C-1 | 358 | 1.50 | 6560728.50 | 18326.06 | unknown | unknown | CNY | cost missing\n2026-12-11 | sku_9 | 470 | 98373.50 | 73730.99 | 156.87 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 7",
+  "sales": "日期\t店铺\t商品编码\t订单数\t销售额\t广告费\t币种\t成本\n\"2026-12-12\"\t北岸店\tsku_9\t59\t 1 \t 224.07 \tcny\t\"4,197,224.99\"\n",
+  "costs": " 日期 \t店铺\t商品编码\t成本\t币种\n2026-12-12\t\"北岸店\"\tsku_9\t53784.99\tCNY",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：北岸店\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-12 | sku_9 | 59 | 1.00 | 224.07 | 3.80 | 4197224.99 | -4197448.06 | CNY | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 8",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n 2026-12-13 ,Café-Nord,C-1,156,14135,\"24799\",USD\n2026-12-10,\"Café-Nord\" ,B,488,9617571.07,\"3.99\",USD\n 2026-12-10 ,\"Café-Nord\",A,0,70834.07,0,USD\n 2026-12-10 ,Café-Nord,C-1,307,7.99,779.99,USD\n",
+  "costs": "date,shop,sku,cost,currency\n2026-12-13,Café-Nord, C-1 ,60268.50,\"USD\"\n2026-12-10, Café-Nord ,C-1,1.99,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | C-1 | 156 | 14135.00 | 24799.00 | 158.97 | 60268.50 | -70932.50 | USD | \n2026-12-10 | B | 488 | 9617571.07 | 3.99 | 0.01 | unknown | unknown | USD | cost missing\n2026-12-10 | A | 0 | 70834.07 | 0.00 | no orders | unknown | unknown | USD | cost missing\n2026-12-10 | C-1 | 307 | 7.99 | 779.99 | 2.54 | 1.99 | -773.99 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 9",
+  "sales": "Date,store,sku, orders ,sales,ad spend,\"currency\"\r\n2026-12-10,Café-Nord,C-1,\"128\" ,72.50,94441.99,EUR",
+  "costs": "date,shop,sku,cost,currency",
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "table 10",
+  "sales": "日期,店铺,商品编码,\"订单数\",销售额,\"广告费\", 币种 \r 2026-12-10 ,店_1,A,448,6,747.99,cny",
+  "costs": "日期, 店铺 , 商品编码 ,成本,币种\r2026-12-10,店_1,\"A\",938107.07, CNY ",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：店_1\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-10 | A | 448 | 6.00 | 747.99 | 1.67 | 938107.07 | -938849.06 | CNY | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 11",
+  "sales": "\"Date\",shop,\"sku\",orders,revenue,ads,currency\n2026-12-13,\"Demo\",A,\"390\",811.5,946,\"EUR\"\n2026-12-10,Demo,B,375,\"7579967.5\",4.99,\"EUR\"\n2026-12-13,Demo,C-1,132,\"298\",647,EUR\n\"2026-12-11\" ,Demo,X.2,391,60175,706,EUR\n",
+  "costs": "date,shop,sku,cost,currency\n2026-12-13,Demo,\"A\",\"493.07\",\"EUR\" \n 2026-12-10 ,Demo,\"B\",245.07,EUR\n2026-12-13,Demo,C-1,\"9,605,927\" ,EUR\n2026-12-11,Demo,X.2,\"5,709,475\",EUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | A | 390 | 811.50 | 946.00 | 2.43 | 493.07 | -627.57 | EUR | \n2026-12-10 | B | 375 | 7579967.50 | 4.99 | 0.01 | 245.07 | 7579717.44 | EUR | \n2026-12-13 | C-1 | 132 | 298.00 | 647.00 | 4.90 | 9605927.00 | -9606276.00 | EUR | \n2026-12-11 | X.2 | 391 | 60175.00 | 706.00 | 1.81 | 5709475.00 | -5650006.00 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 12",
+  "sales": " 日期 ,店铺,商品编码,\"订单数\",销售额,广告费,币种,成本\n\"2026-12-10\",Shop 2,C-1,39,7929684.07,921.50,EUR,467\n2026-12-10,Shop 2,A,0,2.50,296030.50,\"EUR\" ,  \n2026-12-11,\"Shop 2\",sku_9,392,\"1,280,917.50\",603.5,EUR,290.99",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Shop 2\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-10 | C-1 | 39 | 7929684.07 | 921.50 | 23.63 | 467.00 | 7928295.57 | EUR | \n2026-12-10 | A | 0 | 2.50 | 296030.50 | 无订单 | 未知 | 未知 | EUR | 缺少成本\n2026-12-11 | sku_9 | 392 | 1280917.50 | 603.50 | 1.54 | 290.99 | 1280023.01 | EUR | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 13",
+  "sales": "Date,shop,SKU,orders,sales,ads,currency,total cost\r\n 2026-12-10 ,\"北岸店\" ,\"X.2\",327,7961787.07,\"9.99\",\"cny\",4.50\r\n2026-12-12,北岸店,X.2,359,4.07,90398,cny, 29275 ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | X.2 | 327 | 7961787.07 | 9.99 | 0.03 | 4.50 | 7961772.58 | CNY | \n2026-12-12 | X.2 | 359 | 4.07 | 90398.00 | 251.81 | 29275.00 | -119668.93 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 14",
+  "sales": "date,shop,sku,\"orders\", revenue ,ads,\"currency\",备注\r\"2026-12-12\",\"Café-Nord\",sku_9,0,\"61,894\",\"7,442,757.07\",USD,\"two\nlines\"\r",
+  "costs": "date,shop,sku,\"cost\" ,\"currency\"\r2026-12-12,\"Café-Nord\",sku_9,48592,\"USD\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | sku_9 | 0 | 61894.00 | 7442757.07 | no orders | 48592.00 | -7429455.07 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 15",
+  "sales": "日期,店铺,商品编码,订单数,销售额,广告费,币种,note\n2026-12-11,北岸店,X.2,282,64790.5,98,EUR,\n2026-12-11,北岸店,B,\"60\",5504403.07,603.5,EUR,\"late, see \"\"memo\"\"\"",
+  "costs": "日期,店铺, 商品编码 ,成本,币种",
+  "zh": true,
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "table 16",
+  "sales": "日期\t店铺\t\"商品编码\"\t\"订单数\"\t\"销售额\"\t\"广告费\"\t币种\r2026-12-13\tDemo\t\"sku_9\"\t378\t 719.99 \t81,422\tEUR\r2026-12-13\tDemo\tA\t474\t\"2425916\"\t40410\tEUR\r2026-12-13\tDemo\tX.2\t290\t5\t 70,050 \tEUR\r2026-12-10\t Demo \tC-1\t244\t257.5\t9958940\t\"EUR\"\r2026-12-13\tDemo\tB\t51\t61070.07\t4.5\tEUR",
+  "costs": "日期\t店铺\t商品编码\t\"成本\"\t币种\r2026-12-13\tDemo\tsku_9\t6.50\tEUR\r2026-12-13\tDemo\tA\t71352.50\tEUR\r 2026-12-10 \t\"Demo\"\tC-1\t\"2\"\tEUR",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Demo\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-13 | sku_9 | 378 | 719.99 | 81422.00 | 215.40 | 6.50 | -80708.51 | EUR | \n2026-12-13 | A | 474 | 2425916.00 | 40410.00 | 85.25 | 71352.50 | 2314153.50 | EUR | \n2026-12-13 | X.2 | 290 | 5.00 | 70050.00 | 241.55 | 未知 | 未知 | EUR | 缺少成本\n2026-12-10 | C-1 | 244 | 257.50 | 9958940.00 | 40815.33 | 2.00 | -9958684.50 | EUR | \n2026-12-13 | B | 51 | 61070.07 | 4.50 | 0.09 | 未知 | 未知 | EUR | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 17",
+  "sales": "\"date\",store,SKU,orders,revenue,\"ad spend\",currency\r2026-12-12,Café-Nord,B,259,\"487,789\",2386287.50,cny\r\"2026-12-12\",Café-Nord,C-1,191,529492.07, 268.99 ,cny",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | B | 259 | 487789.00 | 2386287.50 | 9213.47 | unknown | unknown | CNY | cost missing\n2026-12-12 | C-1 | 191 | 529492.07 | 268.99 | 1.41 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 18",
+  "sales": "date,shop,\"sku\",\"orders\",revenue,ads,currency,备注\r\"2026-12-12\" ,Shop 2,A,\"322\" ,\"85,428\" ,94499.5,USD,\"\"",
+  "costs": "date,shop,sku,\"cost\",currency\r2026-12-12,Shop 2, A ,774944,GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | A | 322 | 85428.00 | 94499.50 | 293.48 | unknown | unknown | USD | cost is in GBP\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 19",
+  "sales": "date,\"store\",sku,orders,sales,ads,currency,\"备注\"\n 2026-12-13 , Demo , sku_9 ,403,13244.5,75295.07,cny,\"two\nlines\"\n2026-12-10,Demo,A,82,77551.07,0.50,\"cny\",ok",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | sku_9 | 403 | 13244.50 | 75295.07 | 186.84 | unknown | unknown | CNY | cost missing\n2026-12-10 | A | 82 | 77551.07 | 0.50 | 0.01 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 20",
+  "sales": "date, shop ,SKU,orders,revenue,ad spend,currency\r\n2026-12-13,Shop 2,X.2,116,\"19945.5\",456.99,\"USD\"\r\n2026-12-12,Shop 2,B,21,\"34,029.99\",16187.99,USD\r\n2026-12-12, Shop 2 ,C-1,221,800,41163.99, USD \r\n2026-12-13,Shop 2,\"B\",306,21714.07,0.07,\"USD\"\r\n",
+  "costs": "date, shop ,\"sku\",cost,\"currency\"\r\n2026-12-09,Shop 2,\"C-1\", 973.07 ,USD\r\n2026-12-13,Shop 2,B,\"4,985,304.99\" , USD ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | X.2 | 116 | 19945.50 | 456.99 | 3.94 | unknown | unknown | USD | cost missing\n2026-12-12 | B | 21 | 34029.99 | 16187.99 | 770.86 | unknown | unknown | USD | cost is for 2026-12-13, not this date\n2026-12-12 | C-1 | 221 | 800.00 | 41163.99 | 186.26 | unknown | unknown | USD | cost is for 2026-12-09, not this date\n2026-12-13 | B | 306 | 21714.07 | 0.07 | 0.00 | 4985304.99 | -4963590.99 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 21",
+  "sales": "Date,store,sku,orders,revenue,ads,currency\r2026-12-13,Demo,C-1,266,\"68053.07\",4.07, USD \r2026-12-10, Demo ,B, 430 ,1.50,1.99,USD\r2026-12-12,Demo,C-1,6,651.07,\"76,862\", USD \r2026-12-12,Demo,B, 385 , 421.50 ,1761371.50,USD\r2026-12-11, Demo , B ,\"299\",9636897.07,3,USD\r\"2026-12-10\",Demo,sku_9,337,41654.07, 83150 ,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | C-1 | 266 | 68053.07 | 4.07 | 0.02 | unknown | unknown | USD | cost missing\n2026-12-10 | B | 430 | 1.50 | 1.99 | 0.00 | unknown | unknown | USD | cost missing\n2026-12-12 | C-1 | 6 | 651.07 | 76862.00 | 12810.33 | unknown | unknown | USD | cost missing\n2026-12-12 | B | 385 | 421.50 | 1761371.50 | 4574.99 | unknown | unknown | USD | cost missing\n2026-12-11 | B | 299 | 9636897.07 | 3.00 | 0.01 | unknown | unknown | USD | cost missing\n2026-12-10 | sku_9 | 337 | 41654.07 | 83150.00 | 246.74 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 22",
+  "sales": "\"date\" ,shop,sku,orders,sales,ads,currency\n2026-12-12,店_1,X.2, 230 ,\"9.99\",9.5,\"cny\"\n2026-12-11,店_1,B, 219 ,268.07,104098,cny\n2026-12-13,\"店_1\", B ,418,6.07,7.99,cny\n2026-12-12,店_1,sku_9, 230 ,1323691.07,\"94278\",cny\n2026-12-13,\"店_1\" ,X.2,\"93\" ,9543284.99,74835,cny",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 店_1\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | X.2 | 230 | 9.99 | 9.50 | 0.04 | unknown | unknown | CNY | cost missing\n2026-12-11 | B | 219 | 268.07 | 104098.00 | 475.33 | unknown | unknown | CNY | cost missing\n2026-12-13 | B | 418 | 6.07 | 7.99 | 0.02 | unknown | unknown | CNY | cost missing\n2026-12-12 | sku_9 | 230 | 1323691.07 | 94278.00 | 409.90 | unknown | unknown | CNY | cost missing\n2026-12-13 | X.2 | 93 | 9543284.99 | 74835.00 | 804.68 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 23",
+  "sales": "\"日期\",店铺,商品编码,订单数, 销售额 ,广告费, 币种 \r\n2026-12-12,店_1,C-1,499,\"678\",\"8.5\",\"cny\"\r\n2026-12-11,店_1,sku_9,154,86097.5, 6494051.5 ,cny\r\n\"2026-12-13\",店_1,C-1,236,\"4,464,501\",510,cny\r\n2026-12-10,店_1,X.2,316,3, 315.5 ,cny",
+  "costs": "日期,店铺,商品编码,成本,币种\r\n2026-12-12,\"店_1\",\"C-1\",947,CNY\r\n 2026-12-09 ,店_1,sku_9,792.5,CNY\r\n2026-12-13, 店_1 ,C-1,\"4,855,351.5\",CNY\r\n2026-12-10,店_1,X.2,4, CNY \r\n2026-12-12,\"店_1\",C-1,\"947\",\"CNY\" ",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：店_1\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-12 | C-1 | 499 | 678.00 | 8.50 | 0.02 | 未知 | 未知 | CNY | 成本重复\n2026-12-11 | sku_9 | 154 | 86097.50 | 6494051.50 | 42169.17 | 未知 | 未知 | CNY | 成本是 2026-12-09 的，日期不符\n2026-12-13 | C-1 | 236 | 4464501.00 | 510.00 | 2.16 | 4855351.50 | -391360.50 | CNY | \n2026-12-10 | X.2 | 316 | 3.00 | 315.50 | 1.00 | 4.00 | -316.50 | CNY | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 24",
+  "sales": "Date,shop,sku,orders,sales,ad spend,currency,cost\r\"2026-12-11\",Shop 2,B,293,9,\"90,835.07\" ,EUR,8.50\r2026-12-11, Shop 2 , sku_9 , 360 ,63202.5,85547,EUR,\"121.99\"\r\"2026-12-11\",Shop 2,X.2,\"272\",3927541.50,\"94,438.99\", EUR ,8237777.50\r",
+  "costs": "\"date\", shop ,sku,cost,currency\r2026-12-11,\"Shop 2\" ,\"B\",98272.50,EUR\r\"2026-12-11\",Shop 2,sku_9,0.50,EUR\r2026-12-09, Shop 2 ,\"X.2\" ,8.07, EUR ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | B | 293 | 9.00 | 90835.07 | 310.02 | 8.50 | -90834.57 | EUR | \n2026-12-11 | sku_9 | 360 | 63202.50 | 85547.00 | 237.63 | 121.99 | -22466.49 | EUR | \n2026-12-11 | X.2 | 272 | 3927541.50 | 94438.99 | 347.20 | 8237777.50 | -4404674.99 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 25",
+  "sales": "日期,店铺,商品编码,订单数,销售额,广告费,币种\n2026-12-13,Demo,X.2,0,9,\"38765.99\",cny\n2026-12-12,Demo,sku_9,374,5481668.99,985.50, cny ",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Demo\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-13 | X.2 | 0 | 9.00 | 38765.99 | 无订单 | 未知 | 未知 | CNY | 缺少成本\n2026-12-12 | sku_9 | 374 | 5481668.99 | 985.50 | 2.64 | 未知 | 未知 | CNY | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 26",
+  "sales": "Date,shop,SKU,orders,sales,ad spend,currency,备注\n2026-12-10,Café-Nord,C-1,\"480\",18.99,41473.5,EUR,ok\n2026-12-11,\"Café-Nord\",A,76,864.5,\"59,963\" ,EUR,\n2026-12-12,Café-Nord,A,0,\"75.50\",233.50,EUR,\n2026-12-11,Café-Nord,X.2,422,\"90313.50\",52391.99,\"EUR\" ,\"ok\"",
+  "costs": "date,shop,sku,cost,currency\n2026-12-09,Café-Nord,\"C-1\",43.50, GBP \n2026-12-11,Café-Nord,A,8,EUR\n2026-12-12, Café-Nord ,A, 684.99 ,\"EUR\" ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | C-1 | 480 | 18.99 | 41473.50 | 86.40 | unknown | unknown | EUR | cost is for 2026-12-09, not this date\n2026-12-11 | A | 76 | 864.50 | 59963.00 | 788.99 | 8.00 | -59106.50 | EUR | \n2026-12-12 | A | 0 | 75.50 | 233.50 | no orders | 684.99 | -842.99 | EUR | \n2026-12-11 | X.2 | 422 | 90313.50 | 52391.99 | 124.15 | unknown | unknown | EUR | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 27",
+  "sales": " date ,store,\"SKU\", orders ,sales, ads ,currency\n2026-12-13, Shop 2 ,B,299,\"4,623,012\",0,\"USD\"\n\"2026-12-12\",Shop 2,\"sku_9\",312,965449.50,779,USD\n 2026-12-10 ,\"Shop 2\", B ,306,7034177,48390.99,USD",
+  "costs": "\"date\",shop,sku,cost,currency\n2026-12-12,\"Shop 2\", sku_9 ,775,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | B | 299 | 4623012.00 | 0.00 | 0.00 | unknown | unknown | USD | cost missing\n2026-12-12 | sku_9 | 312 | 965449.50 | 779.00 | 2.50 | 775.00 | 963895.50 | USD | \n2026-12-10 | B | 306 | 7034177.00 | 48390.99 | 158.14 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 28",
+  "sales": "日期,店铺,商品编码, 订单数 ,销售额,广告费,\"币种\" \n2026-12-12,Demo, sku_9 ,262,\"966\" ,848,USD\n 2026-12-10 ,Demo,\"C-1\",247,\"9,502,777.07\",467.07,USD\n\"2026-12-11\" ,\"Demo\",A,132,5.50,\"363\",USD",
+  "costs": "日期,店铺,商品编码,\"成本\",\"币种\"\n2026-12-12,Demo,sku_9,8350471.99,USD\n2026-12-11,Demo,A, 2767346.5 , USD ",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Demo\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-12 | sku_9 | 262 | 966.00 | 848.00 | 3.24 | 8350471.99 | -8350353.99 | USD | \n2026-12-10 | C-1 | 247 | 9502777.07 | 467.07 | 1.89 | 未知 | 未知 | USD | 缺少成本\n2026-12-11 | A | 132 | 5.50 | 363.00 | 2.75 | 2767346.50 | -2767704.00 | USD | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 29",
+  "sales": "date,store,SKU,orders,\"revenue\" ,\"ads\",currency\n2026-12-12, 北岸店 ,sku_9,290,2.50,45959.99,cny\n2026-12-10,北岸店, sku_9 ,442,\"32,321.99\",657.07, cny \n\"2026-12-11\",北岸店,\"B\",0,1.50,3478739.07,cny\n2026-12-12,\"北岸店\",X.2,461,6199.07,66682.5, cny \n2026-12-10,\"北岸店\",C-1,90,\"7,759.5\",\"2,168,597.07\" ,cny",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | sku_9 | 290 | 2.50 | 45959.99 | 158.48 | unknown | unknown | CNY | cost missing\n2026-12-10 | sku_9 | 442 | 32321.99 | 657.07 | 1.49 | unknown | unknown | CNY | cost missing\n2026-12-11 | B | 0 | 1.50 | 3478739.07 | no orders | unknown | unknown | CNY | cost missing\n2026-12-12 | X.2 | 461 | 6199.07 | 66682.50 | 144.65 | unknown | unknown | CNY | cost missing\n2026-12-10 | C-1 | 90 | 7759.50 | 2168597.07 | 24095.52 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 30",
+  "sales": "Date,shop,SKU,orders,revenue,ads,currency\r\n2026-12-10,店_1,A,138,578.5,1443.99,\"EUR\"\r\n2026-12-12,店_1,A,325,723,351.5,EUR",
+  "costs": "date,shop,sku,\"cost\",currency\r\n\"2026-12-10\", 店_1 ,A,\"0.07\",EUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 店_1\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | A | 138 | 578.50 | 1443.99 | 10.46 | 0.07 | -865.56 | EUR | \n2026-12-12 | A | 325 | 723.00 | 351.50 | 1.08 | unknown | unknown | EUR | cost is for 2026-12-10, not this date\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 31",
+  "sales": "日期,店铺,商品编码,订单数,销售额,广告费,币种,成本\r2026-12-11,Shop 2,X.2,0,4,99910,cny,\r2026-12-12,\"Shop 2\",A, 140 ,\"44,920.5\" , 3.50 ,cny,4.5\r2026-12-12,Shop 2,B,\"421\" ,0,46426,cny,\r2026-12-13,Shop 2, sku_9 ,\"99\",199.99,\"37,873.5\",cny,\"7005399.5\"\r2026-12-13,Shop 2,A, 297 ,\"1069.99\",87424.07,\"cny\",9764142\r",
+  "costs": "\"日期\" ,店铺,商品编码,成本,币种\r2026-12-11,Shop 2,X.2,7.5,CNY\r2026-12-12,Shop 2,\"A\",576,CNY\r2026-12-13,Shop 2,\"sku_9\",3.50,CNY\r2026-12-13,Shop 2, A ,\"3\" ,GBP",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Shop 2\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-11 | X.2 | 0 | 4.00 | 99910.00 | 无订单 | 7.50 | -99913.50 | CNY | \n2026-12-12 | A | 140 | 44920.50 | 3.50 | 0.03 | 4.50 | 44912.50 | CNY | \n2026-12-12 | B | 421 | 0.00 | 46426.00 | 110.28 | 未知 | 未知 | CNY | 缺少成本\n2026-12-13 | sku_9 | 99 | 199.99 | 37873.50 | 382.56 | 7005399.50 | -7043073.01 | CNY | \n2026-12-13 | A | 297 | 1069.99 | 87424.07 | 294.36 | 9764142.00 | -9850496.08 | CNY | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 32",
+  "sales": " date ,shop,sku, orders ,revenue, ad spend ,currency, note \n2026-12-12,\"Demo\" ,\"C-1\",487,77955,7.50,cny,",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | C-1 | 487 | 77955.00 | 7.50 | 0.02 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 33",
+  "sales": "date,store,SKU,orders,sales,ads,currency\n2026-12-12,Shop 2, A ,357, 319 ,4.07,USD\n2026-12-10,Shop 2,X.2,327,7972385,62.99,USD\n2026-12-12,Shop 2,C-1,292,74461,\"274,640.50\" ,USD\n",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | A | 357 | 319.00 | 4.07 | 0.01 | unknown | unknown | USD | cost missing\n2026-12-10 | X.2 | 327 | 7972385.00 | 62.99 | 0.19 | unknown | unknown | USD | cost missing\n2026-12-12 | C-1 | 292 | 74461.00 | 274640.50 | 940.55 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 34",
+  "sales": "Date,store,\"SKU\" ,orders,revenue,\"ads\",\"currency\"\r\n\"2026-12-13\",Café-Nord,C-1,73,\"4,973,553.5\",\"84,280.5\",cny",
+  "costs": "date,shop,sku,cost,currency\r\n2026-12-13,\"Café-Nord\" ,C-1,27149.07,GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | C-1 | 73 | 4973553.50 | 84280.50 | 1154.53 | unknown | unknown | CNY | cost is in GBP\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 35",
+  "sales": "Date,\"shop\",sku,\"orders\",revenue,ad spend,currency,cost\n2026-12-12,Café-Nord,B,\"50\",\"4,886,662\",479.99,cny,\n2026-12-12,Café-Nord,A,\"384\",3,\"5\",cny,91347.99\n2026-12-10,Café-Nord,A,460,\"31,571.50\" ,7.5,\"cny\",705.07\n2026-12-13,Café-Nord,X.2, 300 ,54.07,6737937,cny,",
+  "costs": "date,shop,sku, cost ,currency\n2026-12-12,Café-Nord,B,382.07,CNY\n2026-12-12,\"Café-Nord\",A, 268 ,GBP\n2026-12-10,Café-Nord,A,\"96244.5\" ,CNY\n2026-12-13,Café-Nord,X.2,84782.50,CNY",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | B | 50 | 4886662.00 | 479.99 | 9.60 | 382.07 | 4885799.94 | CNY | \n2026-12-12 | A | 384 | 3.00 | 5.00 | 0.01 | 91347.99 | -91349.99 | CNY | \n2026-12-10 | A | 460 | 31571.50 | 7.50 | 0.02 | 705.07 | 30858.93 | CNY | \n2026-12-13 | X.2 | 300 | 54.07 | 6737937.00 | 22459.79 | 84782.50 | -6822665.43 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 36",
+  "sales": "\"Date\",shop, SKU ,orders,sales,ad spend, currency \n2026-12-11,\"北岸店\",B,158,794.99,\"34,598\",cny\n2026-12-10,北岸店,C-1,\"332\" ,2,83289.50,cny\n2026-12-13, 北岸店 ,sku_9,\"498\",4.5,79109.07,cny\n 2026-12-11 ,\"北岸店\",sku_9,128,33288,151.99,\"cny\"\n2026-12-11,北岸店,X.2,163,\"75,841.07\",0.5,cny\n",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | B | 158 | 794.99 | 34598.00 | 218.97 | unknown | unknown | CNY | cost missing\n2026-12-10 | C-1 | 332 | 2.00 | 83289.50 | 250.87 | unknown | unknown | CNY | cost missing\n2026-12-13 | sku_9 | 498 | 4.50 | 79109.07 | 158.85 | unknown | unknown | CNY | cost missing\n2026-12-11 | sku_9 | 128 | 33288.00 | 151.99 | 1.19 | unknown | unknown | CNY | cost missing\n2026-12-11 | X.2 | 163 | 75841.07 | 0.50 | 0.00 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 37",
+  "sales": "Date,shop,sku,orders,\"revenue\",\"ads\",\"currency\"\n\"2026-12-11\",Shop 2,C-1, 326 ,2.50,990,EUR\n2026-12-13,Shop 2,A,442,82927,76213.50,\"EUR\"\n2026-12-12,Shop 2,A,41, 696.5 ,4377367.07,EUR\n",
+  "costs": "\"date\",shop,sku,cost,currency\n2026-12-09,Shop 2,C-1,\"11.99\",\"EUR\"\n2026-12-13, Shop 2 ,A,411,EUR\n2026-12-12,Shop 2,A,342.07,\"EUR\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | C-1 | 326 | 2.50 | 990.00 | 3.04 | unknown | unknown | EUR | cost is for 2026-12-09, not this date\n2026-12-13 | A | 442 | 82927.00 | 76213.50 | 172.43 | 411.00 | 6302.50 | EUR | \n2026-12-12 | A | 41 | 696.50 | 4377367.07 | 106765.05 | 342.07 | -4377012.64 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 38",
+  "sales": "Date,shop,\"sku\" ,orders,\"sales\",ads, currency ,cost\n2026-12-13,Shop 2,A,401,228, 914 ,\"EUR\", 0.5 \n2026-12-10, Shop 2 ,C-1,\"299\",1336498.50,8175143.50,\"EUR\",927540.5\n\"2026-12-12\",Shop 2, C-1 ,246,67577.50,\"29,160\",EUR,\n2026-12-11,Shop 2,\"X.2\",\"259\",\"49,448.5\",937,EUR,",
+  "costs": "date,shop,sku,cost,\"currency\"\n2026-12-10,Shop 2,C-1,6.99,EUR\n2026-12-12,\"Shop 2\",\"C-1\",\"523\",EUR\n2026-12-09,Shop 2,X.2, 7 ,EUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | A | 401 | 228.00 | 914.00 | 2.28 | 0.50 | -686.50 | EUR | \n2026-12-10 | C-1 | 299 | 1336498.50 | 8175143.50 | 27341.62 | 927540.50 | -7766185.50 | EUR | \n2026-12-12 | C-1 | 246 | 67577.50 | 29160.00 | 118.54 | 523.00 | 37894.50 | EUR | \n2026-12-11 | X.2 | 259 | 49448.50 | 937.00 | 3.62 | unknown | unknown | EUR | cost is for 2026-12-09, not this date\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 39",
+  "sales": "\"日期\",店铺,商品编码,订单数,销售额,广告费,币种\n2026-12-13,\"Café-Nord\",A,0,\"3,240.50\",1,EUR\n2026-12-11,Café-Nord,\"X.2\",432,7715914,178.07,EUR\n2026-12-12,Café-Nord,C-1,235,\"1\", 703.07 ,EUR\n2026-12-11, Café-Nord ,C-1,348,515.5,4037590,EUR",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Café-Nord\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-13 | A | 0 | 3240.50 | 1.00 | 无订单 | 未知 | 未知 | EUR | 缺少成本\n2026-12-11 | X.2 | 432 | 7715914.00 | 178.07 | 0.41 | 未知 | 未知 | EUR | 缺少成本\n2026-12-12 | C-1 | 235 | 1.00 | 703.07 | 2.99 | 未知 | 未知 | EUR | 缺少成本\n2026-12-11 | C-1 | 348 | 515.50 | 4037590.00 | 11602.27 | 未知 | 未知 | EUR | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 40",
+  "sales": "Date,\"shop\",SKU,orders,revenue,ad spend,\"currency\"\n\"2026-12-10\",Shop 2,C-1,160, 73499 ,2674896.99,USD",
+  "costs": "\"date\",shop,sku,\"cost\" ,\"currency\"\n2026-12-10,Shop 2,C-1,8.50,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | C-1 | 160 | 73499.00 | 2674896.99 | 16718.11 | 8.50 | -2601406.49 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 41",
+  "sales": "date,shop,sku,orders,sales,ads,currency,\"备注\"\n2026-12-11,店_1, B ,476,808.99,\"9,334,537.99\",cny,\"two\nlines\" \n2026-12-10,\"店_1\",C-1,\"8\",832,7115785.07,cny,\"two\nlines\" \n2026-12-10,店_1,A, 300 ,1658702.5,7,cny,\"two\nlines\" ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 店_1\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | B | 476 | 808.99 | 9334537.99 | 19610.37 | unknown | unknown | CNY | cost missing\n2026-12-10 | C-1 | 8 | 832.00 | 7115785.07 | 889473.13 | unknown | unknown | CNY | cost missing\n2026-12-10 | A | 300 | 1658702.50 | 7.00 | 0.02 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 42",
+  "sales": "Date,store,sku,orders,sales,ads,\"currency\",total cost\r\n 2026-12-11 ,北岸店,sku_9,333,52.07,63457.99,cny,11200.50\r\n2026-12-10,北岸店,X.2, 155 ,3228021,\"3,159,136.5\",cny,\r\n\"2026-12-13\",北岸店,B,256,1287685.99,8.99,cny,715\r\n2026-12-11,\"北岸店\",C-1,495,11563,4,cny,4",
+  "costs": " date ,\"shop\" ,sku,cost,currency\r\n2026-12-10,北岸店, X.2 , 47163 ,CNY\r\n2026-12-09,北岸店,\"B\",\"9.99\",CNY\r\n2026-12-11, 北岸店 ,C-1,79644,GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | sku_9 | 333 | 52.07 | 63457.99 | 190.56 | 11200.50 | -74606.42 | CNY | \n2026-12-10 | X.2 | 155 | 3228021.00 | 3159136.50 | 20381.53 | 47163.00 | 21721.50 | CNY | \n2026-12-13 | B | 256 | 1287685.99 | 8.99 | 0.04 | 715.00 | 1286962.00 | CNY | \n2026-12-11 | C-1 | 495 | 11563.00 | 4.00 | 0.01 | 4.00 | 11555.00 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 43",
+  "sales": "Date\tshop\t sku \torders\trevenue\tad spend\tcurrency\n2026-12-12\tShop 2\tsku_9\t\"35\"\t0.5\t512.99\tEUR\n\"2026-12-12\"\tShop 2\tA\t283\t2.50\t1.07\tEUR\n 2026-12-10 \tShop 2\tB\t417\t37785\t\"910.07\"\tEUR",
+  "costs": "date\t shop \tsku\tcost\tcurrency\n2026-12-12\tShop 2\tsku_9\t164.5\tGBP\n2026-12-12\tShop 2\tA\t 4222652.50 \tEUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | sku_9 | 35 | 0.50 | 512.99 | 14.66 | unknown | unknown | EUR | cost is in GBP\n2026-12-12 | A | 283 | 2.50 | 1.07 | 0.00 | 4222652.50 | -4222651.07 | EUR | \n2026-12-10 | B | 417 | 37785.00 | 910.07 | 2.18 | unknown | unknown | EUR | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 44",
+  "sales": "Date,store,SKU,orders,revenue,ads,currency\r\n2026-12-13,Café-Nord,X.2,379,4282566,2,EUR\r\n2026-12-12,Café-Nord,\"C-1\",289,9971856,3904005.5,EUR\r\n2026-12-13,Café-Nord,B,\"246\" ,\"310.5\",1.07,EUR\r\n2026-12-12,\"Café-Nord\",B,154,3,204109,EUR\r\n",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | X.2 | 379 | 4282566.00 | 2.00 | 0.01 | unknown | unknown | EUR | cost missing\n2026-12-12 | C-1 | 289 | 9971856.00 | 3904005.50 | 13508.67 | unknown | unknown | EUR | cost missing\n2026-12-13 | B | 246 | 310.50 | 1.07 | 0.00 | unknown | unknown | EUR | cost missing\n2026-12-12 | B | 154 | 3.00 | 204109.00 | 1325.38 | unknown | unknown | EUR | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 45",
+  "sales": "Date,shop,sku,orders,revenue,ad spend,currency\r\n2026-12-13,Café-Nord,X.2,0,\"5\", 4686453 ,cny\r\n2026-12-13,Café-Nord,A,\"367\" ,44377.5,590.50,cny\r\n2026-12-13,Café-Nord,\"sku_9\",44,3753.99,\"9,344,361.50\" ,cny",
+  "costs": "date,shop, sku ,\"cost\", currency \r\n2026-12-13,Café-Nord,X.2,\"3.5\" ,CNY\r\n2026-12-13,Café-Nord,\"A\",8846081.99,CNY\r\n\"2026-12-13\",\"Café-Nord\",sku_9,3624056, CNY ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | X.2 | 0 | 5.00 | 4686453.00 | no orders | 3.50 | -4686451.50 | CNY | \n2026-12-13 | A | 367 | 44377.50 | 590.50 | 1.61 | 8846081.99 | -8802294.99 | CNY | \n2026-12-13 | sku_9 | 44 | 3753.99 | 9344361.50 | 212371.85 | 3624056.00 | -12964663.51 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 46",
+  "sales": " 日期 ,店铺,商品编码,订单数,销售额,广告费,币种\n2026-12-11,Café-Nord, A ,116,357.07,\"2753439.07\",USD\n 2026-12-11 ,Café-Nord, sku_9 ,21,\"89,705.07\",7.07,USD\n2026-12-12,\"Café-Nord\",C-1,85,\"8\",6.5,USD",
+  "costs": "日期,店铺,商品编码,成本,币种\n 2026-12-11 ,Café-Nord,A,7416644.5,USD\n2026-12-09, Café-Nord ,sku_9,206588.99,USD\n2026-12-12,Café-Nord,C-1,\"342\",GBP",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Café-Nord\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-11 | A | 116 | 357.07 | 2753439.07 | 23736.54 | 7416644.50 | -10169726.50 | USD | \n2026-12-11 | sku_9 | 21 | 89705.07 | 7.07 | 0.34 | 未知 | 未知 | USD | 成本是 2026-12-09 的，日期不符\n2026-12-12 | C-1 | 85 | 8.00 | 6.50 | 0.08 | 未知 | 未知 | USD | 成本币种是 GBP，不一致\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 47",
+  "sales": "Date,store,SKU,\"orders\",revenue,ads,currency\r\n2026-12-11,\"Demo\",X.2,\"178\" ,\"6,637,854.5\" ,2,EUR",
+  "costs": "\"date\",shop,sku,cost,currency\r\n 2026-12-11 ,Demo,X.2,\"9,078,561\",EUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | X.2 | 178 | 6637854.50 | 2.00 | 0.01 | 9078561.00 | -2440708.50 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 48",
+  "sales": "Date,store,sku,orders,\"sales\" ,ad spend,\"currency\",cost, 备注 \r\n 2026-12-10 , 北岸店 ,B,\"189\",8,65749,USD,934,\r\n\"2026-12-11\" ,北岸店,X.2,145,189,82616,USD,9171921.50,\"late, see \"\"memo\"\"\"\r\n 2026-12-12 , 北岸店 ,X.2,405,881,2683314.5,USD,472.99,\r\n2026-12-10,北岸店,sku_9,28,8,1706900,\"USD\",,\"two\nlines\"\r\n2026-12-13,北岸店,A,244,2.07,4682089.07, USD , 2.50 ,\"late, see \"\"memo\"\"\" \r\n",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | B | 189 | 8.00 | 65749.00 | 347.88 | 934.00 | -66675.00 | USD | \n2026-12-11 | X.2 | 145 | 189.00 | 82616.00 | 569.77 | 9171921.50 | -9254348.50 | USD | \n2026-12-12 | X.2 | 405 | 881.00 | 2683314.50 | 6625.47 | 472.99 | -2682906.49 | USD | \n2026-12-10 | sku_9 | 28 | 8.00 | 1706900.00 | 60960.71 | unknown | unknown | USD | cost missing\n2026-12-13 | A | 244 | 2.07 | 4682089.07 | 19188.89 | 2.50 | -4682089.50 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 49",
+  "sales": "Date,\"store\",sku,orders,revenue,ad spend,currency\r\n2026-12-13,北岸店,B,166,527.50, 54967.5 , USD \r\n2026-12-11,北岸店,B,482,5.99,33075,USD\r\n2026-12-12,北岸店,X.2,0,720.50,\"514\", USD \r\n2026-12-12,北岸店,C-1,\"0\", 6 ,\"2,085,239\", USD \r\n\"2026-12-13\" ,北岸店,A,6,1234.50,4773442,\"USD\"\r\n",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | B | 166 | 527.50 | 54967.50 | 331.13 | unknown | unknown | USD | cost missing\n2026-12-11 | B | 482 | 5.99 | 33075.00 | 68.62 | unknown | unknown | USD | cost missing\n2026-12-12 | X.2 | 0 | 720.50 | 514.00 | no orders | unknown | unknown | USD | cost missing\n2026-12-12 | C-1 | 0 | 6.00 | 2085239.00 | no orders | unknown | unknown | USD | cost missing\n2026-12-13 | A | 6 | 1234.50 | 4773442.00 | 795573.67 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 50",
+  "sales": "\"date\" \tshop\tsku\t orders \trevenue\t\"ads\"\tcurrency\ttotal cost\r\n 2026-12-13 \t店_1\t\"C-1\"\t0\t77596\t80,044.07\t\"USD\" \t\"\"\r\n 2026-12-11 \t店_1\tsku_9\t427\t6.50\t2,525,651.07\tUSD\t 690 \r\n2026-12-10\t店_1\tB\t 395 \t6,880,724.5\t3.50\tUSD\t8.50",
+  "costs": "\"date\"\tshop\tsku\tcost\tcurrency\r\n2026-12-13\t店_1\t C-1 \t483\tUSD\r\n 2026-12-11 \t 店_1 \t\"sku_9\"\t6.07\t\"USD\" \r\n 2026-12-10 \t 店_1 \t B \t 4324053.07 \tUSD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 店_1\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | C-1 | 0 | 77596.00 | 80044.07 | no orders | 483.00 | -2931.07 | USD | \n2026-12-11 | sku_9 | 427 | 6.50 | 2525651.07 | 5914.87 | 690.00 | -2526334.57 | USD | \n2026-12-10 | B | 395 | 6880724.50 | 3.50 | 0.01 | 8.50 | 6880712.50 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 51",
+  "sales": "Date\tstore\tSKU\torders\t\"revenue\"\tad spend\tcurrency\ttotal cost\t备注\r\n\"2026-12-13\"\t\"北岸店\"\tC-1\t238\t98244.50\t3\tcny\t352\t\"late, see \"\"memo\"\"\" \r\n\"2026-12-12\"\t北岸店\tC-1\t\"269\" \t54172\t1.07\tcny\t\t\r\n2026-12-11\t北岸店\tB\t 288 \t21147.50\t\"68390.07\"\t\"cny\"\t739.99\t\"late, see \"\"memo\"\"\"\r\n",
+  "costs": "date\tshop\tsku\tcost\tcurrency\r\n2026-12-12\t北岸店\tC-1\t90774.50\tCNY",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | C-1 | 238 | 98244.50 | 3.00 | 0.01 | 352.00 | 97889.50 | CNY | \n2026-12-12 | C-1 | 269 | 54172.00 | 1.07 | 0.00 | 90774.50 | -36603.57 | CNY | \n2026-12-11 | B | 288 | 21147.50 | 68390.07 | 237.47 | 739.99 | -47982.56 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 52",
+  "sales": "日期,店铺,商品编码,订单数,销售额, 广告费 ,币种, 备注 \r\n2026-12-10,店_1,A,315,6,\"8921558.07\",EUR,\"late, see \"\"memo\"\"\"\r\n2026-12-12,店_1,sku_9,67,577.50,3379559,EUR,ok\r\n2026-12-10,店_1,\"X.2\",0, 50801.5 ,\"8877566\",EUR,ok\r\n2026-12-12,店_1,A, 420 ,\"1,837,356.5\", 6505551.99 ,EUR,ok",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：店_1\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-10 | A | 315 | 6.00 | 8921558.07 | 28322.41 | 未知 | 未知 | EUR | 缺少成本\n2026-12-12 | sku_9 | 67 | 577.50 | 3379559.00 | 50441.18 | 未知 | 未知 | EUR | 缺少成本\n2026-12-10 | X.2 | 0 | 50801.50 | 8877566.00 | 无订单 | 未知 | 未知 | EUR | 缺少成本\n2026-12-12 | A | 420 | 1837356.50 | 6505551.99 | 15489.41 | 未知 | 未知 | EUR | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 53",
+  "sales": "\"Date\" ,store,SKU,orders,revenue,ads,currency\n2026-12-12,\"北岸店\" ,B,280,1337113,\"627.99\" ,USD\n2026-12-12,北岸店,A,499,711676,533.50, USD \n2026-12-10,北岸店,sku_9,92,\"22015.5\",\"67728.99\",\"USD\"\n2026-12-13,\"北岸店\",sku_9,0,1,\"4,097,471.50\",USD",
+  "costs": "date, shop ,sku,cost,currency\n2026-12-12,北岸店,B,\"87,381\", USD \n2026-12-12,北岸店,A,\"39,026.50\",USD\n2026-12-10,北岸店,sku_9,73,GBP\n2026-12-13,北岸店,sku_9,960.07,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | B | 280 | 1337113.00 | 627.99 | 2.24 | 87381.00 | 1249104.01 | USD | \n2026-12-12 | A | 499 | 711676.00 | 533.50 | 1.07 | 39026.50 | 672116.00 | USD | \n2026-12-10 | sku_9 | 92 | 22015.50 | 67728.99 | 736.18 | unknown | unknown | USD | cost is in GBP\n2026-12-13 | sku_9 | 0 | 1.00 | 4097471.50 | no orders | 960.07 | -4098430.57 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 54",
+  "sales": " 日期 ,店铺, 商品编码 , 订单数 ,销售额,\"广告费\",\"币种\" ,成本\r\n2026-12-13,Demo,\"C-1\", 169 ,\"91,830\",1453825.50,\"USD\" ,\"\"\r\n2026-12-13,Demo,sku_9,492,469.50,8.5,USD,230\r\n2026-12-12,Demo,sku_9,21,721.99,69052.5,USD,\"\" \r\n2026-12-11,\"Demo\",\"sku_9\",279,3.5, 95819 ,USD,\"9,081,101.07\"",
+  "costs": "日期, 店铺 ,商品编码,成本,币种\r\n2026-12-09,Demo, C-1 , 7.5 , GBP \r\n2026-12-13,Demo,sku_9,\"959\",USD\r\n2026-12-11,Demo,\"sku_9\",399.50,USD",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Demo\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-13 | C-1 | 169 | 91830.00 | 1453825.50 | 8602.52 | 未知 | 未知 | USD | 成本是 2026-12-09 的，日期不符\n2026-12-13 | sku_9 | 492 | 469.50 | 8.50 | 0.02 | 230.00 | 231.00 | USD | \n2026-12-12 | sku_9 | 21 | 721.99 | 69052.50 | 3288.21 | 未知 | 未知 | USD | 成本是 2026-12-13 的，日期不符\n2026-12-11 | sku_9 | 279 | 3.50 | 95819.00 | 343.44 | 9081101.07 | -9176916.57 | USD | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 55",
+  "sales": "\"日期\",店铺,商品编码,订单数,销售额,广告费,币种\n2026-12-13,\"店_1\",C-1,383,\"2305523\",0, USD \n2026-12-11,店_1, B ,350,1688671,\"90,991.50\",\"USD\"\n2026-12-12,店_1,C-1,12,2305851,\"1,051,281\" ,\"USD\"\n2026-12-12,店_1,X.2,311,8,43959.07,USD\n",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：店_1\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-13 | C-1 | 383 | 2305523.00 | 0.00 | 0.00 | 未知 | 未知 | USD | 缺少成本\n2026-12-11 | B | 350 | 1688671.00 | 90991.50 | 259.98 | 未知 | 未知 | USD | 缺少成本\n2026-12-12 | C-1 | 12 | 2305851.00 | 1051281.00 | 87606.75 | 未知 | 未知 | USD | 缺少成本\n2026-12-12 | X.2 | 311 | 8.00 | 43959.07 | 141.35 | 未知 | 未知 | USD | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 56",
+  "sales": "Date\tshop\t\"sku\"\torders\trevenue\t\"ad spend\"\tcurrency\r\n2026-12-12\tShop 2\tB\t14\t\"25392.99\"\t\"14.50\"\tcny\r\n2026-12-12\tShop 2\t\"X.2\"\t394\t855\t\"29510.5\"\tcny\r\n2026-12-11\t\"Shop 2\"\tB\t62\t35923\t23,772.5\tcny",
+  "costs": "date\tshop\tsku\tcost\tcurrency\r\n2026-12-12\t\"Shop 2\" \tB\t\"76160.07\"\t\"CNY\"\r\n2026-12-12\tShop 2\tX.2\t5674682\tCNY\r\n\"2026-12-11\"\tShop 2\tB\t4\tGBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | B | 14 | 25392.99 | 14.50 | 1.04 | 76160.07 | -50781.58 | CNY | \n2026-12-12 | X.2 | 394 | 855.00 | 29510.50 | 74.90 | 5674682.00 | -5703337.50 | CNY | \n2026-12-11 | B | 62 | 35923.00 | 23772.50 | 383.43 | unknown | unknown | CNY | cost is in GBP\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 57",
+  "sales": "date,shop,sku, orders ,sales,ad spend,currency,备注\r\n\"2026-12-10\",Demo,A, 409 ,\"6,330,575.50\",\"971.07\" ,\"USD\",\r\n2026-12-13,\"Demo\",X.2,28,\"3683765.99\",14249.5,USD,ok\r\n2026-12-10,Demo,sku_9,427,4.07,\"4652486.07\",USD,\"late, see \"\"memo\"\"\"\r\n2026-12-13,\"Demo\", sku_9 ,338,6,\"61,135.5\",\"USD\",\"two\nlines\"",
+  "costs": "\"date\",shop,sku,\"cost\",currency\r\n2026-12-13,Demo,sku_9,59612.99,\"USD\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | A | 409 | 6330575.50 | 971.07 | 2.37 | unknown | unknown | USD | cost missing\n2026-12-13 | X.2 | 28 | 3683765.99 | 14249.50 | 508.91 | unknown | unknown | USD | cost missing\n2026-12-10 | sku_9 | 427 | 4.07 | 4652486.07 | 10895.75 | unknown | unknown | USD | cost is for 2026-12-13, not this date\n2026-12-13 | sku_9 | 338 | 6.00 | 61135.50 | 180.87 | 59612.99 | -120742.49 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 58",
+  "sales": "date\tstore\t\"SKU\"\torders\tsales\tad spend\tcurrency\n2026-12-12\tCafé-Nord\tX.2\t277\t541.07\t 1436550 \tcny\n",
+  "costs": "date\t\"shop\" \tsku\t cost \tcurrency\n2026-12-12\t\"Café-Nord\"\tX.2\t418.99\tCNY",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | X.2 | 277 | 541.07 | 1436550.00 | 5186.10 | 418.99 | -1436427.92 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 59",
+  "sales": " Date ,shop,SKU,orders,sales,ads, currency \n\"2026-12-12\",Shop 2,\"X.2\" ,108,946.50,51927.07,EUR",
+  "costs": "date,shop,sku,cost, currency \n2026-12-12,Shop 2,X.2, 310 ,EUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | X.2 | 108 | 946.50 | 51927.07 | 480.81 | 310.00 | -51290.57 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 60",
+  "sales": "\"date\",store,SKU,orders,\"revenue\" , ads ,currency\r\n2026-12-10,Demo,sku_9,336,3.99,3.50,USD\r\n2026-12-11,Demo,sku_9,472,\"957.99\",7,\"USD\"\r\n2026-12-10,Demo,B,\"275\",606.5,5.50,USD\r\n2026-12-13,Demo,X.2,\"218\",768,\"8,331,968\",USD\r\n2026-12-11,\"Demo\", B , 14 ,1200434.50,280,USD",
+  "costs": "date,shop,sku,\"cost\" ,currency\r\n2026-12-10,Demo,B,3,\"USD\"\r\n2026-12-09,Demo,X.2,\"34,401\",USD\r\n2026-12-11,Demo, B ,3982499,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | sku_9 | 336 | 3.99 | 3.50 | 0.01 | unknown | unknown | USD | cost missing\n2026-12-11 | sku_9 | 472 | 957.99 | 7.00 | 0.01 | unknown | unknown | USD | cost missing\n2026-12-10 | B | 275 | 606.50 | 5.50 | 0.02 | 3.00 | 598.00 | USD | \n2026-12-13 | X.2 | 218 | 768.00 | 8331968.00 | 38220.04 | unknown | unknown | USD | cost is for 2026-12-09, not this date\n2026-12-11 | B | 14 | 1200434.50 | 280.00 | 20.00 | 3982499.00 | -2782344.50 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 61",
+  "sales": "日期,\"店铺\",商品编码,订单数, 销售额 ,广告费,币种,成本\r\n2026-12-11,\"北岸店\",A,30,7,26739.07,EUR,0\r\n\"2026-12-12\",\"北岸店\",B,293,498.5,40053.07, EUR ,\r\n2026-12-11,北岸店,\"sku_9\",49,4452491.99,0,EUR,\"\"\r\n2026-12-12,北岸店,\"X.2\",433,5.50,4217701,EUR, 348 \r\n\"2026-12-11\" ,北岸店,X.2,0,761,26.5,EUR,351\r\n",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：北岸店\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-11 | A | 30 | 7.00 | 26739.07 | 891.30 | 0.00 | -26732.07 | EUR | \n2026-12-12 | B | 293 | 498.50 | 40053.07 | 136.70 | 未知 | 未知 | EUR | 缺少成本\n2026-12-11 | sku_9 | 49 | 4452491.99 | 0.00 | 0.00 | 未知 | 未知 | EUR | 缺少成本\n2026-12-12 | X.2 | 433 | 5.50 | 4217701.00 | 9740.65 | 348.00 | -4218043.50 | EUR | \n2026-12-11 | X.2 | 0 | 761.00 | 26.50 | 无订单 | 351.00 | 383.50 | EUR | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 62",
+  "sales": "日期, 店铺 ,\"商品编码\" ,订单数,销售额,广告费,币种,成本,note\r2026-12-10,Café-Nord,sku_9,71,78250.5,\"59,344\" , EUR ,,\r2026-12-13,\"Café-Nord\" ,B,370,\"289.99\",\"22,700.50\",EUR,\"537.5\",\"late, see \"\"memo\"\"\"\r2026-12-10, Café-Nord ,X.2,76,302.5,576.99,\"EUR\",\"15,380\",\"ok\" ",
+  "costs": "日期,店铺,\"商品编码\",成本, 币种 \r\"2026-12-10\",Café-Nord,sku_9,45027,EUR\r2026-12-10,Café-Nord,\"X.2\", 58 ,EUR",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Café-Nord\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-10 | sku_9 | 71 | 78250.50 | 59344.00 | 835.83 | 45027.00 | -26120.50 | EUR | \n2026-12-13 | B | 370 | 289.99 | 22700.50 | 61.35 | 537.50 | -22948.01 | EUR | \n2026-12-10 | X.2 | 76 | 302.50 | 576.99 | 7.59 | 15380.00 | -15654.49 | EUR | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 63",
+  "sales": "\"日期\"\t店铺\t商品编码\t订单数\t\"销售额\"\t广告费\t\"币种\"\r\n2026-12-10\t\"店_1\"\t\"sku_9\"\t128\t2.5\t5.07\tEUR\r\n 2026-12-13 \t店_1\tA\t0\t 48,731.99 \t113.99\tEUR\r\n2026-12-11\t店_1\t\"B\"\t101\t7.07\t 7.5 \tEUR\r\n2026-12-12\t店_1\t A \t75\t939.99\t 3.99 \t\"EUR\" \r\n",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：店_1\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-10 | sku_9 | 128 | 2.50 | 5.07 | 0.04 | 未知 | 未知 | EUR | 缺少成本\n2026-12-13 | A | 0 | 48731.99 | 113.99 | 无订单 | 未知 | 未知 | EUR | 缺少成本\n2026-12-11 | B | 101 | 7.07 | 7.50 | 0.07 | 未知 | 未知 | EUR | 缺少成本\n2026-12-12 | A | 75 | 939.99 | 3.99 | 0.05 | 未知 | 未知 | EUR | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 64",
+  "sales": "Date,store,SKU,\"orders\" ,sales,ads,currency\r\n2026-12-13,\"Shop 2\",X.2,431,3,82.50,\"USD\"\r\n2026-12-13,Shop 2,sku_9,158,\"70,416.5\" ,4,\"USD\"\r\n2026-12-11,\"Shop 2\",B,\"0\" , 1442484.99 ,909.50,USD\r\n",
+  "costs": "date, shop ,sku,cost,currency\r\n2026-12-13,Shop 2,X.2,810,GBP\r\n2026-12-13,Shop 2,sku_9,462,USD\r\n2026-12-13,Shop 2,X.2,\"810\",GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | X.2 | 431 | 3.00 | 82.50 | 0.19 | unknown | unknown | USD | cost listed twice\n2026-12-13 | sku_9 | 158 | 70416.50 | 4.00 | 0.03 | 462.00 | 69950.50 | USD | \n2026-12-11 | B | 0 | 1442484.99 | 909.50 | no orders | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 65",
+  "sales": "\"date\",store,sku,\"orders\" ,revenue,ad spend,currency,cost\n2026-12-11,Café-Nord,A, 0 ,8531.5,\"1\",cny,  \n2026-12-13,Café-Nord,B,3,\"6.5\",67341.99, cny , 6.07 \n 2026-12-12 ,Café-Nord,C-1,5,4.5, 0.07 ,cny,\n2026-12-10,Café-Nord,X.2,\"51\",4.07, 8 ,cny,\n2026-12-12,Café-Nord, A ,0,4.50,640.07,cny,0\n",
+  "costs": "date,shop,sku,cost,currency\n2026-12-11,Café-Nord,A,0,\"CNY\"\n\"2026-12-13\",\"Café-Nord\",B,\"9,280,201\", CNY \n2026-12-12,Café-Nord,C-1,5.5,CNY\n2026-12-10,Café-Nord,X.2,4.99,GBP\n2026-12-12, Café-Nord ,A,7788991.50,CNY",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | A | 0 | 8531.50 | 1.00 | no orders | 0.00 | 8530.50 | CNY | \n2026-12-13 | B | 3 | 6.50 | 67341.99 | 22447.33 | 6.07 | -67341.56 | CNY | \n2026-12-12 | C-1 | 5 | 4.50 | 0.07 | 0.01 | 5.50 | -1.07 | CNY | \n2026-12-10 | X.2 | 51 | 4.07 | 8.00 | 0.16 | unknown | unknown | CNY | cost is in GBP\n2026-12-12 | A | 0 | 4.50 | 640.07 | no orders | 0.00 | -635.57 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 66",
+  "sales": "\"date\",store,SKU, orders ,\"revenue\" ,ads,currency,\"cost\", note \r\n2026-12-10,北岸店,C-1,390,8082.99,5,EUR,5994045.99,\"two\nlines\"\r\n2026-12-10,北岸店,A,1,5402266,\"4,885,892\" ,EUR,8803498.99,ok\r\n2026-12-11,北岸店,B,0,81962.99,7.5,EUR,0,\"two\nlines\"\r\n2026-12-10,北岸店,B,\"387\" ,693.5,9,EUR,\"65955.99\",\"late, see \"\"memo\"\"\"\r\n2026-12-13, 北岸店 ,C-1,186,\"91,136\",25648,EUR,  ,\r\n2026-12-10,北岸店,sku_9,29,\"2,177,208.99\",58300.07,EUR,3,\"late, see \"\"memo\"\"\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | C-1 | 390 | 8082.99 | 5.00 | 0.01 | 5994045.99 | -5985968.00 | EUR | \n2026-12-10 | A | 1 | 5402266.00 | 4885892.00 | 4885892.00 | 8803498.99 | -8287124.99 | EUR | \n2026-12-11 | B | 0 | 81962.99 | 7.50 | no orders | 0.00 | 81955.49 | EUR | \n2026-12-10 | B | 387 | 693.50 | 9.00 | 0.02 | 65955.99 | -65271.49 | EUR | \n2026-12-13 | C-1 | 186 | 91136.00 | 25648.00 | 137.89 | unknown | unknown | EUR | cost missing\n2026-12-10 | sku_9 | 29 | 2177208.99 | 58300.07 | 2010.35 | 3.00 | 2118905.92 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 67",
+  "sales": "date, store ,\"SKU\" ,orders,\"revenue\",ads,currency\r\n2026-12-11,Demo,A,224,0.99,983.5,cny\r\n2026-12-10,Demo,X.2,84,671.99,\"54,141.07\" ,cny\r\n2026-12-12,Demo, sku_9 , 465 ,255, 8385384.07 ,cny\r\n2026-12-13,Demo,C-1,0,8.5,54028.07,cny\r\n",
+  "costs": "\"date\",\"shop\",sku,cost,currency\r\n\"2026-12-11\",\"Demo\",A,5732817.07,GBP\r\n2026-12-10,Demo,X.2,8,CNY\r\n2026-12-09,Demo,sku_9,9610629.07,\"CNY\"\r\n 2026-12-09 ,Demo,C-1,828.07,CNY\r\n2026-12-11,Demo,A,5732817.07,GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | A | 224 | 0.99 | 983.50 | 4.39 | unknown | unknown | CNY | cost listed twice\n2026-12-10 | X.2 | 84 | 671.99 | 54141.07 | 644.54 | 8.00 | -53477.08 | CNY | \n2026-12-12 | sku_9 | 465 | 255.00 | 8385384.07 | 18033.08 | unknown | unknown | CNY | cost is for 2026-12-09, not this date\n2026-12-13 | C-1 | 0 | 8.50 | 54028.07 | no orders | unknown | unknown | CNY | cost is for 2026-12-09, not this date\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 68",
+  "sales": "Date,shop,sku,orders,\"revenue\",ad spend,currency\r\n2026-12-10,Demo,\"X.2\",37,139.99,\"66,998.99\", EUR \r\n2026-12-11,Demo,A,0,71,405.5,EUR\r\n2026-12-10,Demo,\"A\" ,344, 4189658.07 ,\"322.50\",EUR\r\n\"2026-12-11\",Demo,\"sku_9\" , 0 ,450.07,442,EUR\r\n2026-12-11,Demo,B,227,7203226.5,8.99,EUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | X.2 | 37 | 139.99 | 66998.99 | 1810.78 | unknown | unknown | EUR | cost missing\n2026-12-11 | A | 0 | 71.00 | 405.50 | no orders | unknown | unknown | EUR | cost missing\n2026-12-10 | A | 344 | 4189658.07 | 322.50 | 0.94 | unknown | unknown | EUR | cost missing\n2026-12-11 | sku_9 | 0 | 450.07 | 442.00 | no orders | unknown | unknown | EUR | cost missing\n2026-12-11 | B | 227 | 7203226.50 | 8.99 | 0.04 | unknown | unknown | EUR | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 69",
+  "sales": "Date,store, SKU ,\"orders\",sales,ad spend,currency,total cost\r2026-12-13,Shop 2,C-1,44,282553.99,\"870.5\",EUR,\"\"\r2026-12-13,Shop 2,X.2,66,833.07,132.50,EUR,61120.50\r\"2026-12-10\",Shop 2,sku_9,86,9.5,1346038.99, EUR ,\"55,238.5\"\r2026-12-11,Shop 2,sku_9,61,\"50,849.07\",64595.5,EUR,9376656.99\r2026-12-11,Shop 2,B,214,4.07,298.99,EUR,\"965.99\"",
+  "costs": "date,shop,sku,cost, currency \r\"2026-12-13\",Shop 2,C-1,892.5,EUR\r2026-12-13,Shop 2,X.2,0,EUR\r 2026-12-10 , Shop 2 ,\"sku_9\",8.99,\"EUR\"\r2026-12-11,Shop 2,sku_9,1.5,EUR\r\"2026-12-11\",\"Shop 2\",B,\"2\",GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | C-1 | 44 | 282553.99 | 870.50 | 19.78 | 892.50 | 280790.99 | EUR | \n2026-12-13 | X.2 | 66 | 833.07 | 132.50 | 2.01 | 61120.50 | -60419.93 | EUR | \n2026-12-10 | sku_9 | 86 | 9.50 | 1346038.99 | 15651.62 | 55238.50 | -1401267.99 | EUR | \n2026-12-11 | sku_9 | 61 | 50849.07 | 64595.50 | 1058.94 | 9376656.99 | -9390403.42 | EUR | \n2026-12-11 | B | 214 | 4.07 | 298.99 | 1.40 | 965.99 | -1260.91 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 70",
+  "sales": "Date,\"shop\",sku,orders,sales,ads, currency ,cost,note\r\n2026-12-10,Shop 2, sku_9 ,\"259\",\"312.50\",\"94.07\",USD,407.5,\r\n",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-10 | sku_9 | 259 | 312.50 | 94.07 | 0.36 | 407.50 | -189.07 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 71",
+  "sales": "date\t\"shop\"\tSKU\torders\t\"sales\"\tad spend\tcurrency\t cost \r\n\"2026-12-11\"\tCafé-Nord\tX.2\t494\t217.99\t920,053.07\tcny\t\"7.07\" ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | X.2 | 494 | 217.99 | 920053.07 | 1862.46 | 7.07 | -919842.15 | CNY | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 72",
+  "sales": "date,store,SKU,orders,sales,ad spend,currency,total cost,note\r\n2026-12-12,\"北岸店\",A,0,281.07,4420.5,USD,4858848.07,\r\n2026-12-11,北岸店,\"sku_9\" , 447 ,45,\"8,888,407.50\",USD,0,\r\n2026-12-13,北岸店,X.2, 151 ,\"41,560\",\"8,770,014.99\",\"USD\",2911,\"\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 北岸店\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | A | 0 | 281.07 | 4420.50 | no orders | 4858848.07 | -4862987.50 | USD | \n2026-12-11 | sku_9 | 447 | 45.00 | 8888407.50 | 19884.58 | 0.00 | -8888362.50 | USD | \n2026-12-13 | X.2 | 151 | 41560.00 | 8770014.99 | 58079.57 | 2911.00 | -8731365.99 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 73",
+  "sales": "日期\t店铺\t商品编码\t\"订单数\"\t销售额\t广告费\t币种\r\n\"2026-12-11\"\tCafé-Nord\tsku_9\t446\t 30 \t\"4,415.99\"\t\"cny\" \r\n\"2026-12-13\"\tCafé-Nord\tX.2\t334\t0\t36.5\tcny\r\n2026-12-13\tCafé-Nord\tB\t335\t533\t\"56,581.99\" \t\"cny\"\r\n2026-12-13\tCafé-Nord\tsku_9\t446\t4\t916\tcny\r\n2026-12-12\t\"Café-Nord\"\tA\t371\t 65977 \t24266.07\tcny",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Café-Nord\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-11 | sku_9 | 446 | 30.00 | 4415.99 | 9.90 | 未知 | 未知 | CNY | 缺少成本\n2026-12-13 | X.2 | 334 | 0.00 | 36.50 | 0.11 | 未知 | 未知 | CNY | 缺少成本\n2026-12-13 | B | 335 | 533.00 | 56581.99 | 168.90 | 未知 | 未知 | CNY | 缺少成本\n2026-12-13 | sku_9 | 446 | 4.00 | 916.00 | 2.05 | 未知 | 未知 | CNY | 缺少成本\n2026-12-12 | A | 371 | 65977.00 | 24266.07 | 65.41 | 未知 | 未知 | CNY | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 74",
+  "sales": "\"Date\"\t store \tsku\torders\trevenue\tads\tcurrency\n2026-12-12\t店_1\tC-1\t94\t5,150,316.50\t131.07\tEUR\n2026-12-11\t\"店_1\" \tsku_9\t0\t2824507.07\t9261\tEUR\n2026-12-12\t店_1\t A \t430\t856\t7920564.50\tEUR",
+  "costs": " date \tshop\tsku\tcost\tcurrency\n2026-12-12\t店_1\tC-1\t 97883.07 \tEUR\n 2026-12-11 \t店_1\tsku_9\t353.50\tEUR\n2026-12-09\t店_1\tA\t68,157\tEUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 店_1\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | C-1 | 94 | 5150316.50 | 131.07 | 1.39 | 97883.07 | 5052302.36 | EUR | \n2026-12-11 | sku_9 | 0 | 2824507.07 | 9261.00 | no orders | 353.50 | 2814892.57 | EUR | \n2026-12-12 | A | 430 | 856.00 | 7920564.50 | 18419.92 | unknown | unknown | EUR | cost is for 2026-12-09, not this date\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 75",
+  "sales": " 日期 ,店铺,商品编码,订单数,销售额,广告费,币种,成本\r\n2026-12-11, 店_1 ,A,419,2.07,\"85,287.5\",cny,6.07\r\n2026-12-11,店_1,X.2,70,51.07,\"7,060,649\",cny,",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：店_1\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-11 | A | 419 | 2.07 | 85287.50 | 203.55 | 6.07 | -85291.50 | CNY | \n2026-12-11 | X.2 | 70 | 51.07 | 7060649.00 | 100866.41 | 未知 | 未知 | CNY | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 76",
+  "sales": "\"日期\", 店铺 ,商品编码,订单数,销售额,广告费,币种\r\n2026-12-11,Café-Nord, A ,344,3576174.50,15030.50,\"cny\" \r\n2026-12-13,Café-Nord,\"sku_9\",0,2,\"2\",cny\r\n2026-12-13,Café-Nord,X.2,\"423\" ,734.50,8376722.5,cny\r\n2026-12-11, Café-Nord ,C-1,50,4090936,380.50, cny \r\n2026-12-10,\"Café-Nord\",X.2,366,0.99,620839,cny",
+  "costs": "日期,店铺,商品编码,成本,币种\r\n 2026-12-13 ,\"Café-Nord\",sku_9, 89392.5 ,CNY\r\n2026-12-13,Café-Nord,X.2,36915,CNY\r\n2026-12-11,Café-Nord,C-1,79.07,GBP\r\n\"2026-12-10\",Café-Nord,X.2,\"8,859,555.50\",CNY",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Café-Nord\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-11 | A | 344 | 3576174.50 | 15030.50 | 43.69 | 未知 | 未知 | CNY | 缺少成本\n2026-12-13 | sku_9 | 0 | 2.00 | 2.00 | 无订单 | 89392.50 | -89392.50 | CNY | \n2026-12-13 | X.2 | 423 | 734.50 | 8376722.50 | 19803.13 | 36915.00 | -8412903.00 | CNY | \n2026-12-11 | C-1 | 50 | 4090936.00 | 380.50 | 7.61 | 未知 | 未知 | CNY | 成本币种是 GBP，不一致\n2026-12-10 | X.2 | 366 | 0.99 | 620839.00 | 1696.28 | 8859555.50 | -9480393.51 | CNY | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 77",
+  "sales": "date,shop,SKU,\"orders\",sales,ad spend,currency\r2026-12-12,\"Shop 2\" ,X.2,\"4\",1.99,617.99,USD\r2026-12-11,\"Shop 2\" ,\"C-1\",80,6.99,\"8293054.07\", USD \r2026-12-10,\"Shop 2\",C-1,205,\"86,103.07\",620.99,USD\r2026-12-11,Shop 2,X.2,302,3,91800.07, USD ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | X.2 | 4 | 1.99 | 617.99 | 154.50 | unknown | unknown | USD | cost missing\n2026-12-11 | C-1 | 80 | 6.99 | 8293054.07 | 103663.18 | unknown | unknown | USD | cost missing\n2026-12-10 | C-1 | 205 | 86103.07 | 620.99 | 3.03 | unknown | unknown | USD | cost missing\n2026-12-11 | X.2 | 302 | 3.00 | 91800.07 | 303.97 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 78",
+  "sales": "Date,store,SKU,orders, sales ,ad spend,currency\r2026-12-12,Demo,C-1,243,549,61.07,USD\r2026-12-13,Demo,\"A\" ,83,30.5,8299834,USD\r2026-12-11,Demo,sku_9,152,278.07,391,\"USD\"\r\"2026-12-10\",Demo,A,469,\"7\",61025.07,USD\r2026-12-12,Demo,\"B\" ,309,5410.50,20031.07,USD\r2026-12-12,Demo,sku_9,140,\"7,004,053.5\" ,760928.5,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | C-1 | 243 | 549.00 | 61.07 | 0.25 | unknown | unknown | USD | cost missing\n2026-12-13 | A | 83 | 30.50 | 8299834.00 | 99998.00 | unknown | unknown | USD | cost missing\n2026-12-11 | sku_9 | 152 | 278.07 | 391.00 | 2.57 | unknown | unknown | USD | cost missing\n2026-12-10 | A | 469 | 7.00 | 61025.07 | 130.12 | unknown | unknown | USD | cost missing\n2026-12-12 | B | 309 | 5410.50 | 20031.07 | 64.83 | unknown | unknown | USD | cost missing\n2026-12-12 | sku_9 | 140 | 7004053.50 | 760928.50 | 5435.20 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 79",
+  "sales": " date \tstore\tSKU\torders\tsales\tads\tcurrency\r2026-12-11\tDemo\tsku_9\t476\t3276929\t9.50\tEUR\r",
+  "costs": "\"date\" \tshop\tsku\t\"cost\" \t\"currency\" \r2026-12-11\tDemo\tsku_9\t7,696,409.07\t EUR ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | sku_9 | 476 | 3276929.00 | 9.50 | 0.02 | 7696409.07 | -4419489.57 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 80",
+  "sales": "日期\t店铺\t商品编码\t订单数\t销售额\t广告费\t币种\r\n2026-12-13\t店_1\tX.2\t321\t8038227\t 53515.99 \tcny\r\n2026-12-12\t店_1\t A \t304\t2.5\t120.99\tcny\r\n2026-12-13\t店_1\t\"C-1\" \t\"397\"\t29062.50\t73367\tcny\r\n2026-12-11\t店_1\tA\t84\t208\t 15144.5 \t cny ",
+  "costs": "日期\t店铺\t商品编码\t\"成本\"\t币种\r\n2026-12-09\t 店_1 \tA\t0.50\tCNY\r\n2026-12-13\t店_1\tC-1\t1.50\tCNY\r\n2026-12-11\t\"店_1\"\tA\t16.07\tCNY",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：店_1\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-13 | X.2 | 321 | 8038227.00 | 53515.99 | 166.72 | 未知 | 未知 | CNY | 缺少成本\n2026-12-12 | A | 304 | 2.50 | 120.99 | 0.40 | 未知 | 未知 | CNY | 成本是 2026-12-11 的，日期不符\n2026-12-13 | C-1 | 397 | 29062.50 | 73367.00 | 184.80 | 1.50 | -44306.00 | CNY | \n2026-12-11 | A | 84 | 208.00 | 15144.50 | 180.29 | 16.07 | -14952.57 | CNY | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 81",
+  "sales": "\"Date\" \tshop\tSKU\torders\t\"sales\" \t ads \tcurrency\r\n\"2026-12-12\"\t Shop 2 \tC-1\t331\t368\t6046026\tcny\r\n2026-12-10\tShop 2\tA\t174\t9.99\t740.99\tcny\r\n2026-12-13\t\"Shop 2\"\tsku_9\t482\t\"11740.07\"\t\"6.50\"\t cny \r\n2026-12-10\tShop 2\tX.2\t35\t197.50\t\"24,790.50\"\tcny",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | C-1 | 331 | 368.00 | 6046026.00 | 18265.94 | unknown | unknown | CNY | cost missing\n2026-12-10 | A | 174 | 9.99 | 740.99 | 4.26 | unknown | unknown | CNY | cost missing\n2026-12-13 | sku_9 | 482 | 11740.07 | 6.50 | 0.01 | unknown | unknown | CNY | cost missing\n2026-12-10 | X.2 | 35 | 197.50 | 24790.50 | 708.30 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 82",
+  "sales": "date,store,SKU,orders,sales,ad spend,currency\n\"2026-12-12\" ,Café-Nord,X.2,\"421\",5417,4.5,EUR\n\"2026-12-10\",Café-Nord,C-1, 133 ,0.5,5.99,EUR\n 2026-12-11 ,\"Café-Nord\",X.2,345,20299,\"62,682.07\",EUR\n\"2026-12-13\",\"Café-Nord\",\"A\",393,\"11,942\",7900848.50,\"EUR\"",
+  "costs": "date,shop,sku,\"cost\" ,\"currency\"\n2026-12-12,Café-Nord,X.2,135.5,EUR\n 2026-12-11 ,Café-Nord, X.2 ,4075054.50,EUR\n2026-12-09,Café-Nord,A,8545630.50,GBP",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Café-Nord\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | X.2 | 421 | 5417.00 | 4.50 | 0.01 | 135.50 | 5277.00 | EUR | \n2026-12-10 | C-1 | 133 | 0.50 | 5.99 | 0.05 | unknown | unknown | EUR | cost missing\n2026-12-11 | X.2 | 345 | 20299.00 | 62682.07 | 181.69 | 4075054.50 | -4117437.57 | EUR | \n2026-12-13 | A | 393 | 11942.00 | 7900848.50 | 20103.94 | unknown | unknown | EUR | cost is for 2026-12-09, not this date\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 83",
+  "sales": "date\tshop\tSKU\torders\t\"revenue\" \t\"ad spend\" \t\"currency\" \ttotal cost\r2026-12-10\t 店_1 \tX.2\t\"336\" \t8452952\t6258225.5\tEUR\t 1443121.50 \r2026-12-13\t店_1\tsku_9\t 150 \t 2.50 \t7279873.5\tEUR\t4967.07\r\"2026-12-12\"\t\"店_1\"\tsku_9\t214\t229\t589\t\"EUR\"\t\"8\"\r2026-12-11\t 店_1 \tsku_9\t125\t2557539\t426.5\tEUR\t  ",
+  "costs": "date\t shop \tsku\tcost\tcurrency\r2026-12-10\t 店_1 \tX.2\t2.50\t\"EUR\"\r2026-12-13\t店_1\t sku_9 \t179597.99\t\"EUR\"",
+  "expect": {
+   "en": "Sales table, row 5: the number of cells does not match the header.",
+   "zh": "销售表第 5 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "table 84",
+  "sales": "日期\t店铺\t商品编码\t订单数\t销售额\t 广告费 \t币种\n2026-12-12\tDemo\t C-1 \t392\t527020\t45738.99\tEUR\n\"2026-12-11\" \tDemo\tC-1\t284\t2\t4,394,055\tEUR\n 2026-12-12 \t Demo \t\"sku_9\"\t 28 \t999.5\t9.07\tEUR\n2026-12-13\tDemo\tX.2\t415\t5509.50\t892.50\tEUR\n2026-12-10\tDemo\t\"A\"\t87\t5,081,979.5\t\"923\"\tEUR\n2026-12-10\tDemo\tX.2\t0\t3\t\"6,595,865.07\" \tEUR",
+  "costs": " 日期 \t 店铺 \t商品编码\t成本\t币种\n2026-12-12\tDemo\tC-1\t\"963.50\"\t\"EUR\"\n2026-12-11\tDemo\t\"C-1\"\t59\tEUR\n2026-12-12\tDemo\tsku_9\t9431165.99\tEUR\n2026-12-13\tDemo\t X.2 \t\"4.99\"\tEUR\n2026-12-10\tDemo\tA\t5\tEUR\n2026-12-09\t\"Demo\"\tX.2\t\"4769370.99\" \tEUR",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Demo\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-12 | C-1 | 392 | 527020.00 | 45738.99 | 116.68 | 963.50 | 480317.51 | EUR | \n2026-12-11 | C-1 | 284 | 2.00 | 4394055.00 | 15472.02 | 59.00 | -4394112.00 | EUR | \n2026-12-12 | sku_9 | 28 | 999.50 | 9.07 | 0.32 | 9431165.99 | -9430175.56 | EUR | \n2026-12-13 | X.2 | 415 | 5509.50 | 892.50 | 2.15 | 4.99 | 4612.01 | EUR | \n2026-12-10 | A | 87 | 5081979.50 | 923.00 | 10.61 | 5.00 | 5081051.50 | EUR | \n2026-12-10 | X.2 | 0 | 3.00 | 6595865.07 | 无订单 | 未知 | 未知 | EUR | 成本是 2026-12-13 的，日期不符\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 85",
+  "sales": " date ,shop,sku,orders,sales,ad spend,currency\r2026-12-13,Shop 2,C-1,95,703,8101456.99,\"cny\"\r2026-12-10,\"Shop 2\",C-1,35,738.5,2.50,cny",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | C-1 | 95 | 703.00 | 8101456.99 | 85278.49 | unknown | unknown | CNY | cost missing\n2026-12-10 | C-1 | 35 | 738.50 | 2.50 | 0.07 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 86",
+  "sales": "日期\t 店铺 \t\"商品编码\" \t订单数\t\"销售额\"\t广告费\t币种\t note \n2026-12-10\t北岸店\tC-1\t117\t4139858.99\t5601967\tcny\t\"two\nlines\"",
+  "costs": "日期\t店铺\t商品编码\t\"成本\" \t币种\n2026-12-10\t北岸店\t C-1 \t602.5\tGBP",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：北岸店\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-10 | C-1 | 117 | 4139858.99 | 5601967.00 | 47880.06 | 未知 | 未知 | CNY | 成本币种是 GBP，不一致\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 87",
+  "sales": "Date\tshop\tSKU\torders\tsales\tad spend\tcurrency\r\n2026-12-13\tDemo\t A \t 115 \t4.5\t255\tUSD\r\n2026-12-11\tDemo\tC-1\t62\t65,498.99\t6\t\"USD\"\r\n2026-12-11\tDemo\tA\t222\t2.50\t74665.50\tUSD\r\n2026-12-11\t Demo \tB\t342\t\"2,566,741.50\"\t4.50\tUSD\r\n2026-12-10\tDemo\t\"sku_9\"\t441\t3646178.99\t6\tUSD",
+  "costs": "date\t\"shop\"\tsku\tcost\t currency \r\n2026-12-13\t\"Demo\"\t\"A\"\t994.07\t\"USD\"\r\n2026-12-11\t Demo \tC-1\t13.07\t\"USD\"\r\n2026-12-11\tDemo\tA\t9191203.07\t USD \r\n2026-12-11\t\"Demo\" \tB\t23103\tUSD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-13 | A | 115 | 4.50 | 255.00 | 2.22 | 994.07 | -1244.57 | USD | \n2026-12-11 | C-1 | 62 | 65498.99 | 6.00 | 0.10 | 13.07 | 65479.92 | USD | \n2026-12-11 | A | 222 | 2.50 | 74665.50 | 336.33 | 9191203.07 | -9265866.07 | USD | \n2026-12-11 | B | 342 | 2566741.50 | 4.50 | 0.01 | 23103.00 | 2543634.00 | USD | \n2026-12-10 | sku_9 | 441 | 3646178.99 | 6.00 | 0.01 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 88",
+  "sales": "date,shop,SKU,orders,sales,ad spend, currency ,total cost\n2026-12-12,店_1,B,\"237\",9463549,\"7052708\" ,\"USD\",211\n2026-12-10,店_1,A,47,50298.5,1458.5,USD,\n2026-12-13,店_1,\"A\",4,257.50,7109542.99,USD,1268943.07\n2026-12-12,店_1,C-1,168,\"3,838,795.5\",\"6970720\",USD,604.5",
+  "costs": "date,shop,sku,cost,currency\n2026-12-12,店_1,B,4429126.50,USD\n2026-12-10,店_1,A,8.50, USD \n2026-12-09,店_1,A,9,USD\n2026-12-12,\"店_1\" ,C-1,62155,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 店_1\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-12 | B | 237 | 9463549.00 | 7052708.00 | 29758.26 | 211.00 | 2410630.00 | USD | \n2026-12-10 | A | 47 | 50298.50 | 1458.50 | 31.03 | 8.50 | 48831.50 | USD | \n2026-12-13 | A | 4 | 257.50 | 7109542.99 | 1777385.75 | 1268943.07 | -8378228.56 | USD | \n2026-12-12 | C-1 | 168 | 3838795.50 | 6970720.00 | 41492.38 | 604.50 | -3132529.00 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "table 89",
+  "sales": "日期,店铺,商品编码,订单数,销售额,广告费,币种\n2026-12-13,店_1,\"X.2\",325,4387391.99,2.50,\"USD\"",
+  "costs": "日期, 店铺 ,商品编码,成本,币种\n2026-12-09,店_1,X.2, 30.5 ,USD\n2026-12-09,店_1,X.2,30.5,USD",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：店_1\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-13 | X.2 | 325 | 4387391.99 | 2.50 | 0.01 | 未知 | 未知 | USD | 成本是 2026-12-09 的，日期不符\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "table 90",
+  "sales": "Date,store,\"SKU\",orders,revenue,ads,currency,\"cost\"\n 2026-12-11 ,Demo,X.2,360,6111098.07,44831.50,\"cny\",\n\"2026-12-12\",Demo,X.2, 0 ,10713.99,45575,cny,\n2026-12-12,Demo,C-1,186,2729511.5,3.99,cny,",
+  "costs": " date ,shop,sku,cost,currency\n2026-12-11,Demo,X.2,7.5,GBP\n2026-12-12,Demo,X.2,21210.07,CNY",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-11 | X.2 | 360 | 6111098.07 | 44831.50 | 124.53 | unknown | unknown | CNY | cost is in GBP\n2026-12-12 | X.2 | 0 | 10713.99 | 45575.00 | no orders | 21210.07 | -56071.08 | CNY | \n2026-12-12 | C-1 | 186 | 2729511.50 | 3.99 | 0.02 | unknown | unknown | CNY | cost missing\nContribution = sales − ads − cost"
   }
  }
 ]
