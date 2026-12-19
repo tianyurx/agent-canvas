@@ -251,7 +251,7 @@ infer 0.22.0 [Cargo, native-linked] — MIT
 itoa 1.0.19 [Cargo, native-linked] — MIT OR Apache-2.0
   Text 10 — LICENSE-APACHE
   Text 3 — LICENSE-MIT
-jiff-core 1.1.1 [Cargo, native-runtime-candidate] — Unlicense OR MIT
+jiff-core 1.1.1 [Cargo, native-linked] — Unlicense OR MIT
   Text 4 — COPYING
   Text 5 — LICENSE-MIT
 jiff 1.1.1 [Cargo, native-linked] — Unlicense OR MIT
@@ -278,7 +278,7 @@ litemap 0.8.3 [Cargo, native-runtime-candidate] — Unicode-3.0
 log 0.4.35 [Cargo, native-linked] — MIT OR Apache-2.0
   Text 14 — LICENSE-APACHE
   Text 16 — LICENSE-MIT
-memchr 2.8.4 [Cargo, native-runtime-candidate] — Unlicense OR MIT
+memchr 2.8.4 [Cargo, native-linked] — Unlicense OR MIT
   Text 4 — COPYING
   Text 5 — LICENSE-MIT
 mime 0.3.18 [Cargo, native-linked] — MIT OR Apache-2.0
@@ -359,7 +359,7 @@ regex-automata 0.4.19 [Cargo, native-linked] — MIT OR Apache-2.0
 regex-syntax 0.8.12 [Cargo, native-linked] — MIT OR Apache-2.0
   Text 14 — LICENSE-APACHE
   Text 16 — LICENSE-MIT
-regex 1.13.2 [Cargo, native-runtime-candidate] — MIT OR Apache-2.0
+regex 1.13.2 [Cargo, native-linked] — MIT OR Apache-2.0
   Text 14 — LICENSE-APACHE
   Text 16 — LICENSE-MIT
 rmcp 3.15.0 [Cargo, native-linked] — Apache-2.0
