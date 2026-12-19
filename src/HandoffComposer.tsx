@@ -5,6 +5,7 @@ import { ArrowLeftRight, ArrowRight, ArrowUpRight, Clipboard, FileText, GitBranc
 import { CodexImport, previewState, type ImportPreview, type ImportState, type PreviousImport } from './CodexImport'
 import { demoCheckpoint, type Checkpoint } from './CodexContinue'
 import { HandoffPreferencesPanel } from './HandoffPreferencesPanel'
+import { handoffMessage } from './handoffMessages'
 import { readHandoffPreferences, recommended, saveHandoffPreferences, type HandoffPreferences, type HandoffRoute } from './handoffPreferences'
 import { pendingRoute, revision, type RouteReview } from './handoffs'
 import type { Agent, Handoff, Space } from './types'
@@ -325,7 +326,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     } catch (cause) {
       submitting.current = false
       setPending(false)
-      setError(cause instanceof Error ? cause.message : String(cause))
+      setError(handoffMessage(cause instanceof Error ? cause.message : String(cause), zh))
     }
   }
 
@@ -344,7 +345,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
       await invoke<string>('handoff', { id: baseline.id, text: '' })
       setSwitchWatch(baseline)
     } catch (cause) {
-      setSwitchError(cause instanceof Error ? cause.message : String(cause))
+      setSwitchError(handoffMessage(cause instanceof Error ? cause.message : String(cause), zh))
     } finally {
       submitting.current = false
       setPending(false)
@@ -362,7 +363,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     setError('')
     // A failed recheck cannot prove an earlier submission created no thread.
     setImportState({ status: 'error', stage: importAttempted.current ? 'import' : 'preview',
-      message: cause instanceof Error ? cause.message : String(cause) })
+      message: handoffMessage(cause instanceof Error ? cause.message : String(cause), zh) })
   }
 
   async function previewImport() {
@@ -421,7 +422,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     try {
       await onRevealImport(importState.session)
     } catch (cause) {
-      setRevealIssue(cause instanceof Error ? cause.message : String(cause))
+      setRevealIssue(handoffMessage(cause instanceof Error ? cause.message : String(cause), zh))
     } finally {
       submitting.current = false
       setPending(false)
@@ -448,7 +449,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
             <button type="button" className="toolbar-button" disabled={pending} onClick={() => setEditPreferences(true)}>{l('Customize', '自定义')}</button>
           </div>
         </div>}
-        {editPreferences && <HandoffPreferencesPanel settings={preferences} pending={pending} close={() => setEditPreferences(false)} save={applyDefaults} revoke={revokeApproval} />}
+        {editPreferences && <HandoffPreferencesPanel l={l} settings={preferences} pending={pending} close={() => setEditPreferences(false)} save={applyDefaults} revoke={revokeApproval} />}
         {preferencesIssue && <p className="handoff-problem" role="alert">{preferencesIssue}</p>}
         <div className={`handoff-route-options${showImportRoute ? ' has-import' : ''}`} role="group" aria-label={l('Handoff route', '交接方式')}>
           <button type="button" aria-label={l('Another chat', '另一个聊天')} aria-pressed={route === 'another'} disabled={pending} onClick={() => setRoute('another')}>

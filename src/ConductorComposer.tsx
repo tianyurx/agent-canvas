@@ -1,4 +1,5 @@
 import { useMessageModel } from './MessageModel'
+import {handoffMessage} from './handoffMessages'
 import { useLanguage } from './teamLanguage'
 import { requireExternal } from './projectPolicy'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -161,7 +162,7 @@ export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,
     if(!direct||!model||!selection.valid||selection.matches||settings||held(status.get(id)))return
     if(readMode()==='off')return
     try{requireExternal(id)}
-    catch(e){publish(id,{kind:'blocked',text:e instanceof Error?e.message:l('Check the project policy.','请检查项目规则。')});return}
+    catch(e){publish(id,{kind:'blocked',text:e instanceof Error?handoffMessage(e.message,chatLanguage()):l('Check the project policy.','请检查项目规则。')});return}
     publish(id,{kind:'opening',text:l('Checking the Conductor model…','正在核对 Conductor 模型…')})
     try{
       const next=await invoke<string>('conductor_select_model',{id,revision:route,model})
@@ -178,7 +179,7 @@ export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,
         if(currentDraft()===draft) {draftRoutes.delete(id);setDraft('')}
         refresh()
       }
-    } catch (e) { publish(id,{kind:'blocked',text:e instanceof Error?e.message:t('Review this Conductor chat before sending.','发送之前，请先检查这个 Conductor 聊天。')}) }
+    } catch (e) { publish(id,{kind:'blocked',text:e instanceof Error?handoffMessage(e.message,chatLanguage()):t('Review this Conductor chat before sending.','发送之前，请先检查这个 Conductor 聊天。')}) }
   }
   async function manual(review=false) {
     if (held(status.get(id)) && !review) return
@@ -186,11 +187,11 @@ export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,
     if (!review) publish(id,{kind:'opening',text:t('Opening Conductor…','正在打开 Conductor…')})
     try {
       if(text)requireExternal(id)
-      const message=isTauri() ? await invoke<string>('handoff',{id,text})
+      const message=isTauri() ? handoffMessage(await invoke<string>('handoff',{id,text}),chatLanguage())
         : text ? t('Demo only. The desktop app would copy the draft and open this chat.','仅为演示。桌面应用会复制草稿并打开这个聊天。') : t('Demo only. The desktop app would open this chat.','仅为演示。桌面应用会打开这个聊天。')
       if (!review) publish(id,{kind:'manual',text:message})
     } catch (error) {
-      if (!review) publish(id,{kind:'blocked',text:String(error)})
+      if (!review) publish(id,{kind:'blocked',text:handoffMessage(String(error),chatLanguage())})
       else publish(id,{...uncertain(),text:t('Could not open the chat. Check it manually in Conductor.','无法打开这个聊天。请在 Conductor 里手动查看。')})
     }
   }

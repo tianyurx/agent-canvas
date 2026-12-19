@@ -125,4 +125,7 @@ Choose a wait explicitly and compare a full reviewed SHA with a user-selected lo
 ## Gallery workflows · 0.43.3
 https://canvas.playrill.app/release-check.html
 https://canvas.playrill.app/shop-daily.html
-Ten approved examples share their short codes with the local MCP catalog. Search first. When explicitly requested, save a local copy and check for edits before running. release-check takes text evidence only. shop-daily needs sample sales rows, with missing costs left unknown. Do not send data or start a run on a preview request.
+Ten approved examples share their short codes with the local MCP catalog. Search first. When explicitly requested, save a local copy and check for edits before running. release-check takes text evidence only. shop-daily needs sample sales rows, with missing costs left unknown. Do not send data or start a run when the person only asked to look at a template.
+
+## Workflows in a chat · 0.44.0
+From 0.44.0 the local Canvas program calculates the shop-daily figures when the run starts, so no Canvas page has to be open. Quote them as given and never recalculate them. release-check is a general release readiness review from this version: paste a summary of the changes, the test evidence as text and the known issues. It gives one conclusion, the open risks and the evidence it used. It reads no CI and approves nothing. The person decides. On a Mac the app is named Agent Canvas from 0.44.0. Earlier versions are named Universal Agent Canvas.

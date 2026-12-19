@@ -58,7 +58,7 @@ Open a linked file to inspect its code or choose a site preview if available. Ch
 
 ## Which Mac app needs permission?
 
-To send to a supported Conductor chat, enable Accessibility only for the trusted copy of Agent Canvas. This lets the app control other apps. You can keep using drafts instead. Returning to Canvas or changing chats never sends a draft on its own.
+To send to a supported Conductor chat, enable Accessibility only for the trusted copy of Agent Canvas. Before 0.44.0 the app is listed as Universal Agent Canvas. This lets the app control other apps. You can keep using drafts instead. Returning to Canvas or changing chats never sends a draft on its own.
 
 On macOS, start from an eligible idle chat. Choose **Allow Send on Mac**, then review **System Settings → Privacy & Security → Accessibility**. Use **Check again** and verify the target before sending. Permission retention across a signed upgrade still needs testing.
 
