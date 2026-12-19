@@ -1118,7 +1118,7 @@ fn search(query: &str) -> (bool, Vec<&'static Template>) {
     for t in catalog() {
         let phrases: &[&str] = match t.code.as_str() {
             "release-check" => &["开发者验收", "发布验收", "上线验收", "能不能发布", "能不能上线", "可以发布吗", "csv 最后一行", "csv 漏单", "测试报告和提交号", "junit", "release readiness", "release acceptance", "release check", "last csv row", "last row of a csv",
-                "ready to ship", "ready to release", "ready for release", "safe to ship", "safe to release", "ok to ship", "release decision", "ship this build", "build can go out"],
+                "ready to ship", "release can ship", "release ready to ship", "release can go out", "release can go live", "ship this release", "ready to release", "ready for release", "safe to ship", "safe to release", "ok to ship", "release decision", "ship this build", "build can go out"],
             "shop-daily" => &["电商日报", "店铺日报", "广告费", "广告花费", "赚没赚钱", "shop report", "daily store report", "daily ecommerce report", "ad spend", "ad cost per order", "lose money after ads"],
             "opening-review" => &["短视频开头", "first 2 seconds"],
             "store-listing" => &["商品上新", "product listing"],
@@ -1335,11 +1335,31 @@ mod tests {
     }
 
     #[test]
+    fn release_check_is_general_and_keeps_the_decision_with_the_person() {
+        let t = catalog().iter().find(|t| t.code == "release-check").unwrap();
+        for w in [&t.workflow, t.zh.as_ref().unwrap()] {
+            assert_eq!(w.roles.len(), 4);
+            let text = serde_json::to_string(w).unwrap();
+            assert!(!text.contains("CSV") && !text.contains("tied timestamp"), "{text}");
+            assert_eq!(w.inputs.len(), 1);
+            assert_eq!(w.inputs[0].id, "evidence");
+        }
+        let en = serde_json::to_string(&t.workflow).unwrap();
+        assert!(en.contains("does not read CI or approve a release") && en.contains("You decide"));
+        assert!(en.contains("Without test evidence the conclusion is not ready"));
+        let zh = serde_json::to_string(t.zh.as_ref().unwrap()).unwrap();
+        assert!(zh.contains("不读取 CI，也不自动批准发布") && zh.contains("由你决定"));
+    }
+
+    #[test]
     fn a_whole_sentence_finds_the_template_a_person_means() {
         // A chat searches with the person's sentence, not with a keyword.
         for (sentence, code) in [
             ("Is my release ready to ship? I have a test report and a commit hash", "release-check"),
             ("check whether this build can go out", "release-check"),
+            ("check whether this release can ship", "release-check"),
+            ("Can this release ship? Here is the change summary and the test results", "release-check"),
+            ("帮我看看这次发布能不能上线", "release-check"),
             ("帮我看看这个版本能不能发布", "release-check"),
             ("I run a small online shop and want a daily summary of sales and ad spend", "shop-daily"),
             ("which products lose money after ads and cost", "shop-daily"),

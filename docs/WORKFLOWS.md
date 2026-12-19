@@ -10,7 +10,15 @@ All ten official [gallery examples](https://canvas.playrill.app/templates.html) 
 
 1. Open an example. Under **Codex / Claude Code**, copy the preview prompt into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
 2. Review the local copy. Saving a preview preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
-3. To try `release-check`, provide the commit, expected and observed order, counts and last IDs as `evidence`. Text review cannot read CI or authorize a release. Select JUnit XML manually on the desktop Wait arrow.
+3. To try `release-check`, paste a summary of the changes, the test evidence as text and the known issues as `evidence`. The review works from that text, names the evidence it used and lists the open risks. It cannot read CI or approve a release, and a green result in your text does not prove your CI is trustworthy. You decide. Select a JUnit XML file by hand in the desktop app.
+
+   Sample input, a CSV export that lost its last row:
+
+   ```text
+   Version 2.4.1. Summary: the CSV export now sorts by timestamp, then sequence number.
+   Test evidence: commit b92f. 30 orders in, 29 rows out before the fix. After the fix 30 rows, final ID 30. No test for two orders with the same timestamp.
+   Known issues: a repeated export has not been tried.
+   ```
 4. For `shop-daily`, provide `sales` and optionally `costs`. Canvas computes sales less ads and product cost when the run starts, without a page open. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
 
 
