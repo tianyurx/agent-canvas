@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.tianyurx/agent-canvas-preview",
+  "title": "Agent Canvas Preview",
+  "description": "Explore Agent Canvas team templates and validate workflow drafts as JSON. Read-only, no account.",
+  "version": "0.1.1",
+  "websiteUrl": "https://canvas.playrill.app/",
+  "repository": {
+    "url": "https://github.com/tianyurx/agent-canvas",
+    "source": "github",
+    "subfolder": "integrations/canvas-mcp"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/tianyurx/agent-canvas/releases/download/mcp-preview-v0.1.1/Agent-Canvas-Preview.mcpb",
+      "version": "0.1.1",
+      "fileSha256": "3e1f96856d05b74fdbf475039f6fe653ae3456ebb368e668cb5bb436de5909df",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
