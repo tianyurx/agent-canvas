@@ -328,6 +328,13 @@ for(const zh of [true,false])test('daily shop report: figures come from Canvas, 
   await expect(quoted.nth(1)).toContainText(l('contribution 88.00 ✓','贡献额 88.00 ✓'))
   await p.screenshot({path:info.outputPath('8-results.png')})
 })
+for(const zh of [true,false])test('the sidebar names the way into workflows and the template library · '+(zh?'zh':'en'),async({page:p})=>{
+  const l=(en:string,cn:string)=>zh?cn:en
+  await open(p,zh)
+  await p.locator('.sidebar').getByRole('button',{name:l('Workflows','工作流'),exact:true}).click()
+  await studio(p).getByRole('button',{name:l('Template library','模板库')}).click()
+  await expect(studio(p).getByRole('button',{name:/release-check/})).toBeVisible()
+})
 for(const zh of [true,false])test('the daily report button and the template library share the code shop-daily · '+(zh?'zh':'en'),async({page:p})=>{
   const l=(en:string,cn:string)=>zh?cn:en
   await open(p,zh)
