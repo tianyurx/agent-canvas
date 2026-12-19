@@ -1038,7 +1038,7 @@ fn main() {
             ui_checked
         ])
         .build(context)
-        .expect("Cannot launch Universal Agent Canvas");
+        .expect("Cannot launch Agent Canvas");
     if persistent {
         match desktop_instance::start(&app) {
             Ok(true) => {}

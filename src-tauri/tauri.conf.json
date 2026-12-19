@@ -1,5 +1,6 @@
 {
   "productName": "Universal Agent Canvas",
+  "mainBinaryName": "universal-agent-canvas",
   "version": "0.43.3",
   "identifier": "dev.tianyurx.agentcanvas",
   "build": {
@@ -12,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Universal Agent Canvas",
+        "title": "Agent Canvas",
         "width": 1390,
         "height": 890,
         "minWidth": 970,

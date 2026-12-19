@@ -43,7 +43,8 @@ wait_step() {
 active() { xdotool getactivewindow 2>/dev/null || true; }
 if [[ $2 == --early-close ]]; then wait_step 3; else wait_step 117; fi
 app=$(active)
-[[ -n "$app" && $(xdotool getwindowname "$app") == 'Universal Agent Canvas' ]]
+# Builds before the rename use the longer window title.
+[[ -n "$app" && $(xdotool getwindowname "$app") =~ ^(Agent|Universal\ Agent)\ Canvas$ ]]
 if [[ $2 == --early-close ]]; then
   # A missed key chord used to wait for the entire file-picker timeout.
   # Only count an actual early close, before the synthetic question is answered.
