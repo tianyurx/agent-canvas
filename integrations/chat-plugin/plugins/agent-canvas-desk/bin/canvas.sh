@@ -5,7 +5,7 @@
 # where to get a newer one.
 # Looks in every folder before it chooses, so an old copy in one folder does not hide a newer
 # one in another. A Remix build is the person's own and wins. Otherwise the newest version wins.
-MIN=0.45.0
+MIN=0.44.0
 
 # Prints a comparable number for a version such as 1.2, 1.2.3 or 1. A missing part counts
 # as 0, and leading zeros are dropped so that `$(( ))` does not read 08 as octal.

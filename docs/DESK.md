@@ -56,9 +56,23 @@ The app reads the Conductor database only on macOS. On Windows and Linux the des
 
 ## Install
 
-The desk tools need Agent Canvas 0.45.0 or later. Earlier releases do not have `mcp --desk`. The plugin's start script refuses an older app and names the installed version and the download page. The plugin is separate from the workflow plugin and is not listed in the plugin marketplace in this version.
+The desk tools need Agent Canvas 0.44.0 or later. Earlier releases do not have `mcp --desk`. The plugin's start script refuses an older app and names the installed version and the download page. The plugin is separate from the workflow plugin and can be used alone.
 
-Add the server by hand with the app binary, for example on a Mac:
+**Codex**
+
+```sh
+codex plugin marketplace add tianyurx/agent-canvas
+codex plugin add agent-canvas-desk@agent-canvas
+```
+
+**Claude Code**
+
+```text
+/plugin marketplace add tianyurx/agent-canvas
+/plugin install agent-canvas-desk@agent-canvas
+```
+
+Or add the server by hand with the app binary, for example on a Mac:
 
 ```text
 claude mcp add --scope user agent-canvas-desk -- '/Applications/Agent Canvas.app/Contents/MacOS/universal-agent-canvas' mcp --desk
@@ -128,9 +142,23 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 
 ## 安装
 
-desk 工具需要 Agent Canvas 0.45.0 或更高版本。更早的版本没有 `mcp --desk`。插件的启动脚本会拒绝旧版本，并说明已安装的版本和下载页面。这个插件与工作流插件相互独立，这个版本里没有列在插件市场中。
+desk 工具需要 Agent Canvas 0.44.0 或更高版本。更早的版本没有 `mcp --desk`。插件的启动脚本会拒绝旧版本，并说明已安装的版本和下载页面。这个插件与工作流插件相互独立，可以单独使用。
 
-用应用程序手动添加服务器，例如在 Mac 上：
+**Codex**
+
+```sh
+codex plugin marketplace add tianyurx/agent-canvas
+codex plugin add agent-canvas-desk@agent-canvas
+```
+
+**Claude Code**
+
+```text
+/plugin marketplace add tianyurx/agent-canvas
+/plugin install agent-canvas-desk@agent-canvas
+```
+
+也可以用应用程序手动添加服务器，例如在 Mac 上：
 
 ```text
 claude mcp add --scope user agent-canvas-desk -- '/Applications/Agent Canvas.app/Contents/MacOS/universal-agent-canvas' mcp --desk
