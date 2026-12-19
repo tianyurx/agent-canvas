@@ -65,11 +65,11 @@ For manual setup inside Claude Code, use these commands instead.
 
 Make a free creator page with services and prices. Visitors leave inquiries without an account; you reply from the web studio. Needs Node 18 or later, nothing else. Paste this into Codex:
 
-> Run `codex plugin marketplace add tianyurx/agent-canvas` and `codex plugin add agent-canvas-me@agent-canvas` to install Agent Canvas Me, then help me make my creator page. If the plugin can't be installed, follow the steps in agent-canvas-me's SKILL.md at github.com/tianyurx/agent-canvas directly.
+> Run `codex plugin marketplace add tianyurx/agent-canvas-me` and `codex plugin add agent-canvas-me@agent-canvas-me` to install Agent Canvas Me, then help me make my creator page. If the plugin can't be installed, follow the steps in agent-canvas-me's SKILL.md at github.com/tianyurx/agent-canvas-me directly.
 
-Claude Code: `claude plugin marketplace add tianyurx/agent-canvas` and `claude plugin install agent-canvas-me@agent-canvas`. If you added this marketplace before, refresh it first (in Claude Code: `/plugin marketplace update agent-canvas`).
+Claude Code: `claude plugin marketplace add tianyurx/agent-canvas-me` and `claude plugin install agent-canvas-me@agent-canvas-me`. Me now lives in its own repository, [tianyurx/agent-canvas-me](https://github.com/tianyurx/agent-canvas-me); if you installed it from the `agent-canvas` marketplace before, install it once more from the new one to keep getting updates.
 
-Your chat drafts the page and two illustrations. Register at [canvas.playrill.app/me](https://canvas.playrill.app/me/signup/), choose **从 Codex / Claude 同步主页与插画**, paste the instruction with its one-time code back into the chat, then adopt and publish it yourself. [Skill](integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
+Your chat drafts the page and two illustrations. Register at [canvas.playrill.app/me](https://canvas.playrill.app/me/signup/), choose **从 Codex / Claude 同步主页与插画**, paste the instruction with its one-time code back into the chat, then adopt and publish it yourself. [Skill](https://github.com/tianyurx/agent-canvas-me/blob/main/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
 
 ## Windows x64 · PowerShell
 
