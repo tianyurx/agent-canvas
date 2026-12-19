@@ -2,12 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {join, parse} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {createServer} from 'node:http'
 import {spawn} from 'node:child_process'
 import {measure, priceFor, activeMinutes, quoteStats, orderTotals} from '../integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/usage.mjs'
 
-const ME = new URL('../integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/me.mjs', import.meta.url).pathname
+const ME = fileURLToPath(new URL('../integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/me.mjs', import.meta.url))
+// The folder the script is started in: / here, the drive root on Windows.
+const ROOT = parse(process.cwd()).root
 const T0 = Math.floor(Date.now() / 60000) * 60000 - 2 * 3600000 // files are written now, after the window
 const at = (min) => new Date(T0 + min * 60000).toISOString()
 const lines = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + '\n'
@@ -90,7 +93,7 @@ test('quote figures per service, with a reference price once a rate is given', (
 
 function run(args, {home, config, port, input}) {
   return new Promise((resolve) => {
-    const p = spawn(process.execPath, [ME, ...args], {cwd: '/', env: {...process.env, HOME: home, ME_CONFIG_DIR: config, ME_SYNC_BASE: `http://127.0.0.1:${port}`, ME_NO_BROWSER: '1'}})
+    const p = spawn(process.execPath, [ME, ...args], {cwd: ROOT, env: {...process.env, HOME: home, USERPROFILE: home, ME_CONFIG_DIR: config, ME_SYNC_BASE: `http://127.0.0.1:${port}`, ME_NO_BROWSER: '1'}})
     let out = '', err = ''
     p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (err += d))
     p.on('close', (code) => resolve({code, out, err}))
@@ -115,13 +118,13 @@ test('asks for consent, then the delivery draft stops the clock and sends number
   })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const port = server.address().port
-  const home = fixture('/')
+  const home = fixture(ROOT)
   const config = mkdtempSync(join(tmpdir(), 'me-config-'))
   writeFileSync(join(config, 'link-local.json'), JSON.stringify({token: 't'}))
   const ctx = {home, config, port}
   try {
     const first = await run(['start', id], ctx)
-    assert.equal(first.code, 5)
+    assert.equal(first.code, 5, first.err)
     assert.match(first.err, /never the chat text/)
     assert.equal((await run(['track-consent', 'yes'], ctx)).code, 0)
     const started = await run(['start', id], ctx)
