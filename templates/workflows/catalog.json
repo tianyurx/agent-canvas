@@ -3274,12 +3274,12 @@
    "软件发布验收"
   ],
   "about": [
-   "Turn a bug report into a test plan, a review of the fix and a release decision.",
-   "从一条 CSV 漏单报告出发，分头检查修复方案和测试覆盖，给出是否发布的建议。"
+   "Review a release from a summary of changes, test evidence and known issues, then state whether it looks ready and which risks remain.",
+   "根据变更摘要、测试证据和已知问题复核一次发布，说明是否具备上线条件，以及还有哪些风险。"
   ],
   "needs": [
-   "Text review only. Supply build/version, expected and observed CSV count, order and final ID, and evidence for tied timestamps. Withhold approval on a mismatch or missing evidence. JUnit files require manual desktop selection.",
-   "仅书面验收。提供版本、CSV 预期与实际行数、顺序、末行 ID 和同时间戳测试证据。证据缺失或不符时不得通过。JUnit 文件须在桌面端手选。"
+   "Text review only. Paste the version, a summary of changes, test evidence as text and known issues. It names the evidence used and open risks. It does not read CI or approve a release. You decide. JUnit XML is picked by hand in the app.",
+   "仅书面复核。请贴上版本号、变更摘要、文字形式的测试证据和已知问题。结论会写明所用证据和未解决的风险。不读取 CI，也不自动批准发布，由你决定。JUnit XML 须在桌面端手选。"
   ],
   "publisher": "Agent Canvas",
   "license": "",
@@ -3289,7 +3289,7 @@
    "format": "canvas.workflow.v1",
    "title": "Release readiness",
    "language": "en",
-   "goal": "Review a 30-order CSV export losing the last row on tied timestamps. Proposed fix sorts by timestamp then sequence. Use only supplied text. Text review only. Supply build/version, expected and observed CSV count, order and final ID, and evidence for tied timestamps. Withhold approval on a mismatch or missing evidence. JUnit files require manual desktop selection.",
+   "goal": "Decide whether a software release looks ready to ship. Work only from the text the person supplies: a summary of the changes, the test evidence as text and the known issues. The conclusion names the evidence it used and the open risks. The person decides.",
    "description": "",
    "source": {
     "kind": "template",
@@ -3305,8 +3305,8 @@
      "id": "p1",
      "title": "Release lead",
      "kind": "design",
-     "instruction": "Define the export contract and an example with tied timestamps.",
-     "acceptance": "Specify expected row count, order and final ID.",
+     "instruction": "State what this release is meant to change and what must keep working, using only the supplied summary. List the evidence that would show each point.",
+     "acceptance": "Names each intended change and the check that would show it, with no claim the supplied text does not make.",
      "after": [],
      "reportsTo": null,
      "output": "",
@@ -3322,8 +3322,8 @@
      "id": "p2",
      "title": "Engineer",
      "kind": "code",
-     "instruction": "Check whether sorting alone prevents loss when records are keyed by time.",
-     "acceptance": "Show a counterexample and a minimal correction.",
+     "instruction": "Review the summary of changes for risk: what could break, what depends on what and what the supplied text does not cover.",
+     "acceptance": "Each risk points to the part of the supplied text it comes from. Unknowns are listed as gaps.",
      "after": [
       "p1"
      ],
@@ -3341,8 +3341,8 @@
      "id": "p3",
      "title": "Tester",
      "kind": "analysis",
-     "instruction": "Write cases for ties, missing sequence numbers and repeated exports.",
-     "acceptance": "Separate expected output from actual test evidence.",
+     "instruction": "Compare the test evidence with the changes. Say which changes have evidence, which have none and which results look failed, partial or out of date.",
+     "acceptance": "Separates evidence that was supplied from tests that are only proposed. Counts and IDs are quoted as given.",
      "after": [
       "p1"
      ],
@@ -3360,8 +3360,8 @@
      "id": "p4",
      "title": "Reviewer",
      "kind": "review",
-     "instruction": "Compare both reports against the contract. Identify release blockers.",
-     "acceptance": "Withhold approval if no real output is available.",
+     "instruction": "Weigh both reports against the known issues. Give one conclusion: looks ready, ready with conditions or not ready. List the open risks and name the evidence used. The person decides.",
+     "acceptance": "Ends with one clear conclusion, the open risks and the evidence used. Without test evidence the conclusion is not ready.",
      "after": [
       "p2",
       "p3"
@@ -3387,8 +3387,8 @@
       "p3",
       "p4"
      ],
-     "label": "Release evidence",
-     "hint": "Text review only. Supply build/version, expected and observed CSV count, order and final ID, and evidence for tied timestamps. Withhold approval on a mismatch or missing evidence. JUnit files require manual desktop selection."
+     "label": "Release summary, test evidence and known issues",
+     "hint": "Text review only. Paste the version, a summary of changes, test evidence as text and known issues. It names the evidence used and open risks. It does not read CI or approve a release. You decide. JUnit XML is picked by hand in the app."
     }
    ],
    "gaps": [],
@@ -3399,7 +3399,7 @@
    "format": "canvas.workflow.v1",
    "title": "软件发布验收",
    "language": "zh-CN",
-   "goal": "书面复核 30 笔订单在时间戳相同时漏掉末行的案例。拟按时间和序号排序。仅用提供的文字。 仅书面验收。提供版本、CSV 预期与实际行数、顺序、末行 ID 和同时间戳测试证据。证据缺失或不符时不得通过。JUnit 文件须在桌面端手选。",
+   "goal": "判断一次软件发布是否具备上线条件。只依据提供的文字：变更摘要、文字形式的测试证据和已知问题。结论要写明用了哪些证据和未解决的风险，由你决定。",
    "description": "",
    "source": {
     "kind": "template",
@@ -3415,8 +3415,8 @@
      "id": "p1",
      "title": "发布负责人",
      "kind": "design",
-     "instruction": "定义导出规则，准备两笔同一时刻的订单。",
-     "acceptance": "写明应有行数、顺序和末笔编号。",
+     "instruction": "只依据提供的变更摘要，写明这次发布要改什么、哪些功能必须保持正常，并列出能证明每一点的证据。",
+     "acceptance": "逐项写明预期改动和对应的检查，不写所提供文字没有说过的内容。",
      "after": [],
      "reportsTo": null,
      "output": "",
@@ -3432,8 +3432,8 @@
      "id": "p2",
      "title": "开发员",
      "kind": "code",
-     "instruction": "核对按时间作为键时，仅修改排序能否避免丢单。",
-     "acceptance": "提供反例和最小修正。",
+     "instruction": "从变更摘要看风险：哪里可能出问题、哪些部分互相依赖、所提供的文字没有覆盖什么。",
+     "acceptance": "每条风险都指向所提供文字中的出处。不清楚的地方列为缺口。",
      "after": [
       "p1"
      ],
@@ -3451,8 +3451,8 @@
      "id": "p3",
      "title": "测试员",
      "kind": "analysis",
-     "instruction": "设计时间相同、缺少序号、重复导出三类测试。",
-     "acceptance": "分开标注预期输出和实际证据。",
+     "instruction": "把测试证据和变更逐项对照，说明哪些变更有证据、哪些没有，哪些结果看起来失败、不完整或已过期。",
+     "acceptance": "区分已提供的证据和仅建议做的测试。数量和编号按原文引用。",
      "after": [
       "p1"
      ],
@@ -3470,8 +3470,8 @@
      "id": "p4",
      "title": "验收员",
      "kind": "review",
-     "instruction": "对照导出规则核验两份报告，列出发布阻塞项。",
-     "acceptance": "没有真实导出样本时保留待验状态。",
+     "instruction": "对照已知问题，结合前两份报告给出一个结论：看起来可以上线、有条件上线或暂不上线。列出未解决的风险，写明用了哪些证据。最终由你决定。",
+     "acceptance": "以一个明确的结论、未解决的风险和所用证据收尾。没有测试证据时，结论为暂不上线。",
      "after": [
       "p2",
       "p3"
@@ -3497,8 +3497,8 @@
       "p3",
       "p4"
      ],
-     "label": "验收证据",
-     "hint": "仅书面验收。提供版本、CSV 预期与实际行数、顺序、末行 ID 和同时间戳测试证据。证据缺失或不符时不得通过。JUnit 文件须在桌面端手选。"
+     "label": "变更摘要、测试证据和已知问题",
+     "hint": "仅书面复核。请贴上版本号、变更摘要、文字形式的测试证据和已知问题。结论会写明所用证据和未解决的风险。不读取 CI，也不自动批准发布，由你决定。JUnit XML 须在桌面端手选。"
     }
    ],
    "gaps": [],

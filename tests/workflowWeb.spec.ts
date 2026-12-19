@@ -278,8 +278,10 @@ for(const id of ['release-check','shop-daily'])test('explicit four-role chat reh
   const seen=new Set<string>()
   for(let i=0;i<4;i++){
     const [r]=await todo()
+    if(!daily&&r.role==='p4')expect(r.acceptance).toMatch(/Without test evidence the conclusion is not ready/)
     if(!daily){
-      expect(r.goal).toMatch(/Withhold approval/)
+      expect(r.goal).toMatch(/only from the text the person supplies.*The person decides/)
+      expect(r.goal).not.toMatch(/CSV/)
       expect(r.material[0].text).toContain('Observed 29')
     }else if(i>0){
       const text=r.material.map((m:any)=>m.text).join(' ')

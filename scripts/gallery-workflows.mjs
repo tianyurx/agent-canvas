@@ -7,8 +7,8 @@ import {fromTeam,validateWorkflow} from '../src/workflowDraft.ts'
 
 const codes=JSON.parse(readFileSync(new URL('../templates/gallery/codes.json',import.meta.url)))
 const evidence=[
-  'Text review only. Supply build/version, expected and observed CSV count, order and final ID, and evidence for tied timestamps. Withhold approval on a mismatch or missing evidence. JUnit files require manual desktop selection.',
-  '仅书面验收。提供版本、CSV 预期与实际行数、顺序、末行 ID 和同时间戳测试证据。证据缺失或不符时不得通过。JUnit 文件须在桌面端手选。'
+  'Text review only. Paste the version, a summary of changes, test evidence as text and known issues. It names the evidence used and open risks. It does not read CI or approve a release. You decide. JUnit XML is picked by hand in the app.',
+  '仅书面复核。请贴上版本号、变更摘要、文字形式的测试证据和已知问题。结论会写明所用证据和未解决的风险。不读取 CI，也不自动批准发布，由你决定。JUnit XML 须在桌面端手选。'
 ]
 export function galleryWorkflows(){
   const teams=catalog().filter(t=>t.publisher==='canvas'&&t.version===1)
@@ -20,14 +20,10 @@ export function galleryWorkflows(){
     const url='https://canvas.playrill.app/templates.html#canvas/'+code
     const [workflow,zh]=pair.map((t,i)=>{
       assert.deepEqual(t.permissions,[])
-      const goal=release?[
-        'Review a 30-order CSV export losing the last row on tied timestamps. Proposed fix sorts by timestamp then sequence. Use only supplied text.',
-        '书面复核 30 笔订单在时间戳相同时漏掉末行的案例。拟按时间和序号排序。仅用提供的文字。'
-      ][i]+' '+needs[i]:t.goal
-      const w=fromTeam({name:t.title,parts:t.parts},goal,!!i)
+      const w=fromTeam({name:t.title,parts:t.parts},t.goal,!!i)
       return validateWorkflow({...w,source:{...w.source,label:code,location:url,version:'1',license:'Apache-2.0'},
         inputs:[{id:release?'evidence':'material',required:true,roles:w.roles.map(r=>r.id),
-          label:release?['Release evidence','验收证据'][i]:['Exercise','练习'][i],hint:needs[i]}]})
+          label:release?['Release summary, test evidence and known issues','变更摘要、测试证据和已知问题'][i]:['Exercise','练习'][i],hint:needs[i]}]})
     })
     return {code,title:pair.map(t=>t.title),about:pair.map(t=>t.description),needs,publisher:'Agent Canvas',
       license:'',licenseText:'',url,workflow,zh}
