@@ -35,7 +35,7 @@ The same local data the app window reads, through the same code: the Conductor c
 
 ## Install
 
-The desk tools need the Agent Canvas Mac app in a release that includes `mcp --desk`. An older app prints a usage message and the tools do not load. The plugin is separate from the workflow plugin and can be used alone.
+The desk tools need the Agent Canvas Mac app 0.44 or later. The plugin never starts an older app; the chat client shows a message that says to update. The plugin is separate from the workflow plugin and can be used alone.
 
 **Codex**
 
@@ -100,7 +100,7 @@ desk 工具让一个聊天看到 Agent Canvas Mac 应用已经能看到的内容
 
 ## 安装
 
-desk 工具需要包含 `mcp --desk` 的 Agent Canvas Mac 版本。旧版本会提示用法错误，工具不会加载。这个插件与工作流插件相互独立，可以单独使用。
+desk 工具需要 Agent Canvas Mac 0.44 或更新版本。插件不会启动旧版本，聊天客户端会显示提示，让你更新。这个插件与工作流插件相互独立，可以单独使用。
 
 **Codex**
 

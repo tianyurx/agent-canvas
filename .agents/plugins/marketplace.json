@@ -17,6 +17,18 @@
       "category": "Productivity"
     },
     {
+      "name": "agent-canvas-desk",
+      "source": {
+        "source": "local",
+        "path": "./integrations/chat-plugin/plugins/agent-canvas-desk"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "agent-canvas-me",
       "source": {
         "source": "local",
