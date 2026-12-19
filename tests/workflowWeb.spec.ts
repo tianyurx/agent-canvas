@@ -74,7 +74,9 @@ for(const zh of [true,false])test(`a code said in the chat runs there and the pa
   expect(found.templates.map((t:any)=>t.code)).toEqual(expect.arrayContaining(['research-brief','research-lab']))
   expect((await client.call('canvas_workflow_run_here',{id:'reserch-brif',requestId:'x1',inputs:{}})).error).toMatch(/Do not guess.*research-brief/)
   expect((await client.call('canvas_workflow_run_here',{id:'research-brief',language:zh?'zh-CN':'en',requestId:'x2',inputs:{}})).error).toMatch(/material/i)
-  const run=await client.call('canvas_workflow_run_here',{id:'research-brief',requestId:'r1',inputs:{material:brief}})
+  // The refused call saved no copy, and reading the code says which tools take a template.
+  expect((await client.call('canvas_workflow_get',{id:'research-brief'})).error).toMatch(/is a template.*canvas_template_use.*canvas_workflow_run_here/)
+  const run=await client.call('canvas_workflow_run_here',{id:'research-brief',language:zh?'zh-CN':'en',requestId:'r1',inputs:{material:brief}})
   expect(run.state).toBe('running')
   expect(run.next.map((r:any)=>r.role)).toEqual(['p1','p3'])
   expect(run.next[0].material[0].text).toBe(brief)
