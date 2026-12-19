@@ -87,3 +87,16 @@ When the creator asks how their page is doing (visits, messages, orders, earning
 ## 7. Pricing from past orders
 
 When the creator sets or changes a price, drafts a new service, or asks what to charge, run `node "<this skill folder>/me.mjs" quote-stats` (add `--service "<title>"` for one service). It lists, per service, the orders tracked so far with their median time, chat activity, tokens, estimated model cost (at API list prices; the creator's subscription is what they really pay) and the prices charged. Ask once what an hour of their time is worth and run it again with `--rate <amount>` for a reference price (their time plus model cost, rounded up). Present it as a reference, never a rule: mention how many orders it is based on, call it a rough first guess under 3 orders, and remind them that their skill and the value to the buyer matter more than the model cost. `usage` shows the figures for each order. Never show token counts or model cost to buyers in replies or deliveries unless the creator asks you to.
+
+
+## Pausing new orders (vacation, too busy)
+
+When the creator says they're away or too busy, offer to pause new orders. Ask whether there's a date to reopen, then run:
+
+```sh
+node "<this skill folder>/me.mjs" pause-set <<'JSON'
+{"confirmed":true,"paused":true,"back_on":"2027-01-05"}
+JSON
+```
+
+Leave out `back_on` to stay paused until they say so; `{"confirmed":true,"paused":false}` takes orders again. While paused their page stays up with a notice, buyers can still message them, order buttons and ordering from AI apps are off, and orders already placed go on as usual. `node "<this skill folder>/me.mjs" pause` shows the current state.
