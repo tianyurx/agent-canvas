@@ -11,7 +11,7 @@ All ten official [gallery examples](https://canvas.playrill.app/templates.html) 
 1. Open an example. Under **Codex / Claude Code**, copy the preview prompt into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
 2. Review the local copy. Saving a preview preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
 3. To try `release-check`, provide the commit, expected and observed order, counts and last IDs as `evidence`. Text review cannot read CI or authorize a release. Select JUnit XML manually on the desktop Wait arrow.
-4. For `shop-daily`, provide `sales` and optionally `costs`. The local run page computes sales less ads and product cost. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
+4. For `shop-daily`, provide `sales` and optionally `costs`. Canvas computes sales less ads and product cost when the run starts, without a page open. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
 
 
 ## Start from your current chat

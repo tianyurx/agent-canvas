@@ -154,3 +154,16 @@ test('unexpected service replies become gaps',async()=>{
     assert.equal(calculate(salesA,()=>got).lines[0].contribution,null)
   }
 })
+
+// The Rust server reads the same file in src-tauri/src/daily_report.rs.
+test('the shared cases give the answers the Rust server also gives',()=>{
+  const cases=JSON.parse(readFileSync(new URL('./fixtures/dailyReport.cases.json',import.meta.url),'utf8'))
+  assert.ok(cases.length>=60)
+  for(const c of cases){
+    let got
+    try{got={text:figuresFor(c.sales,c.costs,!!c.zh).text}}
+    catch(e){if(!('en' in e))throw e;got={en:e.en,zh:e.zh}}
+    assert.deepEqual(got,c.expect,c.name)
+  }
+  assert.ok(cases.some(c=>c.expect.text?.includes('| unknown | unknown |')),'a case keeps a missing cost unknown')
+})
