@@ -12,7 +12,7 @@ import { useTaskTitles } from './TaskTitles'
 import { cardName, displayName, nameKey, nameHint, recentMessages } from './nodeNames'
 import { QuestionContext } from './QuestionShortcut'
 import { ReplyChoices } from './ReplyChoices.tsx'
-import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode, Ref } from 'react'
 import { ForgePanel } from './ForgePanel'
 import { version } from '../src-tauri/tauri.conf.json'
@@ -53,6 +53,7 @@ import { branchPrefix, type BranchSnapshot } from './branchContext'
 import { endpoint, type Endpoint } from './handoffBrief'
 import { useNodeHandoff } from './NodeHandoff'
 import { HandoffPanel } from './HandoffPanel'
+import { DeskDrafts, clearDeskDraft, readDeskDrafts, type DeskDraft } from './DeskDrafts'
 import { useHandoffs } from './useHandoffs'
 import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
 import { DetailsPane } from './DetailsPane'
@@ -658,8 +659,11 @@ function App() {
   const [selected, setSelected] = useState<string | null>(native || taskPreview ? null : agentKey('atlas-main'))
   const [connections, setConnections] = useState<'all' | 'node' | null>(null)
   const [fileOwner, setFileOwner] = useState<{owner:string;title:string} | null>(null)
-  const [composer, setComposer] = useState<{ id: string; excerpt: string } | null>(null)
+  const [composer, setComposer] = useState<{ id: string; excerpt: string; draft?: DeskDraft } | null>(null)
   const [handoffView, setHandoffView] = useState<string | null>(null)
+  const [deskDrafts, setDeskDrafts] = useState<DeskDraft[]>([])
+  const refreshDeskDrafts = useCallback(() => { readDeskDrafts().then(setDeskDrafts, () => undefined) }, [])
+  useEffect(() => { if (handoffView === 'list') refreshDeskDrafts() }, [handoffView, refreshDeskDrafts])
   const [traffic, setTraffic] = useState(false)
   const [linkFilters, setLinkFilters] = useState(() => ({
     ...defaultFilters, category: native ? '' : location.hash === '#waiting' ? 'wait'
@@ -1627,6 +1631,9 @@ function App() {
         }/>
       </main>
       <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel artifacts={library.items} records={handoffs.records} record={openRecord} nodes={nodes}
+        desk={handoffView === 'list' ? <DeskDrafts drafts={deskDrafts} nodes={nodes} refresh={refreshDeskDrafts}
+          open={draft => setComposer({ id: draft.source, excerpt: '', draft })}
+          dismiss={id => { clearDeskDraft(id).then(refreshDeskDrafts, refreshDeskDrafts) }} /> : null}
         forwards={<ForwardHistory projects={boards.tasks} journal={runtime.journal} nodes={nodes} visit={visit} preview={!native}
           control={runtime.forwardControl} recoverable={token => !!runtime.retryDraft(token)} recover={setReview} />}
         open={showHandoffs} visit={visit} back={() => showHandoffs()} close={close} issue={handoffs.issue}
@@ -1842,7 +1849,7 @@ function App() {
     {library.notice && <div className="artifact-notice" role="status">{library.notice}
       <button className="icon-button" aria-label="Dismiss" onClick={library.dismiss}><X size={14} /></button>
     </div>}
-    {composer && <HandoffComposer source={agents.find(a => a.id === composer.id) ?? null} agents={agents}
+    {composer && <HandoffComposer source={agents.find(a => a.id === composer.id) ?? null} agents={agents} draft={composer.draft}
       spaces={spaces} records={handoffs.records} excerpt={composer.excerpt} preview={!native} onClose={() => setComposer(null)}
       onRevealImport={async (sid) => {
         const fresh = await readSnapshot(history, true, olderChats)
@@ -1861,6 +1868,7 @@ function App() {
       }}
       onPrepare={async (target, brief, review) => {
         const record = await handoffs.prepare(composer.id, target, brief, review)
+        if (composer.draft) clearDeskDraft(composer.draft.id).catch(() => undefined)
         setComposer(null)
         showHandoffs(record)
       }} />}

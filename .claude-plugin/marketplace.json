@@ -11,6 +11,11 @@
       "description": "Build, run and revise visual AI workflows on this computer."
     },
     {
+      "name": "agent-canvas-desk",
+      "source": "./integrations/chat-plugin/plugins/agent-canvas-desk",
+      "description": "Let a chat see the local agent chats the Agent Canvas Mac app sees, and draft a handoff. Read and draft only."
+    },
+    {
       "name": "agent-canvas-me",
       "source": "./integrations/chat-plugin/plugins/agent-canvas-me",
       "description": "Open your AI shop on Agent Canvas Me from the chat: it takes orders, replies, sends quotes and delivers, each send confirmed by you. Buyers pay only when satisfied."
