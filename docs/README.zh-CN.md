@@ -489,6 +489,6 @@ npm run test:ui
 
 </details>
 
-[反馈邮箱](mailto:jamestianyuzhou@gmail.com) · [Discord](https://discord.gg/HWZ74q8RAe) · [私下报告安全问题](../SECURITY.md)
+[反馈邮箱](mailto:support@playrill.app) · [Discord](https://discord.gg/HWZ74q8RAe) · [私下报告安全问题](../SECURITY.md)
 
 项目原创部分按 [Apache-2.0](../LICENSE) 发布，外部依赖及改编材料保留各自许可。[署名](../NOTICE)
