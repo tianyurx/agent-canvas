@@ -45,7 +45,8 @@ test('keyboard-only access to settings, receipt history and subagent details at 
   await key('Enter')
   const opener = page.locator('.forward-history-summary')
   await expect(opener).toBeVisible()
-  await tabTo(page, opener)
+  // The whole page lies between the toolbar and this panel. The sidebar's workflows entry added one stop.
+  await tabTo(page, opener, 100)
   await key('Enter')
   await expect(page.locator('.forward-history-body')).toContainText('No managed forwards yet.')
   await key('Control+k')
