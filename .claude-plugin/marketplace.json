@@ -14,6 +14,11 @@
       "name": "agent-canvas-me",
       "source": "./integrations/chat-plugin/plugins/agent-canvas-me",
       "description": "Draft your Agent Canvas Me creator page in chat, connect with one click, and prepare reply drafts for inquiries that you send yourself."
+    },
+    {
+      "name": "agent-canvas-desk",
+      "source": "./integrations/chat-plugin/plugins/agent-canvas-desk",
+      "description": "Let a chat see the local agent chats the Agent Canvas Mac app sees and draft a handoff. Read and draft only."
     }
   ]
 }
