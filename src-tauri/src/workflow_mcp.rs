@@ -511,11 +511,11 @@ impl Server {
             json!({"client": client.name, "next": "Every workflow, material and run in this chat now belongs to this client only. Do not bring in other clients' material."}),
         )
     }
-    /// A saved workflow, or else a copy of the template with this code.
-    fn resolve(&self, code: &str, language: &str) -> Result<Revision, String> {
+    /// The template a code stands for when nothing is saved under it. None when a workflow is saved.
+    fn template(&self, code: &str, language: &str) -> Result<Option<&'static Workflow>, String> {
         let code = code.trim().to_lowercase();
         if self.store().ids().contains(&code) {
-            return self.store().read(&code, None);
+            return Ok(None);
         }
         let Some(t) = catalog().iter().find(|t| t.code == code) else {
             let near: Vec<String> = closest(&code, self.store().ids())
@@ -524,12 +524,14 @@ impl Server {
                 .collect();
             return Err(format!("Nothing has the code {code:?}. Do not guess. Ask the person which one they mean: {}.", near.join(", ")));
         };
-        let workflow = if language.starts_with("zh") {
-            t.zh.as_ref()
-        } else {
-            None
-        }
-        .unwrap_or(&t.workflow);
+        Ok(Some(if language.starts_with("zh") { t.zh.as_ref() } else { None }.unwrap_or(&t.workflow)))
+    }
+    /// A saved workflow, or else a copy of the template with this code.
+    fn resolve(&self, code: &str, language: &str) -> Result<Revision, String> {
+        let code = code.trim().to_lowercase();
+        let Some(workflow) = self.template(&code, language)? else {
+            return self.store().read(&code, None);
+        };
         Ok(self
             .store()
             .save(
@@ -584,14 +586,10 @@ impl Server {
             let request_id = args.request_id.ok_or(
                 "Supply requestId for a new run, or runId to take over a prepared run.",
             )?;
-            let revision = match args.revision {
-                Some(n) => n,
-                None => self.resolve(&args.id, &args.language)?.revision,
-            };
-            let (run, created) = self.store().request(Run {
+            let mut run = Run {
                 id: request_id,
                 workflow: args.id,
-                revision,
+                revision: args.revision.unwrap_or(1),
                 requested_at: at,
                 updated_at: at,
                 by: "chat".into(),
@@ -605,7 +603,18 @@ impl Server {
                 task: String::new(),
                 note: String::new(),
                 roles: vec![],
-            })?;
+            };
+            if args.revision.is_none() {
+                run.workflow = run.workflow.trim().to_lowercase();
+                // A run the template would refuse stops here, before a copy of it is saved.
+                if let Some(template) = self.template(&run.workflow, &args.language)? {
+                    Store::check_request(template, &run)?;
+                }
+                let saved = self.resolve(&run.workflow, &args.language)?;
+                run.workflow = saved.id;
+                run.revision = saved.revision;
+            }
+            let (run, created) = self.store().request(run)?;
             if !created {
                 return Err("This requestId was already used. Use a new one, or read the run with its receipt.".into());
             }
@@ -736,7 +745,16 @@ impl Server {
         )
     )]
     fn canvas_workflow_get(&self, Parameters(args): Parameters<GetArgs>) -> CallToolResult {
-        reply(self.store().read(&args.id, args.revision).map(|r| {
+        let read = self.store().read(&args.id, args.revision).map_err(|e| {
+            // A template code is not a saved workflow until a copy exists.
+            let code = args.id.trim().to_lowercase();
+            if !self.store().ids().contains(&code) && catalog().iter().any(|t| t.code == code) {
+                format!("{code} is a template and no copy of it is saved here yet. Call canvas_template_use with this code to save a copy, or canvas_workflow_run_here with this code to run it.")
+            } else {
+                e
+            }
+        });
+        reply(read.map(|r| {
             json!({"id": r.id, "revision": r.revision, "lastEditedIn": r.by, "note": r.note, "workflow": spec(&r.workflow),
             "check": Self::overview(&r.workflow), "source": r.workflow.source, "skipped": r.workflow.skipped})
         }))
@@ -1458,6 +1476,41 @@ mod tests {
         );
         assert!(refused.unwrap_err().contains("requestId"));
         assert!(server.store().ids().is_empty());
+        // A first run the template itself refuses: a missing input, then a table under a sentence.
+        let run = |id: &str, inputs: &[(&str, &str)]| {
+            server.run_here(
+                RunHereArgs {
+                    id: id.into(),
+                    language: "en".into(),
+                    run_id: None,
+                    revision: None,
+                    request_id: Some(uuid::Uuid::new_v4().simple().to_string()),
+                    inputs: inputs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+                },
+                "test",
+            )
+        };
+        assert!(run("shop-daily", &[]).is_err());
+        assert!(server.store().ids().is_empty(), "a run without its inputs saved a copy");
+        let table = "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD";
+        let under_a_sentence = run("shop-daily", &[("sales", &format!("Here is the table:\n{table}"))]).unwrap_err();
+        assert!(under_a_sentence.contains("The first row must be the header. The first row read: Here is the table:"), "{under_a_sentence}");
+        assert!(server.store().ids().is_empty(), "a refused table saved a copy");
+        // The code is matched without regard to case, and the accepted run does save the copy.
+        assert_eq!(run(" Shop-Daily ", &[("sales", table)]).unwrap()["id"], "shop-daily");
+        assert_eq!(server.store().ids(), vec!["shop-daily".to_string()]);
+        let _ = std::fs::remove_dir_all(home);
+    }
+
+    #[test]
+    fn reading_a_template_code_names_the_tools_to_use() {
+        let home = std::env::temp_dir().join(format!("canvas-mcp-{}", uuid::Uuid::new_v4()));
+        let server = Server::new(home.clone(), false, Arc::new(|_| None));
+        let get = |id: &str| server.canvas_workflow_get(Parameters(GetArgs { id: id.into(), revision: None }));
+        let text = |r: CallToolResult| serde_json::to_string(&r).unwrap();
+        let template = text(get("shop-daily"));
+        assert!(template.contains("canvas_template_use") && template.contains("canvas_workflow_run_here"), "{template}");
+        assert!(text(get("no-such-thing")).contains("There is no workflow named no-such-thing."));
         let _ = std::fs::remove_dir_all(home);
     }
 }
