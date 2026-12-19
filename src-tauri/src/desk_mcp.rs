@@ -69,7 +69,7 @@ pub struct CheckArgs {
 #[schemars(crate = "rmcp::schemars")]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DraftArgs {
-    /// The chat the work comes from.
+    /// The chat the work comes from, usually the one marked here.
     pub source: String,
     /// The chat that should receive it.
     pub target: String,
@@ -87,6 +87,8 @@ pub(crate) struct Server {
     engine: Mutex<Engine>,
     /// Where drafts are kept: the app's own data folder.
     data: PathBuf,
+    /// Session ids the host gave this process. Empty in a test folder.
+    own: Vec<String>,
 }
 
 impl Server {
@@ -94,7 +96,13 @@ impl Server {
         Self {
             engine: Mutex::new(engine),
             data,
+            own: Vec::new(),
         }
+    }
+
+    fn knowing(mut self, own: Vec<String>) -> Self {
+        self.own = own;
+        self
     }
 }
 
@@ -123,6 +131,19 @@ fn clip(text: &str, max: usize) -> String {
 }
 
 /// Insert only values that carry something, so results stay small.
+/// The session ids the host gave this process, so a chat can find itself in the list.
+fn own_sessions() -> Vec<String> {
+    ["CONDUCTOR_SESSION_ID", "CLAUDE_CODE_SESSION_ID"]
+        .iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .filter(|value| !value.is_empty())
+        .collect()
+}
+
+fn is_here(id: &str, own: &[String]) -> bool {
+    own.iter().any(|session| id == session || id.strip_prefix("s:") == Some(session.as_str()))
+}
+
 fn put(row: &mut Map<String, Value>, key: &str, value: impl Into<Value>) {
     let value = value.into();
     let empty = match &value {
@@ -303,7 +324,7 @@ fn matches(agent: &Agent, space: Option<&Space>, query: &str) -> bool {
 #[tool_router]
 impl Server {
     #[tool(
-        description = "List the local agent chats Agent Canvas can see, newest first: id, title, host, project, state, last activity and which chat started which. No message text. Use when the person asks what chats are open or running, or to find a chat id.",
+        description = "List the local agent chats Agent Canvas can see, newest first: id, title, host, project, state, last activity and which chat started which. The chat this runs in is marked here when the host says which it is. No message text. Use when the person asks what chats are open or running, or to find a chat id.",
         annotations(
             title = "List chats",
             read_only_hint = true,
@@ -341,6 +362,7 @@ impl Server {
                     put(&mut row, "updated", iso(a.updated));
                     put(&mut row, "parent", a.parent.clone());
                     put(&mut row, "stale", a.stale);
+                    put(&mut row, "here", is_here(&a.id, &self.own));
                     Value::Object(row)
                 })
                 .collect();
@@ -672,6 +694,8 @@ pub(crate) fn serve(identifier: &str, args: &[String]) -> i32 {
             return 2;
         }
     };
+    // A test folder never learns which chat started it.
+    let own = if args.len() == 1 { own_sessions() } else { Vec::new() };
     let Some(data) = data else {
         eprintln!("Cannot locate the Canvas data folder.");
         return 1;
@@ -683,7 +707,7 @@ pub(crate) fn serve(identifier: &str, args: &[String]) -> i32 {
         return 1;
     };
     runtime.block_on(async {
-        match Server::new(engine, data).serve(rmcp::transport::stdio()).await {
+        match Server::new(engine, data).knowing(own).serve(rmcp::transport::stdio()).await {
             Ok(service) => i32::from(service.waiting().await.is_err()),
             Err(_) => {
                 eprintln!("The MCP client closed the connection during setup.");
@@ -823,6 +847,19 @@ mod tests {
         for must in ["read-and-draft", "untrusted", "never"] {
             assert!(INSTRUCTIONS.to_lowercase().contains(must), "{must}");
         }
+    }
+
+    #[test]
+    fn the_chat_a_call_comes_from_is_marked_and_no_other() {
+        let home = fixture();
+        let plain = chats(&home.server(), None, None);
+        assert!(plain["chats"].as_array().unwrap().iter().all(|r| r.get("here").is_none()));
+        let server = home.server().knowing(vec![FIRST.to_string()]);
+        let marked = chats(&server, None, None);
+        let here: Vec<&Value> = marked["chats"].as_array().unwrap().iter().filter(|r| r["here"] == true).collect();
+        assert_eq!(here.len(), 1);
+        assert_eq!(here[0]["id"], format!("s:{FIRST}"));
+        assert!(is_here("abc", &["abc".to_string()]) && !is_here("s:abcd", &["abc".to_string()]) && !is_here("abc", &[]));
     }
 
     #[test]
