@@ -1,0 +1,53 @@
+{
+  "format": "canvas.team.v1",
+  "publisher": "canvas",
+  "name": "release-check",
+  "version": 2,
+  "language": "en",
+  "category": "engineering",
+  "title": "Release readiness",
+  "description": "Review a release from a summary of changes, test evidence and known issues, then state whether it looks ready and which risks remain.",
+  "goal": "Review whether a software release looks ready to ship. Work only from the text the person supplies: a summary of the changes, the test evidence as text and the known issues. The conclusion names the evidence it used and the open risks. It is advice. The person decides whether to release.",
+  "permissions": [],
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Release lead",
+      "kind": "design",
+      "instruction": "State what this release is meant to change and what must keep working, using only the supplied summary. List the evidence that would show each point.",
+      "acceptance": "Names each intended change and the check that would show it, with no claim the supplied text does not make.",
+      "after": []
+    },
+    {
+      "id": "p2",
+      "title": "Engineer",
+      "kind": "code",
+      "instruction": "Review the summary of changes for risk: what could break, what depends on what and what the supplied text does not cover.",
+      "acceptance": "Each risk points to the part of the supplied text it comes from. Unknowns are listed as gaps.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Tester",
+      "kind": "analysis",
+      "instruction": "Compare the test evidence with the changes. Say which changes have evidence, which have none and which results look failed, partial or out of date.",
+      "acceptance": "Separates evidence that was supplied from tests that are only proposed. Counts and IDs are quoted as given.",
+      "after": [
+        "p1"
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Reviewer",
+      "kind": "review",
+      "instruction": "Weigh both reports against the known issues. Give one conclusion: looks ready, ready with conditions or not ready. List the open risks and name the evidence used. The person decides.",
+      "acceptance": "Ends with one clear conclusion, the open risks and the evidence used. Without test evidence the conclusion is not ready.",
+      "after": [
+        "p2",
+        "p3"
+      ]
+    }
+  ]
+}
