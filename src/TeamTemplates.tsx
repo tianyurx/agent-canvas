@@ -291,7 +291,7 @@ function TeamEditor(props:Props & {source?:Edition;onLibrary?:(rows:Team[])=>voi
           {selected?l('Save changes','保存修改'):l('Save template','保存模板')}</button>
         {use&&<button className="pp-primary" disabled={!valid} onClick={()=>valid&&use(valid)}><Check size={14}/>{l('Use team','套用团队')}</button>}
         {create&&(creating?<button className="pp-primary" disabled={!valid||!taskName.trim()||!goal.trim()}
-          onClick={()=>void createTask()}>{l('Create and review','创建并预览')}</button>:
+          onClick={()=>void createTask()}>{l('Create and review','创建并检查')}</button>:
           <button className="pp-primary" disabled={!valid} onClick={()=>showTask(true)}><Plus size={14}/>{l('New task from team','用模板新建任务')}</button>)}
       </div>
     </fieldset>

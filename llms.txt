@@ -125,4 +125,4 @@ Choose a wait explicitly and compare a full reviewed SHA with a user-selected lo
 ## Gallery workflows · 0.43.3
 https://canvas.playrill.app/release-check.html
 https://canvas.playrill.app/shop-daily.html
-Ten approved examples share their short codes with the local MCP catalog. Search first. When explicitly requested, preview the local copy and check for edits before running. release-check takes text evidence only. shop-daily needs sample sales rows, with missing costs left unknown. Do not send data or start a run on a preview request.
+Ten approved examples share their short codes with the local MCP catalog. Search first. When explicitly requested, save a local copy and check for edits before running. release-check takes text evidence only. shop-daily needs sample sales rows, with missing costs left unknown. Do not send data or start a run on a preview request.
