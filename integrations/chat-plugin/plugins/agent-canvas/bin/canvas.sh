@@ -10,8 +10,12 @@ for dir in "$HOME/Applications" /Applications; do
     [ -x "$app/MacOS/universal-agent-canvas" ] || continue
     [ "$name" = "Agent Canvas Remix" ] && exec "$app/MacOS/universal-agent-canvas" "$@"
     v=$(sed -n '/<key>CFBundleShortVersionString</{n;s/.*<string>\([0-9.]*\)<.*/\1/p;}' "$app/Info.plist" 2>/dev/null)
-    major=${v%%.*}; rest=${v#*.}; minor=${rest%%.*}; patch=${rest#*.}; patch=${patch%%.*}
+    # A version may have fewer than three parts, and a part may start with a zero, which the
+    # shell would read as an octal number.
+    major=${v%%.*}; rest=${v#*.}; [ "$rest" = "$v" ] && rest=0
+    minor=${rest%%.*}; patch=${rest#*.}; [ "$patch" = "$rest" ] && patch=0; patch=${patch%%.*}
     case "$major$minor$patch" in ''|*[!0-9]*) major=0 minor=0 patch=0;; esac
+    major=${major#"${major%%[!0]*}"}; minor=${minor#"${minor%%[!0]*}"}; patch=${patch#"${patch%%[!0]*}"}
     key=$(( ${major:-0} * 1000000 + ${minor:-0} * 1000 + ${patch:-0} ))
     if [ "$key" -lt 43000 ]; then old="$name $v"; continue; fi
     if [ "$key" -gt "$bestkey" ]; then best="$app/MacOS/universal-agent-canvas"; bestkey=$key; fi

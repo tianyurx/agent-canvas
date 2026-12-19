@@ -1,6 +1,6 @@
 {
   "name": "agent-canvas",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Build, run and revise visual AI workflows in the Agent Canvas app on this computer.",
   "author": {"name": "Agent Canvas"},
   "skills": "./skills/",

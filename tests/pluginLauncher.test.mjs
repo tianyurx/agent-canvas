@@ -37,6 +37,16 @@ test('the newest installed app starts, under either name',{skip},t=>{
   assert.equal(run([['Agent Canvas','0.43.10'],['Universal Agent Canvas','0.43.9']],t).out,'Agent Canvas 0.43.10 mcp')
   assert.equal(run([['Universal Agent Canvas','1.0.0']],t).out,'Universal Agent Canvas 1.0.0 mcp')
 })
+test('a version with two parts or a leading zero is still compared as a number',{skip},t=>{
+  assert.equal(run([['Agent Canvas','0.44'],['Universal Agent Canvas','0.43.9']],t).out,'Agent Canvas 0.44 mcp')
+  assert.equal(run([['Agent Canvas','0.44'],['Universal Agent Canvas','0.44.1']],t).out,'Universal Agent Canvas 0.44.1 mcp')
+  assert.equal(run([['Agent Canvas','0.43.08'],['Universal Agent Canvas','0.43.9']],t).out,'Universal Agent Canvas 0.43.9 mcp')
+  assert.equal(run([['Agent Canvas','0.044.09']],t).out,'Agent Canvas 0.044.09 mcp')
+  assert.equal(run([['Agent Canvas','1']],t).out,'Agent Canvas 1 mcp')
+  const old=run([['Universal Agent Canvas','0.42']],t)
+  assert.equal(old.code,1)
+  assert.match(old.err,/Universal Agent Canvas 0\.42 is installed/)
+})
 test('a Remix build starts whatever else is installed',{skip},t=>{
   assert.equal(run([['Agent Canvas','0.44.0'],['Agent Canvas Remix','0.1.0']],t).out,'Agent Canvas Remix 0.1.0 mcp')
 })
