@@ -19,6 +19,8 @@ The tools read and draft only. They do not control other agents, do not see clou
 
 Without asking, a chat reads itself and the chats in its own Conductor workspace. Reading any other chat needs your Allow in the Agent Canvas app. This boundary applies to reads through the desk tools only, and it is not a security guarantee: a chat that can run shell commands can read chat logs on disk directly, or edit the file that holds the permissions. Use the operating system's own controls if a chat must not see other chats' files.
 
+The rule covers message text only. The other tools are not narrowed to a workspace: any chat that has the desk tools can list every chat's title, host, project and state (`desk_chats`), the token counts of recent chats (`desk_usage`), the names and times of scheduled jobs (`desk_schedules`), and the tool names of any two chats (`desk_handoff_check`).
+
 Archived or hidden Conductor chats, and chats in archived Conductor workspaces, are not listed and cannot be read through the desk tools.
 
 The calling chat is identified only from the session id its host gives the tool process (`CONDUCTOR_SESSION_ID` or `CLAUDE_CODE_SESSION_ID`) and from Conductor's own records of which workspace that chat is in. No tool argument can say who the caller is or which workspace it is in.
@@ -32,7 +34,18 @@ The calling chat is identified only from the session id its host gives the tool 
 
 The same local data the app window reads, through the same code: the Conductor chat database, Claude Code and Codex session logs, and the local schedule sources the app lists (on macOS including the user crontab and LaunchAgents).
 
-Text from chats, titles and names is clipped. Before clipping, common secret formats are masked: `NAME=value` and `name: value` pairs whose name looks secret (key, token, secret, password and similar), command-line flags such as `--token`, Bearer and Basic credentials, passwords in URLs, webhook URLs, well-known token prefixes, long opaque strings and private key blocks. Home folder paths (macOS, Linux and Windows) are shown as `~`. Zero-width and text direction characters are removed. Masking can miss a secret written in an unusual form. Read results contain chat text, and chat text can quote file contents or environment values.
+Text from chats, titles and names is clipped. Before clipping, common secret formats are masked: `NAME=value` and `name: value` pairs whose name looks secret (key, token, secret, password, pwd and similar, also at the end of a name such as `PGPASSWORD`, and the Chinese labels 密码, 口令, 密钥, 令牌), the same pairs in JSON, in JSON kept inside a string, in a form string (`a=1&client_secret=…`) and in an XML tag, a quoted value up to its closing quote, command-line flags such as `--token`, `curl -u user:password`, the `-p` password of `mysql`, `sshpass` and `docker login`, Bearer and Basic credentials, passwords in URLs, webhook URLs, well-known token prefixes, long opaque strings and private key blocks. Home folder paths (macOS, Linux and Windows) are shown as `~`. Zero-width and text direction characters are removed.
+
+Masking can miss a secret written in another form. Known examples that are not masked:
+
+- a short value of letters only after a colon or a flag (`password: swordfish`, `--password swordfish`), and a secret named in a sentence (`the password is …`);
+- cookies, and `Authorization` schemes other than Bearer and Basic;
+- a token in the path of a URL, the signature of a pre-signed URL, and a URL password that contains an unescaped `/`;
+- a bare value with no name beside it that is shorter than 40 characters or contains `/` (a 32-character hex string, about half of all AWS secret keys);
+- a UUID used as a token (`_authToken=…` in `.npmrc`);
+- the user name inside a Claude project folder name (`-Users-name-…`), which stays after the home folder itself is shown as `~`.
+
+Read results contain chat text, and chat text can quote file contents or environment values.
 
 ## What it never does
 
@@ -105,6 +118,8 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 
 无需询问时，一个聊天只能读取它自己和同一个 Conductor 工作区里的聊天。读取其他任何聊天，都需要你在 Agent Canvas 应用里点允许。这条边界只管通过 desk 工具的读取，不是安全保证：能运行 shell 命令的聊天可以直接读取磁盘上的聊天日志，也可以改写保存许可的文件。如果某个聊天绝不能看到其他聊天的文件，请使用操作系统自身的权限控制。
 
+这条规则只管消息正文。其他工具不按工作区收窄：任何装了 desk 工具的聊天，都能列出所有聊天的标题、客户端、项目和状态（`desk_chats`）、最近几个聊天的 token 计数（`desk_usage`）、定时任务的名称和时间（`desk_schedules`），以及任意两个聊天的工具名（`desk_handoff_check`）。
+
 已归档或隐藏的 Conductor 聊天，以及已归档工作区里的聊天，不会列出，也不能通过 desk 工具读取。
 
 调用方聊天只通过宿主交给工具进程的会话编号（`CONDUCTOR_SESSION_ID` 或 `CLAUDE_CODE_SESSION_ID`）以及 Conductor 自己记录的所属工作区来识别。任何工具参数都不能声明调用方是谁或在哪个工作区。
@@ -118,7 +133,18 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 
 读取的是应用窗口本来就读的本地数据，走同一段代码：Conductor 聊天数据库、Claude Code 和 Codex 的会话日志，以及应用列出的本地定时任务来源（macOS 上包括用户 crontab 和 LaunchAgents）。
 
-聊天正文、标题和名称都会截短。截短之前，会先遮盖常见的密钥格式：名称像密钥的 `NAME=value` 和 `name: value`（key、token、secret、password 等）、`--token` 这类命令行参数、Bearer 和 Basic 凭据、URL 里的密码、webhook 地址、常见的令牌前缀、很长的不透明字符串和私钥块。主目录路径（macOS、Linux 和 Windows）显示为 `~`。零宽字符和文字方向控制字符会被删除。写法特殊的密钥可能遮盖不到。读取结果包含聊天正文，而聊天正文可能引用了文件内容或环境变量的值。
+聊天正文、标题和名称都会截短。截短之前，会先遮盖常见的密钥格式：名称像密钥的 `NAME=value` 和 `name: value`（key、token、secret、password、pwd 等，包括 `PGPASSWORD` 这样粘在名称末尾的，以及中文的 密码、口令、密钥、令牌，冒号可以是全角）、写在 JSON、字符串里的 JSON、表单串（`a=1&client_secret=…`）和 XML 标签里的同类键值、带引号的值（遮到收尾引号）、`--token` 这类命令行参数、`curl -u 用户:密码`、`mysql`、`sshpass` 和 `docker login` 的 `-p` 密码、Bearer 和 Basic 凭据、URL 里的密码、webhook 地址、常见的令牌前缀、很长的不透明字符串和私钥块。主目录路径（macOS、Linux 和 Windows）显示为 `~`。零宽字符和文字方向控制字符会被删除。
+
+其他写法的密钥可能遮盖不到。已知遮不到的例子：
+
+- 冒号或参数后面只有字母的短值（`password: swordfish`、`--password swordfish`），以及句子里提到的密钥（`the password is …`）；
+- Cookie，以及 Bearer 和 Basic 之外的 `Authorization` 写法；
+- 网址路径里的令牌、预签名网址的签名、含有未转义 `/` 的网址密码；
+- 旁边没有名称、又短于 40 个字符或含有 `/` 的裸值（32 位十六进制串、大约一半的 AWS 密钥）；
+- 用作令牌的 UUID（`.npmrc` 里的 `_authToken=…`）；
+- Claude 项目目录名里的用户名（`-Users-用户名-…`）。主目录显示为 `~` 之后，它还留在那里。
+
+读取结果包含聊天正文，而聊天正文可能引用了文件内容或环境变量的值。
 
 ## 绝不做什么
 
