@@ -599,11 +599,22 @@ impl Workflow {
 
     pub fn check_inputs(&self, values: &BTreeMap<String, String>) -> Res<()> {
         for (id, value) in values {
-            let input = self
-                .inputs
-                .iter()
-                .find(|i| i.id == *id)
-                .ok_or_else(|| format!("This workflow has no input named {id}."))?;
+            let input = self.inputs.iter().find(|i| i.id == *id).ok_or_else(|| {
+                // Name the inputs there are, so the caller can correct the call without a lookup.
+                let names: Vec<String> = self
+                    .inputs
+                    .iter()
+                    .map(|i| format!("{}{}", i.id, if i.required { " (required)" } else { "" }))
+                    .collect();
+                if names.is_empty() {
+                    format!("This workflow has no input named {id}. It takes no inputs.")
+                } else {
+                    format!(
+                        "This workflow has no input named {id}. Its inputs: {}.",
+                        names.join(", ")
+                    )
+                }
+            })?;
             text(
                 &format!("input {}", input.id),
                 value,
