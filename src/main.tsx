@@ -36,7 +36,7 @@ import { agentKey, spaceKey } from './nodes'
 import { indexLinks, indexNodes, linkKey, touches } from './relations'
 import Graph from './Graph'
 import { BoardBar, TaskDialog, TaskList, useWorkbenches, type Workbenches } from './WorkbenchViews'
-import { TaskHome, ProjectStrip, ProjectChat, TemplateShortcut } from './TaskProjects'
+import { TaskHome, ProjectStrip, ProjectChat, TemplateShortcut, WorkflowShortcut } from './TaskProjects'
 import { ScopeSummary } from './ScopeSummary'
 import type { Scope as CollaborationScope } from './collaboration'
 import { TaskHistory } from './TaskHistory'
@@ -158,11 +158,12 @@ function StatusDot({ status }: { status: string }) {
   return <span className={`status-dot status-${status}`} aria-hidden="true" />
 }
 
-function Sidebar({ home, templates, spaces, agents, active, selected, hidden, choose, shelf, model, open, chat, next, crowded, visit }: {
+function Sidebar({ home, templates, workflows, spaces, agents, active, selected, hidden, choose, shelf, model, open, chat, next, crowded, visit }: {
   visit:(key:string)=>void
   selected:string|null; hidden:ReadonlySet<string>|null
   home: () => void
   templates: () => void
+  workflows: () => void
   crowded:boolean
   next:ReactNode
   model: Workbenches; open: (board: Workbench | Task | null) => void
@@ -174,6 +175,7 @@ function Sidebar({ home, templates, spaces, agents, active, selected, hidden, ch
     <button type="button" className="canvas-chat-link" aria-label="Canvas chat" title={crowded ? "Canvas chat · Review a grouping suggestion for your agents" : "Canvas chat · Troubleshoot the view and organize work"} onClick={chat}><MessageCircle size={16}/>Canvas chat{crowded && <i className="stream-dot" aria-hidden="true"/>}</button>
     {next}
     <TemplateShortcut open={templates}/>
+    <WorkflowShortcut open={workflows}/>
     <nav className="sidebar-nav">
       <CloudSessions agents={agents} visit={visit}/>
       <TaskList model={model} open={open} home={home} />
@@ -1508,7 +1510,7 @@ function App() {
         turnOff={toggleSetup} dismiss={preference.dismissWelcome} plan={()=>{preference.dismissWelcome();setSettings('planner')}}/>
     </div>}
     <div className={`app-body ${sidebarOpen ? '' : 'without-sidebar'} ${inspectorOpen ? 'with-inspector' : ''}`}>
-      <Sidebar home={taskHome} templates={showTemplates} visit={visit} selected={selectedNode?.key??null} hidden={batch.hidden} crowded={streams.suggest} next={<NextShortcut projects={projects} rows={activeSuggestions} open={()=>showNext()}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
+      <Sidebar home={taskHome} templates={showTemplates} workflows={()=>openStudio(true)} visit={visit} selected={selectedNode?.key??null} hidden={batch.hidden} crowded={streams.suggest} next={<NextShortcut projects={projects} rows={activeSuggestions} open={()=>showNext()}/>} chat={()=>setSchedules('chat')} model={boards} open={openWorkbench} spaces={spaces} agents={agents} active={space?.id ?? null} choose={chooseSpace}
         shelf={<><ArtifactShelf library={library} change={kind=>{
           if(library.filter===kind)return
           if(highlighted?.kind==='artifact' || (selectedArtifact && kind!=='All' && codeAddress(selectedArtifact.address)!==(kind==='Code'))){

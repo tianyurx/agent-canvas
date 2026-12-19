@@ -8,7 +8,7 @@ A web template gives a team one goal, up to four roles, a handoff order and a wa
 | --- | --- | --- |
 | [Google equity research](teams/canvas/google-equity/v1.en.json) | Which grew faster and which added more sales, Search or Cloud? [Four-role walkthrough](../docs/team-runs/README.md) | [en](teams/canvas/google-equity/v1.en.json) |
 | [AI equity research](https://canvas.playrill.app/templates.html#canvas/equity-lab) | Have a backtester and an auditor independently verify three simulated trades. Does the result hold up after costs? | [en](teams/canvas/equity-lab/v1.en.json) |
-| [Release readiness](https://canvas.playrill.app/templates.html#canvas/release-check) | Can the reviewer reproduce a missing CSV row and confirm the fix? | [en](teams/canvas/release-check/v1.en.json) |
+| [Release readiness](https://canvas.playrill.app/templates.html#canvas/release-check) | Does the supplied evidence support shipping this release, and which risks remain? | [en](teams/canvas/release-check/v1.en.json) |
 | [60-second explainer](https://canvas.playrill.app/templates.html#canvas/short-video) | Do the shots support the claims in the script? | [en](teams/canvas/short-video/v1.en.json) |
 | [Short video · The first 2 seconds](https://canvas.playrill.app/templates.html#canvas/opening-review) | Would you stay for five seconds? Compare four openings without seeing the metrics. | [en](teams/canvas/opening-review/v1.en.json) |
 | [Store listing](https://canvas.playrill.app/templates.html#canvas/store-listing) | Which bag features are actually documented? | [en](teams/canvas/store-listing/v1.en.json) |
@@ -23,10 +23,18 @@ A web template gives a team one goal, up to four roles, a handoff order and a wa
 
 All ten official [gallery examples](https://canvas.playrill.app/templates.html) share their codes with the local MCP catalog. The 13 earlier workflows keep their codes, including `shop-daily`. Community JSON stays separate until reviewed.
 
-1. Open an example. Under **Codex / Claude Code**, copy the preview prompt into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
-2. Review the local copy. Saving a preview preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
-3. To try `release-check`, provide the commit, expected and observed order, counts and last IDs as `evidence`. Text review cannot read CI or authorize a release. Select JUnit XML manually on the desktop Wait arrow.
-4. For `shop-daily`, provide `sales` and optionally `costs`. The local run page computes sales less ads and product cost. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
+1. Open an example. Under **Codex / Claude Code**, copy the prompt that saves a local copy into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
+2. Review the local copy. Saving a copy preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
+3. To try `release-check`, paste a summary of the changes, the test evidence as text and the known issues as `evidence`. The review works from that text, names the evidence it used and lists the open risks. It cannot read CI or approve a release, and a green result in your text does not prove your CI is trustworthy. You decide. Select a JUnit XML file by hand in the desktop app.
+
+   Sample input, a CSV export that lost its last row:
+
+   ```text
+   Version 2.4.1. Summary: the CSV export now sorts by timestamp, then sequence number.
+   Test evidence: commit b92f. 30 orders in, 29 rows out before the fix. After the fix 30 rows, final ID 30. No test for two orders with the same timestamp.
+   Known issues: a repeated export has not been tried.
+   ```
+4. For `shop-daily`, provide `sales` and optionally `costs`. Canvas computes sales less ads and product cost when the run starts, without a page open. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
 
 
 ## One builds, one reviews

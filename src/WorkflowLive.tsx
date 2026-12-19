@@ -58,7 +58,7 @@ export function LiveRun({run,workflow,control,client,activity}:{client?:string;a
   const seen=Math.max(run.updatedAt,facts?.at??0),ended=run.state==='running'&&!!facts?.ended
   const quiet=run.state==='running'&&!ended&&now-seen>600_000
   return <section className="wf-live" aria-label={l('Live run','实时运行')}>
-    <div className="pp-line"><strong role="status">{run.state==='requested'?l('Waiting for a chat to take it','等待聊天接手'):
+    <div className="pp-line"><strong role="status">{run.state==='requested'?(run.by==='chat'?l('Calculating figures before the first role starts','正在计算金额，算完开始第一个角色'):l('Waiting for a chat to take it','等待聊天接手')):
       (run.host||l('A chat','聊天'))+(run.state==='running'?l(' is doing this · ',' 执行中 · '):l(' did this · ',' 已执行 · '))+done+' / '+run.roles.length}</strong>
       <small>{l('Last update ','最近更新 ')+clock(seen)}</small>
       {open&&<button type="button" onClick={()=>void control({action:'stop'})}><Square size={12}/>{l('Stop','停止')}</button>}</div>
@@ -88,6 +88,12 @@ export function LiveRun({run,workflow,control,client,activity}:{client?:string;a
   </section>
 }
 export const chatRun=(r:WorkflowRun)=>r.executor==='chat'
+// Who has a chat run, in words that fit its state. Nothing is done before a chat has started.
+export const chatLine=(r:WorkflowRun,l:(en:string,zh:string)=>string)=>{
+  const who=r.host||l('a chat','聊天')
+  if(r.state==='requested')return r.by==='chat'?l('started from ','发起：')+who:l('waiting for a chat','等待聊天接手')
+  return (r.state==='running'?l('in progress in ','执行中：'):l('done by ','执行：'))+who
+}
 export const runText=(roles:RunRole[])=>roles.filter(x=>x.text).map(x=>x.title+'\n'+x.text).join('\n\n')
 
 const fieldName=(f:string,l:Text)=>({title:l('name','名称'),goal:l('goal','目标'),description:l('description','说明'),inputs:l('material','材料'),gaps:l('open questions','待补信息'),

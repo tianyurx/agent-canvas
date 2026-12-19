@@ -1096,9 +1096,17 @@ impl Store {
                     ..Default::default()
                 })
                 .collect();
-            // Canvas calculates the figures first. Everything else can start at once.
-            let waits =
-                run.by == "canvas" || !saved.workflow.rules.is_empty() && run.derived.is_empty();
+            // Canvas calculates the figures itself, from the tables only. A figures value sent by
+            // a chat is dropped. A run that a person prepares in the window brings its own.
+            let mut waits = run.by == "canvas";
+            if !waits {
+                if let Some(figures) = crate::daily_report::derive(&saved.workflow, &run.inputs)? {
+                    run.inputs.remove("figures");
+                    run.derived = BTreeMap::from([("figures".to_string(), figures)]);
+                    saved.workflow.check_inputs(&run.values())?;
+                }
+            }
+            waits |= !saved.workflow.rules.is_empty() && run.derived.is_empty();
             run.state = if waits { "requested" } else { "running" }.into();
         }
         let path = self.run_path(&run.workflow, &run.id)?;

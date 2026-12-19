@@ -21,7 +21,7 @@ export function permitted(d: Diagnostic): Repair[] {
 
 export function requestText(intent: Intent, question: string, data: Diagnostic, memory: string, extra: string) {
   const input = question.trim()
-  const rules = 'You are the built-in assistant for Universal Agent Canvas. Answer in the user’s language. Use only this request. Do not call tools, execute code, access files or claim actions were applied.'
+  const rules = 'You are the built-in assistant for Agent Canvas. Answer in the user’s language. Use only this request. Do not call tools, execute code, access files or claim actions were applied.'
   let job = ''
   if (intent === 'diagnose') {
     // Build the disclosure field by field. No identifiers, DOM text, logs or error payloads.

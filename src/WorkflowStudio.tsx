@@ -11,7 +11,7 @@ import {projectRuns} from './projectRun'
 import {providerNames,taskLabels} from './taskKinds'
 import {RoleSetup,setupChoice,settingName,wanted} from './RoleSetup'
 import {Graph,kindName} from './WorkflowGraph'
-import {Changes,chatRun,LiveRun,runText} from './WorkflowLive'
+import {Changes,chatLine,chatRun,LiveRun,runText} from './WorkflowLive'
 import {canvasWeb} from './canvasWeb'
 import {WebBar} from './WebBar'
 import {invoke} from '@tauri-apps/api/core'
@@ -27,6 +27,8 @@ import {bind,exportWorkflow,importWorkflow,maxFile} from './workflowPortable'
 import {applyRules,gapText,keyFigures,money,quotes,type Report} from './dailyReport'
 import dailyEn from '../templates/workflows/daily-report.en.json'
 import dailyZh from '../templates/workflows/daily-report.zh-CN.json'
+// The same code the template library and a chat use, so every route opens one copy.
+const dailyCode='shop-daily'
 import './workflowStudio.css'
 
 export type StartedWorkflow={task:string;team:Team;files:Material[]}
@@ -136,6 +138,15 @@ function Inputs({workflow,change}:{workflow:Workflow;change:(w:Workflow)=>void})
   </section>
 }
 
+// A chat run shows the figures Canvas gave the chat, so the person can check the reply against them.
+function RunFigures({run,workflow}:{run:WorkflowRun;workflow:Workflow}){
+  const report=useMemo(()=>{
+    if(!run.derived?.figures)return null
+    try{return applyRules(workflow,run.inputs).report}catch{return null}
+  },[run.derived?.figures,run.inputs,workflow])
+  return report?<Figures report={report}/>:null
+}
+
 // Only a click here creates the task. Models, accounts and costs are still reviewed there.
 function Figures({report}:{report:Report}){
   const l=useLanguage(),unknown=l('unknown','未知')
@@ -219,8 +230,9 @@ function Runs({rows,workflow,versions,openTask,share,control,client,activity}:{c
   const l=useLanguage(),[done,copied]=useState('')
   if(!rows.length)return <p>{l('No runs yet.','还没有运行记录。')}</p>
   return <>{rows.map((r,i)=><details key={r.id} className="wf-run" open={i===0}>
-    <summary><strong>{runLabel(r.state,l)}</strong><span>{l('Revision ','第 ')+r.revision+l('',' 版')} · {when(r.requestedAt)} · {chatRun(r)?l('done by ','执行：')+(r.host||l('a chat','聊天')):r.by==='chat'?l('from chat','聊天发起'):r.by==='schedule'?l('from the locked version','锁定版本运行'):l('from Canvas','在 Canvas 发起')}</span></summary>
+    <summary><strong>{runLabel(r.state,l)}</strong><span>{l('Revision ','第 ')+r.revision+l('',' 版')} · {when(r.requestedAt)} · {chatRun(r)?chatLine(r,l):r.by==='chat'?l('from chat','聊天发起'):r.by==='schedule'?l('from the locked version','锁定版本运行'):l('from Canvas','在 Canvas 发起')}</span></summary>
     {r.note&&<p>{r.note}</p>}
+    {chatRun(r)&&<RunFigures run={r} workflow={versions.find(v=>v.revision===r.revision)?.workflow??workflow}/>}
     {chatRun(r)&&<LiveRun activity={activity} client={client} run={r} workflow={versions.find(v=>v.revision===r.revision)?.workflow??workflow} control={c=>control(r,c)}/>}
     {!chatRun(r)&&r.roles.map(x=><article key={x.id}><div className="pp-line"><strong>{x.title}</strong>
       <small>{[(providerNames as Record<string,string>)[x.provider]??x.provider,x.model,x.seconds===null?'':Math.round(x.seconds)+l(' s',' 秒'),
@@ -239,6 +251,8 @@ function Runs({rows,workflow,versions,openTask,share,control,client,activity}:{c
   </details>)}</>
 }
 
+// The Mac install guide connects a chat through the plugin. A second registration would double the tools.
+const mac=/Macintosh|Mac OS/.test(navigator.userAgent)
 const quoted=(s:string)=>"'"+s.replace(/'/g,"'\\''")+"'"
 function CopyLine({label,text}:{label:string;text:string}){
   const l=useLanguage(),[done,mark]=useState(false)
@@ -251,10 +265,17 @@ function Connect(){
   useEffect(()=>{void workflowStore.connection().then(set,()=>{})},[])
   return <section className="wf-connect">
     <h3>{l('Build workflows from Codex or Claude Code','在 Codex 或 Claude Code 里说出想法')}</h3>
-    <p>{l('Run one command in Terminal once, then start a new chat. Workflows and runs stay on this computer.',
-      '在终端里运行一次对应命令，然后新开一个聊天即可。工作流和运行记录都保存在这台电脑上。')}</p>
-    {path&&<><CopyLine label="Codex" text={(path.codex?quoted(path.codex):'codex')+' mcp add agent-canvas -- '+quoted(path.app)+' mcp'}/>
-      <CopyLine label="Claude Code" text={'claude mcp add --scope user agent-canvas -- '+quoted(path.app)+' mcp'}/></>}
+    {mac?<>
+      <p>{l('Install the Agent Canvas plugin once in Terminal, then start a new chat. It already includes the connection. Workflows and runs stay on this computer.',
+        '在终端里安装一次 Agent Canvas 插件，然后新开一个聊天即可。插件自带这个连接。工作流和运行记录都保存在这台电脑上。')}</p>
+      <CopyLine label="Codex" text={'codex plugin marketplace add tianyurx/agent-canvas\ncodex plugin add agent-canvas@agent-canvas'}/>
+      <CopyLine label="Claude Code" text={'claude plugin marketplace add tianyurx/agent-canvas\nclaude plugin install agent-canvas@agent-canvas'}/>
+      <p className="wf-connect-note">{l('Fallback, only if the plugin cannot be used: add the MCP entry by hand with the command below. Use one connection, not both. If the plugin is installed, skip these commands.',
+        '备用方式，仅在无法使用插件时：用下面的命令手动添加 MCP 条目。两种方式只用一种。已经装了插件的，下面的命令不用再运行。')}</p>
+    </>:<p>{l('Run one command in Terminal once, then start a new chat. Workflows and runs stay on this computer.',
+      '在终端里运行一次对应命令，然后新开一个聊天即可。工作流和运行记录都保存在这台电脑上。')}</p>}
+    {path&&<><CopyLine label={mac?l('Codex, manual MCP entry','Codex，手动 MCP 条目'):'Codex'} text={(path.codex?quoted(path.codex):'codex')+' mcp add agent-canvas -- '+quoted(path.app)+' mcp'}/>
+      <CopyLine label={mac?l('Claude Code, manual MCP entry','Claude Code，手动 MCP 条目'):'Claude Code'} text={'claude mcp add --scope user agent-canvas -- '+quoted(path.app)+' mcp'}/></>}
     <CopyLine label={l('Then say','然后这样说')} text={l(
       'Use Agent Canvas to build me a research workflow: read the papers I provide, challenge the evidence, then write a one page brief with open questions. Show me the plan first.',
       '用 Agent Canvas 帮我搭一个 research 工作流：先读我给的论文，再挑证据的毛病，最后写一页简报并列出待解决的问题。先给我看方案。')}/>
@@ -465,7 +486,7 @@ function Studio({initial,members,taskNames,createTask,started,openTask,close,cli
       {importing?<div className="wf-main"><WorkflowImport key={picked?'agents':importing===true?'files':'library'} library={importing==='library'} members={picked} busy={busy} save={(w,code)=>{create(w,code);drop(undefined)}} taken={state.workflows.map(r=>r.id)} have={open} cancel={()=>{showImport(false);drop(undefined)}}/></div>:guide||!base||!draft||!latest?<div className="wf-main"><Connect/>
         <section className="wf-connect"><h3>{l('Or start from a ready workflow','或者从现成的工作流开始')}</h3>
           <p>{l('Daily shop report. Canvas calculates ads per order, cost and contribution. Four roles check and explain them.','跨境电商日报。Canvas 计算每单广告费、成本和贡献额，四个角色负责核对和解释。')}</p>
-          <button onClick={()=>create(validateWorkflow(zh?dailyZh:dailyEn))} disabled={busy}><Plus size={14}/>{l('Add the daily report','添加电商日报')}</button></section></div>:<div className="wf-main">
+          <button onClick={()=>state.workflows.some(r=>r.id===dailyCode)?open(dailyCode):create(validateWorkflow(zh?dailyZh:dailyEn),dailyCode)} disabled={busy}>{state.workflows.some(r=>r.id===dailyCode)?<><FolderOpen size={14}/>{l('Open the daily report','打开电商日报')}</>:<><Plus size={14}/>{l('Add the daily report','添加电商日报')}</>}</button></section></div>:<div className="wf-main">
         <div className="wf-title">
           <input type="text" aria-label={l('Workflow name','工作流名称')} maxLength={80} value={draft.title} onChange={e=>change({...draft,title:e.target.value})}/>
           <small><code className="wf-code" title={l('Say this code in the chat','在聊天里说这个代码')}>{base.id}</code> {l('Revision ','第 ')+base.revision+l('',' 版')} · {base.by==='chat'?l('last edited in chat','最近由聊天修改'):l('last edited here','最近在这里修改')} · {sourceName(draft,l)}{draft.source.license&&' · '+draft.source.license}</small>

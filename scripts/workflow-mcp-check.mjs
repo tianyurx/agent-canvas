@@ -61,7 +61,7 @@ try{
   assert.deepEqual(await search('短视频开头两秒留不住人'),[true,['opening-review']])
   assert.equal((await c.call('canvas_template_search',{})).templates.length,23)
   for(const [code,queries] of Object.entries({
-    'release-check':['开发者验收','帮我检查测试报告和提交号是否一致','CSV最后一行','release acceptance','check the last CSV row'],
+    'release-check':['开发者验收','帮我检查测试报告和提交号是否一致','CSV最后一行','release acceptance','check the last CSV row','check whether this release can ship','帮我看看这次发布能不能上线'],
     'shop-daily':['跨境电商日报','帮我算每单广告费','daily shop report'],
     'code-review':['代码审核','code review'],'store-listing':['电商商品上新','product listing']
   }))for(const query of queries)assert.deepEqual(await search(query),[true,[code]],query)

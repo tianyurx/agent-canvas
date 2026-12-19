@@ -114,6 +114,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   const [error, setError] = useState('')
   const zh = useSyncExternalStore(profiles.subscribe, chatLanguage)
   const [rule, setRule] = useState<RuleNotes>(noRule)
+  const l = (en: string, cn: string) => zh ? cn : en
 
   function lockContinuation(busy: boolean) {
     submitting.current = busy
@@ -184,19 +185,19 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     return terms.every(term => searchable.includes(term))
   })
   const detailLines = source ? [
-    `Handoff from: ${source.title}`,
-    sourceSpace?.name && `Workspace: ${sourceSpace.name}`,
-    sourceSpace?.project && `Project: ${sourceSpace.project}`,
-    sourceSpace?.branch && `Branch: ${sourceSpace.branch}`,
+    `${l('Handoff from', '交接来源')}${zh ? '：' : ': '}${source.title}`,
+    sourceSpace?.name && `${l('Workspace', '工作区')}${zh ? '：' : ': '}${sourceSpace.name}`,
+    sourceSpace?.project && `${l('Project', '项目')}${zh ? '：' : ': '}${sourceSpace.project}`,
+    sourceSpace?.branch && `${l('Branch', '分支')}${zh ? '：' : ': '}${sourceSpace.branch}`,
   ].filter(Boolean).join('\n') : ''
   const ruleHas = hasRuleContent(rule.fields)
   const ruleForeign = rule.target !== '' && rule.target !== targetId && (ruleHas || rule.inserted !== null)
   const ruleCurrent = ruleBlock(rule.fields, zh)
   const brief = customBrief ?? [
     detailLines,
-    goal.trim() && `Task goal\n${goal.trim()}`,
-    nextAction.trim() && `Next action\n${nextAction.trim()}`,
-    canUseExcerpt && includedExcerpt && `Recent excerpt\n${includedExcerpt}`,
+    goal.trim() && `${l('Task goal', '任务目标')}\n${goal.trim()}`,
+    nextAction.trim() && `${l('Next action', '下一步')}\n${nextAction.trim()}`,
+    canUseExcerpt && includedExcerpt && `${l('Recent excerpt', '最近摘录')}\n${includedExcerpt}`,
     // Notes written for another target never enter a field-built brief.
     !ruleForeign && rule.inserted,
   ].filter(Boolean).join('\n\n')
@@ -293,7 +294,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
       setPreferencesIssue('')
       return true
     } catch {
-      setPreferencesIssue('Could not save handoff preferences on this device.')
+      setPreferencesIssue(l('Could not save handoff preferences on this device.', '无法在这台设备上保存交接偏好。'))
       return false
     }
   }
@@ -432,40 +433,40 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
     <form className="handoff-form" onSubmit={submit}>
       <header className="handoff-header">
         <div className="handoff-mark"><Workflow size={21} aria-hidden="true" /></div>
-        <div><h2 id="handoff-composer-title">Draft handoff</h2><p id="handoff-composer-description">Choose where to continue this work.</p></div>
-        <button type="button" className="icon-button handoff-settings-button" aria-label="Handoff preferences" title="Handoff preferences"
+        <div><h2 id="handoff-composer-title">{l('Draft handoff', '起草交接')}</h2><p id="handoff-composer-description">{l('Choose where to continue this work.', '选择在哪里继续这项工作。')}</p></div>
+        <button type="button" className="icon-button handoff-settings-button" aria-label={l('Handoff preferences', '交接偏好')} title={l('Handoff preferences', '交接偏好')}
           aria-controls="handoff-preferences" aria-expanded={editPreferences} disabled={pending}
           onClick={() => setEditPreferences(!editPreferences)}><Settings2 size={17} /></button>
-        <button type="button" className="icon-button" aria-label="Close handoff" disabled={pending} onClick={onClose}><X size={18} /></button>
+        <button type="button" className="icon-button" aria-label={l('Close handoff', '关闭交接')} disabled={pending} onClick={onClose}><X size={18} /></button>
       </header>
       <div className="handoff-body">
         {!preferences.configured && !editPreferences && <div className="handoff-setup">
-          <span>Set defaults for future handoffs.</span>
+          <span>{l('Set defaults for future handoffs.', '为以后的交接设置默认选项。')}</span>
           <div>
             <button type="button" className="toolbar-button" disabled={pending}
-              onClick={() => applyDefaults(recommended)}>Use recommended defaults</button>
-            <button type="button" className="toolbar-button" disabled={pending} onClick={() => setEditPreferences(true)}>Customize</button>
+              onClick={() => applyDefaults(recommended)}>{l('Use recommended defaults', '使用推荐默认值')}</button>
+            <button type="button" className="toolbar-button" disabled={pending} onClick={() => setEditPreferences(true)}>{l('Customize', '自定义')}</button>
           </div>
         </div>}
         {editPreferences && <HandoffPreferencesPanel settings={preferences} pending={pending} close={() => setEditPreferences(false)} save={applyDefaults} revoke={revokeApproval} />}
         {preferencesIssue && <p className="handoff-problem" role="alert">{preferencesIssue}</p>}
-        <div className={`handoff-route-options${showImportRoute ? ' has-import' : ''}`} role="group" aria-label="Handoff route">
-          <button type="button" aria-label="Another chat" aria-pressed={route === 'another'} disabled={pending} onClick={() => setRoute('another')}>
-            <ArrowUpRight size={14} aria-hidden="true" /><span><strong>Another chat</strong><small>Prepare a brief</small></span>
+        <div className={`handoff-route-options${showImportRoute ? ' has-import' : ''}`} role="group" aria-label={l('Handoff route', '交接方式')}>
+          <button type="button" aria-label={l('Another chat', '另一个聊天')} aria-pressed={route === 'another'} disabled={pending} onClick={() => setRoute('another')}>
+            <ArrowUpRight size={14} aria-hidden="true" /><span><strong>{l('Another chat', '另一个聊天')}</strong><small>{l('Prepare a brief', '准备交接说明')}</small></span>
           </button>
-          <button type="button" aria-label="Same chat" aria-pressed={sameChat} disabled={pending || (!provider && !sameChat)} onClick={() => setRoute('same')}>
-            <ArrowLeftRight size={14} aria-hidden="true" /><span><strong>Same chat</strong><small>Switch between Claude and Codex</small></span>
+          <button type="button" aria-label={l('Same chat', '同一个聊天')} aria-pressed={sameChat} disabled={pending || (!provider && !sameChat)} onClick={() => setRoute('same')}>
+            <ArrowLeftRight size={14} aria-hidden="true" /><span><strong>{l('Same chat', '同一个聊天')}</strong><small>{l('Switch between Claude and Codex', '在 Claude 和 Codex 之间切换')}</small></span>
           </button>
           {showImportRoute && <button type="button" aria-label="Codex CLI" aria-pressed={importing}
             disabled={pending || !importAvailable} onClick={() => void previewImport()}>
-            <Terminal size={14} aria-hidden="true" /><span><strong>Codex CLI</strong><small>{importState.status === 'done' ? 'View import' : 'Import the transcript'}</small></span>
+            <Terminal size={14} aria-hidden="true" /><span><strong>Codex CLI</strong><small>{importState.status === 'done' ? l('View import', '查看导入结果') : l('Import the transcript', '导入对话记录')}</small></span>
           </button>}
         </div>
-        {!sourceAvailable && <p className="handoff-problem" role="alert">The source session is unavailable. Close this draft and select an active Conductor session.</p>}
+        {!sourceAvailable && <p className="handoff-problem" role="alert">{l('The source session is unavailable. Close this draft and select an active Conductor session.', '来源聊天不可用。请关闭这份草稿，再选择一个正在使用的 Conductor 聊天。')}</p>}
         {(sameChat || importing) && toolCheck}
         {importing ? <>
           {sourceAvailable && !importAvailable && importState.status !== 'done' &&
-            <p className="handoff-problem" role="alert">This route requires a Claude session.</p>}
+            <p className="handoff-problem" role="alert">{l('This route requires a Claude session.', '这种方式需要来源是 Claude 聊天。')}</p>}
           <CodexImport title={source?.title} state={importState} preview={preview} available={importAvailable} approved={importApproved}
             approvalSaved={approvalSaved} remember={rememberImport} setRemember={setRememberImport}
             lock={lockContinuation} onCheckpoint={updateCheckpoint} onReceipt={(session, receipt) => {
@@ -480,10 +481,10 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
                 ? { ...current, receipt, checkpoint: undefined, previous: undefined } : current)
             }}
             pending={pending} setApproved={setImportApproved} revoke={revokeApproval} reload={() => void previewImport()} />
-        </> : sameChat ? <section className="handoff-switch" aria-label="Switch agent in the same chat">
+        </> : sameChat ? <section className="handoff-switch" aria-label={l('Switch agent in the same chat', '在同一个聊天里切换 agent')}>
           <div className="handoff-switch-header">
             <div>
-              <h3>{source?.title || 'Source unavailable'}</h3>
+              <h3>{source?.title || l('Source unavailable', '来源聊天不可用')}</h3>
               {source && <p>{sourceSpace?.name && `${sourceSpace.name} · `}{shortId(source.id)}</p>}
             </div>
             {switchFrom && switchTo && <div className="handoff-switch-providers">
@@ -491,49 +492,49 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
             </div>}
           </div>
           <ol className="handoff-switch-steps">
-            <li>Open this chat in Conductor and verify its title.</li>
-            <li>Choose <strong>{switchTo ?? 'the other agent'}</strong> from the model picker in the same chat.</li>
+            <li>{l('Open this chat in Conductor and verify its title.', '在 Conductor 里打开这个聊天，确认标题。')}</li>
+            <li>{zh ? <>在同一个聊天的模型选择器里选 <strong>{switchTo ?? '另一个 agent'}</strong>。</> : <>Choose <strong>{switchTo ?? 'the other agent'}</strong> from the model picker in the same chat.</>}</li>
           </ol>
-          <p className="handoff-switch-version">Requires Conductor 0.104.1 or later.</p>
+          <p className="handoff-switch-version">{l('Requires Conductor 0.104.1 or later.', '需要 Conductor 0.104.1 或更高版本。')}</p>
           {watch && sourceAvailable && <div className={`handoff-switch-status${switched ? ' is-observed' : ''}`} role="status">
-            <strong>{switched ? (preview ? 'Simulated provider change' : 'Provider change observed') : 'Watching this chat'}</strong>
-            <p>{switched ? `${watch.from} → ${watch.to} · ${preview ? 'Demo metadata' : 'Conductor provider metadata'}`
-              : `Waiting for Conductor to report ${watch.to} for this chat.`}</p>
+            <strong>{switched ? (preview ? l('Simulated provider change', '模拟的提供方切换') : l('Provider change observed', '已看到提供方切换')) : l('Watching this chat', '正在观察这个聊天')}</strong>
+            <p>{switched ? `${watch.from} → ${watch.to} · ${preview ? l('Demo metadata', '演示数据') : l('Conductor provider metadata', 'Conductor 提供方信息')}`
+              : l(`Waiting for Conductor to report ${watch.to} for this chat.`, `正在等 Conductor 报告这个聊天已切换到 ${watch.to}。`)}</p>
           </div>}
         </section> : <>
-        <div className="handoff-route" aria-label="Handoff route">
-          <div><span>From</span><strong>{source?.title || 'Source unavailable'}</strong>
+        <div className="handoff-route" aria-label={l('Handoff route', '交接方式')}>
+          <div><span>{l('From', '来自')}</span><strong>{source?.title || l('Source unavailable', '来源聊天不可用')}</strong>
             {sourceSpace && <small>{routeLabel(source, sourceSpace)}</small>}
           </div>
           <ArrowRight size={17} aria-hidden="true" />
-          <div><span>To</span><strong>{chosen?.agent.title || 'Choose a target'}</strong>
+          <div><span>{l('To', '发往')}</span><strong>{chosen?.agent.title || l('Choose a target', '请选择目标聊天')}</strong>
             {chosen && <small>{routeLabel(chosen.agent, chosen.space)}</small>}
           </div>
         </div>
-        {excerptReview === 'removed' && <p>Automatic excerpts are off for this draft. Include only text you have checked.</p>}
-        {targetId && !chosen && <p className="handoff-problem" role="alert">That target is unavailable. Choose another session.</p>}
-        {sourceAvailable && (missing ? <p className="handoff-problem" role="alert">Cannot verify the session route. Refresh before copying.</p>
+        {excerptReview === 'removed' && <p>{l('Automatic excerpts are off for this draft. Include only text you have checked.', '这份草稿不会自动加入摘录。只加入你已检查过的文字。')}</p>}
+        {targetId && !chosen && <p className="handoff-problem" role="alert">{l('That target is unavailable. Choose another session.', '这个目标聊天不可用。请另选一个聊天。')}</p>}
+        {sourceAvailable && (missing ? <p className="handoff-problem" role="alert">{l('Cannot verify the session route. Refresh before copying.', '无法确认聊天路径。请先刷新，再复制。')}</p>
           : changed ? <div className="handoff-check" role="alert">
-            <strong>Session details changed. Verify the updated route above.</strong>
-            {fromChanged && <span>Previous source · {from.label}. {customBrief !== null
-              ? 'Your edited brief is unchanged. Check it for old context before continuing.'
-              : 'The previous excerpt is excluded.'}</span>}
-            {toChanged && <span>Previous target · {to.label}</span>}
-            <button type="button" className="toolbar-button" disabled={pending} onClick={reviewRoute}>Use updated route</button>
+            <strong>{l('Session details changed. Verify the updated route above.', '聊天信息已变化。请核对上方更新后的路径。')}</strong>
+            {fromChanged && <span>{l('Previous source', '之前的来源聊天')} · {from.label}. {customBrief !== null
+              ? l('Your edited brief is unchanged. Check it for old context before continuing.', '你改过的交接说明没有变。继续之前，请检查里面有没有旧内容。')
+              : l('The previous excerpt is excluded.', '之前的摘录已移除。')}</span>}
+            {toChanged && <span>{l('Previous target', '之前的目标聊天')} · {to.label}</span>}
+            <button type="button" className="toolbar-button" disabled={pending} onClick={reviewRoute}>{l('Use updated route', '使用更新后的路径')}</button>
           </div> : chosen && prior.key && <div className="handoff-check">
-            <strong>Earlier handoffs to this session</strong>
-            <span>{prior.drafts} awaiting a post · {prior.posted} awaiting a reply. Check the target to avoid repeating work.</span>
+            <strong>{l('Earlier handoffs to this session', '之前发往这个聊天的交接')}</strong>
+            <span>{zh ? `${prior.drafts} 条等待发出 · ${prior.posted} 条等待回复。请先看看目标聊天，避免重复做事。` : `${prior.drafts} awaiting a post · ${prior.posted} awaiting a reply. Check the target to avoid repeating work.`}</span>
             <label><input type="checkbox" checked={!needsApproval} disabled={pending}
-              onChange={e => setApproval(e.target.checked ? prior.key : '')} /> Prepare a separate handoff</label>
+              onChange={e => setApproval(e.target.checked ? prior.key : '')} /> {l('Prepare a separate handoff', '另外准备一份交接')}</label>
           </div>)}
-        {chosen && chosen.space.id !== sourceSpace?.id && <p className="handoff-cross">Different workspaces · Only the brief is copied. Check that the target has the required files and changes.</p>}
+        {chosen && chosen.space.id !== sourceSpace?.id && <p className="handoff-cross">{l('Different workspaces · Only the brief is copied. Check that the target has the required files and changes.', '工作区不同 · 只会复制交接说明。请确认目标聊天有需要的文件和改动。')}</p>}
         {toolCheck}
         <div className="handoff-columns">
           <fieldset className="handoff-targets" disabled={pending || !sourceAvailable}>
-            <legend>Target session</legend>
+            <legend>{l('Target session', '目标聊天')}</legend>
             <div className="handoff-search">
               <Search size={14} aria-hidden="true" />
-              <input ref={search} type="search" value={query} aria-label="Search target sessions" placeholder="Search sessions, workspaces or branches"
+              <input ref={search} type="search" value={query} aria-label={l('Search target sessions', '搜索目标聊天')} placeholder={l('Search sessions, workspaces or branches', '搜索聊天、工作区或分支')}
                 onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }}
                 onChange={(event) => setQuery(event.target.value)} />
             </div>
@@ -543,34 +544,34 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
                   onChange={() => { setTargetId(agent.id); setError(''); setApproval('')
                     if (excerptReview === 'checked') setExcerptReview('pending')
                     setTo({ revision: revision(agent, preview), label: routeLabel(agent, space) }) }} />
-                <span><strong>{agent.title || 'Untitled session'}</strong>
+                <span><strong>{agent.title || l('Untitled session', '未命名聊天')}</strong>
                   <small><span>{space.name}{space.branch && ' / ' + space.branch}</span><span>{agent.provider}</span><code title={agent.id}>{shortId(agent.id)}</code></small>
                 </span>
               </label>)}
-              {!matches.length && <p className="handoff-none">{candidates.length ? 'No sessions match your search.' : 'No other Conductor sessions are available.'}</p>}
+              {!matches.length && <p className="handoff-none">{candidates.length ? l('No sessions match your search.', '没有符合搜索的聊天。') : l('No other Conductor sessions are available.', '没有其他可用的 Conductor 聊天。')}</p>}
             </div>
           </fieldset>
           <div className="handoff-draft">
             <fieldset className="handoff-fields" disabled={pending || customBrief !== null || !sourceAvailable}>
-              <legend className="handoff-visually-hidden">Brief fields</legend>
-              <label>Task goal
-                <textarea value={goal} rows={2} placeholder="What is the intended outcome?" onChange={(event) => setGoal(event.target.value)} />
+              <legend className="handoff-visually-hidden">{l('Brief fields', '交接说明的内容')}</legend>
+              <label>{l('Task goal', '任务目标')}
+                <textarea value={goal} rows={2} placeholder={l('What is the intended outcome?', '想达成什么结果？')} onChange={(event) => setGoal(event.target.value)} />
               </label>
-              <label>Next action
-                <textarea value={nextAction} rows={2} placeholder="What should the target do next?" onChange={(event) => setNextAction(event.target.value)} />
+              <label>{l('Next action', '下一步')}
+                <textarea value={nextAction} rows={2} placeholder={l('What should the target do next?', '目标聊天接下来该做什么？')} onChange={(event) => setNextAction(event.target.value)} />
               </label>
               {canUseExcerpt && (excerpt.trim() || includedExcerpt) && <button className="toolbar-button handoff-excerpt" type="button"
                 onClick={() => setIncludedExcerpt(includedExcerpt ? '' : excerpt.trim())}>
-                <FileText size={13} />{includedExcerpt ? 'Remove excerpt' : 'Add recent excerpt'}
+                <FileText size={13} />{includedExcerpt ? l('Remove excerpt', '移除摘录') : l('Add recent excerpt', '加入最近摘录')}
               </button>}
             </fieldset>
             {ruleChange}
             <div className="handoff-preview-label">
-              <label htmlFor="handoff-brief">Handoff brief</label>
+              <label htmlFor="handoff-brief">{l('Handoff brief', '交接说明')}</label>
               {customBrief !== null && <button type="button" disabled={pending} onClick={() => {
                 setCustomBrief(null)
                 if (excerptReview !== 'original') setExcerptReview('removed')
-              }}>Rebuild from fields</button>}
+              }}>{l('Rebuild from fields', '按填写内容重新生成')}</button>}
             </div>
             <textarea id="handoff-brief" className="handoff-preview" rows={5} value={brief}
               disabled={pending || !sourceAvailable} onChange={(event) => {
@@ -578,9 +579,9 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
                 if (excerptReview === 'checked') setExcerptReview('pending')
               }} />
             {(excerptReview === 'pending' || excerptReview === 'checked') && <div className="handoff-check">
-              <span>Your edited brief may include text from an unverified transcript.</span>
+              <span>{l('Your edited brief may include text from an unverified transcript.', '你改过的交接说明可能含有未经核实的对话内容。')}</span>
               <label><input type="checkbox" checked={excerptReview === 'checked'} disabled={pending || !chosen || changed || missing}
-                onChange={e => setExcerptReview(e.target.checked ? 'checked' : 'pending')} /> I checked this brief for the selected recipient</label>
+                onChange={e => setExcerptReview(e.target.checked ? 'checked' : 'pending')} /> {l('I checked this brief for the selected recipient', '我已针对所选的接收方检查过这份交接说明')}</label>
             </div>}
           </div>
         </div>
@@ -590,46 +591,47 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
         <div className="handoff-transfer-info">
           {importing && importState.status === 'done'
             ? <p role={revealIssue ? 'alert' : undefined}>{revealIssue || (importState.session
-              ? 'Showing this link enables Standalone sessions.' : 'No verified session to show. No new import was created.')}</p>
+              ? l('Showing this link enables Standalone sessions.', '显示这个链接会打开筛选里的 Standalone sessions（独立聊天）。') : l('No verified session to show. No new import was created.', '没有可显示的已核实聊天。没有创建新的导入。'))}</p>
             : importing && importState.status === 'error' ? <p>{importState.stage === 'preview'
-              ? 'No import requested. Check the source chat before sharing any text.'
-              : 'Check Codex history before retrying. A thread may already exist.'}</p>
-            : importing ? <p>{preview ? 'This route uses a simulated Codex session.' : 'After import, review a first message here or resume in Terminal.'}</p>
+              ? l('No import requested. Check the source chat before sharing any text.', '没有发起导入。分享任何文字之前，请先检查来源聊天。')
+              : l('Check Codex history before retrying. A thread may already exist.', '重试之前请先查看 Codex 历史。可能已经创建了一个对话。')}</p>
+            : importing ? <p>{preview ? l('This route uses a simulated Codex session.', '这种方式使用模拟的 Codex 聊天。') : l('After import, review a first message here or resume in Terminal.', '导入后，可在这里查看第一条消息，也可以在终端里继续。')}</p>
           : sameChat ? <>
-            <p>{preview ? 'Simulation changes the provider display here only.' : 'This action opens the current chat. Check for replies and work results in Conductor.'}</p>
+            <p>{preview ? l('Simulation changes the provider display here only.', '仅为模拟，只会改变这里显示的提供方。') : l('This action opens the current chat. Check for replies and work results in Conductor.', '这会打开当前聊天。请在 Conductor 里查看回复和工作结果。')}</p>
             {switchError && <p className="handoff-problem" role="alert">{switchError}</p>}
           </> : <>
-          <p><GitBranch size={13} aria-hidden="true" /> Agent Canvas adds a <code>[UAC:…]</code> line to detect when you post the brief in the target chat.</p>
-          <p>{preview ? 'Demo mode simulates copying and opening the target.' : 'Review the selected chat in Conductor, then paste and send when ready.'}</p>
-          {reviewGate === 'review' && <p className="handoff-problem">Review the ordering rule in Check tools before continuing.</p>}
+          <p><GitBranch size={13} aria-hidden="true" /> {zh ? <>Agent Canvas 会加一行 <code>[UAC:…]</code>，用来发现你何时把交接说明发到目标聊天。</> : <>Agent Canvas adds a <code>[UAC:…]</code> line to detect when you post the brief in the target chat.</>}</p>
+          <p>{preview ? l('Demo mode simulates copying and opening the target.', '演示模式只模拟复制和打开目标聊天。') : l('This copies the brief, replacing your clipboard, and opens the chat in Conductor. Nothing is sent: review the chat, then paste and send.', '这会复制交接说明（会替换剪贴板里的内容），并在 Conductor 里打开聊天。不会发送任何内容：请先看一下聊天，再粘贴并发送。')}</p>
+          {!chosen && <p className="handoff-problem">{l('Choose a target chat to continue.', '请先选择目标聊天，才能继续。')}</p>}
+          {reviewGate === 'review' && <p className="handoff-problem">{l('Review the ordering rule in Check tools before continuing.', '继续之前，请先在“检查工具”里看一下顺序规则。')}</p>}
           {ruleBlocked && <p className="handoff-problem">{ruleText(zh).blocked}</p>}
           {chosen && (!hasTask || changed || missing || needsApproval) && <p className="handoff-problem">
-            {missing ? 'Session verification unavailable.' : changed ? 'Review the changed route above.' : needsApproval ? 'Check the earlier handoffs above.' : 'Add a goal, next action or brief to continue.'}
+            {missing ? l('Session verification unavailable.', '无法核实聊天。') : changed ? l('Review the changed route above.', '请查看上方变化后的路径。') : needsApproval ? l('Check the earlier handoffs above.', '请先看上方之前的交接。') : l('Add a goal, next action or brief to continue.', '请填写任务目标、下一步或交接说明，才能继续。')}
           </p>}
           {error && <p className="handoff-problem" role="alert">{error}</p>}
           </>}
         </div>
         <div className="handoff-actions">
           <button type="button" className="toolbar-button" disabled={pending} onClick={onClose}>
-            {importing && importState.status === 'done' ? 'Done' : 'Cancel'}
+            {importing && importState.status === 'done' ? l('Done', '完成') : l('Cancel', '取消')}
           </button>
           {importing && importState.status === 'error' && importState.stage === 'preview' && sourceAvailable && candidates.length > 0 &&
             <button className="handoff-button" type="button" disabled={pending} onClick={() => setRoute('another')}>
-              <FileText size={14} />{customBrief === null ? 'Write a brief' : 'Review edited brief'}
+              <FileText size={14} />{customBrief === null ? l('Write a brief', '写交接说明') : l('Review edited brief', '查看改过的交接说明')}
             </button>}
           {importing && importState.status === 'done' && importState.session
             ? <button className="handoff-button" type="button" disabled={pending} onClick={() => void showImport()}>
-              <Workflow size={14} />{pending && !continuing ? 'Finding import…' : 'Show on canvas'}
+              <Workflow size={14} />{pending && !continuing ? l('Finding import…', '正在查找导入结果…') : l('Show on canvas', '在画布上显示')}
             </button>
             : importing ? importState.status === 'review' && <button className="handoff-button" type="button" disabled={!canImport}
             onClick={() => void importTranscript()}><Terminal size={14} aria-hidden="true" />
-            {pending ? 'Importing…' : preview ? 'Simulate import' : 'Import into Codex'}
+            {pending ? l('Importing…', '正在导入…') : preview ? l('Simulate import', '模拟导入') : l('Import into Codex', '导入到 Codex')}
           </button> : sameChat ? <button className="handoff-button" type="button" disabled={!sourceAvailable || !provider || pending || switched}
             onClick={() => void startSwitch()}><ArrowUpRight size={15} aria-hidden="true" />
-            {pending ? 'Opening…' : preview ? 'Simulate provider switch' : 'Open this chat in Conductor'}
+            {pending ? l('Opening…', '正在打开…') : preview ? l('Simulate provider switch', '模拟切换提供方') : l('Open this chat in Conductor', '在 Conductor 里打开这个聊天')}
           </button> : <button className="handoff-button" type="submit" disabled={!ready}>
             {preview ? <Clipboard size={14} /> : <ArrowUpRight size={15} />}
-            {pending ? 'Preparing…' : preview ? 'Simulate handoff' : 'Copy and open target'}
+            {pending ? l('Preparing…', '正在准备…') : preview ? l('Simulate handoff', '模拟交接') : l('Copy and open target', '复制并打开目标聊天')}
           </button>}
         </div>
       </footer>

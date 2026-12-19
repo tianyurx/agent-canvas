@@ -1,9 +1,10 @@
 {
+  "productName": "Agent Canvas",
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Universal Agent Canvas",
+        "title": "Agent Canvas",
         "width": 1390,
         "height": 890,
         "minWidth": 970,

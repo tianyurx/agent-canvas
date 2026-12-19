@@ -148,7 +148,7 @@ for(const zh of [false,true]){
     await expect(btn(p,l('Save template','保存模板'))).toBeDisabled()
     await expect(root.getByLabel(l('Review each handoff before sharing replies','共享回复前逐次确认交接'))).toBeChecked()
     await btn(p,l('New task from team','用模板新建任务')).click()
-    await btn(p,l('Create and review','创建并预览')).click()
+    await btn(p,l('Create and review','创建并检查')).click()
     await expect(root.getByLabel(l('Project brief','项目目标'))).toHaveValue(sample.goal)
     await expect(root.locator('.pp-assignment > .pp-piece')).toHaveCount(4)
     await expect(root.getByLabel(l('Review before sharing replies','共享回复前逐次确认交接'))).toBeChecked()

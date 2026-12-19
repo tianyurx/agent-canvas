@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | [Google 美股研究](teams/canvas/google-equity/v1.zh-CN.json) | 搜索和云业务谁增速更快，谁贡献的增量更大？[四角色图解](../docs/team-runs/README.zh-CN.md) | [中文](teams/canvas/google-equity/v1.zh-CN.json) |
 | [AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) | 回测员和复核员独立计算三笔模拟交易，扣费后能否过关？ | [中文](teams/canvas/equity-lab/v1.zh-CN.json) |
-| [软件发布验收](https://canvas.playrill.app/templates-zh.html#canvas/release-check) | 能否复现 CSV 漏掉最后一行的问题，确认修复是否有效？ | [中文](teams/canvas/release-check/v1.zh-CN.json) |
+| [软件发布验收](https://canvas.playrill.app/templates-zh.html#canvas/release-check) | 依据变更摘要、测试证据和已知问题，这次发布是否具备上线条件，还有哪些风险？ | [中文](teams/canvas/release-check/v1.zh-CN.json) |
 | [60 秒视频策划](https://canvas.playrill.app/templates-zh.html#canvas/short-video) | 哪个镜头能证明口播中的每一条结论？ | [中文](teams/canvas/short-video/v1.zh-CN.json) |
 | [短视频开头预审 · 前 2 秒](https://canvas.playrill.app/templates-zh.html#canvas/opening-review) | 先隐藏数据，看完四个开头，你愿意留下五秒吗？ | [中文](teams/canvas/opening-review/v1.zh-CN.json) |
 | [电商商品上新](https://canvas.playrill.app/templates-zh.html#canvas/store-listing) | 哪些卖点有背包规格表支持？ | [中文](teams/canvas/store-listing/v1.zh-CN.json) |
@@ -23,9 +23,17 @@
 
 官网十套官方示例的短码可以直接在本机 MCP 目录中搜索。原有 13 套工作流保留各自的短码，包括独立的店主日报 shop-daily。第三方上传的 JSON 不会自动加入目录。
 
-1. 打开一套模板，在 **Codex / Claude Code** 下复制预览指令，粘贴到已连接的聊天。核对短码。找不到或出现多个候选时，先检查安装版本。
-2. 预览会保存或打开本地副本，保留已有编辑。先检查角色与输入。角色名不等于已授权使用对应模型或账号。
-3. 试用 release-check 时，用 evidence 提交版本、同时间戳订单的预期和实际顺序、行数、末笔编号等文字证据。它不会访问 CI 或批准发版。JUnit XML 仍需在桌面版 Wait 箭头上手选。
+1. 打开一套模板，在 **Codex / Claude Code** 下复制保存副本的指令，粘贴到已连接的聊天。核对短码。找不到或出现多个候选时，先检查安装版本。
+2. 这条指令会保存或打开本地副本，保留已有编辑。先检查角色与输入。角色名不等于已授权使用对应模型或账号。
+3. 试用 release-check 时，把变更摘要、文字形式的测试证据和已知问题作为 evidence 贴上。复核只依据这些文字，写明所用证据并列出未解决的风险。它不会访问 CI，也不会自动批准发布；你文字里的测试通过，并不证明你的 CI 可靠。最终由你决定。JUnit XML 需在桌面版里手选。
+
+   示例输入，一次丢了最后一行的 CSV 导出：
+
+   ```text
+   版本 2.4.1。摘要：CSV 导出改为先按时间、再按序号排序。
+   测试证据：提交 b92f。修复前 30 笔订单只导出 29 行；修复后 30 行，末笔编号 30。没有针对两笔订单时间相同的测试。
+   已知问题：尚未试过重复导出。
+   ```
 4. 试用 shop-daily 时，用 sales 提交销售表，另可用 costs 补充成本。本机运行页按销售额减广告费再减商品成本计算贡献额，成本缺失时标记未知，其他费用另计。请先用脱敏示例，确认后明确要求在当前聊天中试跑。运行会使用聊天额度。
 
 

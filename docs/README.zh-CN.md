@@ -26,7 +26,7 @@
 
 想和公开案例对比，可以加一句「再查 3 个 n8n 热门工作流」。
 
-[连接并验证 MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md)。Mac 用插件，Windows 和 Ubuntu 直接登记已安装的程序，只选一种方式。工具未加载时请新开聊天。
+[连接并验证 MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md)。Mac 上默认用插件（Claude Code 和 Codex 都支持）；手动添加 MCP 条目是备用方式，Windows 和 Ubuntu 没有插件，只能用它。两种方式只用一种。工具未加载时请新开聊天。
 
 聊天会分别画出三个推荐团队的[架构图](https://github.com/tianyurx/agent-canvas/blob/main/integrations/chat-plugin/plugins/agent-canvas/skills/agent-canvas-workflows/references/diagrams.md)，无法渲染时用文字箭头，再从 n8n 实时查询热门工作流，另画三张图并提供原文链接。浏览器打开完整工作流编辑器。点「流程」改角色和依赖，点「运行与结果」看进度和产出，点「版本」查看历史修改。桌面版 0.43.3 支持实时查询工作流。缺少工作流查询能力时保留本地推荐，并说明原因。
 
