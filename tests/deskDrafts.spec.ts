@@ -1,0 +1,68 @@
+import { test, expect, type Page } from '@playwright/test'
+
+const rev = (c: string) => c.repeat(64)
+const ids = { a: 's:aaaaaaaa-aaaa-4aaa-baaa-aaaaaaaaaaaa', b: 's:bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb' }
+
+async function setup(page: Page, language: 'en' | 'zh' = 'en') {
+  await page.addInitScript(({ ids, language }) => {
+    localStorage.setItem('canvas.auto-setup.v1', 'off')
+    const w = window as any
+    const now = Date.now()
+    const spaces = [{ id: 'w1', source: 'conductor', name: 'alpha', branch: 'main', project: 'Shop' },
+                    { id: 'w2', source: 'conductor', name: 'beta', branch: 'main', project: 'Shop' }]
+    const agents = [['a', 'Plan the release', 'w1', 'a'], ['b', 'Write the notes', 'w2', 'b']].map(([k, title, space, c]) => ({
+      id: (ids as any)[k], sid: '', kind: 'session', space, parent: null, linked: false, history: false, title, provider: 'claude',
+      status: 'quiet', model: '', updated: now - 60000, total: null, context: null, routeRevision: c.repeat(64),
+    }))
+    let drafts = [{ id: 'd1', source: ids.a, target: ids.b, brief: 'Continue the release notes from the plan.', goal: 'Ship notes', at: now }]
+    Object.assign(w, { isTauri: true, cleared: [], __TAURI_INTERNALS__: {
+      async invoke(command: string, args: any) {
+        if (command === 'snapshot') return { spaces, agents: structuredClone(agents), scanned: Date.now(), warning: null, relations: [], artifactDiscovery: false }
+        if (command === 'pending_questions' || command === 'artifact_sources') return []
+        if (command === 'desk_drafts') return structuredClone(drafts)
+        if (command === 'desk_draft_clear') { w.cleared.push(args.id); drafts = drafts.filter(d => d.id !== args.id); return drafts.length }
+        if (command === 'runtime_detect') return []
+        throw Error('Unexpected command ' + command)
+      },
+    } })
+    // The app follows the system language until the person picks one.
+    if (language === 'zh') Object.defineProperty(navigator, 'language', { get: () => 'zh-CN' })
+  }, { ids, language })
+  await page.goto('/')
+}
+
+const open = (page: Page) => page.getByRole('button', { name: 'Handoffs' }).click()
+
+test('a draft saved by a chat is listed, opens the composer prefilled and sends nothing by itself', async ({ page }) => {
+  await setup(page)
+  await open(page)
+  const section = page.getByRole('region', { name: 'Drafts from chats' })
+  await expect(section).toContainText('Draft, not sent')
+  await expect(section).toContainText('Plan the release')
+  await expect(section).toContainText('Continue the release notes')
+  await section.getByRole('button', { name: 'Review and hand off' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Draft handoff' })
+  await expect(dialog.getByRole('radio', { name: /Write the notes/ })).toBeChecked()
+  const brief = dialog.locator('#handoff-brief')
+  await expect(brief).toHaveValue(/Task goal\nShip notes\n\nContinue the release notes from the plan\./)
+  await expect(dialog.getByRole('button', { name: 'Copy and open target' })).toBeEnabled()
+  // Nothing is prepared or cleared until the person starts the handoff.
+  expect(await page.evaluate(() => (window as any).cleared)).toEqual([])
+})
+
+test('a draft can be dismissed and the list stays empty afterwards', async ({ page }) => {
+  await setup(page)
+  await open(page)
+  const section = page.getByRole('region', { name: 'Drafts from chats' })
+  await section.getByRole('button', { name: 'Dismiss this draft' }).click()
+  await expect(section).toHaveCount(0)
+  expect(await page.evaluate(() => (window as any).cleared)).toEqual(['d1'])
+})
+
+test('the draft list follows the app language', async ({ page }) => {
+  await setup(page, 'zh')
+  await open(page)
+  const section = page.getByRole('region', { name: '聊天留下的交接草稿' })
+  await expect(section).toContainText('草稿，还没有发送')
+  await expect(section.getByRole('button', { name: '检查并交接' })).toBeEnabled()
+})

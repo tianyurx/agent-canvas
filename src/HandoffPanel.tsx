@@ -11,6 +11,7 @@ import { chatLanguage } from './CanvasComposer'
 type Props = {
   artifacts: CheckScope['artifacts']
   forwards?: ReactNode
+  desk?: ReactNode
   review: (token: string, result: ReviewResult | null) => void
   records: Handoff[]; record: Handoff | null; nodes: Map<string, AgentNode>
   open: (record: Handoff) => void; visit: (key: string) => void
@@ -109,6 +110,7 @@ export function HandoffPanel(props: Props) {
     {record ? <Evidence key={JSON.stringify([record.token,record.target,record.posted,record.replied])} {...props} record={record} /> :
     <div className="relay-body">
       {props.forwards}
+      {props.desk}
       {!records.length && <div className="relay-start">
         <Route size={22}/><h2>{l('Conductor handoffs', 'Conductor 交接')}</h2>
         <p>{l.zh ? <>在画布上选一个已打开的 Conductor 聊天，再点 <b>交接</b>。打开目标聊天之前，请先看一下交接说明。</> : <>Select an open Conductor session on the canvas, then choose <b>Hand off</b>. Review the brief before opening a destination.</>}</p>
