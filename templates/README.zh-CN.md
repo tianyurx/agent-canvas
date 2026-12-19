@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | [Google 美股研究](teams/canvas/google-equity/v1.zh-CN.json) | 搜索和云业务谁增速更快，谁贡献的增量更大？[四角色图解](../docs/team-runs/README.zh-CN.md) | [中文](teams/canvas/google-equity/v1.zh-CN.json) |
 | [AI 美股研究团队](https://canvas.playrill.app/templates-zh.html#canvas/equity-lab) | 回测员和复核员独立计算三笔模拟交易，扣费后能否过关？ | [中文](teams/canvas/equity-lab/v1.zh-CN.json) |
-| [软件发布验收](https://canvas.playrill.app/templates-zh.html#canvas/release-check) | 依据变更摘要、测试证据和已知问题，这次发布是否具备上线条件，还有哪些风险？ | [中文](teams/canvas/release-check/v1.zh-CN.json) |
+| [软件发布验收](https://canvas.playrill.app/templates-zh.html#canvas/release-check) | 依据变更摘要、测试证据和已知问题，这次发布是否具备上线条件，还有哪些风险？ | [中文](teams/canvas/release-check/v2.zh-CN.json) |
 | [60 秒视频策划](https://canvas.playrill.app/templates-zh.html#canvas/short-video) | 哪个镜头能证明口播中的每一条结论？ | [中文](teams/canvas/short-video/v1.zh-CN.json) |
 | [短视频开头预审 · 前 2 秒](https://canvas.playrill.app/templates-zh.html#canvas/opening-review) | 先隐藏数据，看完四个开头，你愿意留下五秒吗？ | [中文](teams/canvas/opening-review/v1.zh-CN.json) |
 | [电商商品上新](https://canvas.playrill.app/templates-zh.html#canvas/store-listing) | 哪些卖点有背包规格表支持？ | [中文](teams/canvas/store-listing/v1.zh-CN.json) |

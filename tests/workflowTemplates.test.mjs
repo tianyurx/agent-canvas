@@ -47,7 +47,7 @@ test('gallery workflow snapshots match both reviewed source languages',async()=>
   for(const entry of gallery){
     assert.deepEqual(list.find(t=>t.code===entry.code),entry)
     for(const w of [entry.workflow,entry.zh]){
-      const source=JSON.parse(readFileSync(new URL('../templates/teams/canvas/'+entry.code+'/v1.'+w.language+'.json',import.meta.url)))
+      const source=JSON.parse(readFileSync(new URL('../templates/teams/canvas/'+entry.code+'/v'+w.source.version+'.'+w.language+'.json',import.meta.url)))
       assert.deepEqual(w.roles.map(({id,title,kind,instruction,acceptance,after})=>({id,title,kind,instruction,acceptance,after})),source.parts)
     }
   }

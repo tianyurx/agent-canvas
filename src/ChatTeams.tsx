@@ -12,7 +12,7 @@ import {TeamTree} from './TeamTree'
 import {TeamRound,type TeamContext} from './TeamRound'
 import './chatTeams.css'
 
-const files=import.meta.glob<string>('../templates/teams/canvas/*/v1.*.json',{query:'?raw',import:'default',eager:true})
+const files=import.meta.glob<string>('../templates/teams/canvas/*/v*.*.json',{query:'?raw',import:'default',eager:true})
 const examples={en:builtIns(files,'en'),zh:builtIns(files,'zh-CN')}
 type Pick={item:Candidate;why:string}
 type Design={item:Candidate;goal:string;rev:number}

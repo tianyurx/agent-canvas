@@ -8,7 +8,7 @@ A web template gives a team one goal, up to four roles, a handoff order and a wa
 | --- | --- | --- |
 | [Google equity research](teams/canvas/google-equity/v1.en.json) | Which grew faster and which added more sales, Search or Cloud? [Four-role walkthrough](../docs/team-runs/README.md) | [en](teams/canvas/google-equity/v1.en.json) |
 | [AI equity research](https://canvas.playrill.app/templates.html#canvas/equity-lab) | Have a backtester and an auditor independently verify three simulated trades. Does the result hold up after costs? | [en](teams/canvas/equity-lab/v1.en.json) |
-| [Release readiness](https://canvas.playrill.app/templates.html#canvas/release-check) | Does the supplied evidence support shipping this release, and which risks remain? | [en](teams/canvas/release-check/v1.en.json) |
+| [Release readiness](https://canvas.playrill.app/templates.html#canvas/release-check) | Does the supplied evidence support shipping this release, and which risks remain? | [en](teams/canvas/release-check/v2.en.json) |
 | [60-second explainer](https://canvas.playrill.app/templates.html#canvas/short-video) | Do the shots support the claims in the script? | [en](teams/canvas/short-video/v1.en.json) |
 | [Short video · The first 2 seconds](https://canvas.playrill.app/templates.html#canvas/opening-review) | Would you stay for five seconds? Compare four openings without seeing the metrics. | [en](teams/canvas/opening-review/v1.en.json) |
 | [Store listing](https://canvas.playrill.app/templates.html#canvas/store-listing) | Which bag features are actually documented? | [en](teams/canvas/store-listing/v1.en.json) |

@@ -11,7 +11,9 @@ const evidence=[
   '仅书面复核。请贴上版本号、变更摘要、文字形式的测试证据和已知问题。结论会写明所用证据和未解决的风险。不读取 CI，也不自动批准发布，由你决定。JUnit XML 须在桌面端手选。'
 ]
 export function galleryWorkflows(){
-  const teams=catalog().filter(t=>t.publisher==='canvas'&&t.version===1)
+  // A revision is a new file with a higher number. The catalog carries the newest one.
+  const ours=catalog().filter(t=>t.publisher==='canvas')
+  const teams=ours.filter(t=>!ours.some(o=>o.name===t.name&&o.language===t.language&&o.version>t.version))
   assert.deepEqual([...codes].sort(),[...new Set(teams.map(t=>t.name))].sort())
   return codes.map(code=>{
     const pair=['en','zh-CN'].map(lang=>teams.find(t=>t.name===code&&t.language===lang))
@@ -21,7 +23,7 @@ export function galleryWorkflows(){
     const [workflow,zh]=pair.map((t,i)=>{
       assert.deepEqual(t.permissions,[])
       const w=fromTeam({name:t.title,parts:t.parts},t.goal,!!i)
-      return validateWorkflow({...w,source:{...w.source,label:code,location:url,version:'1',license:'Apache-2.0'},
+      return validateWorkflow({...w,source:{...w.source,label:code,location:url,version:String(t.version),license:'Apache-2.0'},
         inputs:[{id:release?'evidence':'material',required:true,roles:w.roles.map(r=>r.id),
           label:release?['Release summary, test evidence and known issues','变更摘要、测试证据和已知问题'][i]:['Exercise','练习'][i],hint:needs[i]}]})
     })
