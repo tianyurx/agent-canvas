@@ -6,24 +6,24 @@
   "language": "en",
   "category": "engineering",
   "title": "Release readiness",
-  "description": "Turn a bug report into a test plan, a review of the fix and a release decision.",
-  "goal": "A CSV export lists 30 orders but drops the final one when two orders share a timestamp. Review a proposed fix that sorts by timestamp then sequence number. Work from the example only.",
+  "description": "Review a release from a summary of changes, test evidence and known issues, then state whether it looks ready and which risks remain.",
+  "goal": "Decide whether a software release looks ready to ship. Work only from the text the person supplies: a summary of the changes, the test evidence as text and the known issues. The conclusion names the evidence it used and the open risks. The person decides.",
   "permissions": [],
   "parts": [
     {
       "id": "p1",
       "title": "Release lead",
       "kind": "design",
-      "instruction": "Define the export contract and an example with tied timestamps.",
-      "acceptance": "Specify expected row count, order and final ID.",
+      "instruction": "State what this release is meant to change and what must keep working, using only the supplied summary. List the evidence that would show each point.",
+      "acceptance": "Names each intended change and the check that would show it, with no claim the supplied text does not make.",
       "after": []
     },
     {
       "id": "p2",
       "title": "Engineer",
       "kind": "code",
-      "instruction": "Check whether sorting alone prevents loss when records are keyed by time.",
-      "acceptance": "Show a counterexample and a minimal correction.",
+      "instruction": "Review the summary of changes for risk: what could break, what depends on what and what the supplied text does not cover.",
+      "acceptance": "Each risk points to the part of the supplied text it comes from. Unknowns are listed as gaps.",
       "after": [
         "p1"
       ]
@@ -32,8 +32,8 @@
       "id": "p3",
       "title": "Tester",
       "kind": "analysis",
-      "instruction": "Write cases for ties, missing sequence numbers and repeated exports.",
-      "acceptance": "Separate expected output from actual test evidence.",
+      "instruction": "Compare the test evidence with the changes. Say which changes have evidence, which have none and which results look failed, partial or out of date.",
+      "acceptance": "Separates evidence that was supplied from tests that are only proposed. Counts and IDs are quoted as given.",
       "after": [
         "p1"
       ]
@@ -42,8 +42,8 @@
       "id": "p4",
       "title": "Reviewer",
       "kind": "review",
-      "instruction": "Compare both reports against the contract. Identify release blockers.",
-      "acceptance": "Withhold approval if no real output is available.",
+      "instruction": "Weigh both reports against the known issues. Give one conclusion: looks ready, ready with conditions or not ready. List the open risks and name the evidence used. The person decides.",
+      "acceptance": "Ends with one clear conclusion, the open risks and the evidence used. Without test evidence the conclusion is not ready.",
       "after": [
         "p2",
         "p3"
