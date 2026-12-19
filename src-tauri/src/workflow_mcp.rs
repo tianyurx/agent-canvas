@@ -127,8 +127,14 @@ pub struct SaveArgs {
     /// One line on what changed.
     #[serde(default)]
     pub note: String,
-    /// The complete workflow. Omitted roles are removed.
+    /// The complete workflow, the same object canvas_workflow_preview takes. Omitted roles are removed.
+    #[schemars(schema_with = "any_workflow")]
     pub workflow: WorkflowSpec,
+}
+/// The workflow shape is spelled out once, in canvas_workflow_preview. Every chat loads the whole
+/// tool list, so repeating it here would double the largest part. The value is still checked in full.
+fn any_workflow(_: &mut rmcp::schemars::SchemaGenerator) -> rmcp::schemars::Schema {
+    rmcp::schemars::json_schema!({"type": "object"})
 }
 #[derive(Debug, Deserialize, JsonSchema)]
 #[schemars(crate = "rmcp::schemars")]
@@ -1302,6 +1308,15 @@ mod tests {
         // Two named templates still need a choice, and an unknown code is never guessed.
         assert!(!codes("release-check or shop-daily").0);
         assert_eq!(codes("release-chek"), (false, vec![]));
+    }
+
+    #[test]
+    fn the_tool_list_spells_the_workflow_shape_once() {
+        // Every chat loads this list before the person has asked for anything.
+        let text = serde_json::to_string(&Server::tool_router().list_all()).unwrap();
+        assert_eq!(text.matches("\"RoleSpec\":{").count(), 1);
+        assert!(text.len() < 16_000, "the tool list grew to {} bytes", text.len());
+        println!("tool list bytes: {}", text.len());
     }
 
     #[test]
