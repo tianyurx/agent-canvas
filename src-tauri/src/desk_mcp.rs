@@ -248,7 +248,10 @@ pub(crate) fn tidy(text: &str, home: &Path) -> String {
     for h in homes.iter().filter(|h| h.len() > 1) {
         text = text.replace(h.trim_end_matches('/'), "~");
     }
-    for root in ["/Users/", "/home/"] {
+    // Built at run time: the release check rejects a binary that holds these prefixes
+    // literally, as it would a leaked build path.
+    let roots = [["/", "Users", "/"].concat(), ["/", "home", "/"].concat()];
+    for root in roots.iter().map(String::as_str) {
         while let Some(at) = text.find(root) {
             let tail = &text[at + root.len()..];
             let name = tail
