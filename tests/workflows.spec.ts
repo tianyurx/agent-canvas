@@ -349,7 +349,16 @@ for(const zh of [true,false])test('the daily report button and the template libr
   // Asking again opens that copy.
   await studio(p).getByRole('button',{name:l('Connect a chat','连接聊天')}).click()
   // On a Mac the guide installs the plugin, so the page warns against a second connection.
-  if(/Macintosh|Mac OS/.test(await p.evaluate(()=>navigator.userAgent)))await expect(studio(p).locator('.wf-connect-note')).toContainText(l('Use one connection, not both.','两种方式只用一种。'))
+  if(/Macintosh|Mac OS/.test(await p.evaluate(()=>navigator.userAgent))){
+    await expect(studio(p).locator('.wf-connect-note')).toContainText(l('Use one connection, not both.','两种方式只用一种。'))
+    // The plugin comes first for both clients. The manual MCP entry follows, labelled as the fallback.
+    const panel=await studio(p).locator('.wf-connect').first().innerText()
+    const at=(s:string)=>panel.indexOf(s)
+    for(const c of ['codex plugin add agent-canvas@agent-canvas','claude plugin install agent-canvas@agent-canvas'])expect(at(c)).toBeGreaterThan(-1)
+    expect(at('claude plugin install')).toBeLessThan(at(l('Fallback','备用方式')))
+    expect(at(l('Fallback','备用方式'))).toBeLessThan(at('codex mcp add agent-canvas'))
+    expect(at('codex mcp add agent-canvas')).toBeLessThan(at('claude mcp add --scope user agent-canvas'))
+  }
   await studio(p).getByRole('button',{name:l('Open the daily report','打开电商日报')}).click()
   await expect(studio(p).locator('.wf-code')).toHaveText('shop-daily')
   await expect(studio(p).locator('.wf-item')).toHaveCount(1)
