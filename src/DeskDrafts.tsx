@@ -11,10 +11,23 @@ import { chatLanguage } from './CanvasComposer'
 // `by` is the chat that saved it, as its host identified it to the tool. Empty when the host did not say.
 export type DeskDraft = { id: string; by?: string; source: string; target: string; brief: string; goal?: string; nextAction?: string; at: number }
 
-// A chat's title on the canvas, or a short id when it is not in view.
+const shortRef = (id: string) => id.replace(/^(s:|p:|l:[a-z]+:)/, '').slice(0, 8)
+const nameless = (zh: boolean) => zh ? '没有表明身份的聊天' : 'A chat that did not identify itself'
+
+// A chat's title on the canvas, or a short id when it is not in view. A `p:` reference belongs
+// to a tool process whose host named no chat.
 export function deskChatName(id: string | undefined, nodes: Map<string, AgentNode>, zh: boolean) {
-  if (!id) return zh ? '没有表明身份的聊天' : 'A chat that did not identify itself'
-  return nodes.get(agentKey(id))?.agent?.title || `${zh ? '聊天' : 'Chat'} ${id.replace(/^(s:|l:[a-z]+:)/, '').slice(0, 8)}`
+  if (!id) return nameless(zh)
+  if (id.startsWith('p:')) return `${nameless(zh)} (${shortRef(id)})`
+  return nodes.get(agentKey(id))?.agent?.title || `${zh ? '聊天' : 'Chat'} ${shortRef(id)}`
+}
+
+// Title cut to about 60 characters, workspace name and the first 8 characters of the id.
+export function deskChatLabel(id: string, nodes: Map<string, AgentNode>, zh: boolean) {
+  if (id.startsWith('p:')) return `${nameless(zh)} · ${shortRef(id)}`
+  const node = nodes.get(agentKey(id))
+  const title = node?.agent?.title || (zh ? '画布上看不到这个聊天' : 'Chat not in view')
+  return [title.length > 60 ? title.slice(0, 59) + '…' : title, node?.space.name, shortRef(id)].filter(Boolean).join(' · ')
 }
 export const deskTime = (at: number, zh: boolean) =>
   new Date(at).toLocaleString(zh ? 'zh-CN' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })

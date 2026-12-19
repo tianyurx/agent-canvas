@@ -525,7 +525,8 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, draf
         </div>
         {excerptReview === 'removed' && <p>{l('Automatic excerpts are off for this draft. Include only text you have checked.', '这份草稿不会自动加入摘录。只加入你已检查过的文字。')}</p>}
         {draft && (() => {
-          const who = draft.by ? agents.find(agent => agent.id === draft.by)?.title || shortId(draft.by) : l('a chat that did not identify itself', '没有表明身份的聊天')
+          const who = draft.by && !draft.by.startsWith('p:') ? agents.find(agent => agent.id === draft.by)?.title || shortId(draft.by)
+            : l('a chat that did not identify itself', '没有表明身份的聊天') + (draft.by ? ` (${draft.by.slice(2, 10)})` : '')
           const when = new Date(draft.at).toLocaleString(zh ? 'zh-CN' : 'en-US')
           return <p className="handoff-cross">{l(`Written by ${who} on ${when}. Check every line before you continue.`, `由 ${who} 于 ${when} 撰写。继续之前请逐行检查。`)}</p>
         })()}

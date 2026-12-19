@@ -5,15 +5,17 @@
 //!
 //! This limits what the desk tools return. It is not a sandbox: a chat that can run shell
 //! commands can read chat logs on disk, or this file, directly.
-use crate::desk_drafts::write_private;
+use crate::desk_drafts::{locked, write_private};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 
-/// More waiting requests than this are refused, not queued.
-pub(crate) const MAX_PENDING: usize = 5;
+/// One requesting chat may have at most this many requests waiting, so it cannot fill the list.
+pub(crate) const MAX_PENDING_PER_CHAT: usize = 3;
+/// At most this many requests wait in total. Further ones are refused, not queued.
+pub(crate) const MAX_PENDING: usize = 10;
 /// How long an Allow lasts, how long a Deny blocks the same request, and how long an
 /// unanswered request waits.
 pub(crate) const LIFE_MS: i64 = 24 * 3_600_000;
@@ -47,7 +49,8 @@ pub(crate) struct Access {
     pub denied: Vec<Entry>,
 }
 
-/// A chat id as the desk tools list it, for example `s:<uuid>` or `l:claude:<uuid>`.
+/// A chat id as the desk tools list it, for example `s:<uuid>` or `l:claude:<uuid>`, or the
+/// `p:<uuid>` reference a tool process makes for itself when its host names no chat.
 fn chat_ref(id: &str) -> bool {
     (3..=200).contains(&id.len())
         && id.contains(':')
@@ -112,53 +115,71 @@ pub(crate) fn ask(dir: &Path, from: &str, to: &str, now: i64) -> Result<Asked, S
     if !chat_ref(from) || !chat_ref(to) || from == to {
         return Err("This request is not valid.".into());
     }
-    let mut access = load(dir, now);
-    if access.denied.iter().any(|d| d.from == from && d.to == to) {
-        return Err("The person declined this request in Agent Canvas. Do not ask again today.".into());
-    }
-    if access.requests.iter().any(|r| r.from == from && r.to == to) {
-        return Ok(Asked::Waiting);
-    }
-    if access.requests.len() >= MAX_PENDING {
-        return Err(format!(
-            "{MAX_PENDING} requests are already waiting for the person. This one was not recorded. Ask the person to answer them in Agent Canvas first."
-        ));
-    }
-    access.requests.push(Entry {
-        id: uuid::Uuid::new_v4().simple().to_string(),
-        from: from.into(),
-        to: to.into(),
-        at: now,
-        until: 0,
-    });
-    save(dir, &access)?;
-    Ok(Asked::New)
+    locked(dir, FILE, || {
+        let mut access = load(dir, now);
+        if access.denied.iter().any(|d| d.from == from && d.to == to) {
+            return Err(
+                "The person declined this request in Agent Canvas. Do not ask again today.".into(),
+            );
+        }
+        if access.requests.iter().any(|r| r.from == from && r.to == to) {
+            return Ok(Asked::Waiting);
+        }
+        let stop = "This one was not recorded. Stop asking and tell the person: they can answer the waiting requests in Agent Canvas (Handoffs).";
+        if access.requests.iter().filter(|r| r.from == from).count() >= MAX_PENDING_PER_CHAT {
+            return Err(format!(
+                "This chat already has {MAX_PENDING_PER_CHAT} requests waiting. {stop}"
+            ));
+        }
+        if access.requests.len() >= MAX_PENDING {
+            return Err(format!(
+                "{MAX_PENDING} requests are already waiting. {stop}"
+            ));
+        }
+        access.requests.push(Entry {
+            id: uuid::Uuid::new_v4().simple().to_string(),
+            from: from.into(),
+            to: to.into(),
+            at: now,
+            until: 0,
+        });
+        save(dir, &access)?;
+        Ok(Asked::New)
+    })
 }
 
 /// The person's answer to one waiting request.
 pub(crate) fn decide(dir: &Path, id: &str, allow: bool, now: i64) -> Result<Access, String> {
-    let mut access = load(dir, now);
-    let at = access
-        .requests
-        .iter()
-        .position(|r| r.id == id)
-        .ok_or_else(|| "This request is no longer waiting.".to_string())?;
-    let mut entry = access.requests.remove(at);
-    entry.at = now;
-    entry.until = now + LIFE_MS;
-    let list = if allow { &mut access.grants } else { &mut access.denied };
-    list.retain(|e| !(e.from == entry.from && e.to == entry.to));
-    list.push(entry);
-    save(dir, &access)?;
-    Ok(access)
+    locked(dir, FILE, || {
+        let mut access = load(dir, now);
+        let at = access
+            .requests
+            .iter()
+            .position(|r| r.id == id)
+            .ok_or_else(|| "This request is no longer waiting.".to_string())?;
+        let mut entry = access.requests.remove(at);
+        entry.at = now;
+        entry.until = now + LIFE_MS;
+        let list = if allow {
+            &mut access.grants
+        } else {
+            &mut access.denied
+        };
+        list.retain(|e| !(e.from == entry.from && e.to == entry.to));
+        list.push(entry);
+        save(dir, &access)?;
+        Ok(access)
+    })
 }
 
 /// End one Allow before it expires.
 pub(crate) fn revoke(dir: &Path, id: &str, now: i64) -> Result<Access, String> {
-    let mut access = load(dir, now);
-    access.grants.retain(|g| g.id != id);
-    save(dir, &access)?;
-    Ok(access)
+    locked(dir, FILE, || {
+        let mut access = load(dir, now);
+        access.grants.retain(|g| g.id != id);
+        save(dir, &access)?;
+        Ok(access)
+    })
 }
 
 mod commands {
@@ -218,7 +239,10 @@ mod tests {
         assert!(!granted(dir, &[A.into()], B, t));
         assert_eq!(ask(dir, A, B, t), Ok(Asked::New));
         assert_eq!(ask(dir, A, B, t + 1), Ok(Asked::Waiting));
-        assert!(!granted(dir, &[A.into()], B, t + 1), "Asking alone grants nothing");
+        assert!(
+            !granted(dir, &[A.into()], B, t + 1),
+            "Asking alone grants nothing"
+        );
         let id = load(dir, t).requests[0].id.clone();
         let after = decide(dir, &id, true, t + 10).unwrap();
         assert!(after.requests.is_empty() && after.grants.len() == 1);
@@ -227,7 +251,10 @@ mod tests {
         assert!(!granted(dir, &[LOG.into()], B, t + 11));
         assert!(!granted(dir, &[B.into()], A, t + 11));
         assert!(!granted(dir, &[A.into()], LOG, t + 11));
-        assert!(!granted(dir, &[A.into()], B, t + 10 + LIFE_MS), "The Allow ends after 24 hours");
+        assert!(
+            !granted(dir, &[A.into()], B, t + 10 + LIFE_MS),
+            "The Allow ends after 24 hours"
+        );
         assert!(load(dir, t + 10 + LIFE_MS).grants.is_empty());
     }
 
@@ -251,19 +278,81 @@ mod tests {
     }
 
     #[test]
-    fn at_most_five_requests_wait_and_more_are_refused_not_queued() {
+    fn three_requests_per_chat_and_ten_in_total_wait_and_more_are_refused() {
         let dir = Folder::new();
         let dir = &dir.0;
         let t = 1_000_000_000_000;
-        for n in 0..MAX_PENDING {
+        for n in 0..MAX_PENDING_PER_CHAT {
             assert_eq!(ask(dir, A, &format!("s:target-{n}"), t), Ok(Asked::New));
         }
-        let refused = ask(dir, A, "s:target-9", t).unwrap_err();
-        assert!(refused.contains("not recorded"), "{refused}");
+        let own = ask(dir, A, "s:target-9", t).unwrap_err();
+        assert!(
+            own.contains("This chat already has 3") && own.contains("Stop asking"),
+            "{own}"
+        );
+        // Other chats can still ask until the total is reached.
+        for n in 0..(MAX_PENDING - MAX_PENDING_PER_CHAT) {
+            ask(
+                dir,
+                &format!("s:asker-{}", n / 2),
+                &format!("s:target-{n}"),
+                t,
+            )
+            .unwrap();
+        }
+        let full = ask(dir, "s:asker-new", "s:target-0", t).unwrap_err();
+        assert!(
+            full.contains("10 requests are already waiting") && full.contains("not recorded"),
+            "{full}"
+        );
         assert_eq!(load(dir, t).requests.len(), MAX_PENDING);
         // Unanswered requests lapse after a day and make room.
         assert_eq!(load(dir, t + LIFE_MS).requests.len(), 0);
         assert_eq!(ask(dir, A, "s:target-9", t + LIFE_MS), Ok(Asked::New));
+    }
+
+    #[test]
+    fn a_deny_holds_for_a_process_bound_caller() {
+        let dir = Folder::new();
+        let dir = &dir.0;
+        let me = "p:0123456789abcdef0123456789abcdef";
+        ask(dir, me, B, 1).unwrap();
+        let id = load(dir, 1).requests[0].id.clone();
+        decide(dir, &id, false, 1).unwrap();
+        assert!(ask(dir, me, B, 2).unwrap_err().contains("declined"));
+        assert!(!granted(dir, &[me.into()], B, 2));
+    }
+
+    #[test]
+    fn two_writers_at_once_lose_no_change() {
+        let dir = Folder::new();
+        let t = crate::desk_drafts::now();
+        // One side keeps asking while the other answers: no request and no answer is lost.
+        ask(&dir.0, A, B, t).unwrap();
+        let first = load(&dir.0, t).requests[0].id.clone();
+        let asker = {
+            let dir = dir.0.clone();
+            std::thread::spawn(move || {
+                for n in 0..9 {
+                    ask(&dir, &format!("s:asker-{n}"), &format!("s:target-{n}"), t).unwrap();
+                }
+            })
+        };
+        let answerer = {
+            let dir = dir.0.clone();
+            std::thread::spawn(move || {
+                decide(&dir, &first, false, t).unwrap();
+                for _ in 0..20 {
+                    let _ = load(&dir, t);
+                    revoke(&dir, "none", t).unwrap();
+                }
+            })
+        };
+        asker.join().unwrap();
+        answerer.join().unwrap();
+        let access = load(&dir.0, t);
+        assert_eq!(access.requests.len(), 9);
+        assert_eq!(access.denied.len(), 1);
     }
 
     #[test]
@@ -290,6 +379,9 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = Folder::new();
         ask(&dir.0, A, B, 1).unwrap();
-        assert_eq!(fs::metadata(path(&dir.0)).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            fs::metadata(path(&dir.0)).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
 }

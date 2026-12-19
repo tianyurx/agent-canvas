@@ -16,6 +16,7 @@ async function setup(page: Page, language: 'en' | 'zh' = 'en') {
     }))
     let drafts = [{ id: 'd1', by: ids.a, source: ids.a, target: ids.b, brief: 'Continue the release notes from the plan.', goal: 'Ship notes', at: now }]
     let access = { requests: [{ id: 'r1', from: ids.a, to: ids.b, at: now }], grants: [] as any[] }
+    if ((window as any).namelessRequest) access.requests.push({ id: 'r2', from: 'p:0123abcd' + '0'.repeat(24), to: ids.a, at: now })
     Object.assign(w, { isTauri: true, cleared: [], decided: [], revoked: [], __TAURI_INTERNALS__: {
       async invoke(command: string, args: any) {
         if (command === 'snapshot') return { spaces, agents: structuredClone(agents), scanned: Date.now(), warning: null, relations: [], artifactDiscovery: false }
@@ -43,7 +44,7 @@ async function setup(page: Page, language: 'en' | 'zh' = 'en') {
 
 const open = (page: Page) => page.getByRole('button', { name: 'Handoffs' }).click()
 
-test('a draft saved by a chat is listed, opens the composer prefilled and sends nothing by itself', async ({ page }) => {
+test('a draft needs the I checked tick: listed with its author, opens prefilled and sends nothing by itself', async ({ page }) => {
   await setup(page)
   await open(page)
   const section = page.getByRole('region', { name: 'Drafts from chats' })
@@ -93,8 +94,15 @@ test('a request to read another chat waits for Allow or Deny, and an Allow can b
   await open(page)
   const section = page.getByRole('region', { name: 'Chats asking to read other chats' })
   await expect(section).toContainText('Asks to read')
-  await expect(section).toContainText('Plan the release')
-  await expect(section).toContainText('Write the notes')
+  // Each side is labelled, with title, workspace and the start of the id.
+  await expect(section).toContainText('Reader: Plan the release · alpha · aaaaaaaa')
+  await expect(section).toContainText('Wants to read: Write the notes · beta · bbbbbbbb')
+  await expect(section).toContainText('the newest turns after masking, at most about 6 KB per read and 30 KB per chat session')
+  await expect(section).toContainText('An Allow lasts 24 hours')
+  // Deny comes before Allow, and both are plain buttons.
+  const labels = await section.getByRole('group').first().getByRole('button').allTextContents()
+  expect(labels).toEqual(['Deny', 'Allow'])
+  for (const button of await section.getByRole('button').all()) await expect(button).toHaveAttribute('type', 'button')
   await section.getByRole('button', { name: 'Allow' }).click()
   await expect(section).toContainText('Allowed to read')
   await expect(section).toContainText('Until')
@@ -118,7 +126,29 @@ test('requests to read follow the app language', async ({ page }) => {
   await open(page)
   const section = page.getByRole('region', { name: '请求读取其他聊天' })
   await expect(section).toContainText('请求读取')
+  await expect(section).toContainText('读取方: Plan the release')
+  await expect(section).toContainText('想读取: Write the notes')
   await expect(section.getByRole('button', { name: '允许' })).toBeVisible()
   await expect(section.getByRole('button', { name: '拒绝' })).toBeVisible()
   await expect(page.getByRole('region', { name: '聊天留下的交接草稿' })).toContainText('撰写者 Plan the release')
+})
+
+test('pressing Enter as soon as the request panel appears allows nothing', async ({ page }) => {
+  await setup(page)
+  await open(page)
+  const section = page.getByRole('region', { name: 'Chats asking to read other chats' })
+  await expect(section).toContainText('Asks to read')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => (window as any).decided)).toEqual([])
+  await expect(section).toContainText('Asks to read')
+})
+
+test('a process that did not identify itself is shown as such, with the start of its reference', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).namelessRequest = true })
+  await setup(page)
+  await open(page)
+  const section = page.getByRole('region', { name: 'Chats asking to read other chats' })
+  await expect(section).toContainText('Reader: A chat that did not identify itself · 0123abcd')
 })

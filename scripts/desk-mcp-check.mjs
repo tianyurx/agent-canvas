@@ -159,10 +159,14 @@ try{
   const code=await c.close()
   assert.equal(code,0,'Server exits when the chat closes')
 
-  // A process whose host names no chat reads nothing and records nothing.
+  // A process whose host names no chat reads nothing, not even itself, and asks under a
+  // random reference of its own that ends with the process.
   const nobody=connect()
   await nobody.start()
-  assert.match((await nobody.call('desk_chat_read',{id:`s:${FIRST}`})).error,/did not/)
+  const nameless=await nobody.call('desk_chat_read',{id:`s:${FIRST}`})
+  assert.deepEqual([nameless.readable,nameless.turns],[false,undefined])
+  const asker=JSON.parse(readFileSync(accessFile,'utf8')).requests.find(r=>r.to===`s:${FIRST}`).from
+  assert.match(asker,/^p:[0-9a-f]{32}$/)
   await nobody.close()
 
   // A standalone Claude Code chat is identified by its session id and reads itself.
