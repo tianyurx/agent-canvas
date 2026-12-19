@@ -117,8 +117,10 @@ function tile(v,source){
 }
 function draw(){
   const local=filter==='local',query=$('search').value.toLowerCase().trim()
-  const rows=(local?saved():library).filter(v=>(local||filter==='all'||filter===v.category)&&
-    [family(v),v.title,v.goal,v.description,labels[v.category],...v.parts.map(p=>p.title)].join(' ').toLowerCase().includes(query))
+  const stop=new Set('the and for with that this need want help please can you from into before after about what which how are was have has not but our your its their them they will would should could does did get got make made use using any some more most very just also when where who why let me my mine'.split(' '))
+  const words=query.includes(' ')||/[^\x00-\x7f]/.test(query)?[...new Set([...(query.match(/[a-z0-9-]{3,}/g)||[]).filter(w=>!stop.has(w)),...(query.match(/[^\x00-\x7f]+/g)||[]).flatMap(w=>w.length<3?[w]:[...w].slice(0,-1).map((c,i)=>c+w[i+1]))])]:[query]
+  const fit=v=>{const names=[family(v),v.title,labels[v.category],...v.parts.map(p=>p.title)].join(' ').toLowerCase(),body=[v.goal,v.description].join(' ').toLowerCase();return (names+' '+body).includes(query)?99:words.reduce((n,w)=>n+(names.includes(w)?3:body.includes(w)?1:0),0)}
+  const rows=(local?saved():library).filter(v=>local||filter==='all'||filter===v.category).map(v=>[fit(v),v]).sort((a,b)=>b[0]-a[0]).filter((x,i,all)=>!query||x[0]>0&&x[0]*2>=all[0][0]).map(x=>x[1])
   for(const b of $('filters').children)b.setAttribute('aria-pressed',String(b.dataset.filter===filter))
   $('count').textContent=rows.length+t(rows.length===1?' template':' templates',' 套模板')+' · '+(local?t('Saved in this browser','仅保存在此浏览器'):t('Sample data','模拟数据'))
   $('grid').replaceChildren(...rows.map(v=>tile(v,local?'local':'library')))
