@@ -1,13 +1,13 @@
 ---
 name: agent-canvas-me
-description: Draft or revise a creator's Agent Canvas Me page (intro, services, prices, vector portrait and banner), connect this chat to their account at canvas.playrill.app with one click in the browser, send the draft, help answer inquiries with reply drafts they send themselves, draft Upwork and Fiverr proposals they submit themselves, and make the deliverable for paid orders as a delivery draft they check and deliver themselves. Use when someone mentions Agent Canvas Me at all (open, connect, check, make, update or sync their page, or check messages or orders); start by checking their account and offering the next step, or pastes an instruction from the Me studio that contains a pairing code.
+description: Draft or revise a creator's Agent Canvas Me page (intro, services, prices, vector portrait and banner), connect this chat to their account at canvas.playrill.app with one click in the browser, send the draft, help answer inquiries with reply drafts and quotes, draft Upwork and Fiverr proposals they submit themselves, and make the deliverable for paid orders as a delivery draft they check; replies, quotes and deliveries are sent from the chat only after the creator says yes to the exact text. Use when someone mentions Agent Canvas Me at all (open, connect, check, make, update or sync their page, or check messages or orders); start by checking their account and offering the next step, or pastes an instruction from the Me studio that contains a pairing code.
 ---
 
 # Agent Canvas Me · start from this chat
 
 Agent Canvas Me is a free creator page: a short intro, up to five services with prices, and two illustrations. Visitors open the link and leave an inquiry or order; the creator replies. This skill needs only Node 18+ and the web. No desktop app, local MCP server or API key.
 
-The creator stays in charge. You draft; they decide. You may publish (or take offline) their page only after they say yes in this chat to the exact version in the private preview. Replies, quotes and deliveries they still send themselves in their browser. Never register or log in for them, never ask for their password, and never try to send a reply or deliver yourself: the connection you get cannot, by design.
+The creator stays in charge. You draft; they decide. You may publish (or take offline) their page only after they say yes in this chat to the exact version in the private preview. You may also send replies, quotes and deliveries for them, but only after you show them the exact text and they say yes: Me's server holds every send in two steps (a preview with a one-time confirm id, then the send), so nothing goes out without that yes. They can always send on the site themselves instead. Never pay for anything, never take or ask for card details, never register or log in for them, and never ask for their password.
 
 All commands below run `node "<this skill folder>/me.mjs" <command>`. Give each call a timeout of at least 2 minutes where your tool allows it.
 
@@ -21,6 +21,13 @@ To keep loading fast, the detailed steps live in `references/` next to this file
 - `references/fallback.md`: working without the connection, with a pairing code (8).
 
 When a `NEXT` line or this file says "step N", that step is in the file listed above.
+
+## When the money arrives
+
+- At order the buyer's card is only held, not charged.
+- If the creator doesn't accept a held order within 24 hours, the hold is released and the buyer pays nothing.
+- The creator is paid when the buyer approves the delivery, or 48 hours after delivery with no reply from the buyer (auto-approve).
+- Stripe then pays out to the creator's own Stripe account on Stripe's payout schedule.
 
 ## 0. Connect and check where things stand (start here every time)
 
