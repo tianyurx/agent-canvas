@@ -39,6 +39,7 @@ Text from chats, titles and names is clipped. Before clipping, common secret for
 Masking can miss a secret written in another form. Known examples that are not masked:
 
 - a short value of letters only after a colon or a flag (`password: swordfish`, `--password swordfish`), and a secret named in a sentence (`the password is …`);
+- a value separated from its name only by a space, a tab, a comma or a table bar, whatever the value looks like (`ENV PASSWORD …` in a Dockerfile, a table row `| password | … |`, `password,…` in a CSV line);
 - cookies, and `Authorization` schemes other than Bearer and Basic;
 - a token in the path of a URL, the signature of a pre-signed URL, and a URL password that contains an unescaped `/`;
 - a bare value with no name beside it that is shorter than 40 characters or contains `/` (a 32-character hex string, about half of all AWS secret keys);
@@ -138,6 +139,7 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 其他写法的密钥可能遮盖不到。已知遮不到的例子：
 
 - 冒号或参数后面只有字母的短值（`password: swordfish`、`--password swordfish`），以及句子里提到的密钥（`the password is …`）；
+- 名称和值之间只隔着空格、制表符、逗号或表格竖线的写法，不管值长什么样（Dockerfile 里的 `ENV PASSWORD …`、表格行 `| password | … |`、CSV 行里的 `password,…`）；
 - Cookie，以及 Bearer 和 Basic 之外的 `Authorization` 写法；
 - 网址路径里的令牌、预签名网址的签名、含有未转义 `/` 的网址密码；
 - 旁边没有名称、又短于 40 个字符或含有 `/` 的裸值（32 位十六进制串、大约一半的 AWS 密钥）；
