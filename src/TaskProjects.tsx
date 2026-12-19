@@ -18,6 +18,14 @@ export function TemplateShortcut({open}:{open:()=>void}){
   </button>
 }
 
+// The same door as the toolbar icon, with its name: the site and a chat both say "workflow".
+export function WorkflowShortcut({open}:{open:()=>void}){
+  const l=useLanguage()
+  return <button type="button" className="toolbar-button template-shortcut workflow-shortcut" aria-haspopup="dialog" onClick={open}>
+    <Workflow size={16} aria-hidden="true"/>{l('Workflows','工作流')}
+  </button>
+}
+
 export function TaskHome({ model, bookmarks, agents, open, chat, projects, plan, templates, workflows }: Props & {
   workflows:()=>void
   templates:()=>void
