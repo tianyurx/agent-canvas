@@ -1,4 +1,5 @@
 import { parser, RuleType, type MarkdownToJSX } from 'markdown-to-jsx/react'
+import { replaceAfter } from './textScan.ts'
 
 export const markdownLimit = 131072
 export type ReplyFile = { name:string; path:string }
@@ -6,7 +7,8 @@ type MemorySource = { reference:string; note:string }
 
 // Keep the host syntax out of Markdown. A filename may itself contain brackets,
 // emphasis, table dividers or a URL. Only a complete recorded path is a label.
-const fileDirective = /(?<![:\\]):{1,2}codex-file-citation\{[ \t]*path="([^"\x00-\x1f\x7f]+)"(?:[ \t]+purpose="[a-zA-Z_-]+")?[ \t]*\}/g
+// A directive does not start right after a colon or a backslash. See textScan.ts.
+const fileDirective = /:{1,2}codex-file-citation\{[ \t]*path="([^"\x00-\x1f\x7f]+)"(?:[ \t]+purpose="[a-zA-Z_-]+")?[ \t]*\}/g
 const memoryStart = '<oai-mem-citation>'
 function memorySources(tail:string) {
   const block = /^<oai-mem-citation>\s*<citation_entries>([^<]+)<\/citation_entries>\s*(?:<rollout_ids>[\da-fA-F\s-]*<\/rollout_ids>\s*)?<\/oai-mem-citation>\s*$/.exec(tail)
@@ -57,7 +59,7 @@ export function replyCitations(text:string) {
   const start = text.lastIndexOf(memoryStart)
   const memory = start >= 0 && (!start || text[start-1] === '\n') ? memorySources(text.slice(start)) : null
   const candidates = new Map<string,{raw:string; file:ReplyFile}>()
-  const body = (memory ? text.slice(0,start) : text).replace(fileDirective,(raw,path:string)=>{
+  const body = replaceAfter(memory ? text.slice(0,start) : text,fileDirective,/[:\\]/,([raw,path])=>{
     const name = path.split(/[/\\]/).pop()
     if (!name?.trim() || name === '.' || name === '..' || /^[a-z][\w+.-]*:\/\//i.test(path)) return raw
     const slot = '\uE000' + candidates.size + '\uE001'

@@ -1,6 +1,7 @@
 import csv from 'papaparse'
 import {DraftError,type Workflow} from './workflowDraft.ts'
 import {nameLetters} from './nameLetters.ts'
+import {matchesAfter} from './textScan.ts'
 
 // commerce.daily.v1. Canvas does the arithmetic in whole cents. Agents explain the
 // figures and never produce them, so the numbers cannot depend on who runs a role.
@@ -173,5 +174,7 @@ export function keyFigures(figures:string):{label:string;cost:string|null;contri
 // A simple check for the reader. It finds a number in the reply, it does not judge the prose.
 export function quotes(text:string,amount:string){
   const want=Math.round(Number(amount)*100)
-  return (text.replace(/\d{4}-\d\d-\d\d/g,' ').replace(/\u2212/g,'-').match(/(?<![\d.])-?\d[\d,]*(?:\.\d+)?/g)??[]).some(n=>Math.round(Number(n.replaceAll(',',''))*100)===want)
+  // A number does not start right after a digit or a dot.
+  const numbers=matchesAfter(text.replace(/\d{4}-\d\d-\d\d/g,' ').replace(/\u2212/g,'-'),/-?\d[\d,]*(?:\.\d+)?/g,/[\d.]/)
+  return [...numbers].some(n=>Math.round(Number(n[0].replaceAll(',',''))*100)===want)
 }
