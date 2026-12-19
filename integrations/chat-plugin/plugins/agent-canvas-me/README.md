@@ -30,6 +30,6 @@ It never publishes, sends, delivers or accepts anything without your yes to that
 
 Privacy: https://canvas.playrill.app/me/privacy/
 Terms: https://canvas.playrill.app/me/terms/
-Support: jamestianyuzhou@gmail.com
+Support: support@playrill.app
 
 Licensed under Apache-2.0.

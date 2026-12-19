@@ -491,6 +491,6 @@ We’re exploring how teams could resume from the last verified step after an in
 
 </details>
 
-[Feedback](mailto:jamestianyuzhou@gmail.com) · [Discord](https://discord.gg/HWZ74q8RAe) · [Report a security issue privately](SECURITY.md)
+[Feedback](mailto:support@playrill.app) · [Discord](https://discord.gg/HWZ74q8RAe) · [Report a security issue privately](SECURITY.md)
 
 [Apache-2.0](LICENSE) applies to original project work. Dependencies and adapted material retain their own terms. [Attribution](NOTICE)

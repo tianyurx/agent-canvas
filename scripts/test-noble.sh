@@ -40,7 +40,7 @@ else
   cp -R "$name/notices/gstreamer" "$doc/"
   size=$(du -sk --apparent-size root/usr | cut -f1)
   sed -i -e 's/^Version: .*/Version: 0.43.3-1/' -e "s/^Installed-Size: .*/Installed-Size: $size/" \
-    -e 's/^Maintainer: .*/Maintainer: Agent Canvas contributors <jamestianyuzhou@gmail.com>/' -e '/^ (none)$/d' root/DEBIAN/control
+    -e 's/^Maintainer: .*/Maintainer: Agent Canvas contributors <support@playrill.app>/' -e '/^ (none)$/d' root/DEBIAN/control
   printf 'Section: devel\nHomepage: https://canvas.playrill.app/\n' >>root/DEBIAN/control
   (cd root && find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)
   dpkg-deb -Zxz --root-owner-group --build root "$candidate"
