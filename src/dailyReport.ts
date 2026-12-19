@@ -1,5 +1,6 @@
 import csv from 'papaparse'
 import {DraftError,type Workflow} from './workflowDraft.ts'
+import {nameLetters} from './nameLetters.ts'
 
 // commerce.daily.v1. Canvas does the arithmetic in whole cents. Agents explain the
 // figures and never produce them, so the numbers cannot depend on who runs a role.
@@ -29,6 +30,19 @@ export function realDate(v:string){
   const d=/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T00:00:00Z'):null
   return !!d&&!isNaN(+d)&&d.toISOString().slice(0,10)===v
 }
+// A shop name is 1 to 40 letters, digits, spaces, dots, underscores and hyphens, and starts
+// with a letter or digit. The letters come from a fixed table, not from this runtime's
+// Unicode version, so the Rust side gives the same answer.
+const letterRanges=nameLetters.split(' ').map(r=>{const [a,b='0']=r.split('-'),from=parseInt(a,36);return [from,from+parseInt(b,36)]})
+function letter(cp:number){
+  let lo=0,hi=letterRanges.length-1
+  while(lo<=hi){const mid=(lo+hi)>>1,[a,b]=letterRanges[mid];if(cp<a)hi=mid-1;else if(cp>b)lo=mid+1;else return true}
+  return false
+}
+export function shopName(v:string){
+  const all=[...v]
+  return all.length>=1&&all.length<=40&&all.every((c,i)=>letter(c.codePointAt(0)!)||(i>0&&' ._-'.includes(c)))
+}
 function table(raw:string,need:Field[],en:string,zh:string){
   const text=raw.trim()
   const first=text.split('\n',1)[0]
@@ -43,14 +57,17 @@ function table(raw:string,need:Field[],en:string,zh:string){
     if(at.has(field))fail(`${en}: the column ${name} appears twice.`,`${zh}：列「${name}」重复。`)
     at.set(field,i)
   })
-  for(const f of need)if(!at.has(f))fail(`${en}: add the column ${names[f][0]}.`,`${zh}：缺少列「${names[f].at(-1)}」。`)
+  // A table pasted under a sentence fails here, so the message shows what was read as the header.
+  const shown=[...read.data[0].join(', ')],firstRow=shown.slice(0,60).join('')+(shown.length>60?'…':'')
+  for(const f of need)if(!at.has(f))fail(`${en}: add the column ${names[f][0]}. The first row must be the header. The first row read: ${firstRow}`,
+    `${zh}：缺少列「${names[f].at(-1)}」。第一行必须是表头，现在读到的第一行是：${firstRow}`)
   return {ignored,rows:read.data.slice(1).map((row,i)=>{
     const where=i+2
     if(row.length!==read.data[0].length)fail(`${en}, row ${where}: the number of cells does not match the header.`,`${zh}第 ${where} 行：单元格数量与表头不一致。`)
     const get=(f:Field)=>at.has(f)?row[at.get(f)!].trim():''
     const date=get('date'),shop=get('shop'),sku=get('sku'),currency=get('currency').toUpperCase()
     if(!realDate(date))fail(`${en}, row ${where}: write the date as 2026-01-31.`,`${zh}第 ${where} 行：日期请写成 2026-01-31。`)
-    if(!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,39}$/u.test(shop)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(sku))
+    if(!shopName(shop)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(sku))
       fail(`${en}, row ${where}: check the shop and SKU.`,`${zh}第 ${where} 行：请检查店铺和 SKU。`)
     if(!/^[A-Z]{3}$/.test(currency))fail(`${en}, row ${where}: use a currency such as USD.`,`${zh}第 ${where} 行：币种请写成 USD 这样的代码。`)
     const amount=(f:Field)=>cents(get(f))??fail(`${en}, row ${where}: ${names[f][0]} is not a valid amount.`,`${zh}第 ${where} 行：「${names[f].at(-1)}」不是有效金额。`)
@@ -136,6 +153,16 @@ export function refreshFigures<T extends {id:string;text:string}>(items:T[]):T[]
   if(!old||!sales)return items
   const text=figuresFor(sales.text,items.find(m=>m.id==='costs')?.text,old.text.includes('由 Canvas 计算')).text
   return items.map(m=>m===old?{...m,text}:m)
+}
+export type SavedLine={date:string;sku:string;adsPerOrder:string;cost:string;contribution:string;currency:string;gap:string}
+// The table exactly as it was saved with a run and given to the chat. Nothing is calculated
+// again here, so what the person sees is what the chat received.
+export function savedFigures(figures:string):{shop:string;lines:SavedLine[]}|null{
+  const all=figures.split('\n')
+  if(all[0]!==marker||all.length<6)return null
+  const lines=all.slice(4,-1).map(x=>x.split(' | ')).filter(c=>c.length===10)
+    .map(c=>({date:c[0],sku:c[1],adsPerOrder:c[5],cost:c[6],contribution:c[7],currency:c[8],gap:c[9]}))
+  return lines.length?{shop:all[2].replace(/^(Shop: |店铺：)/,''),lines}:null
 }
 // Reads the table back from a run record. Returns the figures a reply should quote.
 export function keyFigures(figures:string):{label:string;cost:string|null;contribution:string|null;ads:string}[]{

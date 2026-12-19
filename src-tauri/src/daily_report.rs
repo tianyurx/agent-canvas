@@ -71,94 +71,174 @@ fn js_trim(s: &str) -> &str {
     s.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
 }
 
-/// Papaparse chooses the line break from the first lines of the text.
-fn line_break(text: &str) -> &'static str {
-    let r: Vec<&str> = text.split('\r').collect();
-    let n: Vec<&str> = text.split('\n').collect();
-    let n_first = n.len() > 1 && n[0].encode_utf16().count() < r[0].encode_utf16().count();
-    if r.len() == 1 || n_first {
-        return "\n";
-    }
-    let with_n = r.iter().filter(|x| x.starts_with('\n')).count();
-    if with_n * 2 >= r.len() { "\r\n" } else { "\r" }
+const QUOTE: u16 = b'"' as u16;
+
+/// White space as JavaScript's `trim` sees it, for one UTF-16 unit.
+fn js_space(u: u16) -> bool {
+    char::from_u32(u as u32).is_some_and(|c| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
 }
 
-/// Reads delimited text like papaparse with `skipEmptyLines` and a preview of `MAX_ROWS + 2`.
-/// None means the reader reported an error (a quote that does not open or close properly).
+fn index_of(text: &[u16], pat: &[u16], from: usize) -> Option<usize> {
+    if from >= text.len() {
+        return None;
+    }
+    text[from..].windows(pat.len()).position(|w| w == pat).map(|k| k + from)
+}
+
+fn split(text: &[u16], pat: &[u16]) -> Vec<Vec<u16>> {
+    let (mut parts, mut from) = (vec![], 0);
+    while let Some(k) = index_of(text, pat, from) {
+        parts.push(text[from..k].to_vec());
+        from = k + pat.len();
+    }
+    parts.push(text[from..].to_vec());
+    parts
+}
+
+/// Papaparse chooses the line break from the first megabyte, after it drops every quoted
+/// stretch, so a line break inside a quoted cell does not count.
+fn line_break(text: &[u16]) -> Vec<u16> {
+    let text = &text[..text.len().min(1024 * 1024)];
+    let mut bare: Vec<u16> = Vec::with_capacity(text.len());
+    let mut i = 0;
+    while i < text.len() {
+        if text[i] == QUOTE {
+            if let Some(close) = index_of(text, &[QUOTE], i + 1) {
+                i = close + 1;
+                continue;
+            }
+        }
+        bare.push(text[i]);
+        i += 1;
+    }
+    let r = split(&bare, &[13]);
+    let n = split(&bare, &[10]);
+    if r.len() == 1 || (n.len() > 1 && n[0].len() < r[0].len()) {
+        return vec![10];
+    }
+    let with_n = r.iter().filter(|x| x.first() == Some(&10)).count();
+    if with_n * 2 >= r.len() { vec![13, 10] } else { vec![13] }
+}
+
+/// Reads delimited text the way papaparse 5 does with `skipEmptyLines` and a preview of
+/// `MAX_ROWS + 2`. It follows that reader step by step, in UTF-16 units like JavaScript, so
+/// both sides accept and refuse the same tables. None means the reader reported an error:
+/// a quoted cell that never closes, or text between a closing quote and the next separator.
 fn parse(text: &str, delim: char) -> Option<Vec<Vec<String>>> {
     let preview = MAX_ROWS + 2;
-    let nl = line_break(text);
-    let chars: Vec<char> = text.chars().collect();
-    let nlc: Vec<char> = nl.chars().collect();
-    let at = |i: usize, pat: &[char]| chars.len() >= i + pat.len() && chars[i..i + pat.len()] == *pat;
-    let mut rows: Vec<Vec<String>> = vec![];
-    if chars.is_empty() {
-        return Some(rows);
+    let input: Vec<u16> = text.encode_utf16().collect();
+    let len = input.len();
+    let delim = [delim as u16];
+    let nl = line_break(&input);
+    let cell = |units: &[u16]| String::from_utf16_lossy(units);
+    let quoted = |units: &[u16]| cell(units).replace("\"\"", "\"");
+    let done = |mut data: Vec<Vec<String>>| {
+        data.retain(|r| !(r.len() == 1 && r[0].is_empty()));
+        Some(data)
+    };
+    let mut data: Vec<Vec<String>> = vec![];
+    if len == 0 {
+        return done(data);
     }
-    let mut row: Vec<String> = vec![];
-    let mut i = 0;
-    loop {
-        let mut field = String::new();
-        let mut row_ends = false;
-        if chars.get(i) == Some(&'"') {
-            i += 1;
-            loop {
-                let Some(q) = (i..chars.len()).find(|&k| chars[k] == '"') else {
-                    return None;
-                };
-                field.extend(&chars[i..q]);
-                if q + 1 >= chars.len() {
-                    i = chars.len();
-                    row_ends = true;
-                    break;
-                }
-                if chars[q + 1] == '"' {
-                    field.push('"');
-                    i = q + 2;
-                    continue;
-                }
-                if chars[q + 1] == delim {
-                    i = q + 2;
-                    break;
-                }
-                if at(q + 1, &nlc) {
-                    i = q + 1 + nlc.len();
-                    row_ends = true;
-                    break;
-                }
-                return None;
-            }
-        } else {
-            let mut k = i;
-            while k < chars.len() && chars[k] != delim && !at(k, &nlc) {
-                k += 1;
-            }
-            field.extend(&chars[i..k]);
-            if k >= chars.len() {
-                i = k;
-                row_ends = true;
-            } else if chars[k] == delim {
-                i = k + 1;
-            } else {
-                i = k + nlc.len();
-                row_ends = true;
-            }
-        }
-        row.push(field);
-        if row_ends {
-            rows.push(std::mem::take(&mut row));
-            if rows.len() >= preview || i >= chars.len() {
+    if !input.contains(&QUOTE) {
+        for (i, line) in split(&input, &nl).iter().enumerate() {
+            data.push(split(line, &delim).iter().map(|c| cell(c)).collect());
+            if i >= preview {
+                data.truncate(preview);
                 break;
             }
-        } else if i >= chars.len() {
-            // The text ends right after a delimiter: one more, empty, cell.
-            row.push(String::new());
-            rows.push(std::mem::take(&mut row));
-            break;
         }
+        return done(data);
     }
-    rows.retain(|r| !(r.len() == 1 && r[0].is_empty()));
-    Some(rows)
+    // White space, and nothing else, between a closing quote and `until`.
+    let spaces = |quote: usize, until: Option<usize>| match until {
+        Some(k) if k > quote + 1 && input[quote + 1..k].iter().all(|u| js_space(*u)) => k - quote - 1,
+        _ => 0,
+    };
+    let mut row: Vec<String> = vec![];
+    let mut cursor = 0;
+    let mut next_delim = index_of(&input, &delim, 0);
+    let mut next_nl = index_of(&input, &nl, 0);
+    loop {
+        if input.get(cursor) == Some(&QUOTE) {
+            let mut quote = cursor;
+            cursor += 1;
+            loop {
+                quote = index_of(&input, &[QUOTE], quote + 1)?;
+                if quote == len - 1 {
+                    row.push(quoted(&input[cursor..quote]));
+                    data.push(row);
+                    return done(data);
+                }
+                if input[quote + 1] == QUOTE {
+                    quote += 1;
+                    continue;
+                }
+                if next_delim.is_some_and(|k| k < quote + 1) {
+                    next_delim = index_of(&input, &delim, quote + 1);
+                }
+                if next_nl.is_some_and(|k| k < quote + 1) {
+                    next_nl = index_of(&input, &nl, quote + 1);
+                }
+                // Papaparse takes the smaller index and treats "not found" as -1.
+                let nearest = match (next_delim, next_nl) {
+                    (d, None) => d,
+                    (None, Some(_)) => None,
+                    (Some(d), Some(n)) => Some(d.min(n)),
+                };
+                let gap = spaces(quote, nearest);
+                if input.get(quote + 1 + gap) == Some(&delim[0]) {
+                    row.push(quoted(&input[cursor..quote]));
+                    cursor = quote + 1 + gap + 1;
+                    if next_delim.is_some_and(|k| k < cursor) {
+                        next_delim = index_of(&input, &delim, cursor);
+                    }
+                    if next_nl.is_some_and(|k| k < cursor) {
+                        next_nl = index_of(&input, &nl, cursor);
+                    }
+                    break;
+                }
+                let gap = spaces(quote, next_nl);
+                let end = quote + 1 + gap;
+                if input.len() >= end + nl.len() && input[end..end + nl.len()] == nl[..] {
+                    row.push(quoted(&input[cursor..quote]));
+                    cursor = end + nl.len();
+                    data.push(std::mem::take(&mut row));
+                    next_nl = index_of(&input, &nl, cursor);
+                    if next_delim.is_some_and(|k| k < cursor) {
+                        next_delim = index_of(&input, &delim, cursor);
+                    }
+                    if data.len() >= preview {
+                        return done(data);
+                    }
+                    break;
+                }
+                // Papaparse records an error here and reads on. Any error refuses the table.
+                return None;
+            }
+            continue;
+        }
+        if let Some(d) = next_delim.filter(|d| next_nl.is_none_or(|n| *d < n)) {
+            row.push(cell(&input[cursor..d]));
+            cursor = d + 1;
+            next_delim = index_of(&input, &delim, cursor);
+            continue;
+        }
+        if let Some(n) = next_nl {
+            row.push(cell(&input[cursor..n]));
+            cursor = n + nl.len();
+            data.push(std::mem::take(&mut row));
+            next_nl = index_of(&input, &nl, cursor);
+            if data.len() >= preview {
+                return done(data);
+            }
+            continue;
+        }
+        break;
+    }
+    row.push(cell(&input[cursor.min(len)..]));
+    data.push(row);
+    done(data)
 }
 
 fn re(cell: &'static OnceLock<Regex>, pattern: &str) -> &'static Regex {
@@ -193,6 +273,31 @@ fn real_date(v: &str) -> bool {
         _ => return false,
     };
     (1..=days).contains(&d)
+}
+
+/// The letters and digits a shop name may use, from the same fixed table as the front end.
+fn letters() -> &'static [(u32, u32)] {
+    static T: OnceLock<Vec<(u32, u32)>> = OnceLock::new();
+    T.get_or_init(|| {
+        crate::name_letters::NAME_LETTERS
+            .split(' ')
+            .map(|r| {
+                let (a, b) = r.split_once('-').unwrap_or((r, "0"));
+                let from = u32::from_str_radix(a, 36).unwrap();
+                (from, from + u32::from_str_radix(b, 36).unwrap())
+            })
+            .collect()
+    })
+}
+
+/// 1 to 40 letters, digits, spaces, dots, underscores and hyphens, starting with a letter or digit.
+fn shop_name(v: &str) -> bool {
+    let letter = |c: char| {
+        let cp = c as u32;
+        letters().binary_search_by(|(a, b)| if cp < *a { std::cmp::Ordering::Greater } else if cp > *b { std::cmp::Ordering::Less } else { std::cmp::Ordering::Equal }).is_ok()
+    };
+    let count = v.chars().count();
+    (1..=40).contains(&count) && v.chars().enumerate().all(|(i, c)| letter(c) || (i > 0 && " ._-".contains(c)))
 }
 
 struct Row {
@@ -253,9 +358,15 @@ fn table(raw: &str, need: &[Field], en: &str, zh: &str) -> Result<(Vec<String>, 
         }
         at.push((f, i));
     }
+    // A table pasted under a sentence fails here, so the message shows what was read as the header.
+    let shown = data[0].join(", ");
+    let first_row: String = shown.chars().take(60).chain(if shown.chars().count() > 60 { Some('…') } else { None }).collect();
     for f in need {
         if !at.iter().any(|(k, _)| k == f) {
-            return fail(format!("{en}: add the column {}.", f.en()), format!("{zh}：缺少列「{}」。", f.zh()));
+            return fail(
+                format!("{en}: add the column {}. The first row must be the header. The first row read: {first_row}", f.en()),
+                format!("{zh}：缺少列「{}」。第一行必须是表头，现在读到的第一行是：{first_row}", f.zh()),
+            );
         }
     }
     let mut rows = vec![];
@@ -277,10 +388,8 @@ fn table(raw: &str, need: &[Field], en: &str, zh: &str) -> Result<(Vec<String>, 
                 format!("{zh}第 {where_} 行：日期请写成 2026-01-31。"),
             );
         }
-        static SHOP: OnceLock<Regex> = OnceLock::new();
         static SKU: OnceLock<Regex> = OnceLock::new();
-        if !re(&SHOP, r"^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,39}$").is_match(&shop)
-            || !re(&SKU, r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$").is_match(&sku)
+        if !shop_name(&shop) || !re(&SKU, r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$").is_match(&sku)
         {
             return fail(
                 format!("{en}, row {where_}: check the shop and SKU."),
@@ -511,11 +620,8 @@ mod tests {
     // The same file is read by tests/dailyReport.test.mjs.
     const CASES: &str = include_str!("../../tests/fixtures/dailyReport.cases.json");
 
-    #[test]
-    fn every_shared_case_gives_the_same_answer_as_the_front_end() {
-        let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
-        assert!(cases.len() >= 60, "the fixture lost cases");
-        for c in &cases {
+    fn check(cases: &[Value]) {
+        for c in cases {
             let name = c["name"].as_str().unwrap();
             let zh = c["zh"].as_bool().unwrap_or(false);
             let got = figures_for(c["sales"].as_str().unwrap(), c["costs"].as_str(), zh);
@@ -527,6 +633,24 @@ mod tests {
                 _ => panic!("{name}: got {got:?}, expected {}", c["expect"]),
             }
         }
+    }
+
+    #[test]
+    fn every_shared_case_gives_the_same_answer_as_the_front_end() {
+        let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
+        assert!(cases.len() >= 300, "the fixture lost cases");
+        let with_figures = cases.iter().filter(|c| c["expect"].get("text").is_some()).count();
+        assert!(with_figures >= 140, "the fixture lost cases that calculate");
+        check(&cases);
+    }
+
+    /// For a larger comparison: `scripts/daily-report-cases.mjs --fuzz` writes the file.
+    #[test]
+    #[ignore]
+    fn cases_from_a_file() {
+        let path = std::env::var("DAILY_REPORT_CASES").expect("set DAILY_REPORT_CASES to a file of cases");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        check(&cases);
     }
 
     #[test]

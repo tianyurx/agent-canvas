@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {applyRules,calculate,cents,costFrom,figuresFor,keyFigures,money,quotes,readCosts,refreshFigures} from '../src/dailyReport.ts'
+import {applyRules,calculate,cents,costFrom,figuresFor,keyFigures,money,quotes,readCosts,refreshFigures,savedFigures,shopName} from '../src/dailyReport.ts'
 import {askCost,callKey} from '../src/serviceCalls.ts'
 import {toTeam,validateWorkflow,inputProblem} from '../src/workflowDraft.ts'
 import {bind,exportWorkflow,importWorkflow,methodKey} from '../src/workflowPortable.ts'
@@ -158,7 +158,8 @@ test('unexpected service replies become gaps',async()=>{
 // The Rust server reads the same file in src-tauri/src/daily_report.rs.
 test('the shared cases give the answers the Rust server also gives',()=>{
   const cases=JSON.parse(readFileSync(new URL('./fixtures/dailyReport.cases.json',import.meta.url),'utf8'))
-  assert.ok(cases.length>=60)
+  assert.ok(cases.length>=300)
+  assert.ok(cases.filter(c=>c.expect.text).length>=140,'enough cases calculate')
   for(const c of cases){
     let got
     try{got={text:figuresFor(c.sales,c.costs,!!c.zh).text}}
@@ -166,4 +167,30 @@ test('the shared cases give the answers the Rust server also gives',()=>{
     assert.deepEqual(got,c.expect,c.name)
   }
   assert.ok(cases.some(c=>c.expect.text?.includes('| unknown | unknown |')),'a case keeps a missing cost unknown')
+})
+
+test('a shop name is judged by the fixed letter table, the same one on the Rust side',async()=>{
+  const {sources,files}=await import('../scripts/name-letters.mjs')
+  const ts=readFileSync(files.ts,'utf8'),rs=readFileSync(files.rs,'utf8')
+  const table=/'([0-9a-z -]+)'/.exec(ts)[1]
+  assert.equal(/"([0-9a-z -]+)"/.exec(rs)[1],table,'both files carry one table')
+  const version=/Unicode ([\d.]+)/.exec(ts)[1]
+  // A runtime with the same Unicode version must regenerate the same files.
+  if(process.versions.unicode===version)assert.deepEqual(sources(),{ts,rs})
+  for(const ok of ['Demo','北岸店','Café-Nord','店_1','7 Eleven','\u{16ea0}x','\u{20000}'.repeat(40)])assert.equal(shopName(ok),true,ok)
+  for(const no of ['','.Demo',' Demo','a'.repeat(41),'Shop\u{1f600}','a|b','a\tb','\u{50000}'])assert.equal(shopName(no),false,no)
+})
+
+test('the table shown for a chat run is the saved text, not a new calculation',()=>{
+  const sales='date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n2026-12-15,Demo,B,0,1000,200,USD'
+  for(const zh of [false,true]){
+    const text=figuresFor(sales,'date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD',zh).text
+    assert.deepEqual(savedFigures(text),{shop:'Demo',lines:[
+      {date:'2026-12-15',sku:'A',adsPerOrder:'4.00',cost:'950.00',contribution:'-50.00',currency:'USD',gap:''},
+      {date:'2026-12-15',sku:'B',adsPerOrder:zh?'无订单':'no orders',cost:zh?'未知':'unknown',contribution:zh?'未知':'unknown',currency:'USD',gap:zh?'缺少成本':'cost missing'}]})
+    // A saved value that no calculation would give is still what is shown.
+    assert.equal(savedFigures(text.replace('-50.00','-49.99')).lines[0].contribution,'-49.99')
+  }
+  assert.equal(savedFigures(''),null)
+  assert.equal(savedFigures('a reply that only looks like a table\n1 | 2'),null)
 })

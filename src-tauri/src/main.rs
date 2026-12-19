@@ -14,6 +14,7 @@ mod codex_import;
 mod codex_rpc;
 mod conductor_send;
 mod daily_report;
+mod name_letters;
 mod copilot;
 mod desktop_instance;
 mod detail;
