@@ -6,20 +6,20 @@ test "$RUNNER_ENVIRONMENT" = github-hosted
 test "$ID:$VERSION_ID:$(dpkg --print-architecture)" = ubuntu:24.04:amd64
 pkg=universal-agent-canvas
 if command -v "$pkg"; then exit 1; fi
-base=https://github.com/tianyurx/agent-canvas/releases/download/v0.43.3
-name=Agent-Canvas-0.43.3-Ubuntu-24.04-amd64
+base=https://github.com/tianyurx/agent-canvas/releases/download/v0.44.0
+name=Agent-Canvas-0.44.0-Ubuntu-24.04-amd64
 key="$PWD/docs/signing/agent-canvas-release.gpg"
 echo "c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475  $key" | sha256sum -c -
 get() { curl -qfsSL --retry 3 --max-time 90 --proto '=https' --proto-redir '=https' -o "$2" "$1"; }
 work=$(mktemp -d)
-candidate="$PWD/universal-agent-canvas_0.43.3-1_amd64.deb"
+candidate="$PWD/universal-agent-canvas_0.44.0-1_amd64.deb"
 pushd "$work"
 for file in "$name.zip" "$name.zip.asc" "$name.deb.asc"; do get "$base/$file" "$file"; done
-echo "2a75c0930498a6059b0a522cb2432b51029d93640d05546026170d4b384fb148  $name.zip" | sha256sum -c -
+echo "a449c9a9c91fbc1710b1deefe0f395fcd66e9342912e3d87d62ab5b65f4cb101  $name.zip" | sha256sum -c -
 gpgv --keyring "$key" "$name.zip.asc" "$name.zip"
 unzip -q "$name.zip"
 deb="$work/$name/$name.deb"
-echo "7c86a272461790a4ed31ed22a92bf55934309e0de158ea71aa703ad34fcdd892  $deb" | sha256sum -c -
+echo "2f5d80cc439d68014d4480e52fd8b819e4ee042b75b59a3f8be1ac946eae706a  $deb" | sha256sum -c -
 gpgv --keyring "$key" "$name.deb.asc" "$deb"
 if gpgv --keyring "$key" "$name.deb.asc" "$name.zip" 2>/dev/null; then exit 1; fi
 if [[ "$TEST_CHANNEL" == true ]]; then
@@ -29,17 +29,17 @@ if [[ "$TEST_CHANNEL" == true ]]; then
   printf '%s\n' 'Package: universal-agent-canvas' 'Pin: origin "canvas.playrill.app"' 'Pin-Priority: 500' '' 'Package: *' 'Pin: origin "canvas.playrill.app"' 'Pin-Priority: -1' > agent-canvas.pref
   sudo install -m 0644 agent-canvas.pref /etc/apt/preferences.d/agent-canvas.pref
   printf '%s\n' 'deb [arch=amd64 signed-by=/etc/apt/keyrings/agent-canvas-release.gpg] https://canvas.playrill.app/apt/ noble main' | sudo tee /etc/apt/sources.list.d/agent-canvas.list
-  target="$pkg=0.43.3-1"
+  target="$pkg=0.44.0-1"
 else
   dpkg-deb -R "$deb" root
-  test "$(dpkg-deb -f "$deb" Version)" = 0.43.3
+  test "$(dpkg-deb -f "$deb" Version)" = 0.44.0
   doc="root/usr/share/doc/$pkg"
   mkdir -p "$doc"
   cp "$name/LICENSE" "$doc/copyright"
   cp "$name"/{NOTICE,PRIVACY.md,notices/dependency-inventory.csv} "$doc/"
   cp -R "$name/notices/gstreamer" "$doc/"
   size=$(du -sk --apparent-size root/usr | cut -f1)
-  sed -i -e 's/^Version: .*/Version: 0.43.3-1/' -e "s/^Installed-Size: .*/Installed-Size: $size/" \
+  sed -i -e 's/^Version: .*/Version: 0.44.0-1/' -e "s/^Installed-Size: .*/Installed-Size: $size/" \
     -e 's/^Maintainer: .*/Maintainer: Agent Canvas contributors <support@playrill.app>/' -e '/^ (none)$/d' root/DEBIAN/control
   printf 'Section: devel\nHomepage: https://canvas.playrill.app/\n' >>root/DEBIAN/control
   (cd root && find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)
@@ -56,13 +56,13 @@ if [[ "$TEST_CHANNEL" == true ]]; then
   echo "69c333b0c2e0fdaf9bd5a5f6f2c09d45e1e8c029ab02567d2eb616d0d9ef1473  $candidate" | sha256sum -c -
 fi
 sudo apt-get install -y --no-install-recommends xvfb xauth dbus-x11 "$deb"
-test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.43.3
+test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.44.0
 for scenario in upgrade fresh; do
   sudo apt-get install -y --no-install-recommends "$target"
-  test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.43.3-1
+  test "$(dpkg-query -W -f='${Version}' "$pkg")" = 0.44.0-1
   sudo dpkg --verify "$pkg" > "$work/$scenario"
   test ! -s "$work/$scenario"
-  echo "be9db9162b936f2e36f6793b69ba3374e1e2756d69fa9900c8842584c2930087  /usr/bin/$pkg" | sha256sum -c -
+  echo "949d51b995e9fd944aab8ad4b1809913c69418ec206476cde2d4e3ed24b4dfb1  /usr/bin/$pkg" | sha256sum -c -
   cmp "$work/$name/LICENSE" "/usr/share/doc/$pkg/copyright"
   dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/portable-smoke.mjs "$(command -v "$pkg")"
   sudo dpkg --purge "$pkg"

@@ -1,6 +1,6 @@
-# Verify Agent Canvas · 0.43.3 · macOS / Windows / Ubuntu
+# Verify Agent Canvas · 0.44.0 · macOS / Windows / Ubuntu
 
-[简体中文](README.zh-CN.md) · [Install](../../INSTALL.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases) · [SHA256SUMS-0.43.3.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.43.3/SHA256SUMS-0.43.3.txt.asc)
+[简体中文](README.zh-CN.md) · [Install](../../INSTALL.md) · [OpenPGP](agent-canvas-release.gpg) · [GitHub Releases](https://github.com/tianyurx/agent-canvas/releases) · [SHA256SUMS-0.44.0.txt.asc](https://github.com/tianyurx/agent-canvas/releases/download/v0.44.0/SHA256SUMS-0.44.0.txt.asc)
 
 ~~~text
 05CA213F4ED04A847DB939CB4C65B801BFF9268A
@@ -9,7 +9,7 @@ SHA-256  c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475
 
 First compare the project key fingerprint above through a trusted channel. The second line is the SHA-256 digest of the public key file. A signature proves control of that key. Its identity depends on how you obtained the fingerprint. This key expires on December 13, 2028.
 
-Use v0.43.3 for each signature. The combined checksum file is SHA256SUMS-0.43.3.txt. The release also includes the same checksums in SHA256SUMS.txt. Use signatures and hashes from the same release as the file you downloaded. Keep checking Apple's signature and notarization on macOS. The Windows installer lacks Authenticode and may show an unknown publisher. Keep operating system protections enabled. Stop on any error or unexpected warning.
+Use v0.44.0 for each signature. The combined checksum file is SHA256SUMS-0.44.0.txt. The release also includes the same checksums in SHA256SUMS.txt. Use signatures and hashes from the same release as the file you downloaded. Keep checking Apple's signature and notarization on macOS. The Windows installer lacks Authenticode and may show an unknown publisher. Keep operating system protections enabled. Stop on any error or unexpected warning.
 
 ## Windows x64
 
@@ -17,8 +17,8 @@ Use PowerShell with GnuPG on PATH. This checks both ZIP and MSI in a temporary k
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
-$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.43.3'
-$name = 'Agent-Canvas-0.43.3-Windows-x64'
+$base = 'https://github.com/tianyurx/agent-canvas/releases/download/v0.44.0'
+$name = 'Agent-Canvas-0.44.0-Windows-x64'
 $work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 Push-Location $work.FullName
 try {
@@ -33,9 +33,9 @@ try {
         gpg.exe --no-options --batch --homedir ./gnupg --no-default-keyring --keyring ./agent-canvas-release.gpg --verify $sig $file
         if ($LASTEXITCODE -ne 0) { throw 'Bad signature' }
     }
-    Confirm-CanvasFile "$name.zip.asc" "$name.zip" 'affb265443ddf9a30e7864571f01f634e2d86f6141d5aa96a0c5a3931a1fc538'
+    Confirm-CanvasFile "$name.zip.asc" "$name.zip" '06518b5912dc31be0d806e29e86406c6a60896f56c76542a43642c9aec91fbbb'
     Expand-Archive "$name.zip" -DestinationPath .
-    Confirm-CanvasFile "$name.msi.asc" "$name/$name.msi" '10a2874bcac9beb91dd2529631668a62d16a0f7958957ce1eab7bac8c5764888'
+    Confirm-CanvasFile "$name.msi.asc" "$name/$name.msi" '3ccfef781d9ced2d1f501b32db64961e02e8d668fc0f065136a9b0e00aba1357'
     Write-Host "Verified files in $work\$name"
 } finally {
     Pop-Location
@@ -46,7 +46,7 @@ try {
 
 ### APT
 
-This optional project repository signs its metadata with a dedicated key. APT verifies the index and package hashes. Revision 0.43.3-1 adds notices and packaging metadata with the same application as the ZIP. Pick one installation method. This setup adds a scoped key, a package preference and a repository entry.
+This optional project repository signs its metadata with a dedicated key. APT verifies the index and package hashes. Revision 0.44.0-1 adds notices and packaging metadata with the same application as the ZIP. Pick one installation method. This setup adds a scoped key, a package preference and a repository entry.
 
 ~~~bash
 (
@@ -69,10 +69,10 @@ apt-cache policy universal-agent-canvas
 )
 ~~~
 
-Check that 0.43.3-1 comes from canvas.playrill.app before choosing to install.
+Check that 0.44.0-1 comes from canvas.playrill.app before choosing to install.
 
 ~~~bash
-sudo apt-get install universal-agent-canvas=0.43.3-1
+sudo apt-get install universal-agent-canvas=0.44.0-1
 ~~~
 
 To remove this source while keeping the installed app
@@ -91,16 +91,16 @@ To skip repository setup, use curl, unzip and gpgv to verify the original ZIP an
 set -eu
 folder=$(mktemp -d)
 cd "$folder"
-base=https://github.com/tianyurx/agent-canvas/releases/download/v0.43.3
-name=Agent-Canvas-0.43.3-Ubuntu-24.04-amd64
+base=https://github.com/tianyurx/agent-canvas/releases/download/v0.44.0
+name=Agent-Canvas-0.44.0-Ubuntu-24.04-amd64
 for f in agent-canvas-release.gpg "$name.zip" "$name.zip.asc" "$name.deb.asc"; do
   curl -qfsSL --proto '=https' --proto-redir '=https' "$base/$f" -o "$f"
 done
 echo "c65fc1882d098e991adb371dc4993f790186648a8474edfd73f51a0c264ce475  agent-canvas-release.gpg" | sha256sum -c -
-echo "2a75c0930498a6059b0a522cb2432b51029d93640d05546026170d4b384fb148  $name.zip" | sha256sum -c -
+echo "a449c9a9c91fbc1710b1deefe0f395fcd66e9342912e3d87d62ab5b65f4cb101  $name.zip" | sha256sum -c -
 gpgv --keyring "$PWD/agent-canvas-release.gpg" "$name.zip.asc" "$name.zip"
 unzip -q "$name.zip"
-echo "7c86a272461790a4ed31ed22a92bf55934309e0de158ea71aa703ad34fcdd892  $name/$name.deb" | sha256sum -c -
+echo "2f5d80cc439d68014d4480e52fd8b819e4ee042b75b59a3f8be1ac946eae706a  $name/$name.deb" | sha256sum -c -
 gpgv --keyring "$PWD/agent-canvas-release.gpg" "$name.deb.asc" "$name/$name.deb"
 printf 'Verified files in %s/%s\n' "$folder" "$name"
 )
