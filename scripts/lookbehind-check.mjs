@@ -7,7 +7,8 @@ import {readdirSync,readFileSync} from 'node:fs'
 const allowed=[
   // @blockrun/router-core builds this pattern when a rule is first used. Both callers,
   // src/routing.ts and src/taskKinds.ts, continue without the library when it throws.
-  {name:'router-core word boundary',times:1,test:(before,after)=>/\\p\{N\}",\w+=`$/.test(before)&&after.startsWith('(?<![${')},
+  // The name the pattern is assigned to is chosen by the minifier and may contain a dollar sign.
+  {name:'router-core word boundary',times:1,test:(before,after)=>/\\p\{N\}",[\w$]+=`$/.test(before)&&after.startsWith('(?<![${')},
   // The yaml package tries the pattern and has a second one ready.
   {name:'yaml, inside its own try and catch',times:3,test:(before,after)=>/try\{[^{}]{0,120}$/.test(before)&&/^[^{}]{0,120}\}catch\{/.test(after)},
 ]
