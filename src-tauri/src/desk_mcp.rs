@@ -236,20 +236,27 @@ fn put(row: &mut Map<String, Value>, key: &str, value: impl Into<Value>) {
 // ---- keeping private values out of results ----
 //
 // Masking is a best effort over common forms: key=value and key: value pairs with a secret-like
-// name, command-line flags, Bearer and Basic credentials, URL credentials, webhook URLs, well-known
-// token prefixes, long opaque strings, key blocks and home folders. It can miss a secret written
-// in an unusual way, so results are also kept small.
+// name (also inside JSON written with escaped quotes, in a form string and in an XML tag),
+// quoted values up to the closing quote, command-line flags, Bearer and Basic credentials,
+// URL credentials, webhook URLs, well-known token prefixes, long opaque strings, key blocks and
+// home folders. It can miss a secret written in an unusual way, so results are also kept small.
 
 /// Name parts that mark the value after them as secret. Plural "tokens" (counts) is not one.
-const SECRET_PARTS: [&str; 17] = [
+const SECRET_PARTS: [&str; 18] = [
     "key", "apikey", "accesskey", "secretkey", "privatekey", "token", "authtoken", "accesstoken",
     "refreshtoken", "secret", "clientsecret", "password", "passwd", "passphrase", "credential",
-    "credentials", "pass",
+    "credentials", "pass", "pwd",
 ];
-const SECRET_PREFIXES: [&str; 22] = [
+/// A name part that ends in one of these is secret too: `PGPASSWORD`, `JWTSECRET`, `dbpwd`.
+const SECRET_ENDINGS: [&str; 7] = ["password", "passwd", "passphrase", "secret", "token", "apikey", "pwd"];
+/// Chinese labels: password, passphrase, key, token.
+const SECRET_LABELS: [&str; 4] = ["密码", "口令", "密钥", "令牌"];
+/// What stands between a name and its value, in half and full width.
+const SEPARATORS: [char; 4] = ['=', ':', '＝', '：'];
+const SECRET_PREFIXES: [&str; 25] = [
     "sk-", "sk_", "rk_live_", "rk_test_", "pk_live_", "ghp_", "gho_", "ghs_", "ghu_", "ghr_",
-    "github_pat_", "glpat-", "xoxb-", "xoxp-", "xoxa-", "xoxs-", "xapp-", "AIza", "hf_", "npm_",
-    "ya29.", "shpat_",
+    "github_pat_", "glpat-", "xoxb-", "xoxp-", "xoxa-", "xoxs-", "xoxe-", "xoxe.", "xapp-", "AIza",
+    "hf_", "npm_", "ya29.", "shpat_", "whsec_",
 ];
 const WEBHOOKS: [&str; 3] = [
     "hooks.slack.com/services/",
@@ -267,10 +274,13 @@ fn invisible(c: char) -> bool {
 /// labels a secret. Names are split at `_`, `-`, `.` and lower-to-upper case changes.
 fn secret_name(name: &str) -> bool {
     let name = name.trim_start_matches('-');
-    if name.is_empty()
-        || name.len() > 64
-        || !name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
-    {
+    if name.is_empty() || name.len() > 64 {
+        return false;
+    }
+    if SECRET_LABELS.iter().any(|label| name.ends_with(label)) {
+        return name.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'));
+    }
+    if !name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.')) {
         return false;
     }
     let mut parts: Vec<String> = vec![String::new()];
@@ -287,16 +297,47 @@ fn secret_name(name: &str) -> bool {
         lower_before = c.is_ascii_lowercase() || c.is_ascii_digit();
         parts.last_mut().unwrap().push(c.to_ascii_lowercase());
     }
-    parts.iter().any(|p| SECRET_PARTS.contains(&p.as_str()))
+    parts.iter().any(|p| {
+        SECRET_PARTS.contains(&p.as_str())
+            || SECRET_ENDINGS.iter().any(|end| p.len() > end.len() && p.ends_with(end))
+    })
+}
+
+/// A name, the separators after it and the rest: `a=b`, `a:=b`, `密码：b`.
+fn split_pair(word: &str) -> Option<(&str, &str, &str)> {
+    let at = word.find(SEPARATORS)?;
+    let value = word[at..].trim_start_matches(SEPARATORS);
+    Some((&word[..at], &word[at..word.len() - value.len()], value))
+}
+
+/// `=` assigns whatever follows. After `:` the next word may be prose.
+fn assigns(separators: &str) -> bool {
+    separators.contains(['=', '＝'])
+}
+
+/// `a=1&client_secret=x&b=2`: the values of secret-like names. None when nothing was hidden.
+fn mask_pairs(pairs: &str) -> Option<String> {
+    let mut any = false;
+    let masked: Vec<String> = pairs
+        .split('&')
+        .map(|pair| match pair.split_once('=') {
+            Some((name, value)) if !value.is_empty() && secret_name(name) => {
+                any = true;
+                format!("{name}=[hidden]")
+            }
+            _ => pair.to_owned(),
+        })
+        .collect();
+    any.then(|| masked.join("&"))
 }
 
 /// Whether the word after `name:` looks like a value rather than prose ("password: open settings").
 fn value_like(value: &str) -> bool {
     let value = value.trim_end_matches(['.', ',', '!', '?']);
     !value.is_empty()
-        && (value.len() >= 16
+        && (value.chars().count() >= 16
             || value.chars().any(|c| c.is_ascii_digit())
-            || value.chars().any(|c| !c.is_alphanumeric()))
+            || value.chars().any(|c| c.is_ascii() && !c.is_ascii_alphanumeric()))
 }
 
 fn opaque(word: &str) -> bool {
@@ -310,6 +351,7 @@ fn opaque(word: &str) -> bool {
 
 fn secret_word(word: &str) -> bool {
     (word.len() >= 16 && SECRET_PREFIXES.iter().any(|p| word.starts_with(p)))
+        || (word.len() >= 40 && word.starts_with("SG."))
         || ((word.starts_with("AKIA") || word.starts_with("ASIA"))
             && word.len() == 20
             && word.chars().all(|c| c.is_ascii_alphanumeric()))
@@ -332,14 +374,9 @@ fn mask_url(word: &str) -> Option<String> {
         }
     }
     if let Some(q) = out.find('?') {
-        let query: Vec<String> = out[q + 1..]
-            .split('&')
-            .map(|pair| match pair.split_once('=') {
-                Some((name, value)) if !value.is_empty() && secret_name(name) => format!("{name}=[hidden]"),
-                _ => pair.to_owned(),
-            })
-            .collect();
-        out = format!("{}?{}", &out[..q], query.join("&"));
+        if let Some(query) = mask_pairs(&out[q + 1..]) {
+            out = format!("{}?{query}", &out[..q]);
+        }
     }
     Some(out)
 }
@@ -362,14 +399,32 @@ struct Masker {
     previous: String,
     /// A MySQL client on this line takes `-pPASSWORD`.
     mysql: bool,
+    /// curl on this line takes `-u user:password`.
+    curl: bool,
+    /// `sshpass` or `docker login` on this line takes `-p PASSWORD`.
+    short_p: bool,
+    /// The word just hidden opened a quoted value, so the rest of that value goes too.
+    rest_of_quote: bool,
 }
 
 impl Masker {
     /// `quoted` is true when the word directly follows a quote mark.
     fn word(&mut self, word: &str, quoted: bool) -> String {
         let out = self.mask(word, quoted);
-        self.previous = word.to_ascii_lowercase();
+        // A lone separator is not a word to look back at: `"Authorization": "Basic …"`.
+        if !word.chars().all(|c| SEPARATORS.contains(&c)) {
+            self.previous = word.to_ascii_lowercase();
+        }
         out
+    }
+
+    fn line_end(&mut self) {
+        (self.mysql, self.curl, self.short_p) = (false, false, false);
+    }
+
+    /// `""` right after a name: there is no value to hide.
+    fn empty_value(&mut self) {
+        self.hide = None;
     }
 
     fn mask(&mut self, word: &str, quoted: bool) -> String {
@@ -379,9 +434,10 @@ impl Masker {
             let hidden = match hide {
                 Hide::Always => true,
                 Hide::IfValue => quoted || value_like(word),
-                Hide::Flag => !word.starts_with('-') && value_like(word),
+                Hide::Flag => !word.starts_with('-') && (quoted || value_like(word)),
             };
             if hidden {
+                self.rest_of_quote = quoted;
                 return "[hidden]".into();
             }
         }
@@ -393,41 +449,74 @@ impl Masker {
         if matches!(lower.as_str(), "mysql" | "mysqldump" | "mysqladmin" | "mariadb") {
             self.mysql = true;
         }
-        if self.mysql && word.len() > 2 && word.starts_with("-p") && !word.starts_with("--") {
+        if lower == "curl" {
+            self.curl = true;
+        }
+        if lower == "sshpass" || (lower == "login" && matches!(self.previous.as_str(), "docker" | "podman" | "nerdctl")) {
+            self.short_p = true;
+        }
+        let short_p = word.starts_with("-p") && !word.starts_with("--");
+        if (self.mysql || self.short_p) && short_p && word.len() > 2 {
             return "-p[hidden]".into();
         }
-        // A lone separator after a secret name: `aws_secret_access_key = value`, `"password": "x"`.
-        if named {
-            if let Some(sep) = word.chars().next().filter(|c| matches!(c, '=' | ':')) {
-                let value = &word[1..];
-                let hide = if sep == '=' { Hide::Always } else { Hide::IfValue };
-                if value.is_empty() {
-                    self.hide = Some(hide);
-                    return word.into();
-                }
-                if hide == Hide::Always || value_like(value) {
-                    return format!("{sep}[hidden]");
+        if self.short_p && word == "-p" {
+            self.hide = Some(Hide::Always);
+            return word.into();
+        }
+        // `curl -u user:password`, `curl --user=user:password`.
+        if self.curl && !word.contains("://") {
+            let flags = ["-u", "--user", "--proxy-user"];
+            let login = if flags.contains(&self.previous.as_str()) {
+                Some(("", word))
+            } else {
+                flags[1..].iter().find_map(|flag| {
+                    let at = flag.len();
+                    (lower.starts_with(flag) && word[at..].starts_with('=')).then(|| word.split_at(at + 1))
+                })
+            };
+            if let Some((flag, (user, password))) = login.and_then(|(flag, login)| Some((flag, login.split_once(':')?))) {
+                if !user.is_empty() && !password.is_empty() {
+                    return format!("{flag}{user}:[hidden]");
                 }
             }
         }
+        // A lone separator after a secret name: `aws_secret_access_key = value`, `"password": "x"`,
+        // `password := "x"`.
+        if named && word.starts_with(SEPARATORS) {
+            let value = word.trim_start_matches(SEPARATORS);
+            let separators = &word[..word.len() - value.len()];
+            let hide = if assigns(separators) { Hide::Always } else { Hide::IfValue };
+            if value.is_empty() {
+                self.hide = Some(hide);
+                return word.into();
+            }
+            if hide == Hide::Always || value_like(value) {
+                return format!("{separators}[hidden]");
+            }
+        }
+        // A form string outside a URL: `client_id=x&client_secret=y`.
+        if word.contains('&') && !word.contains("://") {
+            if let Some(masked) = mask_pairs(word) {
+                return masked;
+            }
+        }
         // `NAME=value`, `NAME:value`, or the name alone with the value in the next word.
-        if let Some(at) = word.find(['=', ':']) {
-            let (name, value) = (&word[..at], &word[at + 1..]);
-            let assign = word[at..].starts_with('=');
+        if let Some((name, separators, value)) = split_pair(word) {
             if secret_name(name) {
+                let assign = assigns(separators);
                 if value.is_empty() {
                     self.hide = Some(if assign { Hide::Always } else { Hide::IfValue });
                     return word.into();
                 }
                 if assign || value_like(value) {
-                    return format!("{}[hidden]", &word[..=at]);
+                    return format!("{name}{separators}[hidden]");
                 }
             }
         }
         if let Some(url) = mask_url(word) {
             return url;
         }
-        if !word.contains(['=', ':']) && secret_name(word) {
+        if !word.contains(SEPARATORS) && secret_name(word) {
             if word.starts_with('-') {
                 self.hide = Some(Hide::Flag);
                 return word.into();
@@ -438,9 +527,10 @@ impl Masker {
             return "[hidden]".into();
         }
         // A token glued to a label: `token:ghp_…`, `key=sk-…`.
-        if let Some(at) = word.rfind(['=', ':']) {
-            if secret_word(&word[at + 1..]) {
-                return format!("{}[hidden]", &word[..=at]);
+        if let Some((at, separator)) = word.char_indices().rev().find(|(_, c)| SEPARATORS.contains(c)) {
+            let value = at + separator.len_utf8();
+            if secret_word(&word[value..]) {
+                return format!("{}[hidden]", &word[..value]);
             }
         }
         word.into()
@@ -464,6 +554,38 @@ fn cut_private_keys(text: &str) -> String {
             None => {
                 out.push_str("[hidden key]");
                 rest = "";
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `<password>value</password>`: the value inside a tag with a secret-like name is hidden.
+/// A tag without its closing tag on the next few lines is left alone (`replace <token> with …`).
+fn hide_tag_values(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(open) = rest.find('<') {
+        let tail = &rest[open + 1..];
+        let found = tail.bytes().take(80).position(|b| b == b'>').and_then(|gt| {
+            let name = tail[..gt].split_whitespace().next().filter(|name| secret_name(name))?;
+            let mut reach = tail.len().min(gt + 1 + 4096);
+            while !tail.is_char_boundary(reach) {
+                reach -= 1;
+            }
+            let length = tail[gt + 1..reach].find(&format!("</{name}>")).filter(|length| *length > 0)?;
+            Some((gt + 1, length))
+        });
+        match found {
+            Some((start, length)) => {
+                out.push_str(&rest[..open + 1 + start]);
+                out.push_str("[hidden]");
+                rest = &tail[start + length..];
+            }
+            None => {
+                out.push_str(&rest[..=open]);
+                rest = tail;
             }
         }
     }
@@ -515,7 +637,7 @@ fn hide_windows_homes(text: &str) -> String {
 /// Always mask before clipping, so a clip never keeps the start of a secret.
 pub(crate) fn tidy(text: &str, home: &Path) -> String {
     let text: String = text.chars().filter(|c| !invisible(*c)).collect();
-    let mut text = hide_windows_homes(&cut_private_keys(&text));
+    let mut text = hide_windows_homes(&hide_tag_values(&cut_private_keys(&text)));
     let mut homes = vec![home.to_string_lossy().into_owned()];
     if let Ok(real) = home.canonicalize() {
         homes.push(real.to_string_lossy().into_owned());
@@ -538,27 +660,54 @@ pub(crate) fn tidy(text: &str, home: &Path) -> String {
         }
     }
     let delimiter = |c: char| c.is_whitespace() || "\"'`,;()[]{}<>".contains(c);
+    let quote = |c: char| matches!(c, '"' | '\'' | '`');
     let mut out = String::with_capacity(text.len());
     let mut word = String::new();
     let mut masker = Masker::default();
-    let mut before = ' ';
+    // The delimiter before the current word, and whether it was a quote written as `\"`.
+    let (mut before, mut escaped) = (' ', false);
+    // Inside a hidden quoted value: its quote mark, whether that was written as `\"`, and the
+    // last character dropped.
+    let mut dropping: Option<(char, bool, char)> = None;
     for c in text.chars() {
-        if delimiter(c) {
-            if !word.is_empty() {
-                out.push_str(&masker.word(&word, matches!(before, '"' | '\'' | '`')));
-                word.clear();
+        if let Some((mark, written_escaped, last)) = dropping {
+            let closes = c == mark && (written_escaped || last != '\\');
+            if !closes && c != '\n' {
+                dropping = Some((mark, written_escaped, c));
+                continue;
             }
-            if c == '\n' {
-                masker.mysql = false;
+            dropping = None;
+            if c == mark && last == '\\' {
+                out.push('\\');
             }
-            before = c;
-            out.push(c);
-        } else {
-            word.push(c);
         }
+        if !delimiter(c) {
+            word.push(c);
+            continue;
+        }
+        // In JSON kept inside a string the quotes are written as `\"`. The backslashes are not
+        // part of the name or the value.
+        let slashes = if quote(c) { word.len() - word.trim_end_matches('\\').len() } else { 0 };
+        word.truncate(word.len() - slashes);
+        if !word.is_empty() {
+            out.push_str(&masker.word(&word, quote(before)));
+            word.clear();
+            if std::mem::take(&mut masker.rest_of_quote) && c != before && c != '\n' && slashes == 0 {
+                dropping = Some((before, escaped, ' '));
+                continue;
+            }
+        } else if quote(c) && c == before && slashes == 0 {
+            masker.empty_value();
+        }
+        out.push_str(&"\\".repeat(slashes));
+        if c == '\n' {
+            masker.line_end();
+        }
+        (before, escaped) = (c, slashes > 0);
+        out.push(c);
     }
     if !word.is_empty() {
-        out.push_str(&masker.word(&word, matches!(before, '"' | '\'' | '`')));
+        out.push_str(&masker.word(&word, quote(before)));
     }
     out
 }
@@ -1371,6 +1520,65 @@ mod tests {
         );
     }
 
+    /// Further common forms: (what a chat may hold, the part that must go, what is shown).
+    const FORMS: [(&str, &str, &str); 22] = [
+        // A secret word at the end of a name with nothing between.
+        ("PGPASSWORD=hunter2pass psql -h db", "hunter2pass", "PGPASSWORD=[hidden] psql -h db"),
+        ("JWTSECRET=hunter2pass DBPASSWORD: hunter2pass", "hunter2pass", "JWTSECRET=[hidden] DBPASSWORD: [hidden]"),
+        ("Server=x;Database=y;Uid=sa;Pwd=hunter2pass;", "hunter2pass", "Server=x;Database=y;Uid=sa;Pwd=[hidden];"),
+        ("DB_PWD=hunter2pass", "hunter2pass", "DB_PWD=[hidden]"),
+        // JSON kept inside a string.
+        (r#"tool printed {\"password\": \"hunter2pass\"}"#, "hunter2pass", r#"tool printed {\"password\": \"[hidden]\"}"#),
+        (r#"body: "{\"api_key\":\"abc123def456\"}""#, "abc123def456", r#"body: "{\"api_key\":\"[hidden]\"}""#),
+        (r#"{\"password\": \"my secret phrase\", \"user\": \"joe\"}"#, "secret phrase", r#"{\"password\": \"[hidden]\", \"user\": \"joe\"}"#),
+        // A quoted value with spaces goes up to its closing quote.
+        (r#"PASSWORD="my secret phrase 42" next"#, "secret phrase", r#"PASSWORD="[hidden]" next"#),
+        (r#"passphrase: "correct horse battery staple""#, "horse battery", r#"passphrase: "[hidden]""#),
+        (r#"PASSWORD="pass \"word\" 42" tail"#, "word", r#"PASSWORD="[hidden]" tail"#),
+        (r#"--password "my phrase 42" next"#, "my phrase", r#"--password "[hidden]" next"#),
+        // curl logins.
+        ("curl -u admin:hunter2pass https://api.example.com/v1", "hunter2pass", "curl -u admin:[hidden] https://api.example.com/v1"),
+        ("curl --user=admin:hunter2pass https://x.example", "hunter2pass", "curl --user=admin:[hidden] https://x.example"),
+        // A form string that is not part of a URL.
+        (
+            r#"curl -d "client_id=x&client_secret=abc123secret&grant_type=client_credentials" https://auth.example.com/token"#,
+            "abc123secret",
+            r#"curl -d "client_id=x&client_secret=[hidden]&grant_type=client_credentials" https://auth.example.com/token"#,
+        ),
+        // `:=` is one separator.
+        (r#"password := "hunter2pass""#, "hunter2pass", r#"password := "[hidden]""#),
+        // A request header written as JSON.
+        (r#"{"Authorization": "Basic dXNlcjpwYXNzd29yZA=="}"#, "dXNlcjpwYXNzd29yZA", r#"{"Authorization": "Basic [hidden]"}"#),
+        // Chinese labels and the full-width colon.
+        ("密码：hunter2pass", "hunter2pass", "密码：[hidden]"),
+        ("登录密码: hunter2pass 用户名：joe", "hunter2pass", "登录密码: [hidden] 用户名：joe"),
+        ("password：hunter2pass", "hunter2pass", "password：[hidden]"),
+        // XML.
+        (
+            r#"<password type="a">hunter2pass and more</password><user>joe</user>"#,
+            "hunter2pass",
+            r#"<password type="a">[hidden]</password><user>joe</user>"#,
+        ),
+        // Password flags of two more commands.
+        ("docker login -u me -p hunter2pass registry.example.com", "hunter2pass", "docker login -u me -p [hidden] registry.example.com"),
+        ("sshpass -p hunter2pass ssh host", "hunter2pass", "sshpass -p [hidden] ssh host"),
+    ];
+
+    #[test]
+    fn further_common_secret_forms_are_masked() {
+        let home = PathBuf::from("/Users/alex");
+        for (input, secret, shown) in FORMS {
+            let clean = tidy(input, &home);
+            assert!(!clean.contains(secret), "{input} -> {clean}");
+            assert_eq!(clean, shown, "{input}");
+        }
+        // Three more token prefixes. The samples are put together here for the secret scanner.
+        for start in ["whsec", "xoxe-1", "SG.abcdefghijklmnopqrstuv.wxyzABCDEFGHIJ"] {
+            let token = format!("{start}{}", "_abcdefghijklmnopqrstuvwxyz012345");
+            assert_eq!(tidy(&format!("key {token} end"), &home), "key [hidden] end", "{start}");
+        }
+    }
+
     #[test]
     fn ordinary_prose_about_secrets_stays_readable() {
         let home = PathBuf::from("/Users/alex");
@@ -1383,6 +1591,14 @@ mod tests {
             "Run mysql -u root -p and type it at the prompt.",
             "See https://example.com/docs?page=2 for the steps.",
             "The key point: ship on Friday.",
+            "Replace <token> with your value and run it again.",
+            "docker run -u 1000:1000 image",
+            r#"{"password": "", "user": "joe smith"}"#,
+            r#"He said "the token" and it's fine, "really fine"."#,
+            "secret::Key and std::token::Parser",
+            "密码：请在设置里修改，不要告诉别人",
+            "a < b and c > d, <b>bold</b>",
+            "The password was reset; curl -u admin https://x.example asks for it.",
         ] {
             assert_eq!(tidy(prose, &home), prose);
         }
