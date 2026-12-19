@@ -14,7 +14,8 @@ Tauri GStreamer plug-in · docs/gstreamer/
 See docs/THIRD_PARTY_NOTICES.txt and docs/RUST_STANDARD_LIBRARY_NOTICES.html
 for the Apple Silicon build reference. Each Windows and Ubuntu ZIP includes its
 platform notices and inventory in notices/. On macOS these files are inside
-Universal Agent Canvas.app/Contents/Resources/. The corresponding MPL archive
+Agent Canvas.app/Contents/Resources/ (Universal Agent Canvas.app before
+0.44.0). The corresponding MPL archive
 URLs appear at the beginning of each third-party notice file.
 
 Switchboard
