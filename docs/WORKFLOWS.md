@@ -28,7 +28,7 @@ Use [one installation prompt](../INSTALL.md) for Apple silicon Macs, Windows x64
 
 ## Mac plugin
 
-Install the [signed 0.43.3 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
+Install the [signed 0.43.3 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. This is the default connection on a Mac. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
 
 **Codex**
 
@@ -50,9 +50,11 @@ If the tools are missing, check the app version and plugin installation, then op
 
 **中文** 在 Apple 芯片 Mac 上[下载并核对正式版](INSTALL.zh-CN.md)。同意安装后，按客户端选用上面一组命令。新开聊天，输入「用 Agent Canvas 跑 research-brief」，附上研究问题和材料。运行使用当前聊天的模型和额度。聊天保持连接时可在本机网页查看每个角色的进度、工作摘要和结果。可选的 Codex「设置 → Hooks」可启用工具次数及可用的用量记录。模板效果未逐一验证。工具缺失时请先检查版本和插件，再新开聊天。
 
-## Alternative setup for a client without the plugin
+## Fallback: add the MCP entry by hand
 
-Skip this section if you installed the plugin. Use one connection per client.
+The plugin above is the default on a Mac, for Claude Code and Codex. Use this section only when the plugin cannot be installed or enabled, or on Windows and Ubuntu, which have no plugin. Skip it if you installed the plugin. Use one connection per client.
+
+**中文** 备用方式：仅在无法使用插件时，或在没有插件的 Windows 和 Ubuntu 上，才复制「工作流 → 连接聊天」里的手动命令。已经装了插件的，不要再运行。两种方式只用一种。
 
 Open **Workflows → Connect a chat** and copy the command for your client. The path points at the Canvas app you have open.
 
