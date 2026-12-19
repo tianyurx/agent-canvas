@@ -23,6 +23,7 @@ for(const lang of ['en','zh-CN']){
     TEST:t('Compare two test reports','对照两份测试报告'),
     COST:t('Which product leaves more after ads?','每单广告费少 6 美元，反而亏了？'),
     SHOP:t('Reveal the costs','揭晓商品成本'),
+    CONNECT:t('Not connected to Codex or Claude Code yet? Let your AI set it up →','还没连上 Codex 或 Claude Code？让你的 AI 帮你装好 →'),
     LANG:lang,
     CSP:"default-src 'none'; style-src 'self'; img-src 'self'; script-src 'sha256-"+hash+"'; connect-src 'none'; base-uri 'none'; form-action 'none'",
     TITLE:t('Team template library','团队模板库'),

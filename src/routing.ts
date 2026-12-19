@@ -90,7 +90,11 @@ export function recommend(harness: string, prompt: string, override: Override = 
     profiles: { light: profile(harness, light), base: profile(harness, base), deep: profile(harness, base) },
     routing: { claude: groups, codex: groups },
   }
-  const raw = classifyByRules(prompt, undefined, estimateTokens(prompt), DEFAULT_ROUTING_CONFIG.scoring)
+  // The rule library compiles a lookbehind on first use, and WebKit before macOS 13.3 refuses
+  // it. Without the library's opinion the request counts as uncertain, so it is not routine.
+  let raw: Pick<ReturnType<typeof classifyByRules>, 'tier' | 'confidence'>
+  try { raw = classifyByRules(prompt, undefined, estimateTokens(prompt), DEFAULT_ROUTING_CONFIG.scoring) }
+  catch { raw = { tier: null, confidence: 0 } }
   const translating = termTranslation.test(prompt.trim())
   const guarded = !translating && risk.test(prompt)
   const guess = raw.tier ? tiers[raw.tier] : 'standard'

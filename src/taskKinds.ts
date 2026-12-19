@@ -45,7 +45,10 @@ export function classifyTask(prompt:string):TaskKind {
   const intent = intents.find(([,pattern])=>pattern.test(text))?.[0]
   if (intent && intent !== 'code') return intent
   // Use only the upstream task hint. Its gateway candidates know nothing about this device.
-  const hint = route(text,undefined,2048,{config:DEFAULT_ROUTING_CONFIG,modelPricing:new Map()}).taskType
+  // The rule library compiles a lookbehind on first use, and WebKit before macOS 13.3 refuses
+  // it. Without the hint the answer comes from the patterns above alone.
+  let hint:string|undefined
+  try { hint = route(text,undefined,2048,{config:DEFAULT_ROUTING_CONFIG,modelPricing:new Map()}).taskType } catch { hint = undefined }
   if (hint === 'debug') return 'debug'
   if (intent === 'code' || hint === 'code_edit' || hint === 'code_agent') return 'code'
   return hint === 'extraction' || hint?.startsWith('reasoning') ? 'analysis' : 'general'

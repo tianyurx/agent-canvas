@@ -50,7 +50,7 @@ async function prepare(p:Page,base:string,zh=false){
   await expect(panel(p).getByRole('checkbox')).toBeChecked()
   await button(p,l('Open editable copy','打开可编辑副本')).click()
   await button(p,l('New task from team','用模板新建任务')).click()
-  await button(p,l('Create and review','创建并预览')).click()
+  await button(p,l('Create and review','创建并检查')).click()
   await button(p,l('Check models','检查模型')).click()
   const selectors=panel(p).locator('.pp-route-grid select')
   await expect(selectors).toHaveCount(4)

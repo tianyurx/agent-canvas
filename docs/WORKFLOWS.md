@@ -8,10 +8,18 @@ Describe the work in a local chat. Canvas saves it as a team you can see, edit, 
 
 All ten official [gallery examples](https://canvas.playrill.app/templates.html) share their codes with the local MCP catalog. The 13 earlier workflows keep their codes, including `shop-daily`. Community JSON stays separate until reviewed.
 
-1. Open an example. Under **Codex / Claude Code**, copy the preview prompt into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
-2. Review the local copy. Saving a preview preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
-3. To try `release-check`, provide the commit, expected and observed order, counts and last IDs as `evidence`. Text review cannot read CI or authorize a release. Select JUnit XML manually on the desktop Wait arrow.
-4. For `shop-daily`, provide `sales` and optionally `costs`. The local run page computes sales less ads and product cost. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
+1. Open an example. Under **Codex / Claude Code**, copy the prompt that saves a local copy into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
+2. Review the local copy. Saving a copy preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
+3. To try `release-check` in 0.44.0 or later, paste a summary of the changes, the test evidence as text and the known issues as `evidence`. The review works from that text, names the evidence it used and lists the open risks. In 0.43.3 this template is the CSV export exercise below, and the evidence is its commit, row counts and last IDs. In both versions it cannot read CI or approve a release, and a green result in your text does not prove your CI is trustworthy. You decide. Select a JUnit XML file by hand in the desktop app.
+
+   Sample input, a CSV export that lost its last row:
+
+   ```text
+   Version 2.4.1. Summary: the CSV export now sorts by timestamp, then sequence number.
+   Test evidence: commit b92f. 30 orders in, 29 rows out before the fix. After the fix 30 rows, final ID 30. No test for two orders with the same timestamp.
+   Known issues: a repeated export has not been tried.
+   ```
+4. For `shop-daily`, provide `sales` and optionally `costs`. From 0.44.0 Canvas computes sales less ads and product cost when the run starts, without a page open. In 0.43.3 the local run page computes them, so keep that page open. A missing cost leaves contribution unknown. Other expenses are excluded. Use anonymized examples and explicitly ask to run in the current chat. A run can use chat quota.
 
 
 ## Start from your current chat
@@ -20,7 +28,7 @@ Use [one installation prompt](../INSTALL.md) for Apple silicon Macs, Windows x64
 
 ## Mac plugin
 
-Install the [signed 0.43.3 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
+Install the [signed 0.43.3 DMG](../INSTALL.md), verify it, then install the plugin in the client you use. This is the default connection on a Mac. The two commands in each block belong together. Pick one block. The plugin needs the Mac app and cannot run on the Windows or Ubuntu builds.
 
 **Codex**
 
@@ -42,9 +50,11 @@ If the tools are missing, check the app version and plugin installation, then op
 
 **中文** 在 Apple 芯片 Mac 上[下载并核对正式版](INSTALL.zh-CN.md)。同意安装后，按客户端选用上面一组命令。新开聊天，输入「用 Agent Canvas 跑 research-brief」，附上研究问题和材料。运行使用当前聊天的模型和额度。聊天保持连接时可在本机网页查看每个角色的进度、工作摘要和结果。可选的 Codex「设置 → Hooks」可启用工具次数及可用的用量记录。模板效果未逐一验证。工具缺失时请先检查版本和插件，再新开聊天。
 
-## Alternative setup for a client without the plugin
+## Fallback: add the MCP entry by hand
 
-Skip this section if you installed the plugin. Use one connection per client.
+The plugin above is the default on a Mac, for Claude Code and Codex. Use this section only when the plugin cannot be installed or enabled, or on Windows and Ubuntu, which have no plugin. Skip it if you installed the plugin. Use one connection per client.
+
+**中文** 备用方式：仅在无法使用插件时，或在没有插件的 Windows 和 Ubuntu 上，才复制「工作流 → 连接聊天」里的手动命令。已经装了插件的，不要再运行。两种方式只用一种。
 
 Open **Workflows → Connect a chat** and copy the command for your client. The path points at the Canvas app you have open.
 

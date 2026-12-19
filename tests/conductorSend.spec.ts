@@ -4,7 +4,7 @@ const a='s:aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa'
 const b='s:bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'
 const card=(p:Page,id:string)=>p.locator('[data-id="agent:'+id+'"] .canvas-card').first()
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
-const input=(p:Page)=>p.getByLabel('Instruction draft')
+const input=(p:Page)=>p.locator('#draft-text')
 const sent=(p:Page)=>p.evaluate(()=>Reflect.get(window,'requests'))
 async function setup(page:Page,mode='posted',opted=true){
   await page.addInitScript(({a,b,mode,opted})=>{
@@ -95,20 +95,20 @@ test('model changes use a separate action, recheck the original route and leave 
 test('an unverified switch does not copy, send or lose the draft and manual changes require review',async({page:p},info)=>{
   await p.addInitScript(()=>localStorage.setItem('canvas.profile.v1',JSON.stringify({enabled:true,assignments:0,hidden:0,data:{v:1,language:'zh',axis:'topic',priority:'balanced',byTask:{}}})))
   await setup(p,'models-denied')
-  await input(p).fill('核对测试结果')
+  await p.getByLabel('指令草稿').fill('核对测试结果')
   await p.getByLabel('消息模型').selectOption('sonnet-5')
   await button(p,'在 Conductor 中切换').click()
   await expect(p.locator('.model-switch')).toContainText('切换未核实')
   await p.locator('.conductor-compose').screenshot({path:info.outputPath('message-verify-zh.png')})
-  await button(p,'Open chat').click()
-  await input(p).press('Enter')
+  await button(p,'打开聊天').click()
+  await p.getByLabel('指令草稿').press('Enter')
   expect(await sent(p)).toEqual([['conductor_select_model',{id:a,revision:'a'.repeat(64),model:'sonnet-5'}],['handoff',a,'']])
   await p.evaluate(()=>{Object.assign((window as any).agents[0],{model:'sonnet-5',routeRevision:'e'.repeat(64)})})
   await button(p,'核对模型').click()
-  await expect(button(p,'Send')).toBeDisabled()
-  await button(p,'Use this chat').click()
-  await expect(button(p,'Send')).toBeEnabled()
-  await expect(input(p)).toHaveValue('核对测试结果')
+  await expect(button(p,'发送')).toBeDisabled()
+  await button(p,'用这个聊天').click()
+  await expect(button(p,'发送')).toBeEnabled()
+  await expect(p.getByLabel('指令草稿')).toHaveValue('核对测试结果')
   expect(await sent(p)).toHaveLength(2)
 })
 test('a project rule blocks switching before the host is touched',async({page:p})=>{

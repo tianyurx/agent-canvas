@@ -13,6 +13,8 @@ mod code_history;
 mod codex_import;
 mod codex_rpc;
 mod conductor_send;
+mod daily_report;
+mod name_letters;
 mod copilot;
 mod desktop_instance;
 mod detail;
@@ -1037,7 +1039,7 @@ fn main() {
             ui_checked
         ])
         .build(context)
-        .expect("Cannot launch Universal Agent Canvas");
+        .expect("Cannot launch Agent Canvas");
     if persistent {
         match desktop_instance::start(&app) {
             Ok(true) => {}

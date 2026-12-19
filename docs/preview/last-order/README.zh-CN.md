@@ -58,7 +58,7 @@ Claude Code 导出两笔订单，Codex 查到两行。即使顺序反了，行�
 
 ## Mac 上该给哪个应用授权？
 
-向受支持的 Conductor 对话发送时，只给可信的 Universal Agent Canvas 开启辅助功能。这项权限允许控制其他应用。你也可以只用草稿。返回 Canvas 或切换对话都不会自动发送。
+向受支持的 Conductor 对话发送时，只给可信的 Agent Canvas 开启辅助功能。0.44.0 之前的版本在列表里叫 Universal Agent Canvas。这项权限允许控制其他应用。你也可以只用草稿。返回 Canvas 或切换对话都不会自动发送。
 
 在 Mac 上选中可发送且空闲的会话，点 **Allow Send on Mac**，再查看 **系统设置 → 隐私与安全性 → 辅助功能**。返回后点 **Check again**，核对目标再手动发送。正式签名版覆盖升级后能否沿用原授权仍待验证。
 

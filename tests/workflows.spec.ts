@@ -328,6 +328,63 @@ for(const zh of [true,false])test('daily shop report: figures come from Canvas, 
   await expect(quoted.nth(1)).toContainText(l('contribution 88.00 ✓','贡献额 88.00 ✓'))
   await p.screenshot({path:info.outputPath('8-results.png')})
 })
+for(const zh of [true,false])test('the sidebar names the way into workflows and the template library · '+(zh?'zh':'en'),async({page:p})=>{
+  const l=(en:string,cn:string)=>zh?cn:en
+  await open(p,zh)
+  await p.locator('.sidebar').getByRole('button',{name:l('Workflows','工作流'),exact:true}).click()
+  await studio(p).getByRole('button',{name:l('Template library','模板库')}).click()
+  await expect(studio(p).getByRole('button',{name:/release-check/})).toBeVisible()
+})
+// The panel reads the browser's own description of the system, so each case sets one. It
+// then runs the same on a Mac, Windows or Linux test machine.
+const agents={
+  mac:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
+  windows:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+}
+for(const system of ['mac','windows'] as const)for(const zh of [true,false])test(`connecting a chat leads with the plugin on a Mac and with one command elsewhere · ${system} · ${zh?'zh':'en'}`,async({browser},info)=>{
+  const l=(en:string,cn:string)=>zh?cn:en
+  const context=await browser.newContext({userAgent:agents[system],viewport:{width:1440,height:900},baseURL:info.project.use.baseURL})
+  const p=await context.newPage()
+  await open(p,zh)
+  await p.getByRole('button',{name:l('Workflows','工作流'),exact:true}).first().click()
+  await studio(p).getByRole('button',{name:l('Connect a chat','连接聊天')}).click()
+  const connect=studio(p).locator('.wf-connect').first()
+  // The manual lines appear once the app path is known.
+  await expect(connect).toContainText('claude mcp add --scope user agent-canvas')
+  const panel=await connect.innerText(),at=(s:string)=>panel.indexOf(s)
+  if(system==='mac'){
+    await expect(studio(p).locator('.wf-connect-note')).toContainText(l('Use one connection, not both.','两种方式只用一种。'))
+    // The plugin comes first for both clients. The manual MCP entry follows, labelled as the fallback.
+    for(const c of ['codex plugin add agent-canvas@agent-canvas','claude plugin install agent-canvas@agent-canvas'])expect(at(c)).toBeGreaterThan(-1)
+    expect(at('claude plugin install')).toBeLessThan(at(l('Fallback','备用方式')))
+    expect(at(l('Fallback','备用方式'))).toBeLessThan(at('codex mcp add agent-canvas'))
+    expect(at('codex mcp add agent-canvas')).toBeLessThan(at('claude mcp add --scope user agent-canvas'))
+  }else{
+    // There is no plugin outside the Mac, so nothing about one is shown.
+    expect(at('plugin')).toBe(-1)
+    await expect(studio(p).locator('.wf-connect-note')).toHaveCount(0)
+    expect(at('codex mcp add agent-canvas')).toBeGreaterThan(-1)
+    expect(panel).toContain(l('Run one command in Terminal once','在终端里运行一次对应命令'))
+  }
+  await context.close()
+})
+for(const zh of [true,false])test('the daily report button and the template library share the code shop-daily · '+(zh?'zh':'en'),async({page:p})=>{
+  const l=(en:string,cn:string)=>zh?cn:en
+  await open(p,zh)
+  await p.getByRole('button',{name:l('Workflows','工作流'),exact:true}).first().click()
+  await studio(p).getByRole('button',{name:l('Add the daily report','添加电商日报')}).click()
+  await expect(studio(p).locator('.wf-code')).toHaveText('shop-daily')
+  // The library offers the same copy instead of a second one.
+  await studio(p).getByRole('button',{name:l('Template library','模板库')}).click()
+  await studio(p).getByRole('button',{name:/shop-daily/}).click()
+  await expect(studio(p).getByRole('button',{name:l('Open my copy','打开我的副本')})).toBeVisible()
+  await expect(studio(p).getByRole('button',{name:l('Save as my copy','保存为我的副本')})).toHaveCount(0)
+  // Asking again opens that copy.
+  await studio(p).getByRole('button',{name:l('Connect a chat','连接聊天')}).click()
+  await studio(p).getByRole('button',{name:l('Open the daily report','打开电商日报')}).click()
+  await expect(studio(p).locator('.wf-code')).toHaveText('shop-daily')
+  await expect(studio(p).locator('.wf-item')).toHaveCount(1)
+})
 for(const zh of [true,false])test('a daily report asked for in a chat survives a failed save · '+(zh?'zh':'en'),async({page:p},info)=>{
   test.skip(!binary,'Needs the built MCP server')
   const l=(en:string,cn:string)=>zh?cn:en

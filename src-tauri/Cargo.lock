@@ -3687,6 +3687,7 @@ dependencies = [
  "jsonc-parser",
  "libc",
  "plist",
+ "regex",
  "rmcp",
  "rusqlite",
  "serde",

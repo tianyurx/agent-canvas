@@ -30,7 +30,7 @@ Your client asks before it downloads, verifies and installs. If Agent Canvas is 
 
 Add “and three popular workflows from n8n” to compare with public examples.
 
-[Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). Use the plugin on Mac or register the installed MCP executable directly on Windows or Ubuntu. Use just one connection. A new chat may be needed before tools appear.
+[Connect and test MCP](https://github.com/tianyurx/agent-canvas/blob/main/docs/START-HERE.md). On a Mac, install the plugin: it is the default for Claude Code and Codex. Adding the MCP entry by hand is the fallback, and the only way on Windows and Ubuntu, which have no plugin. Use just one connection. A new chat may be needed before tools appear.
 
 Compare [three team diagrams](https://github.com/tianyurx/agent-canvas/blob/main/integrations/chat-plugin/plugins/agent-canvas/skills/agent-canvas-workflows/references/diagrams.md) in chat, with text arrows where needed. With a workflow-aware MCP, your chat draws three more charts from a fresh n8n workflow search and links to the originals. The full workflow editor opens in your browser. In **Roles**, change the team or its dependencies. **Run and results** shows progress and outputs. **Versions** keeps previous edits. Desktop 0.43.3 includes live workflow search. Keep the local diagrams if workflow search is unavailable.
 

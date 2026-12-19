@@ -24,6 +24,47 @@ const studio=(p:Page)=>p.locator('.wf-dialog')
 const node=(p:Page,name:string)=>studio(p).locator('.react-flow__node',{hasText:name})
 const brief='Synthetic question: do always-on labels help novices read charts? Sample A n=40, 72% against 64%.'
 
+for(const zh of [true,false])test(`a daily report run in a chat shows the figures Canvas calculated · ${zh?'zh':'en'}`,async({page:p})=>{
+  await language(p,zh)
+  const run=await client.call('canvas_workflow_run_here',{id:'shop-daily',language:zh?'zh-CN':'en',requestId:'d1',inputs:{
+    sales:'date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n2026-12-15,Demo,B,20,1000,200,USD',
+    costs:'date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD'}})
+  // The server calculates the figures when the run starts, so no page has to be open.
+  expect(run.state).toBe('running')
+  expect(run.figures).toContain('-50.00 | USD')
+  await p.goto(run.page.url)
+  const figures=studio(p).locator('.wf-run .wf-figures')
+  await expect(figures).toContainText('-50.00 USD')
+  await expect(figures).toContainText(zh?'缺少成本':'cost missing')
+  expect((await client.call('canvas_workflow_status',{id:'shop-daily',runId:run.runId,receipt:run.receipt})).figures).toBe(run.figures)
+  // A run without calculated figures shows no table.
+  const plain=await client.call('canvas_workflow_run_here',{id:'release-check',requestId:'r1',inputs:{evidence:'Commit b92f. 30 rows in, 29 rows out.'}})
+  await p.goto('about:blank');await p.goto(plain.page.url)
+  await expect(studio(p).getByRole('region',{name:zh?'实时运行':'Live run'})).toBeVisible()
+  await expect(studio(p).locator('.wf-figures')).toHaveCount(0)
+})
+
+for(const zh of [true,false])test(`a run handed to a chat says who has it at each stage · ${zh?'zh':'en'}`,async({page:p})=>{
+  const l=(en:string,cn:string)=>zh?cn:en
+  await language(p,zh)
+  await client.call('canvas_template_use',{code:'release-check',language:zh?'zh-CN':'en'})
+  await p.goto((await client.call('canvas_workflow_open',{id:'release-check',view:'web'})).page.url)
+  await studio(p).getByRole('button',{name:new RegExp(l('^Run and results','^运行与结果'))}).click()
+  await studio(p).locator('textarea').first().fill('Commit b92f. 30 rows in, 29 rows out.')
+  await studio(p).getByRole('button',{name:l('Run in a chat','在聊天里运行')}).click()
+  const line=studio(p).locator('.wf-run summary').first()
+  // Nobody has it yet, so nothing is "done by" anyone.
+  await expect(line).toContainText(l('waiting for a chat','等待聊天接手'))
+  await expect(line).not.toContainText(l('done by','执行：'))
+  const ask=await studio(p).locator('.wf-live .wf-copy pre').textContent()
+  const runId=/(?:runId|runId 是) ([\w-]+)/.exec(ask!)![1]
+  const run=await client.call('canvas_workflow_run_here',{id:'release-check',runId})
+  await expect(line).toContainText(l('in progress in ','执行中：'))
+  const say=(role:string)=>client.call('canvas_workflow_report',{id:'release-check',runId,receipt:run.receipt,role,state:'done',result:'ok'})
+  for(const role of ['p1','p2','p3','p4'])await say(role)
+  await expect(line).toContainText(l('done by ','执行：'))
+})
+
 for(const zh of [true,false])test(`a code said in the chat runs there and the page follows every step · ${zh?'zh':'en'}`,async({page:p})=>{
   const l=(en:string,cn:string)=>zh?cn:en,errors:string[]=[]
   // WebKit reports a resize that waits for the next frame as an error. It is not one.
@@ -33,7 +74,9 @@ for(const zh of [true,false])test(`a code said in the chat runs there and the pa
   expect(found.templates.map((t:any)=>t.code)).toEqual(expect.arrayContaining(['research-brief','research-lab']))
   expect((await client.call('canvas_workflow_run_here',{id:'reserch-brif',requestId:'x1',inputs:{}})).error).toMatch(/Do not guess.*research-brief/)
   expect((await client.call('canvas_workflow_run_here',{id:'research-brief',language:zh?'zh-CN':'en',requestId:'x2',inputs:{}})).error).toMatch(/material/i)
-  const run=await client.call('canvas_workflow_run_here',{id:'research-brief',requestId:'r1',inputs:{material:brief}})
+  // The refused call saved no copy, and reading the code says which tools take a template.
+  expect((await client.call('canvas_workflow_get',{id:'research-brief'})).error).toMatch(/is a template.*canvas_template_use.*canvas_workflow_run_here/)
+  const run=await client.call('canvas_workflow_run_here',{id:'research-brief',language:zh?'zh-CN':'en',requestId:'r1',inputs:{material:brief}})
   expect(run.state).toBe('running')
   expect(run.next.map((r:any)=>r.role)).toEqual(['p1','p3'])
   expect(run.next[0].material[0].text).toBe(brief)
@@ -128,13 +171,16 @@ test('library, a run prepared on the page, chat edits on the graph and undo',asy
   expect((await client.call('canvas_workflow_get',{id:'super-dev'})).workflow.roles).toHaveLength(4)
 })
 
-test('Canvas calculates the figures before the chat starts',async({page:p})=>{
+test('the server calculates the figures before the chat starts, with no page open',async({page:p})=>{
   await language(p,false)
   const sales='date,shop,sku,orders,sales,ads,currency,cost\n2026-12-15,Shop A,SKU-1,20,1000,200,USD,400'
   const run=await client.call('canvas_workflow_run_here',{id:'shop-daily',requestId:'d1',inputs:{sales}})
-  expect(run.state).toBe('requested');expect(run.next).toEqual([])
-  await p.goto(run.page.url)
-  await expect.poll(async()=>(await client.call('canvas_workflow_status',{id:run.id,runId:run.runId,receipt:run.receipt})).todo.length).toBe(1)
+  expect(run.state).toBe('running');expect(run.next).toHaveLength(1)
+  expect(run.figures).toContain('| SKU-1 | 20 | 1000.00 | 200.00 | 10.00 | 400.00 | 400.00 | USD |')
+  // Another chat cannot read them, and a figures value in the request never replaces them.
+  const own=await client.call('canvas_workflow_run_here',{id:'shop-daily',requestId:'d2',inputs:{sales,figures:'[commerce.daily.v1]\nmine'}})
+  expect(own.figures).toBe(run.figures)
+  expect((await client.call('canvas_workflow_status',{id:run.id,runId:run.runId})).figures).toBeUndefined()
 })
 
 test('the local page refuses other sites, missing keys and commands outside its list',async({request,page:p})=>{
@@ -234,8 +280,10 @@ for(const id of ['release-check','shop-daily'])test('explicit four-role chat reh
   const seen=new Set<string>()
   for(let i=0;i<4;i++){
     const [r]=await todo()
+    if(!daily&&r.role==='p4')expect(r.acceptance).toMatch(/Without test evidence the conclusion is not ready/)
     if(!daily){
-      expect(r.goal).toMatch(/Withhold approval/)
+      expect(r.goal).toMatch(/only from the text the person supplies.*The person decides/)
+      expect(r.goal).not.toMatch(/CSV/)
       expect(r.material[0].text).toContain('Observed 29')
     }else if(i>0){
       const text=r.material.map((m:any)=>m.text).join(' ')

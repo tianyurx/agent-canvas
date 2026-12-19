@@ -61,7 +61,7 @@ for(const zh of [false,true])test('equity exercise, editable preview and two rev
   const goal=editor.getByLabel(l('New goal','新目标'))
   const edited=await goal.inputValue()+' [A]'
   await goal.fill(edited)
-  await button(p,l('Create and review','创建并预览')).click()
+  await button(p,l('Create and review','创建并检查')).click()
   const pp=panel(p)
   await expect(pp.getByLabel(l('Project brief','项目目标'))).toHaveValue(edited)
   await expect(pp.locator('.pp-detail h2')).toHaveText('Trial A')
@@ -205,7 +205,7 @@ for(const zh of [false,true])test('Google case · fixed financials, answer key a
   await button(p,l('New task from team','用模板新建任务')).click()
   await expect(editor.getByLabel(l('New task name','新任务名称'))).toHaveValue(/GOOGL/)
   await expect(editor.getByLabel(l('New goal','新目标'))).toHaveValue(/2025/)
-  await button(p,l('Create and review','创建并预览')).click()
+  await button(p,l('Create and review','创建并检查')).click()
   const previews=panel(p).locator('.pp-assignment > .pp-piece pre')
   await expect(previews).toHaveCount(4)
   for(const prompt of await previews.allTextContents()){

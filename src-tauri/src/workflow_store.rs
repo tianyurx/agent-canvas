@@ -1073,34 +1073,7 @@ impl Store {
         run.share = false;
         run.validate()?;
         let saved = self.read(&run.workflow, Some(run.revision))?;
-        let blocked = saved.workflow.issues_for(run.by_chat());
-        if let Some(issue) = blocked.first() {
-            return Err(format!(
-                "This revision cannot run yet. {}{}",
-                issue
-                    .role
-                    .as_ref()
-                    .map_or(String::new(), |r| format!("Role {r}: ")),
-                issue.message
-            ));
-        }
-        saved.workflow.check_inputs(&run.inputs)?;
-        saved.workflow.check_inputs(&run.values())?;
-        if run.by_chat() {
-            run.roles = order(&saved.workflow)
-                .into_iter()
-                .map(|r| RunRole {
-                    id: r.id.clone(),
-                    title: r.title.clone(),
-                    state: "queued".into(),
-                    ..Default::default()
-                })
-                .collect();
-            // Canvas calculates the figures first. Everything else can start at once.
-            let waits =
-                run.by == "canvas" || !saved.workflow.rules.is_empty() && run.derived.is_empty();
-            run.state = if waits { "requested" } else { "running" }.into();
-        }
+        Self::prepare(&saved.workflow, &mut run)?;
         let path = self.run_path(&run.workflow, &run.id)?;
         if self.write(&path, &run, false)? {
             return Ok((run, true));
@@ -1115,6 +1088,53 @@ impl Store {
         } else {
             Err("This requestId was used for a different run. Use a new one.".into())
         }
+    }
+    /// What `request` checks before it writes, for a workflow that is not saved yet.
+    /// A run that would be refused must not leave a copy of its template behind.
+    pub fn check_request(workflow: &Workflow, run: &Run) -> Res<()> {
+        let mut run = run.clone();
+        run.validate()?;
+        Self::prepare(workflow, &mut run)
+    }
+    /// Checks a run against its workflow and fills in its roles, figures and first state.
+    fn prepare(workflow: &Workflow, run: &mut Run) -> Res<()> {
+        let blocked = workflow.issues_for(run.by_chat());
+        if let Some(issue) = blocked.first() {
+            return Err(format!(
+                "This revision cannot run yet. {}{}",
+                issue
+                    .role
+                    .as_ref()
+                    .map_or(String::new(), |r| format!("Role {r}: ")),
+                issue.message
+            ));
+        }
+        workflow.check_inputs(&run.inputs)?;
+        workflow.check_inputs(&run.values())?;
+        if run.by_chat() {
+            run.roles = order(workflow)
+                .into_iter()
+                .map(|r| RunRole {
+                    id: r.id.clone(),
+                    title: r.title.clone(),
+                    state: "queued".into(),
+                    ..Default::default()
+                })
+                .collect();
+            // Canvas calculates the figures itself, from the tables only. A figures value sent by
+            // a chat is dropped. A run that a person prepares in the window brings its own.
+            let mut waits = run.by == "canvas";
+            if !waits {
+                if let Some(figures) = crate::daily_report::derive(workflow, &run.inputs)? {
+                    run.inputs.remove("figures");
+                    run.derived = BTreeMap::from([("figures".to_string(), figures)]);
+                    workflow.check_inputs(&run.values())?;
+                }
+            }
+            waits |= !workflow.rules.is_empty() && run.derived.is_empty();
+            run.state = if waits { "requested" } else { "running" }.into();
+        }
+        Ok(())
     }
     /// Only the desktop window records progress. Request fields never change.
     pub fn progress(&self, mut run: Run) -> Res<Run> {

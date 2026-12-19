@@ -1,4 +1,5 @@
 import { useMessageModel } from './MessageModel'
+import {handoffMessage} from './handoffMessages'
 import { useLanguage } from './teamLanguage'
 import { requireExternal } from './projectPolicy'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -6,6 +7,7 @@ import { getName } from '@tauri-apps/api/app'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { ArrowUpRight, Check, ChevronRight, LockKeyhole, Route, Send, TextCursorInput } from 'lucide-react'
 import { revision } from './handoffs'
+import { chatLanguage } from './CanvasComposer'
 import type { Agent, Detail } from './types'
 import './conductorComposer.css'
 
@@ -27,6 +29,8 @@ function publish(id:string, value?:Status) {
   else status.delete(id)
   listeners.forEach(fn=>fn())
 }
+// Used outside render (status text, errors), so it reads the language when called.
+const t=(en:string,cn:string)=>chatLanguage()?cn:en
 const held = (s?:Status) => s?.kind==='pending'||s?.kind==='opening'||s?.kind==='unknown'
 const preference='canvas.conductor.send.v1'
 type Mode = 'click'|'on'|'off'
@@ -49,7 +53,7 @@ function loginHint(detail:Detail|null) {
   }
   return false
 }
-const uncertain:Status={kind:'unknown',text:'Delivery unconfirmed. Check this chat in Conductor before trying again.'}
+const uncertain=():Status=>({kind:'unknown',text:t('Delivery unconfirmed. Check this chat in Conductor before trying again.','无法确认是否已送达。重试之前，请先在 Conductor 里查看这个聊天。')})
 
 export const conductorHeld=(id:string)=>held(status.get(id))
 export const conductorCandidate=(agent:Agent)=>!!revision(agent,false)&&/^s:[a-f0-9-]{36}$/i.test(agent.id)
@@ -61,20 +65,20 @@ export function postConductor(agent:Agent,text:string,model?:string){
   const {id}=agent
   requireExternal(id)
   if((model!==undefined&&model!==agent.model)||conductorHeld(id)||!conductorCandidate(agent)||agent.status!=='idle'||text.trimStart().startsWith('/')||readMode()==='off')
-    throw Error('Review this Conductor chat before sending.')
-  publish(id,{kind:'pending',text:'Checking the Conductor tab and waiting for a receipt…'})
+    throw Error(t('Review this Conductor chat before sending.','发送之前，请先检查这个 Conductor 聊天。'))
+  publish(id,{kind:'pending',text:t('Checking the Conductor tab and waiting for a receipt…','正在检查 Conductor 标签页，等待回执…')})
   return invoke<Receipt>('conductor_send',{id,revision:revision(agent,false),text:text.trim(),...(model===undefined?{}:{model})}).then(receipt=>{
     if(receipt?.state==='posted'){
-      publish(id,{kind:'posted',text:'Sent · Recorded in this Conductor chat'})
+      publish(id,{kind:'posted',text:t('Sent · Recorded in this Conductor chat','已发送 · 已记录在这个 Conductor 聊天里')})
       return 'sent' as const
     }
     if(receipt?.state==='blocked'){
       publish(id,{kind:'blocked',text:receipt.reason})
       return 'blocked' as const
     }
-    publish(id,uncertain)
+    publish(id,uncertain())
     return 'unknown' as const
-  }).catch(()=>{publish(id,uncertain);return 'unknown' as const})
+  }).catch(()=>{publish(id,uncertain());return 'unknown' as const})
 }
 
 export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,setDraft,currentDraft,refresh,compose}:Props) {
@@ -158,7 +162,7 @@ export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,
     if(!direct||!model||!selection.valid||selection.matches||settings||held(status.get(id)))return
     if(readMode()==='off')return
     try{requireExternal(id)}
-    catch(e){publish(id,{kind:'blocked',text:e instanceof Error?e.message:l('Check the project policy.','请检查项目规则。')});return}
+    catch(e){publish(id,{kind:'blocked',text:e instanceof Error?handoffMessage(e.message,chatLanguage()):l('Check the project policy.','请检查项目规则。')});return}
     publish(id,{kind:'opening',text:l('Checking the Conductor model…','正在核对 Conductor 模型…')})
     try{
       const next=await invoke<string>('conductor_select_model',{id,revision:route,model})
@@ -175,34 +179,34 @@ export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,
         if(currentDraft()===draft) {draftRoutes.delete(id);setDraft('')}
         refresh()
       }
-    } catch (e) { publish(id,{kind:'blocked',text:e instanceof Error?e.message:'Review this Conductor chat before sending.'}) }
+    } catch (e) { publish(id,{kind:'blocked',text:e instanceof Error?handoffMessage(e.message,chatLanguage()):t('Review this Conductor chat before sending.','发送之前，请先检查这个 Conductor 聊天。')}) }
   }
   async function manual(review=false) {
     if (held(status.get(id)) && !review) return
     const text=review || !selection.matches || !hasText ? '' : draft
-    if (!review) publish(id,{kind:'opening',text:'Opening Conductor…'})
+    if (!review) publish(id,{kind:'opening',text:t('Opening Conductor…','正在打开 Conductor…')})
     try {
       if(text)requireExternal(id)
-      const message=isTauri() ? await invoke<string>('handoff',{id,text})
-        : text ? 'Demo only. The desktop app would copy the draft and open this chat.' : 'Demo only. The desktop app would open this chat.'
+      const message=isTauri() ? handoffMessage(await invoke<string>('handoff',{id,text}),chatLanguage())
+        : text ? t('Demo only. The desktop app would copy the draft and open this chat.','仅为演示。桌面应用会复制草稿并打开这个聊天。') : t('Demo only. The desktop app would open this chat.','仅为演示。桌面应用会打开这个聊天。')
       if (!review) publish(id,{kind:'manual',text:message})
     } catch (error) {
-      if (!review) publish(id,{kind:'blocked',text:String(error)})
-      else publish(id,{...uncertain,text:'Could not open the chat. Check it manually in Conductor.'})
+      if (!review) publish(id,{kind:'blocked',text:handoffMessage(String(error),chatLanguage())})
+      else publish(id,{...uncertain(),text:t('Could not open the chat. Check it manually in Conductor.','无法打开这个聊天。请在 Conductor 里手动查看。')})
     }
   }
   const copyDraft=hasText&&selection.matches
-  const manualName=copyDraft?'Copy draft and open Conductor':'Open chat in Conductor'
+  const manualName=copyDraft?l('Copy draft and open Conductor','复制草稿并打开 Conductor'):l('Open chat in Conductor','在 Conductor 里打开聊天')
   const openChat=<button type="button" disabled={busy} onClick={()=>void manual()} title={manualName}>
-    {copyDraft?'Copy & open':'Open chat'}<ArrowUpRight size={12}/></button>
+    {copyDraft?l('Copy & open','复制并打开'):l('Open chat','打开聊天')}<ArrowUpRight size={12}/></button>
   return <form className="draft conductor-compose" onSubmit={event=>event.preventDefault()}>
     <div className="draft-caption">
-      <label htmlFor="draft-text"><TextCursorInput size={13}/>{direct||setup?'Message':'Message · draft'}</label>
+      <label htmlFor="draft-text"><TextCursorInput size={13}/>{direct||setup?l('Message','消息'):l('Message · draft','消息 · 草稿')}</label>
       <div className="conductor-actions">
         {available && <button type="button" className="conductor-mode" aria-expanded={settings} disabled={busy}
-          onClick={()=>setSettings(!settings)}>{active?'Direct send':'Send options'}<ChevronRight size={11}/></button>}
-        <button type="button" className="relay-create" title="Choose where to continue this task"
-          disabled={busy} onClick={compose}><Route size={13}/>Hand off</button>
+          onClick={()=>setSettings(!settings)}>{active?l('Direct send','直接发送'):l('Send options','发送选项')}<ChevronRight size={11}/></button>}
+        <button type="button" className="relay-create" title={l('Choose where to continue this task','选择在哪里继续这项任务')}
+          disabled={busy} onClick={compose}><Route size={13}/>{l('Hand off','交接')}</button>
       </div>
     </div>
     {available&&selection.control(busy||settings)}
@@ -215,18 +219,18 @@ export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,
       <button type="button" disabled={busy} onClick={()=>rescan()}>{l('Check model','核对模型')}</button>
     </div>}
     {settings && available && <div className="conductor-option">
-      <p>Canvas checks this chat and sends in the background when possible. Conductor may briefly come forward. Normal model charges apply.</p>
-      {mode==='off'?<button type="button" onClick={()=>{choose('click');setSettings(false)}}>Enable direct send</button>:<>
+      <p>{l('Canvas checks this chat and sends in the background when possible. Conductor may briefly come forward. Normal model charges apply.','Canvas 会先检查这个聊天，尽量在后台发送。Conductor 可能会短暂跳到前面。照常产生模型费用。')}</p>
+      {mode==='off'?<button type="button" onClick={()=>{choose('click');setSettings(false)}}>{l('Enable direct send','开启直接发送')}</button>:<>
         {active&&<label><input type="checkbox" checked={mode==='on'}
-          onChange={event=>choose(event.target.checked?'on':'click')}/>Send with Enter</label>}
-        <button type="button" onClick={()=>{choose('off');setSettings(false)}}>Use drafts only</button>
+          onChange={event=>choose(event.target.checked?'on':'click')}/>{l('Send with Enter','按 Enter 发送')}</label>}
+        <button type="button" onClick={()=>{choose('off');setSettings(false)}}>{l('Use drafts only','只用草稿')}</button>
       </>}
     </div>}
     {available && signIn && result?.kind!=='posted' && <p className="conductor-login">
-      Last reply requested sign-in. If still needed, sign in to {agent.provider} in Conductor first.
+      {l(`Last reply requested sign-in. If still needed, sign in to ${agent.provider} in Conductor first.`,`上一条回复要求登录。如果仍需要，请先在 Conductor 里登录 ${agent.provider}。`)}
     </p>}
-    <textarea id="draft-text" aria-label="Instruction draft" maxLength={8000} readOnly={busy}
-      placeholder={enterSends?'Message this chat · Shift + Enter for a new line':direct||setup?'Message this chat…':'Write a draft to send in Conductor…'}
+    <textarea id="draft-text" aria-label={l('Instruction draft','指令草稿')} maxLength={8000} readOnly={busy}
+      placeholder={enterSends?l('Message this chat · Shift + Enter for a new line','给这个聊天发消息 · Shift + Enter 换行'):direct||setup?l('Message this chat…','给这个聊天发消息…'):l('Write a draft to send in Conductor…','写一份草稿，到 Conductor 里发送…')}
       value={draft} onChange={event=>{
         if(!draft || !event.target.value) setRouteAtEdit(event.target.value?route:'')
         setDraft(event.target.value)
@@ -241,37 +245,37 @@ export function ConductorComposer({agents,rescan,agent,detail,allowDirect,draft,
         else if(!available || mode==='off') void manual()
       }}/>
     {result?.kind==='unknown' ? <div className="conductor-review">
-      <button type="button" onClick={()=>void manual(true)}>Review in Conductor</button>
-      <button type="button" onClick={()=>publish(id)}>I checked the chat</button>
+      <button type="button" onClick={()=>void manual(true)}>{l('Review in Conductor','在 Conductor 里查看')}</button>
+      <button type="button" onClick={()=>publish(id)}>{l('I checked the chat','我已检查过这个聊天')}</button>
     </div> : setup ? <>
       <div className="conductor-row">
         {openChat}
         <button type="button" className="handoff-button" disabled={busy||checking||permission===null||settings}
           onClick={()=>void check(!asked)}>
-          <LockKeyhole size={13}/>{checking||permission===null?'Checking…':asked?'Check again':'Allow Send on Mac'}
+          <LockKeyhole size={13}/>{checking||permission===null?l('Checking…','正在检查…'):asked?l('Check again','再检查一次'):l('Allow Send on Mac','允许在 Mac 上发送')}
         </button>
       </div>
       <p className="conductor-help">
-        {asked ? 'System Settings → Privacy & Security → Accessibility. ' : 'In Accessibility, '}
-        {asked ? 'Enable' : 'enable'} only <strong>{appName || 'this copy of Canvas'}</strong>.{' '}
-        {asked ? 'Return here to send.' : 'This allows control of other apps. It won’t send your draft.'}
+        {asked ? l('System Settings → Privacy & Security → Accessibility. ','系统设置 → 隐私与安全性 → 辅助功能。') : l('In Accessibility, ','在“辅助功能”里，')}
+        {l(asked ? 'Enable' : 'enable','只打开')}{l(' only ','')}<strong>{appName || l('this copy of Canvas','这个 Canvas')}</strong>{l('.','。')}{' '}
+        {asked ? l('Return here to send.','然后回到这里发送。') : l('This allows control of other apps. It won’t send your draft.','这会允许它控制其他应用。不会发送你的草稿。')}
       </p>
     </> : direct ? <>
-      {changed && selection.matches && <div className="conductor-option">The destination changed. Review the selected chat. <button type="button" onClick={()=>setRouteAtEdit(route)}>Use this chat</button></div>}
+      {changed && selection.matches && <div className="conductor-option">{l('The destination changed. Review the selected chat.','目标聊天变了。请检查所选的聊天。')} <button type="button" onClick={()=>setRouteAtEdit(route)}>{l('Use this chat','用这个聊天')}</button></div>}
       <div className="conductor-row">
         {openChat}
         <button className="handoff-button" type="button" disabled={!canSend||settings}
-          title={enterSends?'Send to this Conductor chat (Enter)':'Send to this Conductor chat'} onClick={()=>void send()}>
-          <Send size={13}/>{result?.kind==='pending'?'Sending…':'Send'}</button>
+          title={enterSends?l('Send to this Conductor chat (Enter)','发送到这个 Conductor 聊天（Enter）'):l('Send to this Conductor chat','发送到这个 Conductor 聊天')} onClick={()=>void send()}>
+          <Send size={13}/>{result?.kind==='pending'?l('Sending…','正在发送…'):l('Send','发送')}</button>
       </div>
-      {!result && selection.matches && <p className="conductor-help">{slash?'Use Copy & open for slash commands.':
-        'Sends through Conductor. Normal model charges apply.'}</p>}
+      {!result && selection.matches && <p className="conductor-help">{slash?l('Use Copy & open for slash commands.','斜杠命令请用“复制并打开”。'):
+        l('Sends through Conductor. Normal model charges apply.','通过 Conductor 发送。照常产生模型费用。')}</p>}
     </> : <>
       <button className="handoff-button" disabled={busy} type="button" onClick={()=>void manual()}>
-        <ArrowUpRight size={14}/>{result?.kind==='opening'?'Opening…':manualName}
+        <ArrowUpRight size={14}/>{result?.kind==='opening'?l('Opening…','正在打开…'):manualName}
       </button>
-      {!result && available && !idle && <p className="conductor-help">Direct send is available when this chat is idle.</p>}
-      {!result && allowDirect && !available && <p className="conductor-help">Direct send needs a verified chat. Refresh and reselect the session.</p>}
+      {!result && available && !idle && <p className="conductor-help">{l('Direct send is available when this chat is idle.','这个聊天空闲时才能直接发送。')}</p>}
+      {!result && allowDirect && !available && <p className="conductor-help">{l('Direct send needs a verified chat. Refresh and reselect the session.','直接发送需要已核实的聊天。请刷新，并重新选择这个聊天。')}</p>}
     </>}
     {result && <p role="status" className={'handoff-message'+(['blocked','unknown'].includes(result.kind)?' is-error':'')}>
       {result.kind==='posted' && <Check size={11}/>} {result.text}</p>}
