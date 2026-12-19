@@ -9,6 +9,7 @@ import { readHandoffPreferences, recommended, saveHandoffPreferences, type Hando
 import { pendingRoute, revision, type RouteReview } from './handoffs'
 import type { Agent, Handoff, Space } from './types'
 import { HandoffTools, type ReviewGate } from './HandoffTools'
+import type { DeskDraft } from './DeskDrafts'
 import { HandoffRuleChange, type RuleStatus } from './RuleChangePanel'
 import { appendBlock, emptyRule, fitsBudget, hasRuleContent, hasRuleSection, removeBlock, replaceBlock, ruleBlock,
   ruleIssues, ruleText, type RuleFields } from './handoffRuleChange'
@@ -27,6 +28,8 @@ type Props = {
   spaces: Space[]
   records: Handoff[]
   excerpt: string
+  // A draft a chat saved through the desk tools. It only fills the form: the person still reviews and starts the handoff.
+  draft?: DeskDraft
   preview: boolean
   onClose: () => void
   onRevealImport: (sid: string) => Promise<void>
@@ -80,7 +83,7 @@ function clearCheckpoint(state: ImportState, turn: string): ImportState {
   return { ...state, checkpoint: undefined, receipt: undefined, previous: { status: 'interrupted', turn } }
 }
 
-export function HandoffComposer({ source, agents, spaces, records, excerpt, preview, onClose, onRevealImport, onPrepare }: Props) {
+export function HandoffComposer({ source, agents, spaces, records, excerpt, draft, preview, onClose, onRevealImport, onPrepare }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const submitting = useRef(false)
@@ -97,17 +100,24 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, prev
   const [revealIssue, setRevealIssue] = useState('')
   const [switchError, setSwitchError] = useState('')
   const [query, setQuery] = useState('')
-  const [targetId, setTargetId] = useState('')
+  const [targetId, setTargetId] = useState(draft?.target ?? '')
   // The excerpt belongs to the source revision that was open when this draft began.
   const [original] = useState(() => revision(source ?? undefined, preview))
   const [from, setFrom] = useState(() => ({ revision: original, label: routeLabel(source, spaces.find(s => s.id === source?.space)) }))
-  const [to, setTo] = useState({ revision: '', label: '' })
+  const [to, setTo] = useState(() => {
+    const found = draft && agents.find(agent => agent.id === draft.target)
+    return { revision: revision(found, preview), label: routeLabel(found, spaces.find(s => s.id === found?.space)) }
+  })
   const [approval, setApproval] = useState('')
   const [reviewGate, setReviewGate] = useState<ReviewGate>('ready')
   const [goal, setGoal] = useState('')
   const [nextAction, setNextAction] = useState('')
   const [includedExcerpt, setIncludedExcerpt] = useState(() => preferences.includeExcerpt ? excerpt.trim() : '')
-  const [customBrief, setCustomBrief] = useState<string | null>(null)
+  const [customBrief, setCustomBrief] = useState<string | null>(() => !draft ? null : [
+    draft.goal && `${chatLanguage() ? '任务目标' : 'Task goal'}\n${draft.goal}`,
+    draft.nextAction && `${chatLanguage() ? '下一步' : 'Next action'}\n${draft.nextAction}`,
+    draft.brief,
+  ].filter(Boolean).join('\n\n'))
   const [excerptReview, setExcerptReview] = useState<'original' | 'removed' | 'pending' | 'checked'>('original')
   const [pending, setPending] = useState(false)
   const [continuing, setContinuing] = useState(false)

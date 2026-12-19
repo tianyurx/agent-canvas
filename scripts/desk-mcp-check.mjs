@@ -2,7 +2,7 @@
 // node scripts/desk-mcp-check.mjs <binary>
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
-import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {dirname,join,resolve} from 'node:path'
 import {createInterface} from 'node:readline'
@@ -14,6 +14,7 @@ const home=join(root,'home')
 const decoy=join(root,'decoy')
 const put=(base,path,text)=>{mkdirSync(dirname(join(base,path)),{recursive:true});writeFileSync(join(base,path),text)}
 const [FIRST,SECOND,SPACE,OTHER,LOG,DECOY]=['b','c','a','d','e','f'].map(c=>`${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-a${c.repeat(3)}-${c.repeat(12)}`)
+const draftFolder=JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json',import.meta.url))).identifier
 const TOKEN='ghp_abcdefghijklmnopqrstuvwxyz0123456789'
 
 function build(){
@@ -43,6 +44,7 @@ function build(){
   put(home,'.openclaw/cron/jobs.json',JSON.stringify({jobs:[
     {id:'a',name:'Weekly digest',enabled:false,schedule:{kind:'cron',expr:'1 2 * * 3'},payload:{message:'private-body'}}]}))
   // A second home that a stray read of the real environment would find.
+  mkdirSync(join(decoy,'Library'),{recursive:true})
   put(decoy,`.claude/projects/-tmp-decoy-site/${DECOY}.jsonl`,JSON.stringify({type:'user',message:{content:'DECOY TEXT'}}))
 }
 
@@ -79,12 +81,13 @@ try{
   assert.match(hello.result.instructions,/read-and-draft/)
   c.send({method:'notifications/initialized'})
   const {tools}=(await c.request('tools/list')).result
-  assert.deepEqual(tools.map(t=>t.name).sort(),['desk_chat_read','desk_chats','desk_handoff_check','desk_schedules','desk_usage'])
+  assert.deepEqual(tools.map(t=>t.name).sort(),['desk_chat_read','desk_chats','desk_handoff_check','desk_handoff_draft','desk_schedules','desk_usage'])
   assert.ok(JSON.stringify(tools).length<6000,'tool list budget')
   for(const t of tools){
     assert.equal(t.inputSchema.type,'object',t.name)
     assert.ok(t.annotations.title,t.name)
-    assert.deepEqual([t.annotations.readOnlyHint,t.annotations.destructiveHint,t.annotations.idempotentHint,t.annotations.openWorldHint],[true,false,true,false],t.name)
+    // Only the draft tool writes, and it writes only its own pending drafts.
+    assert.deepEqual([t.annotations.readOnlyHint,t.annotations.destructiveHint,t.annotations.idempotentHint,t.annotations.openWorldHint],[t.name!=='desk_handoff_draft',false,true,false],t.name)
     assert.doesNotMatch(t.description,/call this|always/i,t.name)
   }
   const list=await c.call('desk_chats')
@@ -110,7 +113,16 @@ try{
   const usage=await c.call('desk_usage')
   assert.equal(usage.sampled,1)
   assert.ok(usage.sum.input>0)
+  const brief='Continue the release notes.'
+  const draft=await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${SECOND}`,brief,goal:'Ship notes'})
+  assert.deepEqual([draft.saved,draft.pending],[true,1])
+  assert.match(draft.next,/Nothing has been sent/)
+  const saved=JSON.parse(readFileSync(join(home,'Library/Application Support',draftFolder,'desk-drafts.json'),'utf8'))
+  assert.deepEqual(saved.map(d=>[d.source,d.target,d.brief]),[[`s:${FIRST}`,`s:${SECOND}`,brief]])
+  assert.ok((await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${FIRST}`,brief})).error)
+  assert.ok((await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${SECOND}`,brief:'x'.repeat(8001)})).error)
+  assert.equal(readdirSync(join(decoy,'Library'),{recursive:true}).length,0,'Nothing is written to the real home')
   const code=await new Promise(done=>{c.child.on('close',done);c.child.stdin.end()})
   assert.equal(code,0,'Server exits when the chat closes')
-  console.log('Desk MCP check passed. 5 tools, synthetic home, decoy home untouched.')
+  console.log('Desk MCP check passed. 6 tools, synthetic home, decoy home untouched.')
 }finally{rmSync(root,{recursive:true,force:true})}
