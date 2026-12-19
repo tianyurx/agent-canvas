@@ -289,7 +289,8 @@ function detail(v,source){
   const notice=el('p','notice')
   notice.setAttribute('role','status')
   actions.replaceChildren()
-  if(isOfficial(v,source)&&v.version===1&&examples.includes(v.name)){
+  // The prompt names a code, and a chat that looks the code up gets the version this page lists.
+  if(isOfficial(v,source)&&examples.includes(v.name)&&library.some(x=>family(x)===family(v)&&x.version===v.version)){
     const code=v.name
     const prompt=t(
       `Use Agent Canvas MCP to find the exact code ${code}. If unavailable, stop. Save a local copy, or show the existing one, and list its roles and inputs. Do not run it.`,
