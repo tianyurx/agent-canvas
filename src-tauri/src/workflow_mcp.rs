@@ -1108,8 +1108,9 @@ fn search(query: &str) -> (bool, Vec<&'static Template>) {
         .filter(|s| !s.is_empty()).collect();
     for t in catalog() {
         let phrases: &[&str] = match t.code.as_str() {
-            "release-check" => &["开发者验收", "发布验收", "csv 最后一行", "csv 漏单", "测试报告和提交号", "junit", "release readiness", "release acceptance", "release check", "last csv row", "last row of a csv"],
-            "shop-daily" => &["电商日报", "店铺日报", "广告费", "shop report", "daily store report", "daily ecommerce report"],
+            "release-check" => &["开发者验收", "发布验收", "上线验收", "能不能发布", "能不能上线", "可以发布吗", "csv 最后一行", "csv 漏单", "测试报告和提交号", "junit", "release readiness", "release acceptance", "release check", "last csv row", "last row of a csv",
+                "ready to ship", "ready to release", "ready for release", "safe to ship", "safe to release", "ok to ship", "release decision", "ship this build", "build can go out"],
+            "shop-daily" => &["电商日报", "店铺日报", "广告费", "广告花费", "赚没赚钱", "shop report", "daily store report", "daily ecommerce report", "ad spend", "ad cost per order", "lose money after ads"],
             "opening-review" => &["短视频开头", "first 2 seconds"],
             "store-listing" => &["商品上新", "product listing"],
             "us-stock" => &["backtest a trading rule"],
@@ -1317,6 +1318,25 @@ mod tests {
         assert_eq!(text.matches("\"RoleSpec\":{").count(), 1);
         assert!(text.len() < 16_000, "the tool list grew to {} bytes", text.len());
         println!("tool list bytes: {}", text.len());
+    }
+
+    #[test]
+    fn a_whole_sentence_finds_the_template_a_person_means() {
+        // A chat searches with the person's sentence, not with a keyword.
+        for (sentence, code) in [
+            ("Is my release ready to ship? I have a test report and a commit hash", "release-check"),
+            ("check whether this build can go out", "release-check"),
+            ("帮我看看这个版本能不能发布", "release-check"),
+            ("I run a small online shop and want a daily summary of sales and ad spend", "shop-daily"),
+            ("which products lose money after ads and cost", "shop-daily"),
+            ("每天帮我看店铺的销售和广告花费，算一下赚没赚钱", "shop-daily"),
+            ("review my pull request for bugs and security problems", "code-review"),
+            ("帮我写新品的商品详情页", "store-listing"),
+        ] {
+            let (matched, found) = search(sentence);
+            assert!(matched, "{sentence}");
+            assert_eq!(found[0].code, code, "{sentence}");
+        }
     }
 
     #[test]
