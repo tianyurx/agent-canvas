@@ -20,6 +20,8 @@
 //   node me.mjs accept <order id> [< {"confirm":"<id>"}]   accept a held (protected) order, same two steps
 //   node me.mjs pending               everything waiting for the creator, most urgent first
 //   node me.mjs stats                 the creator's numbers: page visits, AI assistant lookups, messages, orders, earnings
+//   node me.mjs pause                 whether new orders are paused (vacation mode)
+//   node me.mjs pause-set < {"confirmed":true,"paused":true,"back_on":"2027-01-05"}   pause or resume new orders, after the creator said so
 //   node me.mjs profile               this member's optional buyer profile (seen only by creators they message or order from)
 //   node me.mjs profile-set < {"confirmed":true,"profile":{...}}   save it, after the member agreed to every field
 //   node me.mjs track-consent [yes|no]   ask once: may this computer track time and tokens per order
@@ -329,6 +331,19 @@ const commands = {
     out(r.data)
     out('Say this to the creator in plain words, in their language: visits, what AI assistants looked at, messages and how fast they replied, orders and earnings over the last 30 days. Suggest one concrete next step if a number stands out.')
   },
+  async pause() {
+    const r = await api('/me/api/pause/')
+    if (r.status === 404) die('This Me server cannot pause orders yet.')
+    out(r.data)
+  },
+  async 'pause-set'() {
+    const input = stdin()
+    if (input.confirmed !== true || typeof input.paused !== 'boolean') die('Ask the creator first, then send {"confirmed": true, "paused": true, "back_on": "YYYY-MM-DD"} (back_on optional) or {"confirmed": true, "paused": false}.', 2)
+    const r = await api('/me/api/pause/', {method: 'POST', body: {paused: input.paused, back_on: input.back_on || ''}})
+    if (r.status !== 200) die(`Not changed (${r.status}${r.data.detail ? ': ' + r.data.detail : ''}).`)
+    out(r.data)
+    out(r.data.new_orders_paused ? 'New orders are paused. The page stays up, buyers can still message, and orders already placed go on.' : 'Taking new orders again.')
+  },
   async profile() {
     const r = await api('/me/api/profile/')
     if (r.status === 404) die('This Me server does not support buyer profiles yet.')
@@ -397,5 +412,5 @@ const commands = {
   },
 }
 
-if (!commands[cmd]) die('Commands: connect, status, push, preview, publish, withdraw, history, restore, listing, inbox, reply-draft, send-reply, orders, delivery-draft, deliver, accept, order-reply-draft, send-order-message, stats, profile, profile-set, track-consent, start, usage, quote-stats, open, disconnect', 2)
+if (!commands[cmd]) die('Commands: connect, status, push, preview, publish, withdraw, history, restore, listing, inbox, reply-draft, send-reply, orders, delivery-draft, deliver, accept, order-reply-draft, send-order-message, stats, profile, profile-set, pause, pause-set, track-consent, start, usage, quote-stats, open, disconnect', 2)
 await commands[cmd]()
