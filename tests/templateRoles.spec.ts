@@ -39,7 +39,7 @@ async function openTeam(p:Page,baseURL:string,zh:boolean){
   await expect(dialog(p).getByRole('checkbox')).toBeChecked()
   await click('Open editable copy','打开可编辑副本')
   await click('New task from team','用模板新建任务')
-  await click('Create and review','创建并预览')
+  await click('Create and review','创建并检查')
   await expect(cards(p)).toHaveCount(4)
 }
 
@@ -303,7 +303,7 @@ for(const zh of [false,true])test('template shortcut opens the gallery and creat
   await expect(button(p,l('Open editable copy','打开可编辑副本'))).toBeEnabled()
   await click('Open editable copy','打开可编辑副本')
   await click('New task from team','用模板新建任务')
-  await click('Create and review','创建并预览')
+  await click('Create and review','创建并检查')
   await expect(dialog(p).locator('.pp-roster .react-flow__node')).toHaveCount(4)
   await click('View team','查看团队')
   await expect(cards(p)).toHaveCount(4)

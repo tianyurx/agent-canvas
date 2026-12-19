@@ -8,8 +8,8 @@ Describe the work in a local chat. Canvas saves it as a team you can see, edit, 
 
 All ten official [gallery examples](https://canvas.playrill.app/templates.html) share their codes with the local MCP catalog. The 13 earlier workflows keep their codes, including `shop-daily`. Community JSON stays separate until reviewed.
 
-1. Open an example. Under **Codex / Claude Code**, copy the preview prompt into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
-2. Review the local copy. Saving a preview preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
+1. Open an example. Under **Codex / Claude Code**, copy the prompt that saves a local copy into a connected chat. Confirm the exact code. If the result is missing or ambiguous, stop and check the installed version.
+2. Review the local copy. Saving a copy preserves existing edits. Check the roles and inputs before running. A named role does not grant model or account access.
 3. To try `release-check`, paste a summary of the changes, the test evidence as text and the known issues as `evidence`. The review works from that text, names the evidence it used and lists the open risks. It cannot read CI or approve a release, and a green result in your text does not prove your CI is trustworthy. You decide. Select a JUnit XML file by hand in the desktop app.
 
    Sample input, a CSV export that lost its last row:

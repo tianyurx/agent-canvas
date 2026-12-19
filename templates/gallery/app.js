@@ -290,10 +290,10 @@ function detail(v,source){
   if(isOfficial(v,source)&&v.version===1&&examples.includes(v.name)){
     const code=v.name
     const prompt=t(
-      `Use Agent Canvas MCP to find the exact code ${code}. If unavailable, stop. Show the local copy or preview its roles and inputs. Do not run it.`,
-      `用 Agent Canvas MCP 精确查找 ${code}。找不到就停下。有本地副本时展示已有版本，预览角色和输入，先不运行。`)
+      `Use Agent Canvas MCP to find the exact code ${code}. If unavailable, stop. Save a local copy, or show the existing one, and list its roles and inputs. Do not run it.`,
+      `用 Agent Canvas MCP 精确查找 ${code}。找不到就停下。保存一份本地副本，已有副本则展示已有版本，并列出角色和输入，先不运行。`)
     const d=disclosure('Codex / Claude Code · '+code,prompt)
-    d.append(button(t('Copy preview prompt','复制预览提示词'),()=>copy(d,notice,t('Copied','已复制'))))
+    d.append(button(t('Copy prompt that saves a copy','复制保存副本的提示词'),()=>copy(d,notice,t('Copied','已复制'))))
     body.append(d)
   }
   if(brief){
