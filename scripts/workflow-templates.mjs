@@ -3,7 +3,7 @@
 // Package text is copied unchanged through the app's own reader. The run order, acceptance checks and
 // the "what to work on" input are our reading of each COMPANY.md, and are marked as inferred.
 import {execFileSync} from 'node:child_process'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {readdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {fromTeam,ordered,validateWorkflow} from '../src/workflowDraft.ts'
 import {galleryWorkflows} from './gallery-workflows.mjs'
@@ -13,6 +13,8 @@ const root=process.argv[2]
 const git=(...a)=>execFileSync('git',['-C',root,...a],{encoding:'utf8',maxBuffer:1<<26}).trim()
 const commit=git('rev-parse','HEAD'),paths=git('ls-tree','-r','--name-only','HEAD').split('\n')
 const here=p=>JSON.parse(readFileSync(new URL('../templates/'+p,import.meta.url),'utf8'))
+// A revision is a new file with a higher number.
+const newest=(file,lang)=>Math.max(...readdirSync(new URL(`../templates/teams/canvas/${file}/`,import.meta.url)).map(n=>new RegExp(`^v(\\d+)\\.${lang}\\.json$`).exec(n)).filter(Boolean).map(m=>Number(m[1])))
 const then=(...ids)=>Object.fromEntries(ids.map((id,i)=>[id,i?[ids[i-1]]:[]]))
 const chat=['The Codex or Claude Code chat you run it in. No other account.','运行它的 Codex 或 Claude Code 聊天，不需要其他账号。']
 const also=(en,zh)=>[chat[0]+' '+en,chat[1]+zh]
@@ -20,7 +22,7 @@ const also=(en,zh)=>[chat[0]+' '+en,chat[1]+zh]
 const first=w=>ordered(w.roles).filter(r=>!r.after.length).map(r=>r.id)
 const own=(code,file,change)=>{
   const make=lang=>{
-    const t=file?here(`teams/canvas/${file}/v1.${lang}.json`):{title:code,parts:here('workflows/research-brief.roles.json')[lang]},zh=lang==='zh-CN'
+    const t=file?here(`teams/canvas/${file}/v${newest(file,lang)}.${lang}.json`):{title:code,parts:here('workflows/research-brief.roles.json')[lang]},zh=lang==='zh-CN'
     const w=fromTeam({name:t.title,parts:t.parts,positions:[],targets:[],reviewSharing:true,priority:null},change.goal[+zh],zh)
     return validateWorkflow({...w,source:{...w.source,label:code},inputs:change.inputs(w,zh)})
   }

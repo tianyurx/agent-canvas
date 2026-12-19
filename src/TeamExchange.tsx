@@ -8,7 +8,7 @@ import {builtIns,categories,documentText,exportDocument,family,importedKey,maxBy
 import {GoogleCase} from './GoogleCase'
 import './teamExchange.css'
 
-const files=import.meta.glob<string>('../templates/teams/canvas/*/v1.*.json',{query:'?raw',import:'default',eager:true})
+const files=import.meta.glob<string>('../templates/teams/canvas/*/v*.*.json',{query:'?raw',import:'default',eager:true})
 const categoryNames:Record<Publication['category'],[string,string]>={
   engineering:['Engineering','工程'],research:['Research','调研'],content:['Content','内容'],
   commerce:['Commerce','电商'],operations:['Operations','运营'],other:['Other','其他']

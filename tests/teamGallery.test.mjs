@@ -12,12 +12,33 @@ const amend=change=>{
 
 test('each published starter has matching locales and a usable project brief',()=>{
   for(const name of ['opening-review','google-equity','equity-lab','feedback-triage','dual-review','opus-astra','pricing-study','release-check','short-video','store-listing']){
-    const pair=rows.filter(v=>v.publisher==='canvas'&&v.name===name&&v.version===1)
+    // A revision is a new file with a higher number, in both languages.
+    const all=rows.filter(v=>v.publisher==='canvas'&&v.name===name),newest=Math.max(...all.map(v=>v.version))
+    const pair=all.filter(v=>v.version===newest)
     assert.deepEqual(pair.map(v=>v.language).sort(),['en','zh-CN'])
     assert.deepEqual(pair[0].parts.map(p=>p.after),pair[1].parts.map(p=>p.after))
     for(const v of pair)assert.ok(makeBrief(v)?.length)
   }
   assert.equal(pathOf(item),'teams/canvas/equity-lab/v1.en.json')
+})
+test('the app, the gallery page and the chat catalog all take the newest revision of a starter',async()=>{
+  const {builtIns}=await import('../src/teamDocument.ts')
+  const {galleryWorkflows}=await import('../scripts/gallery-workflows.mjs')
+  const {readFileSync}=await import('node:fs')
+  const files=Object.fromEntries(rows.filter(v=>v.publisher==='canvas').map(v=>['../templates/'+pathOf(v),JSON.stringify(v)]))
+  const versions=rows.filter(v=>v.publisher==='canvas'&&v.name==='release-check').map(v=>v.version)
+  assert.deepEqual([...new Set(versions)].sort(),[1,2])
+  for(const language of ['en','zh-CN']){
+    const app=builtIns(files,language).find(v=>v.name==='release-check')
+    assert.equal(app.version,2)
+    const chat=galleryWorkflows().find(t=>t.code==='release-check')[language==='en'?'workflow':'zh']
+    assert.equal(chat.source.version,'2')
+    assert.deepEqual(chat.roles.map(r=>r.instruction),app.parts.map(p=>p.instruction))
+  }
+  // The old revision stays as it was published.
+  assert.match(rows.find(v=>v.name==='release-check'&&v.version===1&&v.language==='en').goal,/CSV export lists 30 orders/)
+  // The page picks the highest version too.
+  assert.match(readFileSync(new URL('../templates/gallery/app.js',import.meta.url),'utf8'),/v\.version>cur\.version/)
 })
 test('the checkout brief keeps three independent reviews and grants no model access',()=>{
   for(const row of rows.filter(v=>v.publisher==='canvas'&&v.name==='opus-astra'&&v.version===1)){

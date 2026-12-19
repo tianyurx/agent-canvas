@@ -29,7 +29,10 @@ export async function readTeamFile(file:File){
 
 export function builtIns(files:Record<string,string>,language:TeamDocument['language']):TeamDocument[]{
   return officialIds.map(id=>{
-    const path='teams/canvas/'+id+'/v1.'+language+'.json'
+    // A revision is a new file with a higher number. The newest one is the built-in.
+    const stem='../templates/teams/canvas/'+id+'/v',end='.'+language+'.json'
+    const version=Math.max(...Object.keys(files).filter(k=>k.startsWith(stem)&&k.endsWith(end)).map(k=>Number(k.slice(stem.length,-end.length))).filter(n=>Number.isSafeInteger(n)))
+    const path='teams/canvas/'+id+'/v'+version+'.'+language+'.json'
     const item=readDocument(files['../templates/'+path])
     if(pathOf(item)!==path)throw Error('Example identity mismatch')
     return item
