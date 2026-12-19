@@ -15,6 +15,7 @@ mod codex_rpc;
 mod conductor_send;
 mod daily_report;
 mod copilot;
+mod desk_mcp;
 mod desktop_instance;
 mod detail;
 mod device_settings;
@@ -768,6 +769,9 @@ fn context() -> tauri::Context<tauri::Wry> {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "mcp") {
+        if args.iter().any(|a| a == "--desk") {
+            std::process::exit(desk_mcp::serve(&args[1..]));
+        }
         std::process::exit(workflow_mcp::serve(context(), &args[1..]));
     }
     if args.first().is_some_and(|a| a == "hook") {
