@@ -1,0 +1,62 @@
+import { test, expect } from '@playwright/test'
+
+const english = ['Draft handoff', 'Task goal', 'Next action', 'Simulate handoff', 'Posted in target']
+
+test('the handoff flow reads as Chinese from the footer button to the receipt', async ({ page }, info) => {
+  // The browser demo has no saved profile. The #chat-zh hash is its Chinese switch.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#chat-zh')
+  // The same hash opens the schedules dialog in the demo. Close it first.
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.sc-dialog')).toHaveCount(0)
+  await page.locator('.sidebar .space-button').filter({ hasText: /atlas/i }).click()
+  await page.locator('#draft-text').fill('Original private draft')
+  const footer = page.locator('.conductor-compose')
+  await expect(footer).toContainText('消息 · 草稿')
+  await footer.locator('.relay-create').click()
+
+  const modal = page.getByRole('dialog', { name: '起草交接' })
+  await expect(modal).toBeVisible()
+  const noEnglish = async (root: typeof modal | typeof page) => {
+    for (const text of english) await expect(root.getByText(text, { exact: true })).toHaveCount(0)
+  }
+  await noEnglish(modal)
+  const submit = modal.getByRole('button', { name: '模拟交接' })
+  await expect(submit).toBeDisabled()
+  await expect(modal.getByText('请先选择目标聊天，才能继续。')).toBeVisible()
+  await modal.getByRole('button', { name: '另一个聊天' }).waitFor()
+  await modal.getByRole('button', { name: '同一个聊天' }).waitFor()
+  await modal.getByLabel('搜索目标聊天').fill('orbit codex')
+  await modal.getByRole('radio', { name: /Design release exports/ }).check()
+  await modal.getByLabel('任务目标').fill('Verify the release')
+  await modal.getByLabel('下一步').fill('Run the integration tests')
+  await modal.getByRole('button', { name: '加入最近摘录' }).click()
+  await expect(modal.getByLabel('交接说明')).toHaveValue(/最近摘录/)
+  await modal.getByRole('button', { name: '移除摘录' }).click()
+  await expect(modal.getByLabel('交接说明')).toHaveValue(/任务目标\nVerify the release[\s\S]*下一步\nRun the integration tests/)
+  await modal.getByRole('button', { name: /检查工具/ }).click()
+  await expect(modal.getByRole('region', { name: '目标聊天的工具' })).toContainText('待查看')
+  await noEnglish(modal)
+  await page.screenshot({ path: info.outputPath('zh-handoff-composer.png') })
+  await modal.getByRole('button', { name: '检查工具' }).first().click()
+  await submit.click()
+
+  await expect(page.getByRole('complementary', { name: '交接记录' })).toBeVisible()
+  await expect(page.getByText('草稿已模拟')).toBeVisible()
+  await expect(page.getByText('已发到目标聊天')).toBeVisible()
+  await expect(page.getByText('已看到回复')).toBeVisible()
+  await expect(page.getByText('仅为模拟。')).toBeVisible()
+  await page.getByRole('button', { name: '模拟发送' }).click()
+  await page.getByRole('button', { name: '模拟回复' }).click()
+  await expect(page.getByText('追踪编号')).toBeVisible()
+  await expect(page.getByRole('button', { name: '检查通过', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '需要返工', exact: true })).toBeVisible()
+  await expect(page.getByText('你的检查', { exact: true }).first()).toBeVisible()
+  const panel = page.getByRole('complementary', { name: '交接记录' })
+  await noEnglish(panel)
+  await expect(panel.getByText('Simulate post')).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('zh-handoff-receipt.png') })
+  await page.getByRole('button', { name: '全部交接记录' }).click()
+  await expect(panel).toContainText('已看到回复')
+  await page.getByRole('button', { name: '隐藏交接记录' }).waitFor()
+})
