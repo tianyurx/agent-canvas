@@ -352,6 +352,8 @@ for(const zh of [true,false])test('the daily report button and the template libr
   if(/Macintosh|Mac OS/.test(await p.evaluate(()=>navigator.userAgent))){
     await expect(studio(p).locator('.wf-connect-note')).toContainText(l('Use one connection, not both.','两种方式只用一种。'))
     // The plugin comes first for both clients. The manual MCP entry follows, labelled as the fallback.
+    // The manual lines appear once the app path is known.
+    await expect(studio(p).locator('.wf-connect').first()).toContainText('claude mcp add --scope user agent-canvas')
     const panel=await studio(p).locator('.wf-connect').first().innerText()
     const at=(s:string)=>panel.indexOf(s)
     for(const c of ['codex plugin add agent-canvas@agent-canvas','claude plugin install agent-canvas@agent-canvas'])expect(at(c)).toBeGreaterThan(-1)
