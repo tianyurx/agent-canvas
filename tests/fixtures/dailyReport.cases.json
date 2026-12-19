@@ -1,0 +1,1483 @@
+[
+ {
+  "name": "known case, loss on A and profit on B",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n2026-12-15,Demo,B,20,1000,200,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD\n2026-12-15,Demo,B,550,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | 950.00 | -50.00 | USD | \n2026-12-15 | B | 20 | 1000.00 | 200.00 | 10.00 | 550.00 | 250.00 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "known case in Chinese",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n2026-12-15,Demo,B,20,1000,200,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD\n2026-12-15,Demo,B,550,USD",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Demo\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | 950.00 | -50.00 | USD | \n2026-12-15 | B | 20 | 1000.00 | 200.00 | 10.00 | 550.00 | 250.00 | USD | \n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "single row with a cost column in the sales table",
+  "sales": "date,shop,sku,orders,sales,ads,currency,cost\n2026-12-14,Shop A,A17,10,500,100,USD,280",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop A\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-14 | A17 | 10 | 500.00 | 100.00 | 10.00 | 280.00 | 120.00 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "day one filled, day two cost missing",
+  "sales": "date,shop,sku,orders,sales,ads,currency,cost\n2026-12-14,Shop A,A17,10,500,100,USD,280\n2026-12-15,Shop A,A17,10,500,132,USD,",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Shop A\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-14 | A17 | 10 | 500.00 | 100.00 | 10.00 | 280.00 | 120.00 | USD | \n2026-12-15 | A17 | 10 | 500.00 | 132.00 | 13.20 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "missing cost row keeps the figure unknown",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n2026-12-15,Demo,B,20,1000,200,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | 950.00 | -50.00 | USD | \n2026-12-15 | B | 20 | 1000.00 | 200.00 | 10.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "missing cost row in Chinese",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Demo\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | 未知 | 未知 | USD | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "no cost table at all",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "empty cost table text",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "   ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "cost for another date",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-13,Demo,A,950,USD\n2026-12-14,Demo,A,900,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost is for 2026-12-14, not this date\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "cost in another currency",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,EUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost is in EUR\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "cost listed twice",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD\n2026-12-15,Demo,A,951,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | unknown | unknown | USD | cost listed twice\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "cost table includes another shop",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD\n2026-12-15,Other,A,950,USD",
+  "expect": {
+   "en": "The cost table includes another shop. Remove those rows.",
+   "zh": "成本表里有其他店铺的数据，请先移除。"
+  }
+ },
+ {
+  "name": "cost table for another shop only",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Other,A,950,USD",
+  "expect": {
+   "en": "The cost table includes another shop. Remove those rows.",
+   "zh": "成本表里有其他店铺的数据，请先移除。"
+  }
+ },
+ {
+  "name": "mixed currencies across rows",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n2026-12-15,Demo,B,20,1000,200,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD\n2026-12-15,Demo,B,550,EUR",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 25 | 1000.00 | 100.00 | 4.00 | 950.00 | -50.00 | USD | \n2026-12-15 | B | 20 | 1000.00 | 200.00 | 10.00 | 550.00 | 250.00 | EUR | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "zero orders",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,0,0,100,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,0,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 0 | 0.00 | 100.00 | no orders | 0.00 | -100.00 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "ads per order rounds half up",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,3,10,5,USD\n2026-12-15,Demo,B,4,10,5,USD\n2026-12-15,Demo,C,3,10,0.01,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,1,USD\n2026-12-15,Demo,B,1,USD\n2026-12-15,Demo,C,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 3 | 10.00 | 5.00 | 1.67 | 1.00 | 4.00 | USD | \n2026-12-15 | B | 4 | 10.00 | 5.00 | 1.25 | 1.00 | 4.00 | USD | \n2026-12-15 | C | 3 | 10.00 | 0.01 | 0.00 | 1.00 | 8.99 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "thousands separators",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1000,\"12,345.50\",\"1,000\",USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,\"2,000.5\",USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 1000 | 12345.50 | 1000.00 | 1.00 | 2000.50 | 9345.00 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "three decimals refused",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,10,10.123,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "currency sign refused",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,10,$10.00,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "negative amount refused",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,10,-10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "bad thousands group refused",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,10,\"1,23\",1,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "formula refused",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,10,=1+1,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "orders not whole",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1.5,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "orders too long",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1234567890,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "bad date",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-02-30,Demo,A,1,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: write the date as 2026-01-31.",
+   "zh": "销售表第 2 行：日期请写成 2026-01-31。"
+  }
+ },
+ {
+  "name": "leap day accepted",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2028-02-29,Demo,A,1,10,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2028-02-29 | A | 1 | 10.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "non-leap day refused",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2027-02-29,Demo,A,1,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: write the date as 2026-01-31.",
+   "zh": "销售表第 2 行：日期请写成 2026-01-31。"
+  }
+ },
+ {
+  "name": "date with slashes",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026/12/15,Demo,A,1,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: write the date as 2026-01-31.",
+   "zh": "销售表第 2 行：日期请写成 2026-01-31。"
+  }
+ },
+ {
+  "name": "bad sku",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A B,1,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "bad shop",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,-Demo,A,1,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "unicode shop",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,小店 2,A,1,10,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: 小店 2\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 1 | 10.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "bad currency",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,10,1,usdd",
+  "expect": {
+   "en": "Sales table, row 2: use a currency such as USD.",
+   "zh": "销售表第 2 行：币种请写成 USD 这样的代码。"
+  }
+ },
+ {
+  "name": "lowercase currency accepted",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,10,1,usd",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 1 | 10.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "two shops in one table",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,10,1,USD\n2026-12-15,Other,A,1,10,1,USD",
+  "expect": {
+   "en": "One run covers one shop. Split the sales table.",
+   "zh": "一次运行只处理一个店铺，请拆分销售表。"
+  }
+ },
+ {
+  "name": "same date and SKU twice",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,10,1,USD\n2026-12-15,Demo,A,1,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 3: this date and SKU appear twice.",
+   "zh": "销售表第 3 行：同一日期和 SKU 重复。"
+  }
+ },
+ {
+  "name": "missing column",
+  "sales": "date,shop,sku,orders,sales,currency\n2026-12-15,Demo,A,1,10,USD",
+  "expect": {
+   "en": "Sales table: add the column ads.",
+   "zh": "销售表：缺少列「广告费」。"
+  }
+ },
+ {
+  "name": "duplicate column",
+  "sales": "date,shop,sku,orders,sales,ads,currency,sales\n2026-12-15,Demo,A,1,10,1,USD,5",
+  "expect": {
+   "en": "Sales table: the column sales appears twice.",
+   "zh": "销售表：列「sales」重复。"
+  }
+ },
+ {
+  "name": "cells do not match header",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,10,1",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "too many cells",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,10,1,USD,extra",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "header only",
+  "sales": "date,shop,sku,orders,sales,ads,currency",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "empty sales",
+  "sales": "",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "blank sales",
+  "sales": "   \n  ",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "empty row in the middle is skipped",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,10,1,USD\n\n2026-12-16,Demo,A,1,10,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 1 | 10.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\n2026-12-16 | A | 1 | 10.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "row of spaces is not skipped",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,10,1,USD\n   \n2026-12-16,Demo,A,1,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "tab separated",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-15\tDemo\tA\t2\t10\t1\tUSD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "windows line breaks",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Demo,A,2,10,1,USD\r\n2026-12-16,Demo,A,2,10,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-16 | A | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "old mac line breaks",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r2026-12-15,Demo,A,2,10,1,USD\r2026-12-16,Demo,A,2,10,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-16 | A | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "byte order mark and extra columns",
+  "sales": "﻿date,shop,sku,orders,sales,ads,currency,note\n2026-12-15,Demo,A,2,10,1,USD,hello",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "Chinese headers",
+  "sales": "日期,店铺,商品编码,订单数,销售额,广告费,币种\n2026-12-15,Demo,A,2,10,1,USD",
+  "zh": true,
+  "expect": {
+   "text": "[commerce.daily.v1]\n由 Canvas 计算。请原样引用，不要重新计算，也不要补填未知数值。\n店铺：Demo\n日期 | SKU | 订单数 | 销售额 | 广告费 | 每单广告费 | 成本 | 贡献额 | 币种 | 缺口\n2026-12-15 | A | 2 | 10.00 | 1.00 | 0.50 | 未知 | 未知 | USD | 缺少成本\n贡献额 = 销售额 − 广告费 − 成本"
+  }
+ },
+ {
+  "name": "alias headers and spacing",
+  "sales": " Date , Store , SKU , Orders , Revenue , Ad Spend , Currency ,Total Cost\n2026-12-15, Demo , A ,2, 10 , 1 ,usd, 3 ",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 2 | 10.00 | 1.00 | 0.50 | 3.00 | 6.00 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "quoted cells with commas and quotes",
+  "sales": "date,shop,sku,orders,sales,ads,currency,note\n2026-12-15,Demo,A,2,10,1,USD,\"a, \"\"b\"\"\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "unterminated quote",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,\"Demo,A,2,10,1,USD",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "quote followed by text",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,\"Demo\"x,A,2,10,1,USD",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "quote in the middle of a cell",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,De\"mo,A,2,10,1,USD",
+  "expect": {
+   "en": "Sales table, row 2: check the shop and SKU.",
+   "zh": "销售表第 2 行：请检查店铺和 SKU。"
+  }
+ },
+ {
+  "name": "quoted cell at the end of the line",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,2,10,1,\"USD\"",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "trailing delimiter makes an extra cell",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,2,10,1,USD,",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "cost table missing a column",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost\n2026-12-15,Demo,A,950",
+  "expect": {
+   "en": "Cost table: add the column currency.",
+   "zh": "成本表：缺少列「币种」。"
+  }
+ },
+ {
+  "name": "cost table bad amount",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,abc,USD",
+  "expect": {
+   "en": "Cost table, row 2: cost is not a valid amount.",
+   "zh": "成本表第 2 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "cost table bad date",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost,currency\n15/12/2026,Demo,A,5,USD",
+  "expect": {
+   "en": "Cost table, row 2: write the date as 2026-01-31.",
+   "zh": "成本表第 2 行：日期请写成 2026-01-31。"
+  }
+ },
+ {
+  "name": "cost table header only",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD",
+  "costs": "date,shop,sku,cost,currency",
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "bad amount in sales table, Chinese",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,10x,100,USD",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "largest amounts",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,999999999,999999999999.99,999999999999.99,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,999999999999.99,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-15 | A | 999999999 | 999999999999.99 | 999999999999.99 | 1000.00 | 999999999999.99 | -999999999999.99 | USD | \nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "thousand groups limit",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,\"1,000,000,000,000\",1,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "200 rows is the most",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-01-01,Demo,S0,2,10,1,USD\n2026-02-01,Demo,S1,2,10,1,USD\n2026-03-01,Demo,S2,2,10,1,USD\n2026-04-01,Demo,S3,2,10,1,USD\n2026-05-01,Demo,S4,2,10,1,USD\n2026-06-01,Demo,S5,2,10,1,USD\n2026-07-01,Demo,S6,2,10,1,USD\n2026-08-01,Demo,S7,2,10,1,USD\n2026-09-01,Demo,S8,2,10,1,USD\n2026-10-01,Demo,S9,2,10,1,USD\n2026-11-01,Demo,S10,2,10,1,USD\n2026-12-01,Demo,S11,2,10,1,USD\n2026-01-02,Demo,S12,2,10,1,USD\n2026-02-02,Demo,S13,2,10,1,USD\n2026-03-02,Demo,S14,2,10,1,USD\n2026-04-02,Demo,S15,2,10,1,USD\n2026-05-02,Demo,S16,2,10,1,USD\n2026-06-02,Demo,S17,2,10,1,USD\n2026-07-02,Demo,S18,2,10,1,USD\n2026-08-02,Demo,S19,2,10,1,USD\n2026-09-02,Demo,S20,2,10,1,USD\n2026-10-02,Demo,S21,2,10,1,USD\n2026-11-02,Demo,S22,2,10,1,USD\n2026-12-02,Demo,S23,2,10,1,USD\n2026-01-03,Demo,S24,2,10,1,USD\n2026-02-03,Demo,S25,2,10,1,USD\n2026-03-03,Demo,S26,2,10,1,USD\n2026-04-03,Demo,S27,2,10,1,USD\n2026-05-03,Demo,S28,2,10,1,USD\n2026-06-03,Demo,S29,2,10,1,USD\n2026-07-03,Demo,S30,2,10,1,USD\n2026-08-03,Demo,S31,2,10,1,USD\n2026-09-03,Demo,S32,2,10,1,USD\n2026-10-03,Demo,S33,2,10,1,USD\n2026-11-03,Demo,S34,2,10,1,USD\n2026-12-03,Demo,S35,2,10,1,USD\n2026-01-04,Demo,S36,2,10,1,USD\n2026-02-04,Demo,S37,2,10,1,USD\n2026-03-04,Demo,S38,2,10,1,USD\n2026-04-04,Demo,S39,2,10,1,USD\n2026-05-04,Demo,S40,2,10,1,USD\n2026-06-04,Demo,S41,2,10,1,USD\n2026-07-04,Demo,S42,2,10,1,USD\n2026-08-04,Demo,S43,2,10,1,USD\n2026-09-04,Demo,S44,2,10,1,USD\n2026-10-04,Demo,S45,2,10,1,USD\n2026-11-04,Demo,S46,2,10,1,USD\n2026-12-04,Demo,S47,2,10,1,USD\n2026-01-05,Demo,S48,2,10,1,USD\n2026-02-05,Demo,S49,2,10,1,USD\n2026-03-05,Demo,S50,2,10,1,USD\n2026-04-05,Demo,S51,2,10,1,USD\n2026-05-05,Demo,S52,2,10,1,USD\n2026-06-05,Demo,S53,2,10,1,USD\n2026-07-05,Demo,S54,2,10,1,USD\n2026-08-05,Demo,S55,2,10,1,USD\n2026-09-05,Demo,S56,2,10,1,USD\n2026-10-05,Demo,S57,2,10,1,USD\n2026-11-05,Demo,S58,2,10,1,USD\n2026-12-05,Demo,S59,2,10,1,USD\n2026-01-06,Demo,S60,2,10,1,USD\n2026-02-06,Demo,S61,2,10,1,USD\n2026-03-06,Demo,S62,2,10,1,USD\n2026-04-06,Demo,S63,2,10,1,USD\n2026-05-06,Demo,S64,2,10,1,USD\n2026-06-06,Demo,S65,2,10,1,USD\n2026-07-06,Demo,S66,2,10,1,USD\n2026-08-06,Demo,S67,2,10,1,USD\n2026-09-06,Demo,S68,2,10,1,USD\n2026-10-06,Demo,S69,2,10,1,USD\n2026-11-06,Demo,S70,2,10,1,USD\n2026-12-06,Demo,S71,2,10,1,USD\n2026-01-07,Demo,S72,2,10,1,USD\n2026-02-07,Demo,S73,2,10,1,USD\n2026-03-07,Demo,S74,2,10,1,USD\n2026-04-07,Demo,S75,2,10,1,USD\n2026-05-07,Demo,S76,2,10,1,USD\n2026-06-07,Demo,S77,2,10,1,USD\n2026-07-07,Demo,S78,2,10,1,USD\n2026-08-07,Demo,S79,2,10,1,USD\n2026-09-07,Demo,S80,2,10,1,USD\n2026-10-07,Demo,S81,2,10,1,USD\n2026-11-07,Demo,S82,2,10,1,USD\n2026-12-07,Demo,S83,2,10,1,USD\n2026-01-08,Demo,S84,2,10,1,USD\n2026-02-08,Demo,S85,2,10,1,USD\n2026-03-08,Demo,S86,2,10,1,USD\n2026-04-08,Demo,S87,2,10,1,USD\n2026-05-08,Demo,S88,2,10,1,USD\n2026-06-08,Demo,S89,2,10,1,USD\n2026-07-08,Demo,S90,2,10,1,USD\n2026-08-08,Demo,S91,2,10,1,USD\n2026-09-08,Demo,S92,2,10,1,USD\n2026-10-08,Demo,S93,2,10,1,USD\n2026-11-08,Demo,S94,2,10,1,USD\n2026-12-08,Demo,S95,2,10,1,USD\n2026-01-09,Demo,S96,2,10,1,USD\n2026-02-09,Demo,S97,2,10,1,USD\n2026-03-09,Demo,S98,2,10,1,USD\n2026-04-09,Demo,S99,2,10,1,USD\n2026-05-09,Demo,S100,2,10,1,USD\n2026-06-09,Demo,S101,2,10,1,USD\n2026-07-09,Demo,S102,2,10,1,USD\n2026-08-09,Demo,S103,2,10,1,USD\n2026-09-09,Demo,S104,2,10,1,USD\n2026-10-09,Demo,S105,2,10,1,USD\n2026-11-09,Demo,S106,2,10,1,USD\n2026-12-09,Demo,S107,2,10,1,USD\n2026-01-10,Demo,S108,2,10,1,USD\n2026-02-10,Demo,S109,2,10,1,USD\n2026-03-10,Demo,S110,2,10,1,USD\n2026-04-10,Demo,S111,2,10,1,USD\n2026-05-10,Demo,S112,2,10,1,USD\n2026-06-10,Demo,S113,2,10,1,USD\n2026-07-10,Demo,S114,2,10,1,USD\n2026-08-10,Demo,S115,2,10,1,USD\n2026-09-10,Demo,S116,2,10,1,USD\n2026-10-10,Demo,S117,2,10,1,USD\n2026-11-10,Demo,S118,2,10,1,USD\n2026-12-10,Demo,S119,2,10,1,USD\n2026-01-11,Demo,S120,2,10,1,USD\n2026-02-11,Demo,S121,2,10,1,USD\n2026-03-11,Demo,S122,2,10,1,USD\n2026-04-11,Demo,S123,2,10,1,USD\n2026-05-11,Demo,S124,2,10,1,USD\n2026-06-11,Demo,S125,2,10,1,USD\n2026-07-11,Demo,S126,2,10,1,USD\n2026-08-11,Demo,S127,2,10,1,USD\n2026-09-11,Demo,S128,2,10,1,USD\n2026-10-11,Demo,S129,2,10,1,USD\n2026-11-11,Demo,S130,2,10,1,USD\n2026-12-11,Demo,S131,2,10,1,USD\n2026-01-12,Demo,S132,2,10,1,USD\n2026-02-12,Demo,S133,2,10,1,USD\n2026-03-12,Demo,S134,2,10,1,USD\n2026-04-12,Demo,S135,2,10,1,USD\n2026-05-12,Demo,S136,2,10,1,USD\n2026-06-12,Demo,S137,2,10,1,USD\n2026-07-12,Demo,S138,2,10,1,USD\n2026-08-12,Demo,S139,2,10,1,USD\n2026-09-12,Demo,S140,2,10,1,USD\n2026-10-12,Demo,S141,2,10,1,USD\n2026-11-12,Demo,S142,2,10,1,USD\n2026-12-12,Demo,S143,2,10,1,USD\n2026-01-13,Demo,S144,2,10,1,USD\n2026-02-13,Demo,S145,2,10,1,USD\n2026-03-13,Demo,S146,2,10,1,USD\n2026-04-13,Demo,S147,2,10,1,USD\n2026-05-13,Demo,S148,2,10,1,USD\n2026-06-13,Demo,S149,2,10,1,USD\n2026-07-13,Demo,S150,2,10,1,USD\n2026-08-13,Demo,S151,2,10,1,USD\n2026-09-13,Demo,S152,2,10,1,USD\n2026-10-13,Demo,S153,2,10,1,USD\n2026-11-13,Demo,S154,2,10,1,USD\n2026-12-13,Demo,S155,2,10,1,USD\n2026-01-14,Demo,S156,2,10,1,USD\n2026-02-14,Demo,S157,2,10,1,USD\n2026-03-14,Demo,S158,2,10,1,USD\n2026-04-14,Demo,S159,2,10,1,USD\n2026-05-14,Demo,S160,2,10,1,USD\n2026-06-14,Demo,S161,2,10,1,USD\n2026-07-14,Demo,S162,2,10,1,USD\n2026-08-14,Demo,S163,2,10,1,USD\n2026-09-14,Demo,S164,2,10,1,USD\n2026-10-14,Demo,S165,2,10,1,USD\n2026-11-14,Demo,S166,2,10,1,USD\n2026-12-14,Demo,S167,2,10,1,USD\n2026-01-15,Demo,S168,2,10,1,USD\n2026-02-15,Demo,S169,2,10,1,USD\n2026-03-15,Demo,S170,2,10,1,USD\n2026-04-15,Demo,S171,2,10,1,USD\n2026-05-15,Demo,S172,2,10,1,USD\n2026-06-15,Demo,S173,2,10,1,USD\n2026-07-15,Demo,S174,2,10,1,USD\n2026-08-15,Demo,S175,2,10,1,USD\n2026-09-15,Demo,S176,2,10,1,USD\n2026-10-15,Demo,S177,2,10,1,USD\n2026-11-15,Demo,S178,2,10,1,USD\n2026-12-15,Demo,S179,2,10,1,USD\n2026-01-16,Demo,S180,2,10,1,USD\n2026-02-16,Demo,S181,2,10,1,USD\n2026-03-16,Demo,S182,2,10,1,USD\n2026-04-16,Demo,S183,2,10,1,USD\n2026-05-16,Demo,S184,2,10,1,USD\n2026-06-16,Demo,S185,2,10,1,USD\n2026-07-16,Demo,S186,2,10,1,USD\n2026-08-16,Demo,S187,2,10,1,USD\n2026-09-16,Demo,S188,2,10,1,USD\n2026-10-16,Demo,S189,2,10,1,USD\n2026-11-16,Demo,S190,2,10,1,USD\n2026-12-16,Demo,S191,2,10,1,USD\n2026-01-17,Demo,S192,2,10,1,USD\n2026-02-17,Demo,S193,2,10,1,USD\n2026-03-17,Demo,S194,2,10,1,USD\n2026-04-17,Demo,S195,2,10,1,USD\n2026-05-17,Demo,S196,2,10,1,USD\n2026-06-17,Demo,S197,2,10,1,USD\n2026-07-17,Demo,S198,2,10,1,USD\n2026-08-17,Demo,S199,2,10,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-01-01 | S0 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-01 | S1 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-01 | S2 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-01 | S3 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-01 | S4 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-01 | S5 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-01 | S6 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-01 | S7 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-01 | S8 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-01 | S9 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-01 | S10 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-01 | S11 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-02 | S12 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-02 | S13 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-02 | S14 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-02 | S15 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-02 | S16 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-02 | S17 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-02 | S18 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-02 | S19 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-02 | S20 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-02 | S21 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-02 | S22 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-02 | S23 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-03 | S24 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-03 | S25 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-03 | S26 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-03 | S27 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-03 | S28 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-03 | S29 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-03 | S30 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-03 | S31 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-03 | S32 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-03 | S33 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-03 | S34 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-03 | S35 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-04 | S36 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-04 | S37 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-04 | S38 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-04 | S39 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-04 | S40 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-04 | S41 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-04 | S42 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-04 | S43 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-04 | S44 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-04 | S45 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-04 | S46 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-04 | S47 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-05 | S48 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-05 | S49 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-05 | S50 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-05 | S51 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-05 | S52 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-05 | S53 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-05 | S54 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-05 | S55 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-05 | S56 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-05 | S57 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-05 | S58 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-05 | S59 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-06 | S60 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-06 | S61 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-06 | S62 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-06 | S63 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-06 | S64 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-06 | S65 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-06 | S66 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-06 | S67 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-06 | S68 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-06 | S69 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-06 | S70 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-06 | S71 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-07 | S72 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-07 | S73 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-07 | S74 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-07 | S75 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-07 | S76 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-07 | S77 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-07 | S78 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-07 | S79 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-07 | S80 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-07 | S81 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-07 | S82 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-07 | S83 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-08 | S84 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-08 | S85 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-08 | S86 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-08 | S87 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-08 | S88 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-08 | S89 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-08 | S90 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-08 | S91 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-08 | S92 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-08 | S93 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-08 | S94 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-08 | S95 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-09 | S96 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-09 | S97 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-09 | S98 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-09 | S99 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-09 | S100 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-09 | S101 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-09 | S102 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-09 | S103 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-09 | S104 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-09 | S105 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-09 | S106 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-09 | S107 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-10 | S108 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-10 | S109 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-10 | S110 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-10 | S111 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-10 | S112 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-10 | S113 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-10 | S114 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-10 | S115 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-10 | S116 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-10 | S117 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-10 | S118 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-10 | S119 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-11 | S120 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-11 | S121 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-11 | S122 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-11 | S123 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-11 | S124 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-11 | S125 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-11 | S126 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-11 | S127 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-11 | S128 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-11 | S129 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-11 | S130 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-11 | S131 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-12 | S132 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-12 | S133 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-12 | S134 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-12 | S135 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-12 | S136 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-12 | S137 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-12 | S138 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-12 | S139 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-12 | S140 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-12 | S141 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-12 | S142 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-12 | S143 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-13 | S144 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-13 | S145 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-13 | S146 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-13 | S147 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-13 | S148 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-13 | S149 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-13 | S150 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-13 | S151 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-13 | S152 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-13 | S153 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-13 | S154 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-13 | S155 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-14 | S156 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-14 | S157 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-14 | S158 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-14 | S159 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-14 | S160 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-14 | S161 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-14 | S162 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-14 | S163 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-14 | S164 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-14 | S165 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-14 | S166 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-14 | S167 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-15 | S168 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-15 | S169 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-15 | S170 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-15 | S171 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-15 | S172 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-15 | S173 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-15 | S174 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-15 | S175 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-15 | S176 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-15 | S177 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-15 | S178 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-15 | S179 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-16 | S180 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-16 | S181 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-16 | S182 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-16 | S183 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-16 | S184 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-16 | S185 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-16 | S186 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-16 | S187 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-16 | S188 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-16 | S189 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-16 | S190 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-16 | S191 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-17 | S192 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-17 | S193 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-17 | S194 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-17 | S195 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-17 | S196 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-17 | S197 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-17 | S198 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-17 | S199 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "201 rows is too many",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-01-01,Demo,S0,2,10,1,USD\n2026-02-01,Demo,S1,2,10,1,USD\n2026-03-01,Demo,S2,2,10,1,USD\n2026-04-01,Demo,S3,2,10,1,USD\n2026-05-01,Demo,S4,2,10,1,USD\n2026-06-01,Demo,S5,2,10,1,USD\n2026-07-01,Demo,S6,2,10,1,USD\n2026-08-01,Demo,S7,2,10,1,USD\n2026-09-01,Demo,S8,2,10,1,USD\n2026-10-01,Demo,S9,2,10,1,USD\n2026-11-01,Demo,S10,2,10,1,USD\n2026-12-01,Demo,S11,2,10,1,USD\n2026-01-02,Demo,S12,2,10,1,USD\n2026-02-02,Demo,S13,2,10,1,USD\n2026-03-02,Demo,S14,2,10,1,USD\n2026-04-02,Demo,S15,2,10,1,USD\n2026-05-02,Demo,S16,2,10,1,USD\n2026-06-02,Demo,S17,2,10,1,USD\n2026-07-02,Demo,S18,2,10,1,USD\n2026-08-02,Demo,S19,2,10,1,USD\n2026-09-02,Demo,S20,2,10,1,USD\n2026-10-02,Demo,S21,2,10,1,USD\n2026-11-02,Demo,S22,2,10,1,USD\n2026-12-02,Demo,S23,2,10,1,USD\n2026-01-03,Demo,S24,2,10,1,USD\n2026-02-03,Demo,S25,2,10,1,USD\n2026-03-03,Demo,S26,2,10,1,USD\n2026-04-03,Demo,S27,2,10,1,USD\n2026-05-03,Demo,S28,2,10,1,USD\n2026-06-03,Demo,S29,2,10,1,USD\n2026-07-03,Demo,S30,2,10,1,USD\n2026-08-03,Demo,S31,2,10,1,USD\n2026-09-03,Demo,S32,2,10,1,USD\n2026-10-03,Demo,S33,2,10,1,USD\n2026-11-03,Demo,S34,2,10,1,USD\n2026-12-03,Demo,S35,2,10,1,USD\n2026-01-04,Demo,S36,2,10,1,USD\n2026-02-04,Demo,S37,2,10,1,USD\n2026-03-04,Demo,S38,2,10,1,USD\n2026-04-04,Demo,S39,2,10,1,USD\n2026-05-04,Demo,S40,2,10,1,USD\n2026-06-04,Demo,S41,2,10,1,USD\n2026-07-04,Demo,S42,2,10,1,USD\n2026-08-04,Demo,S43,2,10,1,USD\n2026-09-04,Demo,S44,2,10,1,USD\n2026-10-04,Demo,S45,2,10,1,USD\n2026-11-04,Demo,S46,2,10,1,USD\n2026-12-04,Demo,S47,2,10,1,USD\n2026-01-05,Demo,S48,2,10,1,USD\n2026-02-05,Demo,S49,2,10,1,USD\n2026-03-05,Demo,S50,2,10,1,USD\n2026-04-05,Demo,S51,2,10,1,USD\n2026-05-05,Demo,S52,2,10,1,USD\n2026-06-05,Demo,S53,2,10,1,USD\n2026-07-05,Demo,S54,2,10,1,USD\n2026-08-05,Demo,S55,2,10,1,USD\n2026-09-05,Demo,S56,2,10,1,USD\n2026-10-05,Demo,S57,2,10,1,USD\n2026-11-05,Demo,S58,2,10,1,USD\n2026-12-05,Demo,S59,2,10,1,USD\n2026-01-06,Demo,S60,2,10,1,USD\n2026-02-06,Demo,S61,2,10,1,USD\n2026-03-06,Demo,S62,2,10,1,USD\n2026-04-06,Demo,S63,2,10,1,USD\n2026-05-06,Demo,S64,2,10,1,USD\n2026-06-06,Demo,S65,2,10,1,USD\n2026-07-06,Demo,S66,2,10,1,USD\n2026-08-06,Demo,S67,2,10,1,USD\n2026-09-06,Demo,S68,2,10,1,USD\n2026-10-06,Demo,S69,2,10,1,USD\n2026-11-06,Demo,S70,2,10,1,USD\n2026-12-06,Demo,S71,2,10,1,USD\n2026-01-07,Demo,S72,2,10,1,USD\n2026-02-07,Demo,S73,2,10,1,USD\n2026-03-07,Demo,S74,2,10,1,USD\n2026-04-07,Demo,S75,2,10,1,USD\n2026-05-07,Demo,S76,2,10,1,USD\n2026-06-07,Demo,S77,2,10,1,USD\n2026-07-07,Demo,S78,2,10,1,USD\n2026-08-07,Demo,S79,2,10,1,USD\n2026-09-07,Demo,S80,2,10,1,USD\n2026-10-07,Demo,S81,2,10,1,USD\n2026-11-07,Demo,S82,2,10,1,USD\n2026-12-07,Demo,S83,2,10,1,USD\n2026-01-08,Demo,S84,2,10,1,USD\n2026-02-08,Demo,S85,2,10,1,USD\n2026-03-08,Demo,S86,2,10,1,USD\n2026-04-08,Demo,S87,2,10,1,USD\n2026-05-08,Demo,S88,2,10,1,USD\n2026-06-08,Demo,S89,2,10,1,USD\n2026-07-08,Demo,S90,2,10,1,USD\n2026-08-08,Demo,S91,2,10,1,USD\n2026-09-08,Demo,S92,2,10,1,USD\n2026-10-08,Demo,S93,2,10,1,USD\n2026-11-08,Demo,S94,2,10,1,USD\n2026-12-08,Demo,S95,2,10,1,USD\n2026-01-09,Demo,S96,2,10,1,USD\n2026-02-09,Demo,S97,2,10,1,USD\n2026-03-09,Demo,S98,2,10,1,USD\n2026-04-09,Demo,S99,2,10,1,USD\n2026-05-09,Demo,S100,2,10,1,USD\n2026-06-09,Demo,S101,2,10,1,USD\n2026-07-09,Demo,S102,2,10,1,USD\n2026-08-09,Demo,S103,2,10,1,USD\n2026-09-09,Demo,S104,2,10,1,USD\n2026-10-09,Demo,S105,2,10,1,USD\n2026-11-09,Demo,S106,2,10,1,USD\n2026-12-09,Demo,S107,2,10,1,USD\n2026-01-10,Demo,S108,2,10,1,USD\n2026-02-10,Demo,S109,2,10,1,USD\n2026-03-10,Demo,S110,2,10,1,USD\n2026-04-10,Demo,S111,2,10,1,USD\n2026-05-10,Demo,S112,2,10,1,USD\n2026-06-10,Demo,S113,2,10,1,USD\n2026-07-10,Demo,S114,2,10,1,USD\n2026-08-10,Demo,S115,2,10,1,USD\n2026-09-10,Demo,S116,2,10,1,USD\n2026-10-10,Demo,S117,2,10,1,USD\n2026-11-10,Demo,S118,2,10,1,USD\n2026-12-10,Demo,S119,2,10,1,USD\n2026-01-11,Demo,S120,2,10,1,USD\n2026-02-11,Demo,S121,2,10,1,USD\n2026-03-11,Demo,S122,2,10,1,USD\n2026-04-11,Demo,S123,2,10,1,USD\n2026-05-11,Demo,S124,2,10,1,USD\n2026-06-11,Demo,S125,2,10,1,USD\n2026-07-11,Demo,S126,2,10,1,USD\n2026-08-11,Demo,S127,2,10,1,USD\n2026-09-11,Demo,S128,2,10,1,USD\n2026-10-11,Demo,S129,2,10,1,USD\n2026-11-11,Demo,S130,2,10,1,USD\n2026-12-11,Demo,S131,2,10,1,USD\n2026-01-12,Demo,S132,2,10,1,USD\n2026-02-12,Demo,S133,2,10,1,USD\n2026-03-12,Demo,S134,2,10,1,USD\n2026-04-12,Demo,S135,2,10,1,USD\n2026-05-12,Demo,S136,2,10,1,USD\n2026-06-12,Demo,S137,2,10,1,USD\n2026-07-12,Demo,S138,2,10,1,USD\n2026-08-12,Demo,S139,2,10,1,USD\n2026-09-12,Demo,S140,2,10,1,USD\n2026-10-12,Demo,S141,2,10,1,USD\n2026-11-12,Demo,S142,2,10,1,USD\n2026-12-12,Demo,S143,2,10,1,USD\n2026-01-13,Demo,S144,2,10,1,USD\n2026-02-13,Demo,S145,2,10,1,USD\n2026-03-13,Demo,S146,2,10,1,USD\n2026-04-13,Demo,S147,2,10,1,USD\n2026-05-13,Demo,S148,2,10,1,USD\n2026-06-13,Demo,S149,2,10,1,USD\n2026-07-13,Demo,S150,2,10,1,USD\n2026-08-13,Demo,S151,2,10,1,USD\n2026-09-13,Demo,S152,2,10,1,USD\n2026-10-13,Demo,S153,2,10,1,USD\n2026-11-13,Demo,S154,2,10,1,USD\n2026-12-13,Demo,S155,2,10,1,USD\n2026-01-14,Demo,S156,2,10,1,USD\n2026-02-14,Demo,S157,2,10,1,USD\n2026-03-14,Demo,S158,2,10,1,USD\n2026-04-14,Demo,S159,2,10,1,USD\n2026-05-14,Demo,S160,2,10,1,USD\n2026-06-14,Demo,S161,2,10,1,USD\n2026-07-14,Demo,S162,2,10,1,USD\n2026-08-14,Demo,S163,2,10,1,USD\n2026-09-14,Demo,S164,2,10,1,USD\n2026-10-14,Demo,S165,2,10,1,USD\n2026-11-14,Demo,S166,2,10,1,USD\n2026-12-14,Demo,S167,2,10,1,USD\n2026-01-15,Demo,S168,2,10,1,USD\n2026-02-15,Demo,S169,2,10,1,USD\n2026-03-15,Demo,S170,2,10,1,USD\n2026-04-15,Demo,S171,2,10,1,USD\n2026-05-15,Demo,S172,2,10,1,USD\n2026-06-15,Demo,S173,2,10,1,USD\n2026-07-15,Demo,S174,2,10,1,USD\n2026-08-15,Demo,S175,2,10,1,USD\n2026-09-15,Demo,S176,2,10,1,USD\n2026-10-15,Demo,S177,2,10,1,USD\n2026-11-15,Demo,S178,2,10,1,USD\n2026-12-15,Demo,S179,2,10,1,USD\n2026-01-16,Demo,S180,2,10,1,USD\n2026-02-16,Demo,S181,2,10,1,USD\n2026-03-16,Demo,S182,2,10,1,USD\n2026-04-16,Demo,S183,2,10,1,USD\n2026-05-16,Demo,S184,2,10,1,USD\n2026-06-16,Demo,S185,2,10,1,USD\n2026-07-16,Demo,S186,2,10,1,USD\n2026-08-16,Demo,S187,2,10,1,USD\n2026-09-16,Demo,S188,2,10,1,USD\n2026-10-16,Demo,S189,2,10,1,USD\n2026-11-16,Demo,S190,2,10,1,USD\n2026-12-16,Demo,S191,2,10,1,USD\n2026-01-17,Demo,S192,2,10,1,USD\n2026-02-17,Demo,S193,2,10,1,USD\n2026-03-17,Demo,S194,2,10,1,USD\n2026-04-17,Demo,S195,2,10,1,USD\n2026-05-17,Demo,S196,2,10,1,USD\n2026-06-17,Demo,S197,2,10,1,USD\n2026-07-17,Demo,S198,2,10,1,USD\n2026-08-17,Demo,S199,2,10,1,USD\n2026-09-17,Demo,S200,2,10,1,USD",
+  "expect": {
+   "en": "Sales table: use up to 200 rows.",
+   "zh": "销售表：最多 200 行。"
+  }
+ },
+ {
+  "name": "201 rows with a bad quote after the limit",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-01-01,Demo,S0,2,10,1,USD\n2026-02-01,Demo,S1,2,10,1,USD\n2026-03-01,Demo,S2,2,10,1,USD\n2026-04-01,Demo,S3,2,10,1,USD\n2026-05-01,Demo,S4,2,10,1,USD\n2026-06-01,Demo,S5,2,10,1,USD\n2026-07-01,Demo,S6,2,10,1,USD\n2026-08-01,Demo,S7,2,10,1,USD\n2026-09-01,Demo,S8,2,10,1,USD\n2026-10-01,Demo,S9,2,10,1,USD\n2026-11-01,Demo,S10,2,10,1,USD\n2026-12-01,Demo,S11,2,10,1,USD\n2026-01-02,Demo,S12,2,10,1,USD\n2026-02-02,Demo,S13,2,10,1,USD\n2026-03-02,Demo,S14,2,10,1,USD\n2026-04-02,Demo,S15,2,10,1,USD\n2026-05-02,Demo,S16,2,10,1,USD\n2026-06-02,Demo,S17,2,10,1,USD\n2026-07-02,Demo,S18,2,10,1,USD\n2026-08-02,Demo,S19,2,10,1,USD\n2026-09-02,Demo,S20,2,10,1,USD\n2026-10-02,Demo,S21,2,10,1,USD\n2026-11-02,Demo,S22,2,10,1,USD\n2026-12-02,Demo,S23,2,10,1,USD\n2026-01-03,Demo,S24,2,10,1,USD\n2026-02-03,Demo,S25,2,10,1,USD\n2026-03-03,Demo,S26,2,10,1,USD\n2026-04-03,Demo,S27,2,10,1,USD\n2026-05-03,Demo,S28,2,10,1,USD\n2026-06-03,Demo,S29,2,10,1,USD\n2026-07-03,Demo,S30,2,10,1,USD\n2026-08-03,Demo,S31,2,10,1,USD\n2026-09-03,Demo,S32,2,10,1,USD\n2026-10-03,Demo,S33,2,10,1,USD\n2026-11-03,Demo,S34,2,10,1,USD\n2026-12-03,Demo,S35,2,10,1,USD\n2026-01-04,Demo,S36,2,10,1,USD\n2026-02-04,Demo,S37,2,10,1,USD\n2026-03-04,Demo,S38,2,10,1,USD\n2026-04-04,Demo,S39,2,10,1,USD\n2026-05-04,Demo,S40,2,10,1,USD\n2026-06-04,Demo,S41,2,10,1,USD\n2026-07-04,Demo,S42,2,10,1,USD\n2026-08-04,Demo,S43,2,10,1,USD\n2026-09-04,Demo,S44,2,10,1,USD\n2026-10-04,Demo,S45,2,10,1,USD\n2026-11-04,Demo,S46,2,10,1,USD\n2026-12-04,Demo,S47,2,10,1,USD\n2026-01-05,Demo,S48,2,10,1,USD\n2026-02-05,Demo,S49,2,10,1,USD\n2026-03-05,Demo,S50,2,10,1,USD\n2026-04-05,Demo,S51,2,10,1,USD\n2026-05-05,Demo,S52,2,10,1,USD\n2026-06-05,Demo,S53,2,10,1,USD\n2026-07-05,Demo,S54,2,10,1,USD\n2026-08-05,Demo,S55,2,10,1,USD\n2026-09-05,Demo,S56,2,10,1,USD\n2026-10-05,Demo,S57,2,10,1,USD\n2026-11-05,Demo,S58,2,10,1,USD\n2026-12-05,Demo,S59,2,10,1,USD\n2026-01-06,Demo,S60,2,10,1,USD\n2026-02-06,Demo,S61,2,10,1,USD\n2026-03-06,Demo,S62,2,10,1,USD\n2026-04-06,Demo,S63,2,10,1,USD\n2026-05-06,Demo,S64,2,10,1,USD\n2026-06-06,Demo,S65,2,10,1,USD\n2026-07-06,Demo,S66,2,10,1,USD\n2026-08-06,Demo,S67,2,10,1,USD\n2026-09-06,Demo,S68,2,10,1,USD\n2026-10-06,Demo,S69,2,10,1,USD\n2026-11-06,Demo,S70,2,10,1,USD\n2026-12-06,Demo,S71,2,10,1,USD\n2026-01-07,Demo,S72,2,10,1,USD\n2026-02-07,Demo,S73,2,10,1,USD\n2026-03-07,Demo,S74,2,10,1,USD\n2026-04-07,Demo,S75,2,10,1,USD\n2026-05-07,Demo,S76,2,10,1,USD\n2026-06-07,Demo,S77,2,10,1,USD\n2026-07-07,Demo,S78,2,10,1,USD\n2026-08-07,Demo,S79,2,10,1,USD\n2026-09-07,Demo,S80,2,10,1,USD\n2026-10-07,Demo,S81,2,10,1,USD\n2026-11-07,Demo,S82,2,10,1,USD\n2026-12-07,Demo,S83,2,10,1,USD\n2026-01-08,Demo,S84,2,10,1,USD\n2026-02-08,Demo,S85,2,10,1,USD\n2026-03-08,Demo,S86,2,10,1,USD\n2026-04-08,Demo,S87,2,10,1,USD\n2026-05-08,Demo,S88,2,10,1,USD\n2026-06-08,Demo,S89,2,10,1,USD\n2026-07-08,Demo,S90,2,10,1,USD\n2026-08-08,Demo,S91,2,10,1,USD\n2026-09-08,Demo,S92,2,10,1,USD\n2026-10-08,Demo,S93,2,10,1,USD\n2026-11-08,Demo,S94,2,10,1,USD\n2026-12-08,Demo,S95,2,10,1,USD\n2026-01-09,Demo,S96,2,10,1,USD\n2026-02-09,Demo,S97,2,10,1,USD\n2026-03-09,Demo,S98,2,10,1,USD\n2026-04-09,Demo,S99,2,10,1,USD\n2026-05-09,Demo,S100,2,10,1,USD\n2026-06-09,Demo,S101,2,10,1,USD\n2026-07-09,Demo,S102,2,10,1,USD\n2026-08-09,Demo,S103,2,10,1,USD\n2026-09-09,Demo,S104,2,10,1,USD\n2026-10-09,Demo,S105,2,10,1,USD\n2026-11-09,Demo,S106,2,10,1,USD\n2026-12-09,Demo,S107,2,10,1,USD\n2026-01-10,Demo,S108,2,10,1,USD\n2026-02-10,Demo,S109,2,10,1,USD\n2026-03-10,Demo,S110,2,10,1,USD\n2026-04-10,Demo,S111,2,10,1,USD\n2026-05-10,Demo,S112,2,10,1,USD\n2026-06-10,Demo,S113,2,10,1,USD\n2026-07-10,Demo,S114,2,10,1,USD\n2026-08-10,Demo,S115,2,10,1,USD\n2026-09-10,Demo,S116,2,10,1,USD\n2026-10-10,Demo,S117,2,10,1,USD\n2026-11-10,Demo,S118,2,10,1,USD\n2026-12-10,Demo,S119,2,10,1,USD\n2026-01-11,Demo,S120,2,10,1,USD\n2026-02-11,Demo,S121,2,10,1,USD\n2026-03-11,Demo,S122,2,10,1,USD\n2026-04-11,Demo,S123,2,10,1,USD\n2026-05-11,Demo,S124,2,10,1,USD\n2026-06-11,Demo,S125,2,10,1,USD\n2026-07-11,Demo,S126,2,10,1,USD\n2026-08-11,Demo,S127,2,10,1,USD\n2026-09-11,Demo,S128,2,10,1,USD\n2026-10-11,Demo,S129,2,10,1,USD\n2026-11-11,Demo,S130,2,10,1,USD\n2026-12-11,Demo,S131,2,10,1,USD\n2026-01-12,Demo,S132,2,10,1,USD\n2026-02-12,Demo,S133,2,10,1,USD\n2026-03-12,Demo,S134,2,10,1,USD\n2026-04-12,Demo,S135,2,10,1,USD\n2026-05-12,Demo,S136,2,10,1,USD\n2026-06-12,Demo,S137,2,10,1,USD\n2026-07-12,Demo,S138,2,10,1,USD\n2026-08-12,Demo,S139,2,10,1,USD\n2026-09-12,Demo,S140,2,10,1,USD\n2026-10-12,Demo,S141,2,10,1,USD\n2026-11-12,Demo,S142,2,10,1,USD\n2026-12-12,Demo,S143,2,10,1,USD\n2026-01-13,Demo,S144,2,10,1,USD\n2026-02-13,Demo,S145,2,10,1,USD\n2026-03-13,Demo,S146,2,10,1,USD\n2026-04-13,Demo,S147,2,10,1,USD\n2026-05-13,Demo,S148,2,10,1,USD\n2026-06-13,Demo,S149,2,10,1,USD\n2026-07-13,Demo,S150,2,10,1,USD\n2026-08-13,Demo,S151,2,10,1,USD\n2026-09-13,Demo,S152,2,10,1,USD\n2026-10-13,Demo,S153,2,10,1,USD\n2026-11-13,Demo,S154,2,10,1,USD\n2026-12-13,Demo,S155,2,10,1,USD\n2026-01-14,Demo,S156,2,10,1,USD\n2026-02-14,Demo,S157,2,10,1,USD\n2026-03-14,Demo,S158,2,10,1,USD\n2026-04-14,Demo,S159,2,10,1,USD\n2026-05-14,Demo,S160,2,10,1,USD\n2026-06-14,Demo,S161,2,10,1,USD\n2026-07-14,Demo,S162,2,10,1,USD\n2026-08-14,Demo,S163,2,10,1,USD\n2026-09-14,Demo,S164,2,10,1,USD\n2026-10-14,Demo,S165,2,10,1,USD\n2026-11-14,Demo,S166,2,10,1,USD\n2026-12-14,Demo,S167,2,10,1,USD\n2026-01-15,Demo,S168,2,10,1,USD\n2026-02-15,Demo,S169,2,10,1,USD\n2026-03-15,Demo,S170,2,10,1,USD\n2026-04-15,Demo,S171,2,10,1,USD\n2026-05-15,Demo,S172,2,10,1,USD\n2026-06-15,Demo,S173,2,10,1,USD\n2026-07-15,Demo,S174,2,10,1,USD\n2026-08-15,Demo,S175,2,10,1,USD\n2026-09-15,Demo,S176,2,10,1,USD\n2026-10-15,Demo,S177,2,10,1,USD\n2026-11-15,Demo,S178,2,10,1,USD\n2026-12-15,Demo,S179,2,10,1,USD\n2026-01-16,Demo,S180,2,10,1,USD\n2026-02-16,Demo,S181,2,10,1,USD\n2026-03-16,Demo,S182,2,10,1,USD\n2026-04-16,Demo,S183,2,10,1,USD\n2026-05-16,Demo,S184,2,10,1,USD\n2026-06-16,Demo,S185,2,10,1,USD\n2026-07-16,Demo,S186,2,10,1,USD\n2026-08-16,Demo,S187,2,10,1,USD\n2026-09-16,Demo,S188,2,10,1,USD\n2026-10-16,Demo,S189,2,10,1,USD\n2026-11-16,Demo,S190,2,10,1,USD\n2026-12-16,Demo,S191,2,10,1,USD\n2026-01-17,Demo,S192,2,10,1,USD\n2026-02-17,Demo,S193,2,10,1,USD\n2026-03-17,Demo,S194,2,10,1,USD\n2026-04-17,Demo,S195,2,10,1,USD\n2026-05-17,Demo,S196,2,10,1,USD\n2026-06-17,Demo,S197,2,10,1,USD\n2026-07-17,Demo,S198,2,10,1,USD\n2026-08-17,Demo,S199,2,10,1,USD\n2026-09-17,Demo,S200,2,10,1,USD\n2026-10-17,Demo,S201,2,10,1,USD\n2026-11-17,Demo,S202,2,10,1,USD\n2026-12-17,Demo,S203,2,10,1,USD\n2026-01-18,Demo,S204,2,10,1,USD\n2026-01-01,\"x",
+  "expect": {
+   "en": "Sales table: use up to 200 rows.",
+   "zh": "销售表：最多 200 行。"
+  }
+ },
+ {
+  "name": "blank lines count toward the reader limit",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-01-01,Demo,S0,2,10,1,USD\n\n2026-02-01,Demo,S1,2,10,1,USD\n\n2026-03-01,Demo,S2,2,10,1,USD\n\n2026-04-01,Demo,S3,2,10,1,USD\n\n2026-05-01,Demo,S4,2,10,1,USD\n\n2026-06-01,Demo,S5,2,10,1,USD\n\n2026-07-01,Demo,S6,2,10,1,USD\n\n2026-08-01,Demo,S7,2,10,1,USD\n\n2026-09-01,Demo,S8,2,10,1,USD\n\n2026-10-01,Demo,S9,2,10,1,USD\n\n2026-11-01,Demo,S10,2,10,1,USD\n\n2026-12-01,Demo,S11,2,10,1,USD\n\n2026-01-02,Demo,S12,2,10,1,USD\n\n2026-02-02,Demo,S13,2,10,1,USD\n\n2026-03-02,Demo,S14,2,10,1,USD\n\n2026-04-02,Demo,S15,2,10,1,USD\n\n2026-05-02,Demo,S16,2,10,1,USD\n\n2026-06-02,Demo,S17,2,10,1,USD\n\n2026-07-02,Demo,S18,2,10,1,USD\n\n2026-08-02,Demo,S19,2,10,1,USD\n\n2026-09-02,Demo,S20,2,10,1,USD\n\n2026-10-02,Demo,S21,2,10,1,USD\n\n2026-11-02,Demo,S22,2,10,1,USD\n\n2026-12-02,Demo,S23,2,10,1,USD\n\n2026-01-03,Demo,S24,2,10,1,USD\n\n2026-02-03,Demo,S25,2,10,1,USD\n\n2026-03-03,Demo,S26,2,10,1,USD\n\n2026-04-03,Demo,S27,2,10,1,USD\n\n2026-05-03,Demo,S28,2,10,1,USD\n\n2026-06-03,Demo,S29,2,10,1,USD\n\n2026-07-03,Demo,S30,2,10,1,USD\n\n2026-08-03,Demo,S31,2,10,1,USD\n\n2026-09-03,Demo,S32,2,10,1,USD\n\n2026-10-03,Demo,S33,2,10,1,USD\n\n2026-11-03,Demo,S34,2,10,1,USD\n\n2026-12-03,Demo,S35,2,10,1,USD\n\n2026-01-04,Demo,S36,2,10,1,USD\n\n2026-02-04,Demo,S37,2,10,1,USD\n\n2026-03-04,Demo,S38,2,10,1,USD\n\n2026-04-04,Demo,S39,2,10,1,USD\n\n2026-05-04,Demo,S40,2,10,1,USD\n\n2026-06-04,Demo,S41,2,10,1,USD\n\n2026-07-04,Demo,S42,2,10,1,USD\n\n2026-08-04,Demo,S43,2,10,1,USD\n\n2026-09-04,Demo,S44,2,10,1,USD\n\n2026-10-04,Demo,S45,2,10,1,USD\n\n2026-11-04,Demo,S46,2,10,1,USD\n\n2026-12-04,Demo,S47,2,10,1,USD\n\n2026-01-05,Demo,S48,2,10,1,USD\n\n2026-02-05,Demo,S49,2,10,1,USD\n\n2026-03-05,Demo,S50,2,10,1,USD\n\n2026-04-05,Demo,S51,2,10,1,USD\n\n2026-05-05,Demo,S52,2,10,1,USD\n\n2026-06-05,Demo,S53,2,10,1,USD\n\n2026-07-05,Demo,S54,2,10,1,USD\n\n2026-08-05,Demo,S55,2,10,1,USD\n\n2026-09-05,Demo,S56,2,10,1,USD\n\n2026-10-05,Demo,S57,2,10,1,USD\n\n2026-11-05,Demo,S58,2,10,1,USD\n\n2026-12-05,Demo,S59,2,10,1,USD\n\n2026-01-06,Demo,S60,2,10,1,USD\n\n2026-02-06,Demo,S61,2,10,1,USD\n\n2026-03-06,Demo,S62,2,10,1,USD\n\n2026-04-06,Demo,S63,2,10,1,USD\n\n2026-05-06,Demo,S64,2,10,1,USD\n\n2026-06-06,Demo,S65,2,10,1,USD\n\n2026-07-06,Demo,S66,2,10,1,USD\n\n2026-08-06,Demo,S67,2,10,1,USD\n\n2026-09-06,Demo,S68,2,10,1,USD\n\n2026-10-06,Demo,S69,2,10,1,USD\n\n2026-11-06,Demo,S70,2,10,1,USD\n\n2026-12-06,Demo,S71,2,10,1,USD\n\n2026-01-07,Demo,S72,2,10,1,USD\n\n2026-02-07,Demo,S73,2,10,1,USD\n\n2026-03-07,Demo,S74,2,10,1,USD\n\n2026-04-07,Demo,S75,2,10,1,USD\n\n2026-05-07,Demo,S76,2,10,1,USD\n\n2026-06-07,Demo,S77,2,10,1,USD\n\n2026-07-07,Demo,S78,2,10,1,USD\n\n2026-08-07,Demo,S79,2,10,1,USD\n\n2026-09-07,Demo,S80,2,10,1,USD\n\n2026-10-07,Demo,S81,2,10,1,USD\n\n2026-11-07,Demo,S82,2,10,1,USD\n\n2026-12-07,Demo,S83,2,10,1,USD\n\n2026-01-08,Demo,S84,2,10,1,USD\n\n2026-02-08,Demo,S85,2,10,1,USD\n\n2026-03-08,Demo,S86,2,10,1,USD\n\n2026-04-08,Demo,S87,2,10,1,USD\n\n2026-05-08,Demo,S88,2,10,1,USD\n\n2026-06-08,Demo,S89,2,10,1,USD\n\n2026-07-08,Demo,S90,2,10,1,USD\n\n2026-08-08,Demo,S91,2,10,1,USD\n\n2026-09-08,Demo,S92,2,10,1,USD\n\n2026-10-08,Demo,S93,2,10,1,USD\n\n2026-11-08,Demo,S94,2,10,1,USD\n\n2026-12-08,Demo,S95,2,10,1,USD\n\n2026-01-09,Demo,S96,2,10,1,USD\n\n2026-02-09,Demo,S97,2,10,1,USD\n\n2026-03-09,Demo,S98,2,10,1,USD\n\n2026-04-09,Demo,S99,2,10,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-01-01 | S0 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-01 | S1 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-01 | S2 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-01 | S3 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-01 | S4 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-01 | S5 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-01 | S6 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-01 | S7 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-01 | S8 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-01 | S9 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-01 | S10 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-01 | S11 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-02 | S12 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-02 | S13 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-02 | S14 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-02 | S15 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-02 | S16 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-02 | S17 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-02 | S18 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-02 | S19 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-02 | S20 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-02 | S21 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-02 | S22 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-02 | S23 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-03 | S24 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-03 | S25 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-03 | S26 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-03 | S27 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-03 | S28 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-03 | S29 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-03 | S30 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-03 | S31 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-03 | S32 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-03 | S33 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-03 | S34 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-03 | S35 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-04 | S36 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-04 | S37 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-04 | S38 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-04 | S39 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-04 | S40 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-04 | S41 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-04 | S42 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-04 | S43 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-04 | S44 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-04 | S45 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-04 | S46 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-04 | S47 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-05 | S48 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-05 | S49 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-05 | S50 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-05 | S51 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-05 | S52 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-05 | S53 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-05 | S54 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-05 | S55 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-05 | S56 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-05 | S57 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-05 | S58 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-05 | S59 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-06 | S60 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-06 | S61 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-06 | S62 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-06 | S63 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-06 | S64 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-06 | S65 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-06 | S66 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-06 | S67 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-06 | S68 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-06 | S69 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-06 | S70 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-06 | S71 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-07 | S72 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-07 | S73 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-07 | S74 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-07 | S75 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-07 | S76 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-07 | S77 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-07 | S78 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-07 | S79 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-07 | S80 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-07 | S81 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-07 | S82 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-07 | S83 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-08 | S84 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-08 | S85 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-08 | S86 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-08 | S87 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-08 | S88 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-08 | S89 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-08 | S90 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-08 | S91 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-08 | S92 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-08 | S93 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-08 | S94 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-08 | S95 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-09 | S96 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-09 | S97 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-09 | S98 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-09 | S99 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "many blank lines before data",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n2026-01-01,Demo,S0,2,10,1,USD\n2026-02-01,Demo,S1,2,10,1,USD\n2026-03-01,Demo,S2,2,10,1,USD\n2026-04-01,Demo,S3,2,10,1,USD\n2026-05-01,Demo,S4,2,10,1,USD\n2026-06-01,Demo,S5,2,10,1,USD\n2026-07-01,Demo,S6,2,10,1,USD\n2026-08-01,Demo,S7,2,10,1,USD\n2026-09-01,Demo,S8,2,10,1,USD\n2026-10-01,Demo,S9,2,10,1,USD\n2026-11-01,Demo,S10,2,10,1,USD\n2026-12-01,Demo,S11,2,10,1,USD\n2026-01-02,Demo,S12,2,10,1,USD\n2026-02-02,Demo,S13,2,10,1,USD\n2026-03-02,Demo,S14,2,10,1,USD\n2026-04-02,Demo,S15,2,10,1,USD\n2026-05-02,Demo,S16,2,10,1,USD\n2026-06-02,Demo,S17,2,10,1,USD\n2026-07-02,Demo,S18,2,10,1,USD\n2026-08-02,Demo,S19,2,10,1,USD\n2026-09-02,Demo,S20,2,10,1,USD\n2026-10-02,Demo,S21,2,10,1,USD\n2026-11-02,Demo,S22,2,10,1,USD\n2026-12-02,Demo,S23,2,10,1,USD\n2026-01-03,Demo,S24,2,10,1,USD\n2026-02-03,Demo,S25,2,10,1,USD\n2026-03-03,Demo,S26,2,10,1,USD\n2026-04-03,Demo,S27,2,10,1,USD\n2026-05-03,Demo,S28,2,10,1,USD\n2026-06-03,Demo,S29,2,10,1,USD\n2026-07-03,Demo,S30,2,10,1,USD\n2026-08-03,Demo,S31,2,10,1,USD\n2026-09-03,Demo,S32,2,10,1,USD\n2026-10-03,Demo,S33,2,10,1,USD\n2026-11-03,Demo,S34,2,10,1,USD\n2026-12-03,Demo,S35,2,10,1,USD\n2026-01-04,Demo,S36,2,10,1,USD\n2026-02-04,Demo,S37,2,10,1,USD\n2026-03-04,Demo,S38,2,10,1,USD\n2026-04-04,Demo,S39,2,10,1,USD\n2026-05-04,Demo,S40,2,10,1,USD\n2026-06-04,Demo,S41,2,10,1,USD\n2026-07-04,Demo,S42,2,10,1,USD\n2026-08-04,Demo,S43,2,10,1,USD\n2026-09-04,Demo,S44,2,10,1,USD\n2026-10-04,Demo,S45,2,10,1,USD\n2026-11-04,Demo,S46,2,10,1,USD\n2026-12-04,Demo,S47,2,10,1,USD\n2026-01-05,Demo,S48,2,10,1,USD\n2026-02-05,Demo,S49,2,10,1,USD\n2026-03-05,Demo,S50,2,10,1,USD\n2026-04-05,Demo,S51,2,10,1,USD\n2026-05-05,Demo,S52,2,10,1,USD\n2026-06-05,Demo,S53,2,10,1,USD\n2026-07-05,Demo,S54,2,10,1,USD\n2026-08-05,Demo,S55,2,10,1,USD\n2026-09-05,Demo,S56,2,10,1,USD\n2026-10-05,Demo,S57,2,10,1,USD\n2026-11-05,Demo,S58,2,10,1,USD\n2026-12-05,Demo,S59,2,10,1,USD\n2026-01-06,Demo,S60,2,10,1,USD\n2026-02-06,Demo,S61,2,10,1,USD\n2026-03-06,Demo,S62,2,10,1,USD\n2026-04-06,Demo,S63,2,10,1,USD\n2026-05-06,Demo,S64,2,10,1,USD\n2026-06-06,Demo,S65,2,10,1,USD\n2026-07-06,Demo,S66,2,10,1,USD\n2026-08-06,Demo,S67,2,10,1,USD\n2026-09-06,Demo,S68,2,10,1,USD\n2026-10-06,Demo,S69,2,10,1,USD\n2026-11-06,Demo,S70,2,10,1,USD\n2026-12-06,Demo,S71,2,10,1,USD\n2026-01-07,Demo,S72,2,10,1,USD\n2026-02-07,Demo,S73,2,10,1,USD\n2026-03-07,Demo,S74,2,10,1,USD\n2026-04-07,Demo,S75,2,10,1,USD\n2026-05-07,Demo,S76,2,10,1,USD\n2026-06-07,Demo,S77,2,10,1,USD\n2026-07-07,Demo,S78,2,10,1,USD\n2026-08-07,Demo,S79,2,10,1,USD\n2026-09-07,Demo,S80,2,10,1,USD\n2026-10-07,Demo,S81,2,10,1,USD\n2026-11-07,Demo,S82,2,10,1,USD\n2026-12-07,Demo,S83,2,10,1,USD\n2026-01-08,Demo,S84,2,10,1,USD\n2026-02-08,Demo,S85,2,10,1,USD\n2026-03-08,Demo,S86,2,10,1,USD\n2026-04-08,Demo,S87,2,10,1,USD\n2026-05-08,Demo,S88,2,10,1,USD\n2026-06-08,Demo,S89,2,10,1,USD\n2026-07-08,Demo,S90,2,10,1,USD\n2026-08-08,Demo,S91,2,10,1,USD\n2026-09-08,Demo,S92,2,10,1,USD\n2026-10-08,Demo,S93,2,10,1,USD\n2026-11-08,Demo,S94,2,10,1,USD\n2026-12-08,Demo,S95,2,10,1,USD\n2026-01-09,Demo,S96,2,10,1,USD\n2026-02-09,Demo,S97,2,10,1,USD\n2026-03-09,Demo,S98,2,10,1,USD\n2026-04-09,Demo,S99,2,10,1,USD",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-01-01 | S0 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-01 | S1 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-01 | S2 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-01 | S3 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-01 | S4 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-01 | S5 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-01 | S6 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-01 | S7 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-01 | S8 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-01 | S9 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-01 | S10 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-01 | S11 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-02 | S12 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-02 | S13 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-02 | S14 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-02 | S15 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-02 | S16 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-02 | S17 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-02 | S18 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-02 | S19 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-02 | S20 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-02 | S21 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-02 | S22 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-02 | S23 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-03 | S24 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-03 | S25 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-03 | S26 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-03 | S27 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-03 | S28 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-03 | S29 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-03 | S30 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-03 | S31 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-03 | S32 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-03 | S33 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-03 | S34 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-03 | S35 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-04 | S36 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-04 | S37 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-04 | S38 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-04-04 | S39 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-05-04 | S40 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-06-04 | S41 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-07-04 | S42 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-08-04 | S43 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-09-04 | S44 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-10-04 | S45 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-11-04 | S46 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-12-04 | S47 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-01-05 | S48 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-02-05 | S49 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\n2026-03-05 | S50 | 2 | 10.00 | 1.00 | 0.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "random 0",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n0.00,Demo,B,0,-5,abc,usd",
+  "expect": {
+   "en": "Sales table, row 2: write the date as 2026-01-31.",
+   "zh": "销售表第 2 行：日期请写成 2026-01-31。"
+  }
+ },
+ {
+  "name": "random 1",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,999,100.1",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 2",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,C17,x,1,234.50,0.00,usd",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 3",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-15;Demo;B;5;;0;USD\n2026-12-15;Demo;A;5;999;abc;EUR\n2026-12-16;Demo;A;20;$3;1;usd\n2026-12-16;Demo;B;20;10;abc;usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 4",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,20,999,12345678901234,EUR\n2026-12-15,Demo,A,1,1.234,2,000,usd",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,1,23,EUR",
+  "zh": true,
+  "expect": {
+   "en": "Cost table, row 2: the number of cells does not match the header.",
+   "zh": "成本表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 5",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,B,0,12345678901234,100.1,0.00\n2026-12-14,Demo,A,0,1.234,12.34,usd\n2026-12-14,Demo,B,1,$3,-5,EUR\n2026-12-15,Demo,A,20,10,0.00,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-16,Demo,A,1,234.50,USD\n2026-12-15,Demo,A,$3,usd",
+  "zh": true,
+  "expect": {
+   "en": "Cost table, row 2: the number of cells does not match the header.",
+   "zh": "成本表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 6",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-16\tDemo\tC17\tx\t\t100.1\tUSD\n2026-12-15\tDemo\tC17\t5\t\t0\tUSD",
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "random 7",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-14\tDemo\tA\t1\t1,234.50\t$3\tusd\n2026-12-15\tOther\tC17\tx\t\t999\tEUR\n2026-12-16\tDemo\tA\tx\t$3\t10\tusd\n2026-12-14\t小店\tB\t20\t1\t1,23\tusd",
+  "expect": {
+   "en": "One run covers one shop. Split the sales table.",
+   "zh": "一次运行只处理一个店铺，请拆分销售表。"
+  }
+ },
+ {
+  "name": "random 8",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-14\tDemo\tB\tx\t1,23\t0\tEUR\n2026-12-16\tDemo\tB\t1\t0\t1,23\tusd\n2026-12-15\tDemo\tA\t0\t12.34\t12345678901234",
+  "expect": {
+   "en": "Sales table, row 4: the number of cells does not match the header.",
+   "zh": "销售表第 4 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 9",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\r\n2026-12-14\tDemo\tB\t1\t\t0.5\tUSD\r\n2026-12-14\tDemo\tB\t1\t0.5\t100.1\tEUR",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 10",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,C17,2.5,,12.34,EUR\n2026-12-15,Demo,A,20,1,23,12.34\n2026-12-16,Demo,A,5,1,234.50,999,usd",
+  "expect": {
+   "en": "Sales table, row 3: use a currency such as USD.",
+   "zh": "销售表第 3 行：币种请写成 USD 这样的代码。"
+  }
+ },
+ {
+  "name": "random 11",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\r\n2026-12-14\tOther\tB\t1\t1\t1,234.50\tusd",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Other\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-14 | B | 1 | 1.00 | 1234.50 | 1234.50 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "random 12",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,C17,5,999,0,usd\n2026-12-16,Demo,B,0,2,000,12.34,usd\n2026-12-15,Demo,B,1,$3,1,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,A,10,usd\n2026-12-15,Demo,A,1.234,usd\n2026-12-14,Demo,C17,abc,EUR",
+  "expect": {
+   "en": "Cost table, row 3: cost is not a valid amount.",
+   "zh": "成本表第 3 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 13",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-16,Demo,C17,1,1,-5,usd\r\n2026-12-16,Demo,A,x,12.34,,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,A,0.5,EUR\n2026-12-14,Demo,B,1000,USD",
+  "expect": {
+   "en": "Sales table, row 2: ads is not a valid amount.",
+   "zh": "销售表第 2 行：「广告费」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 14",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,C17,20,1,23,0.00\n2026-12-15,Demo,A,1,,999,USD\n2026-12-15,Demo,B,x,1,1,234.50,EUR",
+  "expect": {
+   "en": "Sales table, row 2: use a currency such as USD.",
+   "zh": "销售表第 2 行：币种请写成 USD 这样的代码。"
+  }
+ },
+ {
+  "name": "random 15",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,2026-12-16,C17,2.5,0.00,100.1,EUR\n2026-12-16,Demo,C17,1,0.00,999,usd\n2026-12-15,Demo,C17,20,10,,USD",
+  "expect": {
+   "en": "One run covers one shop. Split the sales table.",
+   "zh": "一次运行只处理一个店铺，请拆分销售表。"
+  }
+ },
+ {
+  "name": "random 16",
+  "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-14;Demo;A;20;2,000;abc;usd\r\n2026-12-14;Demo;C17;2.5;0;1,23;EUR\r\n2026-12-14;Demo;B;20;1;abc;EUR\r\n2026-12-14;Demo;A;0;12345678901234;2,000;2026-12-14",
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 17",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-16\tDemo\tA\t2.5\t12.34\t1.234\tusd\n2026-12-14\tDemo\tA\t2.5\t1,23\t12345678901234\tEUR\n2026-12-14\tDemo\tC17\t20\t$3\t1000",
+  "costs": "date,shop,sku,cost,currency\n2026-12-16,Demo,C17,0.00,EUR\n2026-12-14,Demo,B,1,234.50,usd\n2026-12-16,Demo,A,1.234,EUR",
+  "expect": {
+   "en": "Cost table, row 3: the number of cells does not match the header.",
+   "zh": "成本表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 18",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Demo,C17,x,1000,100.1,USD\r\n2026-12-15,Demo,A,x,12345678901234,1,USD\r\n2026-12-15,Demo,C17,5,-5,12.34,EUR",
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "random 19",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-15;Demo;C17;20;0.5;1,234.50;EUR\n2026-12-15;Other;B;2.5;12345678901234;999;USD\n2026-12-14;Demo;C17;2.5;0.5;0.00;usd",
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 20",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,B,20,-5,1,EUR\n2026-12-15,Demo,B,0,12345678901234,1,usd",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,B,100.1,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 21",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-14,Demo,C17,x,0,0.5,usd\r\n2026-12-16,Demo,C17,20,0.00,-5,USD\r\n2026-12-16,Demo,C17,1,999,999,usd\r\n2026-12-15,Demo,A,0,abc,100.1,usd",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,A,,USD\n2026-12-14,Demo,B,0.00,usd",
+  "zh": true,
+  "expect": {
+   "en": "Cost table, row 2: cost is not a valid amount.",
+   "zh": "成本表第 2 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 22",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-16;Demo;C17;0;2026-12-15;2,000;usd\n2026-12-14;Demo;B;1;12.34;10;C17\n2026-12-16;Demo;C17;1;999;1;usd",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,B,0.00,USD",
+  "zh": true,
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 23",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,C17,x,100.1,1,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,C17,1,EUR",
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "random 24",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,20,1,23,,usd\n2026-12-15,Demo,B,2.5,1,23,0.5,EUR",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 25",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-14,Demo,B,5,0.5,100.1,USD\r\n2026-12-16,Demo,C17,0,$3,1000,EUR",
+  "expect": {
+   "en": "Sales table, row 3: sales is not a valid amount.",
+   "zh": "销售表第 3 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 26",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-14,Demo,A,2.5,-5,2,000,USD\r\n2026-12-15,Demo,C17,5,1,234.50,12345678901234,USD",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 27",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-16,Demo,A,5,1,234.50,$3,usd",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 28",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-16,Demo,A,5,1,999,usd\r\n2026-12-15,Demo,C17,0,1,$3,EUR",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 3: ads is not a valid amount.",
+   "zh": "销售表第 3 行：「广告费」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 29",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,B,0,,12.34,EUR\n2026-12-14,Demo,C17,\"x,0,0.5\n2026-12-14,12.34,A,0,1,23,1,23,EUR",
+  "zh": true,
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 30",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-15\tDemo\tC17\t20\t999\t999\tEUR",
+  "costs": "date,shop,sku,cost,currency",
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 31",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-14,Demo,A,1,999,-5,USD\r\n2026-12-16,小店,B,5,0.00,12345678901234,usd",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,1000,USD\n2026-12-16,Demo,A,10,USD\n2026-12-16,Demo,B,0.00,USD",
+  "expect": {
+   "en": "One run covers one shop. Split the sales table.",
+   "zh": "一次运行只处理一个店铺，请拆分销售表。"
+  }
+ },
+ {
+  "name": "random 32",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-14,Demo,1000,x,1,234.50,12345678901234\r\n2026-12-15,Demo,B,2.5,999,-5,USD\r\n2026-12-15,Demo,B,1,1,234.50,,usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: use a currency such as USD.",
+   "zh": "销售表第 2 行：币种请写成 USD 这样的代码。"
+  }
+ },
+ {
+  "name": "random 33",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-14\tDemo\tC17\t5\tabc\t999\tusd\n2026-12-15\tDemo\tB\t0\t10\t1.234",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 34",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,A,0,2,000,abc,usd\n2026-12-14,Demo,A,x,10,$3,USD\n2026-12-15,Demo,A,2.5,1,234.50,$3,EUR\n2026-12-14,Demo,C17,20,1.234,10,EUR",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 35",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\r\n0.5\tDemo\tB\tx\t999\t-5\tUSD\r\n2026-12-14\tDemo\tC17\t1\t12345678901234\t\tusd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: write the date as 2026-01-31.",
+   "zh": "销售表第 2 行：日期请写成 2026-01-31。"
+  }
+ },
+ {
+  "name": "random 36",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,A,0,12345678901234,0,USD\n2026-12-14,Demo,B,1,999,1,usd\n2026-12-15,Demo,A,1,1,23,0.5,2026-12-15",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,B,1000,USD\n2026-12-16,Demo,B,0,usd",
+  "expect": {
+   "en": "Sales table, row 4: the number of cells does not match the header.",
+   "zh": "销售表第 4 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 37",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,B,\"20,1,23,$3,USD\n2026-12-16,Demo,B,20,-5,1.234,EUR\n2026-12-15,Demo,A,0,12345678901234,1.234,usd",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 38",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,B,0,999,0.00,usd\n2026-12-16,Demo,A,20,1,100.1,USD\n2026-12-14,Demo,B,0,1.234,12345678901234,EUR\n2026-12-14,Demo,B,2.5,0.5,2,000,usd",
+  "expect": {
+   "en": "Sales table, row 5: the number of cells does not match the header.",
+   "zh": "销售表第 5 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 39",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,C17,x,$3,0.5,usd\n2026-12-15,Demo,B,x,1000,12345678901234,usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "random 40",
+  "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-15;Demo;A;20;0.00;0.00;usd\r\n2026-12-14;Demo;C17;20;0;-5;EUR\r\n2026-12-16;Demo;C17;\"20;1.234;2,000;USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,A,abc,EUR\n2026-12-16,Demo,C17,10,USD\n2026-12-16,Demo,B,1,234.50,usd",
+  "expect": {
+   "en": "Cost table, row 4: the number of cells does not match the header.",
+   "zh": "成本表第 4 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 41",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-14,Demo,B,x,2,000,999,EUR\r\n2026-12-15,Demo,C17,1,1,999,USD\r\n2026-12-15,100.1,A,2.5,-5,2,000,usd\r\n2026-12-14,Demo,A,0,1,12345678901234,usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 42",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,A,1,0.00,1,usd",
+  "expect": {
+   "text": "[commerce.daily.v1]\nCalculated by Canvas. Quote these figures as they are. Do not recalculate them or fill in unknown values.\nShop: Demo\nDate | SKU | Orders | Sales | Ads | Ads per order | Cost | Contribution | Currency | Gap\n2026-12-16 | A | 1 | 0.00 | 1.00 | 1.00 | unknown | unknown | USD | cost missing\nContribution = sales − ads − cost"
+  }
+ },
+ {
+  "name": "random 43",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Demo,A,0,1,234.50,0.00,usd\r\n2026-12-15,Demo,C17,2.5,0,0.00,usd\r\n2026-12-14,Demo,B,2.5,12.34,-5,EUR",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 44",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-16;Demo;A;x;1,23;2,000;EUR\n2026-12-15;Demo;C17;1;$3;100.1;EUR",
+  "zh": true,
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 45",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,A,1,1.234,12345678901234,usd\n2026-12-14,Demo,C17,0,C17,12.34,usd\n2026-12-16,Demo,C17,2.5,,12.34,2026-13-01",
+  "costs": "date,shop,sku,cost,currency\n2026-12-16,Demo,B,12.34,usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 4: use a currency such as USD.",
+   "zh": "销售表第 4 行：币种请写成 USD 这样的代码。"
+  }
+ },
+ {
+  "name": "random 46",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-14;Demo;12345678901234;\"x;100.1;999\n2026-12-15;Demo;B;x;0.00;999;USD\n2026-12-15;Demo;C17;1;12.34;1,234.50;USD\n2026-12-15;Demo;A;5;abc;1,23;EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,A,-5,EUR",
+  "expect": {
+   "en": "Cost table, row 2: cost is not a valid amount.",
+   "zh": "成本表第 2 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 47",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-14,Demo,B,20,1,23,1,EUR",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 48",
+  "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-14;Demo;B;1;12.34;0.00;USD",
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 49",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,A,5,2,000,1,USD\n2026-12-14,Demo,A,2.5,100.1,1.234,USD\n2026-12-16,Demo,A,5,0,0,EUR",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 50",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-16,Other,B,C17,0.00,100.1\r\n2026-12-15,Demo,C17,0,abc,abc,EUR\r\n2026-12-14,Demo,B,1,2,000,abc,EUR\r\n2026-12-16,-x,B,5,100.1,0,USD",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 51",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Demo,A,0,,,USD\r\n2026-12-14,Demo,B,x,12345678901234,1,23\r\n2026-12-15,Demo,B,5,0,abc,EUR",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 3: use a currency such as USD.",
+   "zh": "销售表第 3 行：币种请写成 USD 这样的代码。"
+  }
+ },
+ {
+  "name": "random 52",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,0,999,1.234\n2026-12-14,Demo,C17,20,12345678901234,1.234,EUR\n2026-12-15,Demo,A,1,2,000,1,A B\n2026-12-15,Demo,C17,\"1,0.00,10,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,A,10,USD",
+  "zh": true,
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 53",
+  "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-15;Demo;C17;x;12345678901234;1.234;EUR\r\n2026-12-15;Demo;B;1,23;0;12.34;EUR",
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 54",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,C17,1,abc,12345678901234,usd\n2026-12-14,Demo,A,5,12345678901234,1,23\n,Demo,A,1,1,23,1.234,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,B,0,EUR\n2026-12-15,Demo,A,abc,EUR",
+  "expect": {
+   "en": "Cost table, row 3: cost is not a valid amount.",
+   "zh": "成本表第 3 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 55",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\r\n2026-12-15\tDemo\tB\t5\t2,000\t100.1\tusd\r\n2026-12-15\tDemo\tC17\t0\t2,000\t$3\tUSD\r\n2026-12-16\tDemo\tB\t2.5\t1,234.50\tabc\tusd\r\n2026-12-16\tDemo\tA\t1\t12.34\tabc\tUSD",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 3: ads is not a valid amount.",
+   "zh": "销售表第 3 行：「广告费」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 56",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-14;Demo;A;20;1.234;100.1;USD",
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 57",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,B,1,100.1,1000,usd\n2026-12-16,Demo,C17,x,2,000,-5,EUR\n2026-12-14,Demo,C17,\"1,1000,0.00,usd",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 58",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Demo,A,x,100.1,0,usd\r\n2026-12-15,Demo,B,5,1.234,1.234,USD",
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "random 59",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,B,1,0.00,1.234,USD\n2026-12-16,Demo,B,20,1000,10,EUR\n2026-12-14,Demo,A,5,abc,0.00,usd",
+  "expect": {
+   "en": "Sales table, row 2: ads is not a valid amount.",
+   "zh": "销售表第 2 行：「广告费」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 60",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,C17,20,2,000,10,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,B,10,usd\n2026-12-14,Demo,B,1000,usd\n2026-12-16,Demo,C17,abc,EUR",
+  "expect": {
+   "en": "Cost table, row 4: cost is not a valid amount.",
+   "zh": "成本表第 4 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 61",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,B,1,0.00,1,23,USD\n2026-12-16,Demo,C17,1,12345678901234,1.234,EUR\n2026-12-16,Demo,A,5,$3,0,usd\n2026-12-15,Demo,A,1,0,1.234,usd",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 62",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,0,100.1,1,USD\n2026-12-16,Demo,A,1,999,1,234.50,EUR\n2026-12-15,Demo,C17,5,10,,EUR\n2026-12-15,Demo,C17,x,0.5,100.1,EUR",
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 63",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,US,B,5,-5,-5,USD\n2026-12-16,Demo,C17,5,0,1,EUR",
+  "costs": "date,shop,sku,cost,currency",
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 64",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-14\tDemo\tA\tx\t0.00\t0.00\tUSD\n2026-12-15\t小店\tA\t5\t12.34\t999\tusd\n2026-12-14\tDemo\tC17\t5\tabc\t12345678901234\tEUR\n2026-12-16\tOther\tC17\t20\t0.00\t0.5\tUSD",
+  "expect": {
+   "en": "One run covers one shop. Split the sales table.",
+   "zh": "一次运行只处理一个店铺，请拆分销售表。"
+  }
+ },
+ {
+  "name": "random 65",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Demo,C17,0,2,000,2,000,USD\r\n2026-12-16,Demo,B,5,$3,1000,usd\r\n2026-12-14,Demo,A,0,abc,1000,EUR",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 66",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Other,C17,\"1,-5,0.5,EUR\n2026-12-15,Demo,C17,x,100.1,abc,usd\n2026-12-14,Other,2026-12-14,1,0,2,000,USD",
+  "costs": "date,shop,sku,cost,currency",
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 67",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,C17,2.5,1,23,12345678901234,usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 68",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,1,1000,1.234,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-16,Demo,B,0,USD\n2026-12-14,Demo,B,1,EUR",
+  "expect": {
+   "en": "Sales table, row 2: ads is not a valid amount.",
+   "zh": "销售表第 2 行：「广告费」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 69",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-14;Demo;A;1;999;12.34;EUR",
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 70",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\r\n2026-12-14\tDemo\tB\t5\t1\t12345678901234\tusd\r\n2026-12-14\tDemo\tB\tx\t$3\tabc\r\n2026-12-16\tDemo\tA\t1\t100.1\t-5\tusd",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,1.234,usd",
+  "expect": {
+   "en": "Cost table, row 2: cost is not a valid amount.",
+   "zh": "成本表第 2 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 71",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-15;Demo;C17;x;2,000;abc;USD\n2026-12-15;Demo;B;0;$3;0;usd\n2026-12-16;Demo;C17;5;1;2,000;USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,C17,1.234,USD\n2026-12-16,Demo,C17,0.5,USD",
+  "expect": {
+   "en": "Cost table, row 2: cost is not a valid amount.",
+   "zh": "成本表第 2 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 72",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-16\tDemo\tB\t0\t1,23\t100.1\n2026-12-15\tDemo\tC17\tx\t999\t1.234\tEUR",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 73",
+  "sales": "date;shop;sku;orders;sales;ads;currency\r\n2026-12-16;Demo;A;5;0.5;abc\r\n2026-12-14;Demo;A;1;1000;2,000;EUR\r\n2026-12-14;Demo;C17;1;-5;;usd\r\n2026-12-14;Demo;C17;20;10;;USD",
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 74",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,C17,\"0,1.234,1000,EUR\n2026-12-15,Demo,A,x,abc,1,23,USD",
+  "zh": true,
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 75",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,小店,B,5,10,0.00,EUR\n2026-12-14,2,000,A,1,0,1,23,EUR\n2026-12-16,Demo,B,5,12345678901234,999,usd",
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 76",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-16,Demo,A,2.5,1,234.50,,USD\r\n2026-12-16,Demo,B,x,-5,999,usd\r\n2026-12-16,Demo,A,2.5,abc,2,000,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,C17,0,EUR\n2026-12-14,Demo,A,999,USD\n2026-12-14,Demo,C17,abc,usd",
+  "expect": {
+   "en": "Cost table, row 4: cost is not a valid amount.",
+   "zh": "成本表第 4 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 77",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,B,20,0.5,0,EUR\n2026-12-15,Demo,C17,0,2,000,0,USD\n2026-12-14,Demo,A,20,0.00,1,23,USD\n2026-12-14,Demo,B,2.5,$3,12345678901234,USD",
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 78",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,B,20,10,100.1",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 79",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,A,5,0.00,$3,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,B,1.234,usd",
+  "expect": {
+   "en": "Cost table, row 2: cost is not a valid amount.",
+   "zh": "成本表第 2 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 80",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,B,2.5,10,abc\n2026-12-14,Demo,C17,1,12.34,0.00,USD\n2026-12-14,Demo,C17,x,0.5,1,USD\n2026-12-15,Demo,C17,5,,999,usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 81",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,C17,2.5,999,1,23,EUR\n2026-12-16,Demo,A,2.5,,10,EUR\n2026-12-15,Demo,B,1,2,000,1,234.50,usd",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 82",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,B,5,$3,-5,EUR\n2026-12-14,Demo,C17,1,1.234,abc,usd",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 83",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-16,Demo,C17,\"1,12345678901234,0,usd\r\n2026-12-16,Demo,B,20,12345678901234,abc,usd\r\n2026-12-15,Demo,B,5,1,23,1000,usd",
+  "costs": "date,shop,sku,cost,currency",
+  "zh": true,
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 84",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,B,x,0,2,000,EUR",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 85",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-02-29\tDemo\tC17\t20\t\t2,000\tUSD",
+  "costs": "date,shop,sku,cost,currency",
+  "expect": {
+   "en": "Cost table: use a header row and at least one data row.",
+   "zh": "成本表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 86",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-15\tDemo\tB\tx\t999\t12.34\tEUR\n2026-12-15\tDemo\tA\t20\t0\t\tEUR\n2026-12-16\tDemo\tA\tx\t1\t0\tEUR\n2026-12-15\tDemo\tA\t20\t100.1\t12.34\tusd",
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "random 87",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Demo,B,1,$3,999,EUR\r\n2026-12-15,Demo,A,0,1,234.50,0.00,0.5",
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 88",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-14,Demo,C17,20,1,234.50,100.1,USD",
+  "expect": {
+   "en": "Sales table, row 2: the number of cells does not match the header.",
+   "zh": "销售表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 89",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,B,x,1.234,0.5,usd\n2026-12-14,小店,C17,2.5,10,1\n2026-12-16,Demo,C17,2.5,$3,10,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,-5,usd\n2026-12-16,Demo,C17,0.00,usd\n2026-12-15,Demo,C17,999,USD",
+  "expect": {
+   "en": "Cost table, row 2: cost is not a valid amount.",
+   "zh": "成本表第 2 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 90",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-15\tDemo\tA\t2.5\t0.5\t1.234\tEUR",
+  "expect": {
+   "en": "Sales table, row 2: orders must be a whole number.",
+   "zh": "销售表第 2 行：订单数必须是整数。"
+  }
+ },
+ {
+  "name": "random 91",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,B,1,12345678901234,10,USD\n2026-12-16,Demo,C17,20,0.5,",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,A,1,usd\n2026-12-15,Demo,A,1000,usd",
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 92",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,C17,0,1,234.50,10,usd\n2026-12-15,Demo,C17,20,0.00,999,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,C17,999,USD\n2026-12-16,Demo,A,,USD\n2026-12-16,Demo,B,999,usd",
+  "expect": {
+   "en": "Cost table, row 3: cost is not a valid amount.",
+   "zh": "成本表第 3 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 93",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,1,234.50,0,12345678901234,999,EUR\n2026-12-14,Demo,A,5,999,1.234,usd\n2026-12-16,Demo,B,0,1000,abc,usd\n2026-12-14,-5,C17,1,1000,100.1,usd",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,B,1.234,EUR",
+  "expect": {
+   "en": "Cost table, row 2: cost is not a valid amount.",
+   "zh": "成本表第 2 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 94",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-15,Other,A,1,12.34,1.234,USD\r\n2026-12-15,Demo,C17,x,1,234.50,1000,usd\r\n2026-12-15,Demo,C17,1,,12345678901234,usd",
+  "costs": "date,shop,sku,cost,currency\n2026-12-16,Demo,B,10,usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 95",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-14\tDemo\tC17\t2.5\t100.1\t2,000\tusd\n2026-12-14\tDemo\tA\t1\t1,234.50\t1\t\n2026-12-16\tDemo\tA\t2.5\t0.00\t1000\tusd\n2026-12-15\tDemo\tA\t5\t1,23\t1,23\tusd",
+  "expect": {
+   "en": "Sales table, row 3: use a currency such as USD.",
+   "zh": "销售表第 3 行：币种请写成 USD 这样的代码。"
+  }
+ },
+ {
+  "name": "random 96",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,C17,0,1,234.50,12345678901234,",
+  "costs": "date,shop,sku,cost,currency\n2026-12-15,Demo,C17,0.5,EUR\n2026-12-15,Demo,A,,usd",
+  "zh": true,
+  "expect": {
+   "en": "Cost table, row 3: cost is not a valid amount.",
+   "zh": "成本表第 3 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 97",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,A,5,0,$3,EUR",
+  "expect": {
+   "en": "Sales table, row 2: ads is not a valid amount.",
+   "zh": "销售表第 2 行：「广告费」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 98",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,A,5,1,23,100.1,usd\n2026-12-16,Demo,A,\"x,1.234,10,EUR\n2026-12-16,Demo,C17,2.5,1.234,,usd",
+  "expect": {
+   "en": "Sales table: use a header row and at least one data row.",
+   "zh": "销售表：需要一行表头和至少一行数据。"
+  }
+ },
+ {
+  "name": "random 99",
+  "sales": "date;shop;sku;orders;sales;ads;currency\r\n;Demo;A;5;999;$3;EUR\r\n2026-12-16;Demo;A;0;1;10;usd\r\n2026-12-15;Demo;A;x;B;;EUR\r\n2026-12-16;Demo;B;0;1000;999;USD",
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 100",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-15\tDemo\tC17\t1\t1,23\t12345678901234\tUSD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 101",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-15;Demo;A;0;$3;2,000;usd\n2026-12-15;Demo;B;20;12.34;0.00;USD\n2026-12-16;Demo;A;1;2,000;999;usd",
+  "zh": true,
+  "expect": {
+   "en": "Sales table: add the column date.",
+   "zh": "销售表：缺少列「日期」。"
+  }
+ },
+ {
+  "name": "random 102",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,B,x,12.34,0.5,EUR\n2026-12-15,10,A,2.5,999,$3,EUR\n2026-12-14,Demo,B,x,12.34,0.00,USD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,A,1,234.50,EUR",
+  "expect": {
+   "en": "Cost table, row 2: the number of cells does not match the header.",
+   "zh": "成本表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 103",
+  "sales": "date,shop,sku,orders,sales,ads,currency\n2026-12-16,Demo,C17,20,1,23,12345678901234,EUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-16,Demo,A,2,000,usd",
+  "expect": {
+   "en": "Cost table, row 2: the number of cells does not match the header.",
+   "zh": "成本表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 104",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\r\n2026-12-14\tDemo\tB\tUSD\t1,23\t1,23\tEUR\r\n2026-12-15\tDemo\tA\t\"2.5\t2,000\t10\tEUR",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,B,2,000,USD\n2026-12-15,Demo,A,1000,EUR\n2026-12-15,Demo,C17,1.234,usd",
+  "expect": {
+   "en": "Cost table, row 2: the number of cells does not match the header.",
+   "zh": "成本表第 2 行：单元格数量与表头不一致。"
+  }
+ },
+ {
+  "name": "random 105",
+  "sales": "date;shop;sku;orders;sales;ads;currency\n2026-12-14;Demo;C17;x;0.5;1;usd\n2026-12-16;Demo;B;5;1000;12345678901234;USD\n2026-12-16;Demo;C17;0;999;0.5;2,000",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,B,0,EUR\n2026-12-15,Demo,A,,EUR",
+  "zh": true,
+  "expect": {
+   "en": "Cost table, row 3: cost is not a valid amount.",
+   "zh": "成本表第 3 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 106",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-16,Demo,B,1,$3,100.1,USD",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 107",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-15\tDemo\tB\t5\t0\t-5\t1.234\n2026-12-15\tDemo\tA\t2.5\t100.1\t0\n2026-12-15\tDemo\tC17\t2.5\t0\t12345678901234\tUSD",
+  "costs": "date,shop,sku,cost,currency\n2026-12-14,Demo,C17,100.1,USD\n2026-12-15,Demo,B,$3,usd\n2026-12-15,Demo,A,10,EUR",
+  "expect": {
+   "en": "Cost table, row 3: cost is not a valid amount.",
+   "zh": "成本表第 3 行：「总成本」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 108",
+  "sales": "date\tshop\tsku\torders\tsales\tads\tcurrency\n2026-12-14\tDemo\tA\t1\t1,23\t1,23\tusd",
+  "expect": {
+   "en": "Sales table, row 2: sales is not a valid amount.",
+   "zh": "销售表第 2 行：「销售额」不是有效金额。"
+  }
+ },
+ {
+  "name": "random 109",
+  "sales": "date,shop,sku,orders,sales,ads,currency\r\n2026-12-14,Demo,B,5,0,$3,EUR\r\n2026-12-16,Demo,B,x,12.34,999",
+  "zh": true,
+  "expect": {
+   "en": "Sales table, row 3: the number of cells does not match the header.",
+   "zh": "销售表第 3 行：单元格数量与表头不一致。"
+  }
+ }
+]

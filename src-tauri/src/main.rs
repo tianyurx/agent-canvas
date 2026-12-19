@@ -13,6 +13,7 @@ mod code_history;
 mod codex_import;
 mod codex_rpc;
 mod conductor_send;
+mod daily_report;
 mod copilot;
 mod desktop_instance;
 mod detail;

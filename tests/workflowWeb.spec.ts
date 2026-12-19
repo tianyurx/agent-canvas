@@ -29,13 +29,14 @@ for(const zh of [true,false])test(`a daily report run in a chat shows the figure
   const run=await client.call('canvas_workflow_run_here',{id:'shop-daily',language:zh?'zh-CN':'en',requestId:'d1',inputs:{
     sales:'date,shop,sku,orders,sales,ads,currency\n2026-12-15,Demo,A,25,1000,100,USD\n2026-12-15,Demo,B,20,1000,200,USD',
     costs:'date,shop,sku,cost,currency\n2026-12-15,Demo,A,950,USD'}})
-  // Nothing is calculated until the page is open.
-  expect(run.state).toBe('requested')
+  // The server calculates the figures when the run starts, so no page has to be open.
+  expect(run.state).toBe('running')
+  expect(run.figures).toContain('-50.00 | USD')
   await p.goto(run.page.url)
   const figures=studio(p).locator('.wf-run .wf-figures')
   await expect(figures).toContainText('-50.00 USD')
   await expect(figures).toContainText(zh?'缺少成本':'cost missing')
-  await expect.poll(async()=>(await client.call('canvas_workflow_status',{id:'shop-daily',runId:run.runId,receipt:run.receipt})).state).toBe('running')
+  expect((await client.call('canvas_workflow_status',{id:'shop-daily',runId:run.runId,receipt:run.receipt})).figures).toBe(run.figures)
   // A run without calculated figures shows no table.
   const plain=await client.call('canvas_workflow_run_here',{id:'release-check',requestId:'r1',inputs:{evidence:'Commit b92f. 30 rows in, 29 rows out.'}})
   await p.goto('about:blank');await p.goto(plain.page.url)
@@ -168,13 +169,16 @@ test('library, a run prepared on the page, chat edits on the graph and undo',asy
   expect((await client.call('canvas_workflow_get',{id:'super-dev'})).workflow.roles).toHaveLength(4)
 })
 
-test('Canvas calculates the figures before the chat starts',async({page:p})=>{
+test('the server calculates the figures before the chat starts, with no page open',async({page:p})=>{
   await language(p,false)
   const sales='date,shop,sku,orders,sales,ads,currency,cost\n2026-12-15,Shop A,SKU-1,20,1000,200,USD,400'
   const run=await client.call('canvas_workflow_run_here',{id:'shop-daily',requestId:'d1',inputs:{sales}})
-  expect(run.state).toBe('requested');expect(run.next).toEqual([])
-  await p.goto(run.page.url)
-  await expect.poll(async()=>(await client.call('canvas_workflow_status',{id:run.id,runId:run.runId,receipt:run.receipt})).todo.length).toBe(1)
+  expect(run.state).toBe('running');expect(run.next).toHaveLength(1)
+  expect(run.figures).toContain('| SKU-1 | 20 | 1000.00 | 200.00 | 10.00 | 400.00 | 400.00 | USD |')
+  // Another chat cannot read them, and a figures value in the request never replaces them.
+  const own=await client.call('canvas_workflow_run_here',{id:'shop-daily',requestId:'d2',inputs:{sales,figures:'[commerce.daily.v1]\nmine'}})
+  expect(own.figures).toBe(run.figures)
+  expect((await client.call('canvas_workflow_status',{id:run.id,runId:run.runId})).figures).toBeUndefined()
 })
 
 test('the local page refuses other sites, missing keys and commands outside its list',async({request,page:p})=>{
