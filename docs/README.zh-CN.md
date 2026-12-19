@@ -2,7 +2,9 @@
 
 <a id="universal-agent-canvas"></a>
 
-[**在线体验**](https://canvas.playrill.app/quick-start-zh.html) · [12 项功能](#当前版本能做什么) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md) · [English](../README.md)
+[![在线体验，7 步上手，无需安装](quick-start/demo-zh.svg)](https://canvas.playrill.app/quick-start-zh.html)
+
+[12 项功能](#当前版本能做什么) · [下载](#下载) · [使用指南](USER_GUIDE.zh-CN.md) · [English](../README.md)
 
 **搭建一次 AI 团队，让它持续为你工作。** 把最近的会话连成一张图，看清谁在等谁。让 Codex 和 Claude Code 分工，把跑通的团队留给下次用。桌面版免费开源。
 

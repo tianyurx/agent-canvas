@@ -4,7 +4,9 @@
 
 <a id="universal-agent-canvas"></a>
 
-[**Try the demo**](https://canvas.playrill.app/quick-start.html) · [12 features](#what-you-can-do) · [Download](#download) · [Guide](docs/USER_GUIDE.md) · [简体中文](docs/README.zh-CN.md)
+[![Try the demo — 7 steps, no install needed](docs/quick-start/demo.svg)](https://canvas.playrill.app/quick-start.html)
+
+[12 features](#what-you-can-do) · [Download](#download) · [Guide](docs/USER_GUIDE.md) · [简体中文](docs/README.zh-CN.md)
 
 **Build your AI team once. Reuse it everywhere.** Map recent chats, see who’s waiting on whom and pair Codex with Claude Code. Save the team for your next project. Free and open source.
 
