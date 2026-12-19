@@ -14,7 +14,7 @@ Use a local Codex or Claude Code client with terminal access. A browser-only cha
 
 Check for an existing server or plugin first. If a name points elsewhere, stop and explain. Do not rewrite other settings. Use only the approved client. Restart it or open a new chat if it cannot reload tools.
 
-**Apple silicon Mac** — use the plugin in [INSTALL](../INSTALL.md). It includes the MCP server configuration. Confirm the plugin is enabled, and check the resolved app. A separate development installation can take precedence. Do not register the server a second time. Optional hooks require their own review.
+**Apple silicon Mac** — use the plugin in [INSTALL](../INSTALL.md). This is the default for Claude Code and Codex. It includes the MCP server configuration. Confirm the plugin is enabled, and check the resolved app. A separate development installation can take precedence. Do not register the server a second time. Optional hooks require their own review.
 
 **Windows x64** — use the installed desktop executable directly. Check it against the selected entry’s executable_sha256 before registration. In PowerShell, choose *one* of the two client commands below.
 
@@ -49,7 +49,7 @@ Claude Code
 claude mcp add --scope user agent-canvas -- /usr/bin/universal-agent-canvas mcp
 ```
 
-Run registration commands as the user. Do not install the Mac plugin on Windows or Ubuntu. A direct MCP connection provides the workflow tools without Mac plugin hooks.
+Run registration commands as the user. Do not install the Mac plugin on Windows or Ubuntu. A direct MCP connection provides the workflow tools without Mac plugin hooks. On a Mac it is only the fallback, for a client where the plugin cannot be installed or enabled: follow [Fallback: add the MCP entry by hand](WORKFLOWS.md#fallback-add-the-mcp-entry-by-hand) and never keep both connections.
 
 ## 3. Prove the connection
 

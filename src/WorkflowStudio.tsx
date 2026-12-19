@@ -265,12 +265,17 @@ function Connect(){
   useEffect(()=>{void workflowStore.connection().then(set,()=>{})},[])
   return <section className="wf-connect">
     <h3>{l('Build workflows from Codex or Claude Code','在 Codex 或 Claude Code 里说出想法')}</h3>
-    <p>{l('Run one command in Terminal once, then start a new chat. Workflows and runs stay on this computer.',
-      '在终端里运行一次对应命令，然后新开一个聊天即可。工作流和运行记录都保存在这台电脑上。')}</p>
-    {mac&&<p className="wf-connect-note">{l('Installed the Agent Canvas plugin from the install guide? It already includes this connection, so skip these commands. Use one connection, not both.',
-      '已经按安装指南装了 Agent Canvas 插件？插件自带这个连接，下面的命令不用再运行。两种方式只用一种。')}</p>}
-    {path&&<><CopyLine label="Codex" text={(path.codex?quoted(path.codex):'codex')+' mcp add agent-canvas -- '+quoted(path.app)+' mcp'}/>
-      <CopyLine label="Claude Code" text={'claude mcp add --scope user agent-canvas -- '+quoted(path.app)+' mcp'}/></>}
+    {mac?<>
+      <p>{l('Install the Agent Canvas plugin once in Terminal, then start a new chat. It already includes the connection. Workflows and runs stay on this computer.',
+        '在终端里安装一次 Agent Canvas 插件，然后新开一个聊天即可。插件自带这个连接。工作流和运行记录都保存在这台电脑上。')}</p>
+      <CopyLine label="Codex" text={'codex plugin marketplace add tianyurx/agent-canvas\ncodex plugin add agent-canvas@agent-canvas'}/>
+      <CopyLine label="Claude Code" text={'claude plugin marketplace add tianyurx/agent-canvas\nclaude plugin install agent-canvas@agent-canvas'}/>
+      <p className="wf-connect-note">{l('Fallback, only if the plugin cannot be used: add the MCP entry by hand with the command below. Use one connection, not both. If the plugin is installed, skip these commands.',
+        '备用方式，仅在无法使用插件时：用下面的命令手动添加 MCP 条目。两种方式只用一种。已经装了插件的，下面的命令不用再运行。')}</p>
+    </>:<p>{l('Run one command in Terminal once, then start a new chat. Workflows and runs stay on this computer.',
+      '在终端里运行一次对应命令，然后新开一个聊天即可。工作流和运行记录都保存在这台电脑上。')}</p>}
+    {path&&<><CopyLine label={mac?l('Codex, manual MCP entry','Codex，手动 MCP 条目'):'Codex'} text={(path.codex?quoted(path.codex):'codex')+' mcp add agent-canvas -- '+quoted(path.app)+' mcp'}/>
+      <CopyLine label={mac?l('Claude Code, manual MCP entry','Claude Code，手动 MCP 条目'):'Claude Code'} text={'claude mcp add --scope user agent-canvas -- '+quoted(path.app)+' mcp'}/></>}
     <CopyLine label={l('Then say','然后这样说')} text={l(
       'Use Agent Canvas to build me a research workflow: read the papers I provide, challenge the evidence, then write a one page brief with open questions. Show me the plan first.',
       '用 Agent Canvas 帮我搭一个 research 工作流：先读我给的论文，再挑证据的毛病，最后写一页简报并列出待解决的问题。先给我看方案。')}/>
