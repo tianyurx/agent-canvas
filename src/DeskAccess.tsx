@@ -46,7 +46,7 @@ export function DeskAccess({ access, nodes, decide, revoke, refresh }: {
     {access.grants.map(grant => <div className="relay-row" key={grant.id} role="group" aria-label={l('Allowed read', '已允许的读取')}>
       <span className="relay-row-title"><Eye size={13} /> {l('Allowed to read', '已允许读取')}</span>
       <span>{l('Reader', '读取方')}: {label(grant.from)}</span>
-      <strong>{l('Wants to read', '想读取')}: {label(grant.to)}</strong>
+      <strong>{l('May read', '可读取')}: {label(grant.to)}</strong>
       <small>{l('Until', '有效至')} {deskTime(grant.until ?? grant.at, zh)}</small>
       <button type="button" className="toolbar-button" onClick={() => revoke(grant.id)}>{l('Revoke', '撤销')}</button>
     </div>)}
