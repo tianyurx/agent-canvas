@@ -73,7 +73,9 @@ test('a Remix build starts whatever else is installed',{skip},t=>{
 })
 
 test('an app older than the minimum is never started, and the message names the version and the download page',{skip},t=>{
-  for(const version of [before,`${major}.${minor-1}.0`,'0.42.20']){
+  // A release just under the minimum has the earlier tools and is refused like any older one.
+  const under=patch>0?[`${major}.${minor}.${patch-1}`,short]:[]
+  for(const version of [...under,before,`${major}.${minor-1}.0`,'0.42.20']){
     const old=run([['Agent Canvas',version]],t)
     assert.equal(old.code,1,version)
     assert.equal(old.out,'',version)

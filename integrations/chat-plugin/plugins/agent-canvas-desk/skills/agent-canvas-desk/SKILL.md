@@ -26,4 +26,4 @@ Write a short brief: the goal, what is done, what is open and the next action. A
 
 ## Needs
 
-Agent Canvas 0.44.0 or later. The start script refuses older releases and says which version is installed.
+Agent Canvas 0.44.1 or later. The start script refuses older releases and says which version is installed.

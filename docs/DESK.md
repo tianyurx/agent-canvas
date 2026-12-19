@@ -56,7 +56,7 @@ The app reads the Conductor database only on macOS. On Windows and Linux the des
 
 ## Install
 
-The desk tools need Agent Canvas 0.44.0 or later. Earlier releases do not have `mcp --desk`. The plugin's start script refuses an older app and names the installed version and the download page. The plugin is separate from the workflow plugin and can be used alone.
+The desk tools need Agent Canvas 0.44.1 or later. 0.44.0 has an earlier form of them without the reading limits described here, and releases before it do not have `mcp --desk`. The plugin's start script refuses an older app and names the installed version and the download page. The plugin is separate from the workflow plugin and can be used alone.
 
 **Codex**
 
@@ -142,7 +142,7 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 
 ## 安装
 
-desk 工具需要 Agent Canvas 0.44.0 或更高版本。更早的版本没有 `mcp --desk`。插件的启动脚本会拒绝旧版本，并说明已安装的版本和下载页面。这个插件与工作流插件相互独立，可以单独使用。
+desk 工具需要 Agent Canvas 0.44.1 或更高版本。0.44.0 里是较早的一版，没有这里说的读取限制；更早的版本没有 `mcp --desk`。插件的启动脚本会拒绝旧版本，并说明已安装的版本和下载页面。这个插件与工作流插件相互独立，可以单独使用。
 
 **Codex**
 
