@@ -65,14 +65,35 @@ pub struct CheckArgs {
     pub target: String,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DraftArgs {
+    /// The chat the work comes from.
+    pub source: String,
+    /// The chat that should receive it.
+    pub target: String,
+    /// The handoff text, up to 8,000 characters.
+    pub brief: String,
+    /// Optional, up to 500 characters.
+    #[serde(default)]
+    pub goal: Option<String>,
+    /// Optional, up to 500 characters.
+    #[serde(default)]
+    pub next_action: Option<String>,
+}
+
 pub(crate) struct Server {
     engine: Mutex<Engine>,
+    /// Where drafts are kept: the app's own data folder.
+    data: PathBuf,
 }
 
 impl Server {
-    pub(crate) fn new(engine: Engine) -> Self {
+    pub(crate) fn new(engine: Engine, data: PathBuf) -> Self {
         Self {
             engine: Mutex::new(engine),
+            data,
         }
     }
 }
@@ -452,6 +473,45 @@ impl Server {
     }
 
     #[tool(
+        description = "Save a handoff draft from a source chat to a target chat for the person to review in the Agent Canvas app. It only stores the text on this computer: nothing is sent, copied or opened, and the person finishes the handoff in the app. Use when the person asks to hand work to another chat.",
+        annotations(
+            title = "Draft a handoff",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    fn desk_handoff_draft(&self, Parameters(args): Parameters<DraftArgs>) -> CallToolResult {
+        reply((|| {
+            let mut engine = self.engine.lock().map_err(busy)?;
+            let view = view(&mut engine);
+            drop(engine);
+            // Only chats the app can hand off between are accepted.
+            for id in [&args.source, &args.target] {
+                if find(&view, id)?.route_revision.is_none() {
+                    return Err("A handoff draft needs open Conductor chats on both ends.".into());
+                }
+            }
+            let draft = crate::desk_drafts::add(
+                &self.data,
+                &args.source,
+                &args.target,
+                &args.brief,
+                args.goal.as_deref().unwrap_or(""),
+                args.next_action.as_deref().unwrap_or(""),
+                chrono::Utc::now().timestamp_millis(),
+            )?;
+            Ok(json!({
+                "saved": true,
+                "draftId": draft.id,
+                "pending": crate::desk_drafts::list(&self.data).len(),
+                "next": "The person opens Agent Canvas, chooses Handoffs, and reviews and sends the draft there. Nothing has been sent, copied or opened.",
+            }))
+        })())
+    }
+
+    #[tool(
         description = "List the local scheduled jobs the app finds: name, host, state, schedule rule and the next run when the source states it. No job bodies. Use when the person asks what is scheduled on this computer.",
         annotations(
             title = "List schedules",
@@ -597,18 +657,24 @@ pub(crate) fn isolated_engine(home: PathBuf) -> Engine {
 }
 
 /// Returns the process exit code. `args` follow the word `mcp`.
-pub(crate) fn serve(args: &[String]) -> i32 {
-    let engine = match args {
-        [desk] if desk == "--desk" => Engine::new(),
+pub(crate) fn serve(identifier: &str, args: &[String]) -> i32 {
+    let (engine, data) = match args {
+        [desk] if desk == "--desk" => (Engine::new(), crate::workflow_store::data_dir(identifier)),
         [desk, flag, path] | [flag, path, desk]
             if desk == "--desk" && flag == "--home" && PathBuf::from(path).is_absolute() =>
         {
-            isolated_engine(PathBuf::from(path))
+            let home = PathBuf::from(path);
+            let data = home.join("Library/Application Support").join(identifier);
+            (isolated_engine(home), Some(data))
         }
         _ => {
             eprintln!("Usage: universal-agent-canvas mcp --desk [--home ABSOLUTE_FOLDER]");
             return 2;
         }
+    };
+    let Some(data) = data else {
+        eprintln!("Cannot locate the Canvas data folder.");
+        return 1;
     };
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -617,7 +683,7 @@ pub(crate) fn serve(args: &[String]) -> i32 {
         return 1;
     };
     runtime.block_on(async {
-        match Server::new(engine).serve(rmcp::transport::stdio()).await {
+        match Server::new(engine, data).serve(rmcp::transport::stdio()).await {
             Ok(service) => i32::from(service.waiting().await.is_err()),
             Err(_) => {
                 eprintln!("The MCP client closed the connection during setup.");
@@ -653,7 +719,7 @@ mod tests {
             fs::write(path, text).unwrap();
         }
         fn server(&self) -> Server {
-            Server::new(isolated_engine(self.0.clone()))
+            Server::new(isolated_engine(self.0.clone()), self.0.join("data"))
         }
     }
     impl Drop for Home {
@@ -739,12 +805,13 @@ mod tests {
         let names: Vec<_> = tools.iter().map(|t| t.name.to_string()).collect();
         assert_eq!(
             names.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>(),
-            ["desk_chat_read", "desk_chats", "desk_handoff_check", "desk_schedules", "desk_usage"].into()
+            ["desk_chat_read", "desk_chats", "desk_handoff_check", "desk_handoff_draft", "desk_schedules", "desk_usage"].into()
         );
         for tool in &tools {
             let a = tool.annotations.as_ref().expect("annotations");
             assert!(a.title.is_some(), "{}", tool.name);
-            assert_eq!(a.read_only_hint, Some(true), "{}", tool.name);
+            // Only the draft tool writes, and it writes only its own pending drafts.
+            assert_eq!(a.read_only_hint, Some(tool.name != "desk_handoff_draft"), "{}", tool.name);
             assert_eq!(a.destructive_hint, Some(false), "{}", tool.name);
             assert_eq!(a.idempotent_hint, Some(true), "{}", tool.name);
             assert_eq!(a.open_world_hint, Some(false), "{}", tool.name);
@@ -901,6 +968,41 @@ mod tests {
         let input = out["sum"]["input"].as_u64().unwrap();
         assert!(input > 0 && input <= 4000 && input % 100 == 0, "{input}");
         assert!(out["sum"]["output"].as_u64().unwrap() > 0);
+    }
+
+    #[test]
+    fn a_draft_is_saved_for_the_person_and_nothing_else_happens() {
+        let home = fixture();
+        let server = home.server();
+        let ask = |source: &str, target: &str, brief: &str| {
+            server.desk_handoff_draft(Parameters(DraftArgs {
+                source: source.into(),
+                target: target.into(),
+                brief: brief.into(),
+                goal: Some("Ship it".into()),
+                next_action: None,
+            }))
+        };
+        let saved = data(ask(&format!("s:{FIRST}"), &format!("s:{SECOND}"), "Continue the release notes."));
+        assert_eq!((saved["saved"].as_bool(), saved["pending"].as_u64()), (Some(true), Some(1)));
+        assert!(saved["next"].as_str().unwrap().contains("Nothing has been sent"));
+        let kept = crate::desk_drafts::list(&home.0.join("data"));
+        assert_eq!((kept.len(), kept[0].goal.as_str()), (1, "Ship it"));
+        // The same draft again does not pile up, and bad requests save nothing.
+        data(ask(&format!("s:{FIRST}"), &format!("s:{SECOND}"), "Continue the release notes."));
+        assert_eq!(crate::desk_drafts::list(&home.0.join("data")).len(), 1);
+        for (source, target, brief) in [
+            (format!("s:{FIRST}"), format!("s:{FIRST}"), "text"),
+            (format!("s:{FIRST}"), "s:none".to_string(), "text"),
+            (format!("l:claude:{LOG}"), format!("s:{SECOND}"), "text"),
+            (format!("s:{FIRST}"), format!("s:{SECOND}"), ""),
+            (format!("s:{FIRST}"), format!("s:{SECOND}"), &"x".repeat(8_001)),
+        ] {
+            assert_eq!(ask(&source, &target, brief).is_error, Some(true), "{target}");
+        }
+        assert_eq!(crate::desk_drafts::list(&home.0.join("data")).len(), 1);
+        // Both chats are untouched: no event was added to either.
+        assert_eq!(chats(&server, None, None)["total"], 3);
     }
 
     #[test]

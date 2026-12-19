@@ -16,6 +16,7 @@ mod conductor_send;
 mod daily_report;
 mod name_letters;
 mod copilot;
+mod desk_drafts;
 mod desk_mcp;
 mod desktop_instance;
 mod detail;
@@ -771,7 +772,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "mcp") {
         if args.iter().any(|a| a == "--desk") {
-            std::process::exit(desk_mcp::serve(&args[1..]));
+            std::process::exit(desk_mcp::serve(&context().config().identifier, &args[1..]));
         }
         std::process::exit(workflow_mcp::serve(context(), &args[1..]));
     }
@@ -922,6 +923,8 @@ fn main() {
         .manage(Arc::new(Mutex::new(Engine::new())))
         .invoke_handler(tauri::generate_handler![
             playbook_background::set_playbook_background,
+            desk_drafts::desk_drafts,
+            desk_drafts::desk_draft_clear,
             forge::forge_accounts,
             forge::forge_repos,
             forge::forge_read,
