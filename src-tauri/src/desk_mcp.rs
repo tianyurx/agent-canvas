@@ -131,6 +131,20 @@ fn clip(text: &str, max: usize) -> String {
 }
 
 /// Insert only values that carry something, so results stay small.
+/// The app words some notes for its own window ("use the filter", "refresh"). A chat has no such controls,
+/// so those sentences are dropped and the fact is kept.
+fn plain_note(note: &str) -> String {
+    let kept: Vec<&str> = note
+        .split_inclusive(". ")
+        .map(str::trim)
+        .filter(|sentence| {
+            let lower = sentence.to_lowercase();
+            !["filter", "refresh", "managed agent"].iter().any(|word| lower.contains(word))
+        })
+        .collect();
+    if kept.is_empty() { note.to_string() } else { kept.join(" ") }
+}
+
 /// The session ids the host gave this process, so a chat can find itself in the list.
 fn own_sessions() -> Vec<String> {
     ["CONDUCTOR_SESSION_ID", "CLAUDE_CODE_SESSION_ID"]
@@ -378,7 +392,7 @@ impl Server {
             put(&mut out, "chats", chats);
             put(&mut out, "relations", relations);
             out.insert("total".into(), found.len().into());
-            put(&mut out, "warning", view.warning);
+            put(&mut out, "warning", view.warning.as_deref().map(plain_note));
             Ok(Value::Object(out))
         })())
     }
@@ -465,7 +479,7 @@ impl Server {
                 "targetRevision": revision(&args.target)?,
             }))
             .map_err(|_| "Invalid chats.".to_string())?;
-            let report = crate::preflight::check(&engine, &request)?;
+            let report = crate::preflight::check(&engine, &request).map_err(|e| plain_note(&e))?;
             drop(engine);
             let report = serde_json::to_value(report).map_err(|_| "Check failed.".to_string())?;
             let rows = report["rows"].as_array().cloned().unwrap_or_default();
@@ -859,6 +873,9 @@ mod tests {
         let here: Vec<&Value> = marked["chats"].as_array().unwrap().iter().filter(|r| r["here"] == true).collect();
         assert_eq!(here.len(), 1);
         assert_eq!(here[0]["id"], format!("s:{FIRST}"));
+        assert_eq!(plain_note("Conductor unavailable. Use the standalone filter or create a managed agent."), "Conductor unavailable.");
+        assert_eq!(plain_note("This route changed or its workspace is unavailable. Refresh and check the destination again."), "This route changed or its workspace is unavailable.");
+        assert_eq!(plain_note("Refresh first."), "Refresh first.");
         assert!(is_here("abc", &["abc".to_string()]) && !is_here("s:abcd", &["abc".to_string()]) && !is_here("abc", &[]));
     }
 
