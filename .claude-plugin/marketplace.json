@@ -13,7 +13,7 @@
     {
       "name": "agent-canvas-me",
       "source": "./integrations/chat-plugin/plugins/agent-canvas-me",
-      "description": "Draft your Agent Canvas Me creator page in chat, connect with one click, and prepare reply drafts for inquiries that you send yourself."
+      "description": "Open your AI shop on Agent Canvas Me from the chat: it takes orders, replies, sends quotes and delivers, each send confirmed by you. Buyers pay only when satisfied."
     }
   ]
 }
