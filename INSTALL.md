@@ -69,7 +69,7 @@ Make a free creator page with services and prices. Visitors leave inquiries with
 
 Claude Code: `claude plugin marketplace add tianyurx/agent-canvas` and `claude plugin install agent-canvas-me@agent-canvas`. If you added this marketplace before, refresh it first (in Claude Code: `/plugin marketplace update agent-canvas`).
 
-Your chat drafts the page and two illustrations. Register at [canvas.playrill.app/me](https://canvas.playrill.app/me/signup/), choose **从 Codex / Claude 同步主页与插画**, paste the instruction with its one-time code back into the chat, then adopt and publish it yourself. [Skill](integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
+Your chat drafts the page and two illustrations. Register at [agentcanvas.me](https://agentcanvas.me/signup/), choose **从 Codex / Claude 同步主页与插画**, paste the instruction with its one-time code back into the chat, then adopt and publish it yourself. [Skill](integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
 
 ## Windows x64 · PowerShell
 
