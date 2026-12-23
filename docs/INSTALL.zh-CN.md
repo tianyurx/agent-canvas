@@ -69,7 +69,7 @@ claude plugin install agent-canvas@agent-canvas
 
 Claude Code：`claude plugin marketplace add tianyurx/agent-canvas`，再 `claude plugin install agent-canvas-me@agent-canvas`。以前加过这个 marketplace 的，先刷新一次（Claude Code 里用 `/plugin marketplace update agent-canvas`）。
 
-对话里起草主页和两幅插画。到 [canvas.playrill.app/me](https://canvas.playrill.app/me/signup/) 注册，点「从 Codex / Claude 同步主页与插画」，把带一次性配对码的指令贴回对话，再由你本人采用并发布。[技能说明](../integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
+对话里起草主页和两幅插画。到 [agentcanvas.me](https://agentcanvas.me/signup/) 注册，点「从 Codex / Claude 同步主页与插画」，把带一次性配对码的指令贴回对话，再由你本人采用并发布。[技能说明](../integrations/chat-plugin/plugins/agent-canvas-me/skills/agent-canvas-me/SKILL.md)
 
 ## Windows x64 · PowerShell
 
