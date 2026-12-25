@@ -54,7 +54,7 @@ import { endpoint, type Endpoint } from './handoffBrief'
 import { useNodeHandoff } from './NodeHandoff'
 import { HandoffPanel } from './HandoffPanel'
 import { DeskDrafts, clearDeskDraft, readDeskDrafts, type DeskDraft } from './DeskDrafts'
-import { DeskAccess, decideDeskAccess, readDeskAccess, revokeDeskAccess, type DeskAccessState } from './DeskAccess'
+import { DeskAccess } from './DeskAccess'
 import { useHandoffs } from './useHandoffs'
 import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
 import { DetailsPane } from './DetailsPane'
@@ -665,9 +665,6 @@ function App() {
   const [deskDrafts, setDeskDrafts] = useState<DeskDraft[]>([])
   const refreshDeskDrafts = useCallback(() => { readDeskDrafts().then(setDeskDrafts, () => undefined) }, [])
   useEffect(() => { if (handoffView === 'list') refreshDeskDrafts() }, [handoffView, refreshDeskDrafts])
-  const [deskAccess, setDeskAccess] = useState<DeskAccessState>({ requests: [], grants: [] })
-  const refreshDeskAccess = useCallback(() => { readDeskAccess().then(setDeskAccess, () => undefined) }, [])
-  useEffect(() => { if (handoffView === 'list') refreshDeskAccess() }, [handoffView, refreshDeskAccess])
   const [traffic, setTraffic] = useState(false)
   const [linkFilters, setLinkFilters] = useState(() => ({
     ...defaultFilters, category: native ? '' : location.hash === '#waiting' ? 'wait'
@@ -1636,9 +1633,7 @@ function App() {
       </main>
       <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel artifacts={library.items} records={handoffs.records} record={openRecord} nodes={nodes}
         desk={handoffView === 'list' ? <>
-          <DeskAccess access={deskAccess} nodes={nodes} refresh={refreshDeskAccess}
-            decide={(id, allow) => { decideDeskAccess(id, allow).then(setDeskAccess, refreshDeskAccess) }}
-            revoke={id => { revokeDeskAccess(id).then(setDeskAccess, refreshDeskAccess) }} />
+          <DeskAccess nodes={nodes} />
           <DeskDrafts drafts={deskDrafts} nodes={nodes} refresh={refreshDeskDrafts}
             open={draft => setComposer({ id: draft.source, excerpt: '', draft })}
             dismiss={id => { clearDeskDraft(id).then(refreshDeskDrafts, refreshDeskDrafts) }} />
