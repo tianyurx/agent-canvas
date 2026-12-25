@@ -1,5 +1,5 @@
 //! Actions one chat asks for through the desk tools: send a message to a chat, start an agent,
-//! stop one, or pause a scheduled job. The tool process only records the request. Nothing runs
+//! stop one, or pause or move a scheduled job. The tool process only records the request. Nothing runs
 //! until a person approves that one request in the app window, and the window, not the tool
 //! process, carries it out through the same functions its own buttons use.
 //!
@@ -24,6 +24,8 @@ pub(crate) const LIFE_MS: i64 = 24 * 3_600_000;
 pub(crate) const RUN_MS: i64 = 60 * 60_000;
 /// Clients whose agents the app can start in its own window.
 pub(crate) const HOSTS: [&str; 2] = ["claude", "codex"];
+/// The steps the schedule editor accepts.
+const LATER: [&str; 7] = ["5", "10", "15", "30", "60", "90", "120"];
 const FILE: &str = "desk-actions.json";
 /// The note of an action that ran past `RUN_MS`. Its real end is still accepted if it comes.
 const LATE: &str = "No confirmed end. Check the target before asking again.";
@@ -35,6 +37,8 @@ pub(crate) enum Kind {
     Start,
     Stop,
     PauseSchedule,
+    /// The text holds how many minutes later the job should start.
+    MoveSchedule,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -205,6 +209,17 @@ fn save(dir: &Path, rows: &[Action]) -> Result<(), String> {
     write_private(dir, FILE, &serde_json::to_vec(rows).map_err(fail)?).map_err(fail)
 }
 
+/// Refuse words the person declined today. `asker` holds every id the asking chat is known under.
+pub(crate) fn refuse_declined(rows: &[Action], asker: &[String], kind: Kind, target: &str, text: &str) -> Result<(), String> {
+    let again = |a: &Action| {
+        a.state == State::Declined && a.kind == kind && a.target == target && asker.contains(&a.from) && words(&a.text) == words(text)
+    };
+    if rows.iter().any(again) {
+        return Err("The person declined this request in Agent Canvas. Do not ask again today, also not in other words, unless the person tells you to.".into());
+    }
+    Ok(())
+}
+
 /// Record a request. The same request again while it waits or runs returns the first one.
 pub(crate) fn ask(
     dir: &Path,
@@ -224,6 +239,8 @@ pub(crate) fn ask(
     let text = match kind {
         Kind::Message | Kind::Start => message(text)?,
         Kind::Stop | Kind::PauseSchedule => String::new(),
+        Kind::MoveSchedule if LATER.contains(&text) => text.into(),
+        Kind::MoveSchedule => return Err(format!("Minutes must be one of: {}.", LATER.join(", "))),
     };
     locked(dir, FILE, || {
         let mut rows = load(dir, now);
@@ -231,10 +248,7 @@ pub(crate) fn ask(
         if let Some(open) = rows.iter().filter(|a| !a.settled()).find(same) {
             return Ok(open.clone());
         }
-        let repeated = |a: &Action| a.kind == kind && a.from == from && a.target == target && words(&a.text) == words(&text);
-        if rows.iter().any(|a| a.state == State::Declined && repeated(a)) {
-            return Err("The person declined this request in Agent Canvas. Do not ask again today, also not in other words, unless the person tells you to.".into());
-        }
+        refuse_declined(&rows, &[from.to_owned()], kind, target, &text)?;
         let waiting = || rows.iter().filter(|a| a.state == State::Waiting);
         if waiting().filter(|a| a.from == from).count() >= MAX_WAITING_PER_CHAT || waiting().count() >= MAX_WAITING {
             return Err("Too many requests are already waiting, so this one was not recorded. Stop asking and tell the person: they can answer the waiting requests in Agent Canvas (Handoffs).".into());
@@ -440,6 +454,15 @@ mod tests {
         assert!(text().contains("All pass."));
         prune(&f.0, end + LIFE_MS);
         assert_eq!(text(), "[]");
+    }
+
+    #[test]
+    fn a_job_moves_only_by_a_known_step() {
+        let f = Folder::new();
+        let ask = |minutes: &str| ask(&f.0, Kind::MoveSchedule, A, "job", "Digest", minutes, NOW);
+        assert!(["", "7", "-5", "030", "240"].iter().all(|m| ask(m).is_err()));
+        assert_eq!(ask("30").unwrap().text, "30");
+        assert_ne!(ask("30").unwrap().id, ask("60").unwrap().id);
     }
 
     #[cfg(unix)]

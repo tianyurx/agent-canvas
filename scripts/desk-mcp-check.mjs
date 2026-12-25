@@ -92,7 +92,7 @@ try{
   assert.doesNotMatch(hello.result.instructions,/carry no/)
   c.send({method:'notifications/initialized'})
   const {tools}=(await c.request('tools/list')).result
-  assert.deepEqual(tools.map(t=>t.name).sort(),['desk_chat_read','desk_chats','desk_handoff_check','desk_handoff_draft','desk_outputs','desk_schedule_pause',
+  assert.deepEqual(tools.map(t=>t.name).sort(),['desk_chat_read','desk_chats','desk_handoff_check','desk_handoff_draft','desk_outputs','desk_schedule_move','desk_schedule_pause',
     'desk_schedules','desk_send','desk_start','desk_stop','desk_tools','desk_usage','desk_wait'])
   const toolBytes=JSON.stringify(tools).length
   assert.ok(toolBytes<11000,'tool list budget')
@@ -100,8 +100,8 @@ try{
     assert.equal(t.inputSchema.type,'object',t.name)
     assert.ok(t.annotations.title,t.name)
     // These record a draft or a request. What an approved request leads to sets the other hints.
-    const writes=['desk_handoff_draft','desk_chat_read','desk_outputs','desk_send','desk_start','desk_stop','desk_schedule_pause'].includes(t.name)
-    const ends=['desk_stop','desk_schedule_pause'].includes(t.name)
+    const writes=['desk_handoff_draft','desk_chat_read','desk_outputs','desk_send','desk_start','desk_stop','desk_schedule_pause','desk_schedule_move'].includes(t.name)
+    const ends=['desk_stop','desk_schedule_pause','desk_schedule_move'].includes(t.name)
     const reaches=['desk_send','desk_start'].includes(t.name)
     assert.deepEqual([t.annotations.readOnlyHint,t.annotations.destructiveHint,t.annotations.idempotentHint,t.annotations.openWorldHint],[!writes,ends,true,reaches],t.name)
     assert.doesNotMatch(t.description,/call this|always/i,t.name)

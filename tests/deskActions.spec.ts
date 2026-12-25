@@ -17,13 +17,21 @@ async function setup(page: Page, actions: object[], options: { status?: string; 
     let rows: any[] = actions.map((a, i) => ({ id: 'a:' + i, from: ids.a, at: now, state: 'waiting', ...a }))
     const calls: any[] = []
     let turns = 0
+    const job = { id: 'job', state: 'active', revision: 'r1', rule: '0 9 * * *' }
     w.touch = () => { agents[1].updated = Date.now() + 1000 }
     w.ask = (row: any) => { rows = [...rows, { from: ids.a, at: Date.now(), state: 'waiting', ...row }] }
     Object.assign(w, { isTauri: true, calls, rows: () => rows, __TAURI_INTERNALS__: {
       async invoke(command: string, args: any) {
         if (command === 'snapshot') return { spaces, agents: structuredClone(agents), scanned: Date.now(), warning: null, relations: [], artifactDiscovery: false,
           deskWaiting: rows.filter(r => r.state === 'waiting').length }
-        if (['pending_questions', 'artifact_sources', 'desk_drafts', 'conductor_models'].includes(command)) return []
+        if (command === 'pending_questions') return structuredClone(w.questions ?? [])
+        if (command === 'schedule_inventory') return { tasks: [structuredClone(job)], sources: [] }
+        if (command === 'schedule_apply') {
+          calls.push([command, structuredClone(args)])
+          job.rule = '30 9 * * *'
+          return { inventory: { tasks: [structuredClone(job)], sources: [] }, undo: 'u' }
+        }
+        if (['artifact_sources', 'desk_drafts', 'conductor_models'].includes(command)) return []
         if (command === 'desk_access') return { requests: [], grants: [] }
         if (command === 'runtime_detect') return ['codex', 'claude']
         if (command === 'conductor_access') return true
@@ -167,4 +175,37 @@ test('a changed target and earlier refusals are pointed out, and long text is no
   await expect(row).toContainText('new activity after the request')
   await expect(row).toContainText('You declined 1 similar request', { timeout: 8000 })
   await expect(row.getByRole('button', { name: 'Approve once' })).toBeEnabled()
+})
+
+test('a scheduled job is moved once, and only from the time shown in the request', async ({ page }) => {
+  const move = { kind: 'moveSchedule', target: 'job', text: '30' }
+  await setup(page, [{ ...move, name: 'Digest · 0 9 * * *' }, { ...move, name: 'Digest · 0 7 * * *' }])
+  const rows = page.getByRole('group', { name: 'Move a scheduled job' })
+  await expect(rows.first()).toContainText('Target: Digest · 0 9 * * *')
+  await expect(rows.first()).toContainText('30 minutes later')
+  await rows.nth(1).getByRole('button', { name: 'Approve once' }).click()
+  await expect(rows.nth(1)).toContainText('changed after the request')
+  await rows.first().getByRole('button', { name: 'Approve once' }).click()
+  await expect(rows.first()).toContainText('New rule: 30 9 * * *')
+  expect(await calls(page, 'schedule_apply')).toEqual([{ id: 'job', revision: 'r1', minutes: 30 }])
+})
+
+test('the chat that asked is told that its agent waits for an answer, without the question', async ({ page }) => {
+  await setup(page, [{ kind: 'start', target: 'codex', text: 'Review this plan.' }], { turnMs: 3000 })
+  await page.getByRole('button', { name: 'Approve once' }).click()
+  await expect.poll(async () => (await calls(page, 'runtime_turn')).length).toBe(1)
+  const ask = (open: boolean) => page.evaluate(open => {
+    const w = window as any
+    const node = w.calls.find((c: any[]) => c[0] === 'runtime_turn')[1].request.node
+    w.questions = open ? [{ id: 'q', node, harness: 'codex', expiresAt: Date.now() + 60000, prompt: { title: 'Secret title', detail: '', permission: false,
+      fields: [{ question: 'Which one?', options: [{ label: 'A', description: '', grant: false }], multi: false, free: true }] } }] : []
+    window.dispatchEvent(new Event('canvas-questions-changed'))
+  }, open)
+  const notes = async () => (await calls(page, 'desk_action_report')).map((c: any) => c.report.note)
+  await ask(true)
+  await expect.poll(async () => (await notes()).at(-1)).toContain('It waits for the person to answer')
+  await ask(false)
+  await expect.poll(async () => (await notes()).at(-1)).toBe('')
+  await expect(page.getByRole('region', { name: 'Requests from chats' })).toContainText('Done')
+  expect(JSON.stringify(await calls(page, 'desk_action_report'))).not.toMatch(/Secret|Which one/)
 })
