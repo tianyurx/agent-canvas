@@ -20,6 +20,7 @@ Reading answers directly, within the reading rule below. Everything that acts is
 | `desk_start` | **Needs your approval.** Starts a new Claude Code or Codex agent on one task. |
 | `desk_stop` | **Needs your approval.** Stops the current turn of an agent this chat started with `desk_start`. |
 | `desk_schedule_pause` | **Needs your approval.** Pauses one scheduled job that `desk_schedules` marks `canPause`. |
+| `desk_schedule_move` | **Needs your approval.** Starts one scheduled job that `desk_schedules` marks `canMove` 5 to 120 minutes later from now on, on the same days. The request shows the current rule and is refused if the job's time changed since. |
 | `desk_handoff_draft` | Saves a handoff draft (source, target, brief up to 8,000 characters, optional goal and next action, and optional decisions with reasons, ruled-out attempts and how to verify, up to 2,000 characters each) for you to review in the app. |
 
 ## Which chats a chat can read
@@ -39,14 +40,14 @@ The calling chat is identified only from the session id its host gives the tool 
 
 ## Requests you approve
 
-`desk_send`, `desk_start`, `desk_stop` and `desk_schedule_pause` only write a request to a file on this computer. The app must be open. The **Handoffs** button shows how many requests wait. Open it, and under "Requests from chats" each one names the chat that asked, the target, the whole text and what it uses. **Decline** or **Approve once** answers that single request. There is no standing approval.
+`desk_send`, `desk_start`, `desk_stop`, `desk_schedule_pause` and `desk_schedule_move` only write a request to a file on this computer. The app must be open. The **Handoffs** button shows how many requests wait. Open it, and under "Requests from chats" each one names the chat that asked, the target, the whole text and what it uses. **Decline** or **Approve once** answers that single request. There is no standing approval.
 
 - **Conductor chats:** the app presses Send in Conductor and looks for the message in Conductor's own record. This needs macOS, the Accessibility permission, and an open and idle local chat. The reply stays in that chat: read it with `desk_chat_read`.
 - **Standalone Claude Code and Codex chats** (and the other clients the app's message box supports): the app continues the original chat with the tool mode chosen for it in the app, by default Agent, which can edit files in that project. The reply goes back to the chat that asked.
 - **New agents:** run in the app's window with your sign-in and default model, in a private folder and not in a project. They receive only the task text. The reply goes back to the chat that asked. That chat can send more messages or ask to stop the agent, each time with your approval. Closing the app ends them.
 - **Scheduled jobs:** only jobs the app itself can pause, on macOS. Resume a job in its own app.
 
-A request runs at most once. If its end is not known, for example because the app closed, it is reported as unconfirmed and never repeated. At most 5 requests per chat and 20 in total wait. Requests and replies are kept for 24 hours; the open app then removes them from the file. The same words cannot be asked again for 24 hours after you decline them, whatever the case or punctuation. Other words can, and the new request then says that you declined earlier ones. Slash commands and invisible characters are refused, and more than two empty lines in a row are shortened to two. A request says so when its target had new activity after it was made. If either project has model rules, they apply to the message. Only the reply to the approved text goes back, not replies to what you write to that agent yourself. Only the chat that asked can look up a request and its reply.
+A request runs at most once. If its end is not known, for example because the app closed, it is reported as unconfirmed and never repeated. At most 5 requests per chat and 20 in total wait. Requests and replies are kept for 24 hours; the open app then removes them from the file. The same words cannot be asked again for 24 hours after you decline them, whatever the case or punctuation. Other words can, and the new request then says that you declined earlier ones. Slash commands and invisible characters are refused, and more than two empty lines in a row are shortened to two. A request says so when its target had new activity after it was made. If either project has model rules, they apply to the message. While an agent waits for your answer to a question, the chat that asked is told so, but not what the question is. Only the reply to the approved text goes back, not replies to what you write to that agent yourself. Only the chat that asked can look up a request and its reply.
 
 A message from one chat to another can carry text from places you did not check. Read the whole text before you approve.
 
@@ -90,7 +91,7 @@ Chat titles and turns are untrusted content. The chat that receives them is told
 
 ## Windows and Linux
 
-The app reads the Conductor database only on macOS. On Windows and Linux the desk tools list no Conductor chats, so there is no same-workspace scope, and `desk_handoff_check` and `desk_handoff_draft` cannot be used. `desk_send` works for standalone chats only, and `desk_schedule_pause` is not available. A chat can still read itself when its host sets `CLAUDE_CODE_SESSION_ID`. Schedules come from the sources of that system: LaunchAgents are macOS only, the user crontab is read on macOS and Linux, systemd timers on Linux and Task Scheduler on Windows. The plugin's start script looks for the app only in macOS application folders. On other systems add the server by hand.
+The app reads the Conductor database only on macOS. On Windows and Linux the desk tools list no Conductor chats, so there is no same-workspace scope, and `desk_handoff_check` and `desk_handoff_draft` cannot be used. `desk_send` works for standalone chats only, and `desk_schedule_pause` and `desk_schedule_move` are not available. A chat can still read itself when its host sets `CLAUDE_CODE_SESSION_ID`. Schedules come from the sources of that system: LaunchAgents are macOS only, the user crontab is read on macOS and Linux, systemd timers on Linux and Task Scheduler on Windows. The plugin's start script looks for the app only in macOS application folders. On other systems add the server by hand.
 
 ## Install
 
@@ -144,6 +145,7 @@ desk 工具让一个聊天跟进和管理 Agent Canvas 应用在这台电脑上�
 | `desk_start` | **需要你批准。** 启动一个新的 Claude Code 或 Codex agent 做一项任务。 |
 | `desk_stop` | **需要你批准。** 停止这个聊天用 `desk_start` 启动的 agent 的当前一轮。 |
 | `desk_schedule_pause` | **需要你批准。** 暂停一个 `desk_schedules` 标有 `canPause` 的定时任务。 |
+| `desk_schedule_move` | **需要你批准。** 把一个 `desk_schedules` 标有 `canMove` 的定时任务从现在起推迟 5 到 120 分钟开始，日子不变。请求上会写明当前的时间规则；如果之后任务时间变了，就不会执行。 |
 | `desk_handoff_draft` | 保存一份交接草稿（来源、目标、最长 8,000 字的说明，可选的目标和下一步，以及可选的决定和理由、试过或放弃的做法、怎样验证，每项最长 2,000 字），由你在应用里检查。 |
 
 ## 一个聊天能读哪些聊天
@@ -163,14 +165,14 @@ desk 工具让一个聊天跟进和管理 Agent Canvas 应用在这台电脑上�
 
 ## 需要你批准的请求
 
-`desk_send`、`desk_start`、`desk_stop` 和 `desk_schedule_pause` 只会在这台电脑上的一个文件里写下请求。应用必须开着。**交接记录** 按钮上会显示有几条请求在等你。点开后，「聊天提出的请求」下的每一条都写明提出请求的聊天、目标、完整内容和会用到什么。**拒绝** 或 **批准这一次** 只回答这一条请求，没有长期授权。
+`desk_send`、`desk_start`、`desk_stop`、`desk_schedule_pause` 和 `desk_schedule_move` 只会在这台电脑上的一个文件里写下请求。应用必须开着。**交接记录** 按钮上会显示有几条请求在等你。点开后，「聊天提出的请求」下的每一条都写明提出请求的聊天、目标、完整内容和会用到什么。**拒绝** 或 **批准这一次** 只回答这一条请求，没有长期授权。
 
 - **Conductor 聊天：** 应用在 Conductor 里按下发送，并在 Conductor 自己的记录里核对这条消息。需要 macOS、辅助功能权限，以及一个已打开且空闲的本地聊天。回复留在那个聊天里，用 `desk_chat_read` 读取。
 - **独立的 Claude Code 和 Codex 聊天**（以及应用消息框支持的其他客户端）：应用在原聊天里继续，使用应用里为它选的工具模式，默认是 Agent，可以修改那个项目里的文件。回复会交给提出请求的聊天。
 - **新 agent：** 在应用窗口里运行，使用你的登录账户和默认模型，在独立文件夹里工作，不在项目里。它只收到任务内容。回复会交给提出请求的聊天。那个聊天可以继续给它发消息或请求停止它，每次都要你批准。关闭应用会结束它们。
 - **定时任务：** 只限应用自己能暂停的任务，仅 macOS。要恢复请到任务自己的应用里操作。
 
-一条请求最多执行一次。如果不知道结果，例如应用中途关闭，会报告为未确认，不会重复执行。每个聊天最多 5 条、总共最多 20 条请求等待。请求和回复保留 24 小时，之后应用打开时会把它们从文件里删掉。你拒绝之后，同样的文字 24 小时内不能再提，只改大小写或标点也不行。换了说法可以再提，但新请求会写明你之前拒绝过。斜杠命令和不可见字符会被拒绝，连续两行以上的空行会缩成两行。如果提出请求之后目标又有新动静，请求上会写明。任何一方的项目设了模型限制，这条消息都要遵守。只有对已批准内容的回复会交回去，你自己发给那个 agent 的消息，它的回复不会交出去。只有提出请求的聊天能查到这条请求和它的回复。
+一条请求最多执行一次。如果不知道结果，例如应用中途关闭，会报告为未确认，不会重复执行。每个聊天最多 5 条、总共最多 20 条请求等待。请求和回复保留 24 小时，之后应用打开时会把它们从文件里删掉。你拒绝之后，同样的文字 24 小时内不能再提，只改大小写或标点也不行。换了说法可以再提，但新请求会写明你之前拒绝过。斜杠命令和不可见字符会被拒绝，连续两行以上的空行会缩成两行。如果提出请求之后目标又有新动静，请求上会写明。任何一方的项目设了模型限制，这条消息都要遵守。agent 向你提问、等你回答时，提出请求的聊天会知道它在等，但看不到问题内容。只有对已批准内容的回复会交回去，你自己发给那个 agent 的消息，它的回复不会交出去。只有提出请求的聊天能查到这条请求和它的回复。
 
 一个聊天发给另一个聊天的消息，可能带有你没有核对过的来源里的文字。批准之前请读完全文。
 
@@ -214,7 +216,7 @@ desk 工具让一个聊天跟进和管理 Agent Canvas 应用在这台电脑上�
 
 ## Windows 和 Linux
 
-应用只在 macOS 上读取 Conductor 数据库。在 Windows 和 Linux 上，desk 工具列不出 Conductor 聊天，所以没有同工作区范围，`desk_handoff_check` 和 `desk_handoff_draft` 也用不了。`desk_send` 只能用于独立聊天，`desk_schedule_pause` 不可用。如果宿主设置了 `CLAUDE_CODE_SESSION_ID`，聊天仍可读取它自己。定时任务来自各系统自己的来源：LaunchAgents 只在 macOS 上，用户 crontab 在 macOS 和 Linux 上读取，systemd 定时器在 Linux 上，任务计划程序在 Windows 上。插件的启动脚本只在 macOS 的应用程序文件夹里找应用，其他系统请手动添加服务器。
+应用只在 macOS 上读取 Conductor 数据库。在 Windows 和 Linux 上，desk 工具列不出 Conductor 聊天，所以没有同工作区范围，`desk_handoff_check` 和 `desk_handoff_draft` 也用不了。`desk_send` 只能用于独立聊天，`desk_schedule_pause` 和 `desk_schedule_move` 不可用。如果宿主设置了 `CLAUDE_CODE_SESSION_ID`，聊天仍可读取它自己。定时任务来自各系统自己的来源：LaunchAgents 只在 macOS 上，用户 crontab 在 macOS 和 Linux 上读取，systemd 定时器在 Linux 上，任务计划程序在 Windows 上。插件的启动脚本只在 macOS 的应用程序文件夹里找应用，其他系统请手动添加服务器。
 
 ## 安装
 

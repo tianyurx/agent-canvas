@@ -9,13 +9,15 @@ import type { Agent, Detail } from './types'
 
 // What another chat asked for through the desk tools. `from` is that chat, as its host named it.
 export type DeskAction = {
-  id: string; kind: 'message' | 'start' | 'stop' | 'pauseSchedule'; from: string; target: string; name?: string; text?: string; at: number
+  id: string; kind: 'message' | 'start' | 'stop' | 'pauseSchedule' | 'moveSchedule'; from: string; target: string; name?: string; text?: string; at: number
   state: 'waiting' | 'running' | 'done' | 'declined' | 'failed' | 'unconfirmed'; chat?: string; note?: string; result?: string
 }
 type Settled = { state: 'done' | 'failed' | 'unconfirmed'; note?: string; result?: string; chat?: string }
 
 export const readDeskActions = () => invoke<DeskAction[]>('desk_actions')
 export const decideDeskAction = (action: DeskAction, approve: boolean) => invoke<DeskAction[]>('desk_action_decide', { action, approve })
+// A job file may have changed even when the call failed, so that end is never called a failure.
+const scheduled = (action: DeskAction) => action.kind === 'pauseSchedule' || action.kind === 'moveSchedule'
 const report = (id: string, value: Partial<Settled>) => invoke<DeskAction[]>('desk_action_report', { id, report: value })
 
 // Text and replies move between the two chats, so the model rules of both projects apply.
@@ -31,7 +33,7 @@ export function targetMoved(action: DeskAction, agent: Agent | undefined) {
 
 // Why this action cannot run right now, or an empty string. Shown beside a disabled Approve.
 export function actionProblem(action: DeskAction, agent: Agent | undefined, l: (en: string, zh: string) => string) {
-  if (action.kind === 'start' || action.kind === 'pauseSchedule') return ''
+  if (action.kind === 'start' || scheduled(action)) return ''
   if (action.target.startsWith('managed:')) {
     const row = agentRow(action.target)
     if (!row) return l('This agent is no longer in this window.', '这个 agent 已不在当前窗口。')
@@ -60,6 +62,26 @@ function settled(chat: string, turn: PlannedOutcome): Settled {
   return { state: 'unconfirmed', note: turn.text || 'No confirmed reply.', chat }
 }
 
+// A question from the agent is answered by the person in the app. Meanwhile the chat that asked
+// is told why it waits, and nothing of the question itself.
+async function followed(action: DeskAction, chat: string, turn: Promise<PlannedOutcome>): Promise<Settled> {
+  let asks = false, open = true
+  const look = () => {
+    invoke<{ node: string }[]>('pending_questions').then(async rows => {
+      const now = rows.some(row => row.node === chat)
+      if (!open || now === asks) return
+      asks = now
+      await report(action.id, { chat, note: now ? 'The agent asked a question. It waits for the person to answer in Agent Canvas.' : '' })
+    }).catch(() => undefined)
+  }
+  window.addEventListener('canvas-questions-changed', look)
+  try { return settled(chat, await turn) }
+  finally {
+    open = false
+    window.removeEventListener('canvas-questions-changed', look)
+  }
+}
+
 // The Conductor adapter works on one chat at a time, so approvals given in a row wait their turn.
 let conductor: Promise<unknown> = Promise.resolve()
 function inTurn<T>(run: () => Promise<T>): Promise<T> {
@@ -81,23 +103,31 @@ async function carryOut(action: DeskAction, agent: Agent | undefined): Promise<S
     const id = startManagedChat({ harness: client.id, model: '', title: text.split('\n')[0].slice(0, 60), projects: refsFor(agentKey(action.from)) }, text, '', [], told)
     // The chat that asked can follow or stop the agent while it runs. A failed note is not fatal.
     await report(action.id, { chat: id }).catch(() => undefined)
-    return settled(id, await turn)
+    return followed(action, id, turn)
   }
   if (action.kind === 'stop') {
     runtime.act(action.target, 'stop')
     return { state: 'done', note: 'Stop requested. Remote cancellation is not confirmed.' }
   }
-  if (action.kind === 'pauseSchedule') {
-    const inventory = await invoke<{ tasks: { id: string; state: string; pauseRevision?: string }[] }>('schedule_inventory')
+  if (scheduled(action)) {
+    const inventory = await invoke<{ tasks: { id: string; state: string; pauseRevision?: string; revision?: string; rule: string }[] }>('schedule_inventory')
     const task = inventory.tasks.find(item => item.id === action.target)
+    if (action.kind === 'moveSchedule') {
+      if (task?.state !== 'active' || !task.revision) return { state: 'failed', note: 'This job is not active or changed.' }
+      // The request was approved for the time shown in it, not for whatever the job was changed to since.
+      if (!action.name?.endsWith(task.rule)) return { state: 'failed', note: 'The time of this job changed after the request. Ask again.' }
+      const receipt = await invoke<{ inventory: typeof inventory }>('schedule_apply', { id: task.id, revision: task.revision, minutes: Number(text) })
+      const rule = receipt.inventory.tasks.find(item => item.id === task.id)?.rule
+      return rule && rule !== task.rule ? { state: 'done', note: `Moved ${text} minutes later. New rule: ${rule}` } : { state: 'unconfirmed', note: 'Check the job in its own app.' }
+    }
     if (task?.state !== 'active' || !task.pauseRevision) return { state: 'failed', note: 'This job is not active or changed.' }
     const receipt = await invoke<{ inventory: typeof inventory }>('pause_schedules', { targets: [{ id: task.id, revision: task.pauseRevision }] })
     return receipt.inventory.tasks.find(item => item.id === task.id)?.state === 'paused'
       ? { state: 'done', note: 'Paused.' } : { state: 'unconfirmed', note: 'Check the job in its own app.' }
   }
   if (action.target.startsWith('managed:')) {
-    return settled(action.target, await new Promise<PlannedOutcome>(resolve =>
-      runtime.tell(action.target, text, refsFor(agentKey(action.from)), resolve)))
+    const turn = new Promise<PlannedOutcome>(resolve => runtime.tell(action.target, text, refsFor(agentKey(action.from)), resolve))
+    return followed(action, action.target, turn)
   }
   if (action.target.startsWith('s:')) {
     if (!await conductorReady(agent!)) return { state: 'failed', note: 'Sending to Conductor is off, or Agent Canvas has no Accessibility permission. The person can turn it on in the chat’s message box.' }
@@ -120,7 +150,7 @@ export async function approveDeskAction(action: DeskAction, agent: Agent | undef
   started(await decideDeskAction(action, true))
   let outcome: Settled
   try { outcome = await carryOut(action, agent) }
-  // Sending functions throw only before anything is sent. A failed pause may have changed the file.
-  catch (error) { outcome = { state: action.kind === 'pauseSchedule' ? 'unconfirmed' : 'failed', note: error instanceof Error ? error.message : typeof error === 'string' ? error : 'No confirmed result.' } }
+  // Sending functions throw only before anything is sent. A failed schedule change may have changed the file.
+  catch (error) { outcome = { state: scheduled(action) ? 'unconfirmed' : 'failed', note: error instanceof Error ? error.message : typeof error === 'string' ? error : 'No confirmed result.' } }
   return report(action.id, outcome)
 }

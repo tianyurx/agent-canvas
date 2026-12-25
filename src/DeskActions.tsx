@@ -10,7 +10,7 @@ import { deskChatLabel, deskTime } from './DeskDrafts'
 import { DeskAccess, useHeldRows } from './DeskAccess'
 import { actionProblem, targetMoved, approveDeskAction, decideDeskAction, readDeskActions, type DeskAction } from './deskActionRun'
 
-const icons = { message: Send, start: Bot, stop: Square, pauseSchedule: CalendarClock }
+const icons = { message: Send, start: Bot, stop: Square, pauseSchedule: CalendarClock, moveSchedule: CalendarClock }
 
 // Requests other chats made through the desk tools, together with their requests to read. Each needs
 // its own answer, and the whole text is shown, because that is exactly what will be sent.
@@ -42,6 +42,7 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
   const kinds = {
     message: l('Send a message', '发送消息'), start: l('Start a new agent', '启动新 agent'),
     stop: l('Stop an agent', '停止 agent'), pauseSchedule: l('Pause a scheduled job', '暂停定时任务'),
+    moveSchedule: l('Move a scheduled job', '推迟定时任务'),
   }
   const states = {
     waiting: l('Waiting for you', '等你确认'), running: l('Running', '进行中'), done: l('Done', '已完成'),
@@ -50,6 +51,7 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
   function effect(action: DeskAction) {
     if (action.kind === 'stop') return l('Ends the current turn. Work it has not saved is lost.', '结束当前这一轮，未保存的工作会丢失。')
     if (action.kind === 'pauseSchedule') return l('Resume it in its own app.', '要恢复请到它自己的应用里操作。')
+    if (action.kind === 'moveSchedule') return l(`Every run starts ${action.text} minutes later than now. To move it back, open Schedules or its own app.`, `以后每次都比现在晚 ${action.text} 分钟开始。要改回来，请到「定时任务」或它自己的应用里操作。`)
     const quota = l('Uses your sign-in and quota.', '使用你的登录账户和额度。')
     if (action.kind === 'start') return `${modeExplanation(action.target, 'agent', zh, true)} ${quota} ${l('The reply goes back to the chat that asked.', '回复会交给提出请求的聊天。')}`
     if (action.target.startsWith('s:')) return `${l('Sent in Conductor with that chat’s own permissions.', '在 Conductor 里发送，使用那个聊天自己的权限。')} ${quota}`
@@ -57,7 +59,7 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
     const scope = action.target.startsWith('l:') ? modeExplanation(provider, nodeMode(action.target, provider), zh) : ''
     return [scope, quota, l('The reply goes back to the chat that asked.', '回复会交给提出请求的聊天。')].filter(Boolean).join(' ')
   }
-  const target = (action: DeskAction) => action.kind === 'start' ? client(action.target) : action.kind === 'pauseSchedule' ? [action.name, action.target].filter(Boolean).join(' · ') : label(action.target)
+  const target = (action: DeskAction) => action.kind === 'start' ? client(action.target) : action.kind === 'pauseSchedule' || action.kind === 'moveSchedule' ? [action.name, action.target].filter(Boolean).join(' · ') : label(action.target)
   const now = new Map(actions.map(action => [action.id, action.state]))
   const listed = new Set(shown.map(action => action.id))
   const rest = actions.filter(a => a.state !== 'waiting' && !listed.has(a.id)).reverse().slice(0, 10)
@@ -79,7 +81,7 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
         <span className="relay-row-title"><Icon size={13} /> {kinds[action.kind]} · {open ? deskTime(action.at, zh) : state ? states[state] : l('No longer waiting', '已不在等待')}</span>
         <span>{l('Asked by', '提出者')}: {label(action.from)}</span>
         <strong>{l('Target', '目标')}: {target(action)}</strong>
-        {action.text && <pre className="relay-text relay-whole" tabIndex={0}>{action.text}</pre>}
+        {action.text && action.kind !== 'moveSchedule' && <pre className="relay-text relay-whole" tabIndex={0}>{action.text}</pre>}
         {declined > 0 && <small>{l(`You declined ${declined} similar request${declined > 1 ? 's' : ''} from this chat in the last 24 hours.`, `过去 24 小时内，你拒绝过这个聊天的 ${declined} 条同类请求。`)}</small>}
         <small>{effect(action)}</small>
         <div className="relay-answers">
