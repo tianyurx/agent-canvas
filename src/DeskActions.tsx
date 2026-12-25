@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { isTauri } from '@tauri-apps/api/core'
 import { Bot, CalendarClock, Send, Square } from 'lucide-react'
 import type { AgentNode } from './nodes'
 import { agentKey } from './nodes'
@@ -6,24 +7,36 @@ import { modeExplanation, nodeMode } from './agentMode'
 import { profiles } from './profileData'
 import { chatLanguage } from './CanvasComposer'
 import { deskChatLabel, deskTime } from './DeskDrafts'
-import { actionProblem, type DeskAction } from './deskActionRun'
+import { DeskAccess, useHeldRows } from './DeskAccess'
+import { actionProblem, approveDeskAction, decideDeskAction, readDeskActions, type DeskAction } from './deskActionRun'
 
 const icons = { message: Send, start: Bot, stop: Square, pauseSchedule: CalendarClock }
 
-// Requests other chats made through the desk tools. Each needs its own answer, and the whole text
-// is shown, because that is exactly what will be sent.
-export function DeskActions({ actions, nodes, approve, decline, refresh }: {
-  actions: DeskAction[]; nodes: Map<string, AgentNode>
-  approve: (action: DeskAction) => void; decline: (action: DeskAction) => void; refresh: () => void
-}) {
+// Requests other chats made through the desk tools, together with their requests to read. Each needs
+// its own answer, and the whole text is shown, because that is exactly what will be sent.
+export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; changed: () => void }) {
   const zh = useSyncExternalStore(profiles.subscribe, chatLanguage)
   const l = (en: string, cn: string) => zh ? cn : en
+  const [actions, setActions] = useState<DeskAction[]>()
   const [pressed, press] = useState<ReadonlySet<string>>(new Set())
+  const once = useRef(new Set<string>())
+  const refresh = useCallback(() => { readDeskActions().then(setActions, () => setActions(old => old ?? [])) }, [])
   useEffect(() => {
+    if (!isTauri()) return
+    refresh()
     const timer = window.setInterval(refresh, 4000)
     return () => window.clearInterval(timer)
   }, [refresh])
-  if (!actions.length) return null
+  const { shown, later, show } = useHeldRows(actions?.filter(a => a.state === 'waiting'))
+  if (!isTauri() || !actions) return null
+  function answer(action: DeskAction, approve: boolean) {
+    if (once.current.has(action.id)) return
+    once.current.add(action.id)
+    press(ids => new Set(ids).add(action.id))
+    const agent = nodes.get(agentKey(action.target))?.agent ?? undefined
+    const done = approve ? approveDeskAction(action, agent, setActions) : decideDeskAction(action, false)
+    done.then(setActions, refresh).finally(changed)
+  }
   const label = (id: string) => deskChatLabel(id, nodes, zh)
   const client = (id: string) => id === 'claude' ? 'Claude Code' : 'Codex'
   const kinds = {
@@ -45,27 +58,35 @@ export function DeskActions({ actions, nodes, approve, decline, refresh }: {
     return [scope, quota, l('The reply goes back to the chat that asked.', '回复会交给提出请求的聊天。')].filter(Boolean).join(' ')
   }
   const target = (action: DeskAction) => action.kind === 'start' ? client(action.target) : action.kind === 'pauseSchedule' ? action.name || action.target : label(action.target)
-  const waiting = actions.filter(a => a.state === 'waiting')
-  const rest = actions.filter(a => a.state !== 'waiting').reverse().slice(0, 10)
+  const now = new Map(actions.map(action => [action.id, action.state]))
+  const listed = new Set(shown.map(action => action.id))
+  const rest = actions.filter(a => a.state !== 'waiting' && !listed.has(a.id)).reverse().slice(0, 10)
+  const notes = new Map(actions.map(action => [action.id, action.note]))
   const title = l('Requests from chats', '聊天提出的请求')
-  return <section className="relay-drafts" aria-label={title}>
-    <p className="relay-fine">{title} · {waiting.length}</p>
-    {waiting.map(action => {
+  const above = !!shown.length && <section className="relay-drafts" aria-label={title}>
+    <p className="relay-fine">{title} · {actions.filter(a => a.state === 'waiting').length}</p>
+    {shown.map(action => {
       const Icon = icons[action.kind]
-      const problem = actionProblem(action, nodes.get(agentKey(action.target))?.agent ?? undefined, l)
-      const answered = pressed.has(action.id)
-      const answer = (run: (action: DeskAction) => void) => { press(ids => new Set(ids).add(action.id)); run(action) }
+      const state = now.get(action.id)
+      const open = state === 'waiting' && !pressed.has(action.id)
+      const problem = open ? actionProblem(action, nodes.get(agentKey(action.target))?.agent ?? undefined, l) : ''
+      const status = open ? problem || l('Ready.', '可以执行。') : notes.get(action.id) || (state ? states[state] : l('No longer waiting', '已不在等待'))
       return <div className="relay-row" key={action.id} role="group" aria-label={kinds[action.kind]}>
-        <span className="relay-row-title"><Icon size={13} /> {kinds[action.kind]} · {deskTime(action.at, zh)}</span>
+        <span className="relay-row-title"><Icon size={13} /> {kinds[action.kind]} · {open ? deskTime(action.at, zh) : state ? states[state] : l('No longer waiting', '已不在等待')}</span>
         <span>{l('Asked by', '提出者')}: {label(action.from)}</span>
         <strong>{l('Target', '目标')}: {target(action)}</strong>
         {action.text && <pre className="relay-text" tabIndex={0}>{action.text}</pre>}
         <small>{effect(action)}</small>
-        {problem && <small className="relay-notice">{problem}</small>}
-        <button type="button" className="toolbar-button" disabled={answered} onClick={() => answer(decline)}>{l('Decline', '拒绝')}</button>
-        <button type="button" className="toolbar-button" disabled={answered || !!problem} onClick={() => answer(approve)}>{l('Approve once', '批准这一次')}</button>
+        <div className="relay-answers">
+          <button type="button" className="toolbar-button" disabled={!open} onClick={() => answer(action, false)}>{l('Decline', '拒绝')}</button>
+          <button type="button" className="toolbar-button" disabled={!open || !!problem} onClick={() => answer(action, true)}>{l('Approve once', '批准这一次')}</button>
+        </div>
+        <small className={'relay-ready' + (problem ? ' relay-notice' : '')}>{status}</small>
       </div>
     })}
+  </section>
+  const below = !!rest.length && <section className="relay-drafts" aria-label={l('Past requests from chats', '聊天提出过的请求')}>
+    <p className="relay-fine">{l('Past requests from chats', '聊天提出过的请求')}</p>
     {rest.map(action => <div className="relay-row" key={action.id}>
       <span className="relay-row-title">{kinds[action.kind]} · {states[action.state]}</span>
       <strong>{target(action)}</strong>
@@ -73,4 +94,5 @@ export function DeskActions({ actions, nodes, approve, decline, refresh }: {
       {action.note && <small>{action.note}</small>}
     </div>)}
   </section>
+  return <DeskAccess nodes={nodes} above={above} below={below} later={later} show={show} changed={changed} />
 }

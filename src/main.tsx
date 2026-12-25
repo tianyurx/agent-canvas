@@ -54,9 +54,7 @@ import { endpoint, type Endpoint } from './handoffBrief'
 import { useNodeHandoff } from './NodeHandoff'
 import { HandoffPanel } from './HandoffPanel'
 import { DeskDrafts, clearDeskDraft, readDeskDrafts, type DeskDraft } from './DeskDrafts'
-import { DeskActions } from './DeskActions'
-import { approveDeskAction, decideDeskAction, readDeskActions, type DeskAction } from './deskActionRun'
-import { DeskAccess, decideDeskAccess, readDeskAccess, revokeDeskAccess, type DeskAccessState } from './DeskAccess'
+import { DeskInbox } from './DeskActions'
 import { useHandoffs } from './useHandoffs'
 import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
 import { DetailsPane } from './DetailsPane'
@@ -667,14 +665,8 @@ function App() {
   const [deskDrafts, setDeskDrafts] = useState<DeskDraft[]>([])
   const refreshDeskDrafts = useCallback(() => { readDeskDrafts().then(setDeskDrafts, () => undefined) }, [])
   useEffect(() => { if (handoffView === 'list') refreshDeskDrafts() }, [handoffView, refreshDeskDrafts])
-  const [deskAccess, setDeskAccess] = useState<DeskAccessState>({ requests: [], grants: [] })
-  const refreshDeskAccess = useCallback(() => { readDeskAccess().then(setDeskAccess, () => undefined) }, [])
-  const [deskActions, setDeskActions] = useState<DeskAction[]>([])
-  const refreshDeskActions = useCallback(() => { if (native) readDeskActions().then(setDeskActions, () => undefined) }, [])
-  useEffect(() => { if (handoffView === 'list') refreshDeskActions() }, [handoffView, refreshDeskActions])
   // Requests arrive while the panel is closed too. Each scan of the chats brings their number.
-  const deskWaiting = handoffView === 'list' ? deskAccess.requests.length + deskActions.filter(a => a.state === 'waiting').length
-    : snapshot.deskWaiting ?? 0
+  const deskWaiting = snapshot.deskWaiting ?? 0
   const [traffic, setTraffic] = useState(false)
   const [linkFilters, setLinkFilters] = useState(() => ({
     ...defaultFilters, category: native ? '' : location.hash === '#waiting' ? 'wait'
@@ -1645,13 +1637,7 @@ function App() {
       </main>
       <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel artifacts={library.items} records={handoffs.records} record={openRecord} nodes={nodes}
         desk={handoffView === 'list' ? <>
-          <DeskActions actions={deskActions} nodes={nodes} refresh={refreshDeskActions}
-            decline={action => { decideDeskAction(action, false).then(setDeskActions, refreshDeskActions) }}
-            approve={action => { approveDeskAction(action, nodes.get(agentKey(action.target))?.agent ?? undefined, setDeskActions)
-              .then(setDeskActions, refreshDeskActions).finally(() => refreshNow.current()) }} />
-          <DeskAccess access={deskAccess} nodes={nodes} refresh={refreshDeskAccess}
-            decide={(id, allow) => { decideDeskAccess(id, allow).then(setDeskAccess, refreshDeskAccess) }}
-            revoke={id => { revokeDeskAccess(id).then(setDeskAccess, refreshDeskAccess) }} />
+          <DeskInbox nodes={nodes} changed={() => refreshNow.current()} />
           <DeskDrafts drafts={deskDrafts} nodes={nodes} refresh={refreshDeskDrafts}
             open={draft => setComposer({ id: draft.source, excerpt: '', draft })}
             dismiss={id => { clearDeskDraft(id).then(refreshDeskDrafts, refreshDeskDrafts) }} />

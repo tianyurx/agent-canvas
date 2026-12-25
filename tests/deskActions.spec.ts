@@ -14,6 +14,7 @@ async function setup(page: Page, actions: object[], options: { status?: string; 
     }))
     let rows: any[] = actions.map((a, i) => ({ id: 'a:' + i, from: ids.a, at: now, state: 'waiting', ...a }))
     const calls: any[] = []
+    w.ask = (row: any) => { rows = [...rows, { from: ids.a, at: Date.now(), state: 'waiting', ...row }] }
     Object.assign(w, { isTauri: true, calls, rows: () => rows, __TAURI_INTERNALS__: {
       async invoke(command: string, args: any) {
         if (command === 'snapshot') return { spaces, agents: structuredClone(agents), scanned: Date.now(), warning: null, relations: [], artifactDiscovery: false,
@@ -101,4 +102,21 @@ test('two approvals in a row both reach Conductor', async ({ page }) => {
   await page.getByRole('button', { name: 'Approve once' }).last().click()
   await expect(page.getByRole('region', { name: 'Requests from chats' }).getByText('Send a message · Done')).toHaveCount(2)
   expect((await calls(page, 'conductor_send')).map((s: any) => s.text)).toEqual(['One', 'Two'])
+})
+
+test('approve buttons stay in place while requests arrive and are answered', async ({ page }) => {
+  await setup(page, [{ kind: 'message', target: ids.b, text: 'One' }, { kind: 'message', target: ids.b, text: 'Two' }])
+  const rows = page.getByRole('group', { name: 'Send a message' })
+  const approve = rows.nth(1).getByRole('button', { name: 'Approve once' })
+  const before = await approve.boundingBox()
+  await page.evaluate(b => (window as any).ask({ id: 'a:9', kind: 'message', target: b, text: 'Three' }), ids.b)
+  const more = page.getByRole('button', { name: 'Show 1 new request' })
+  await expect(more).toBeVisible({ timeout: 8000 })
+  const at = (await rows.first().getByRole('button', { name: 'Decline' }).boundingBox())!
+  await page.mouse.dblclick(at.x + at.width / 2, at.y + at.height / 2)
+  await expect(rows.first()).toContainText('Declined')
+  expect(await approve.boundingBox()).toEqual(before)
+  expect((await calls(page, 'desk_action_decide')).map((c: any) => [c.action.id, c.approve])).toEqual([['a:0', false]])
+  await more.click()
+  await expect(rows).toHaveCount(3)
 })
