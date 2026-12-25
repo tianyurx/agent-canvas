@@ -18,6 +18,8 @@ async function setup(page: Page, language: 'en' | 'zh' = 'en') {
       decisions: 'Short notes, because readers skim.', verification: 'The link check passes.', at: now }]
     let access = { requests: [{ id: 'r1', from: ids.a, to: ids.b, at: now }], grants: [] as any[] }
     if ((window as any).namelessRequest) access.requests.push({ id: 'r2', from: 'p:0123abcd' + '0'.repeat(24), to: ids.a, at: now })
+    w.request = (id: string, to: string) => { access = { ...access, requests: [...access.requests, { id, from: ids.a, to, at: Date.now() }] } }
+    w.lapse = (id: string) => { access = { ...access, requests: access.requests.filter(r => r.id !== id) } }
     Object.assign(w, { isTauri: true, cleared: [], decided: [], revoked: [], __TAURI_INTERNALS__: {
       async invoke(command: string, args: any) {
         if (command === 'snapshot') return { spaces, agents: structuredClone(agents), scanned: Date.now(), warning: null, relations: [], artifactDiscovery: false }
@@ -109,7 +111,7 @@ test('a request to read another chat waits for Allow or Deny, and an Allow can b
   await expect(section).toContainText('Until')
   expect(await page.evaluate(() => (window as any).decided)).toEqual([['r1', true]])
   await section.getByRole('button', { name: 'Revoke' }).click()
-  await expect(section).toHaveCount(0)
+  await expect(section.getByRole('group', { name: 'Allowed read' })).toHaveCount(0)
   expect(await page.evaluate(() => (window as any).revoked)).toEqual(['g1'])
 })
 
@@ -118,8 +120,37 @@ test('a request can be denied', async ({ page }) => {
   await open(page)
   const section = page.getByRole('region', { name: 'Chats asking to read other chats' })
   await section.getByRole('button', { name: 'Deny' }).click()
-  await expect(section).toHaveCount(0)
+  await expect(section).toContainText('Denied')
+  await expect(section.getByRole('button', { name: 'Allow', exact: true })).toBeDisabled()
   expect(await page.evaluate(() => (window as any).decided)).toEqual([['r1', false]])
+})
+
+test('nothing a person may be about to press moves when requests arrive, lapse or are answered', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).namelessRequest = true })
+  await setup(page)
+  await open(page)
+  const section = page.getByRole('region', { name: 'Chats asking to read other chats' })
+  const rows = section.getByRole('group', { name: 'Read request' })
+  await expect(rows).toHaveCount(2)
+  const allow = rows.nth(1).getByRole('button', { name: 'Allow' })
+  const draft = page.getByRole('button', { name: 'Review and hand off' })
+  const place = async () => [await allow.boundingBox(), await draft.boundingBox()]
+  const before = await place()
+  // The first request lapses while two new ones arrive.
+  await page.evaluate(ids => { const w = window as any; w.lapse('r1'); w.request('r3', ids.b); w.request('r4', 'l:claude:' + ids.a.slice(2)) }, ids)
+  const more = page.getByRole('button', { name: 'Show 2 new requests' })
+  await expect(more).toBeVisible({ timeout: 8000 })
+  await expect(rows.first()).toContainText('No longer waiting')
+  expect(await place()).toEqual(before)
+  // Pressing Deny twice in the same place answers one request, and nothing slides under the pointer.
+  const at = (await rows.nth(1).getByRole('button', { name: 'Deny' }).boundingBox())!
+  await page.mouse.dblclick(at.x + at.width / 2, at.y + at.height / 2)
+  await expect(rows.nth(1)).toContainText('Denied')
+  expect(await place()).toEqual(before)
+  expect(await page.evaluate(() => (window as any).decided)).toEqual([['r2', false]])
+  await more.click()
+  await expect(rows).toHaveCount(4)
+  await expect(more).toHaveCount(0)
 })
 
 test('requests to read follow the app language', async ({ page }) => {
