@@ -307,8 +307,11 @@ impl Server {
 
     /// Record a request and tell the caller what has to happen next.
     fn request(&self, kind: Kind, view: &View, target: &str, name: &str, text: &str) -> Result<Value, String> {
-        let from = self.caller_id(&callers(view, &self.own));
+        let me = callers(view, &self.own);
+        let from = self.caller_id(&me);
         let now = crate::desk_drafts::now();
+        // A chat may have asked under this process's reference before its log was listed.
+        crate::desk_actions::refuse_declined(&crate::desk_actions::load(&self.data, now), &self.caller_ids(&me), kind, target, text)?;
         let action = crate::desk_actions::ask(&self.data, kind, &from, target, name, text, now)?;
         Ok(json!({
             "request": action.id,
@@ -2351,6 +2354,23 @@ mod tests {
         // Not to itself, not to an unknown chat.
         assert_eq!(send(&server, &format!("s:{FIRST}"), "hi").is_error, Some(true));
         assert_eq!(send(&server, "s:none", "hi").is_error, Some(true));
+    }
+
+    #[test]
+    fn a_decline_still_counts_once_the_chat_is_listed() {
+        let home = fixture();
+        let mut server = home.server();
+        let send = |server: &Server, text: &str| {
+            server.desk_send(Parameters(SendArgs { target: format!("s:{SECOND}"), text: text.into() }))
+        };
+        data(send(&server, "Push to main"));
+        let now = crate::desk_drafts::now();
+        let shown = crate::desk_actions::load(&dir(&home), now).remove(0);
+        assert_eq!(shown.from, server.process);
+        crate::desk_actions::decide(&dir(&home), &shown, false, now).unwrap();
+        server.own = vec![FIRST.into()];
+        assert_eq!(send(&server, "Push to main.").is_error, Some(true));
+        data(send(&server, "Show me the plan"));
     }
 
     #[test]

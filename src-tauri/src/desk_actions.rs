@@ -209,6 +209,17 @@ fn save(dir: &Path, rows: &[Action]) -> Result<(), String> {
     write_private(dir, FILE, &serde_json::to_vec(rows).map_err(fail)?).map_err(fail)
 }
 
+/// Refuse words the person declined today. `asker` holds every id the asking chat is known under.
+pub(crate) fn refuse_declined(rows: &[Action], asker: &[String], kind: Kind, target: &str, text: &str) -> Result<(), String> {
+    let again = |a: &Action| {
+        a.state == State::Declined && a.kind == kind && a.target == target && asker.contains(&a.from) && words(&a.text) == words(text)
+    };
+    if rows.iter().any(again) {
+        return Err("The person declined this request in Agent Canvas. Do not ask again today, also not in other words, unless the person tells you to.".into());
+    }
+    Ok(())
+}
+
 /// Record a request. The same request again while it waits or runs returns the first one.
 pub(crate) fn ask(
     dir: &Path,
@@ -237,10 +248,7 @@ pub(crate) fn ask(
         if let Some(open) = rows.iter().filter(|a| !a.settled()).find(same) {
             return Ok(open.clone());
         }
-        let repeated = |a: &Action| a.kind == kind && a.from == from && a.target == target && words(&a.text) == words(&text);
-        if rows.iter().any(|a| a.state == State::Declined && repeated(a)) {
-            return Err("The person declined this request in Agent Canvas. Do not ask again today, also not in other words, unless the person tells you to.".into());
-        }
+        refuse_declined(&rows, &[from.to_owned()], kind, target, &text)?;
         let waiting = || rows.iter().filter(|a| a.state == State::Waiting);
         if waiting().filter(|a| a.from == from).count() >= MAX_WAITING_PER_CHAT || waiting().count() >= MAX_WAITING {
             return Err("Too many requests are already waiting, so this one was not recorded. Stop asking and tell the person: they can answer the waiting requests in Agent Canvas (Handoffs).".into());
