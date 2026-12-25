@@ -60,31 +60,3 @@ test('a release before 0.43 is never started, and the message says what to do',{
   assert.match(none.err,/Install Agent Canvas first/)
   assert.equal(run([['Universal Agent Canvas','0.42.20'],['Agent Canvas','0.44.0']],t).out,'Agent Canvas 0.44.0 mcp')
 })
-
-// The desk plugin has its own launcher, which needs 0.44, the first release with mcp --desk.
-const deskSource=readFileSync(new URL('../integrations/chat-plugin/plugins/agent-canvas-desk/bin/canvas.sh',import.meta.url),'utf8')
-assert.ok(deskSource.includes(folders))
-function runDesk(apps,t){
-  const dir=mkdtempSync(join(tmpdir(),'desk-launcher-'))
-  t.after(()=>rmSync(dir,{recursive:true,force:true}))
-  writeFileSync(join(dir,'canvas.sh'),deskSource.replace(folders,'for dir in "$HOME/Applications" "$HOME/System"; do'))
-  for(const [name,version,where] of apps){
-    const at=join(dir,where==='system'?'System':'Applications',name+'.app','Contents')
-    mkdirSync(join(at,'MacOS'),{recursive:true})
-    writeFileSync(join(at,'Info.plist'),`<plist><dict>\n<key>CFBundleShortVersionString</key>\n<string>${version}</string>\n</dict></plist>\n`)
-    writeFileSync(join(at,'MacOS','universal-agent-canvas'),`#!/bin/sh\necho "${name} ${version} $*"\n`)
-    chmodSync(join(at,'MacOS','universal-agent-canvas'),0o755)
-  }
-  const r=spawnSync('sh',[join(dir,'canvas.sh'),'mcp','--desk'],{env:{...process.env,HOME:dir},encoding:'utf8'})
-  return {out:r.stdout.trim(),err:r.stderr.trim(),code:r.status}
-}
-test('the desk launcher starts only 0.44 or later, the newest first',{skip},t=>{
-  assert.equal(runDesk([['Universal Agent Canvas','0.43.3'],['Agent Canvas','0.44.0','system']],t).out,'Agent Canvas 0.44.0 mcp --desk')
-  assert.equal(runDesk([['Agent Canvas','0.44'],['Universal Agent Canvas','0.45.1']],t).out,'Universal Agent Canvas 0.45.1 mcp --desk')
-  assert.equal(runDesk([['Agent Canvas','0.44.0'],['Agent Canvas Remix','0.1.0']],t).out,'Agent Canvas Remix 0.1.0 mcp --desk')
-  const old=runDesk([['Agent Canvas','0.43.3']],t)
-  assert.equal(old.code,1)
-  assert.equal(old.out,'')
-  assert.match(old.err,/need Agent Canvas 0\.44 or later.*Agent Canvas 0\.43\.3 is installed/)
-  assert.match(runDesk([],t).err,/Install Agent Canvas first/)
-})

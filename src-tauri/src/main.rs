@@ -16,6 +16,7 @@ mod conductor_send;
 mod daily_report;
 mod name_letters;
 mod copilot;
+mod desk_access;
 mod desk_drafts;
 mod desk_mcp;
 mod desktop_instance;
@@ -925,6 +926,9 @@ fn main() {
             playbook_background::set_playbook_background,
             desk_drafts::desk_drafts,
             desk_drafts::desk_draft_clear,
+            desk_access::desk_access,
+            desk_access::desk_access_decide,
+            desk_access::desk_access_revoke,
             forge::forge_accounts,
             forge::forge_repos,
             forge::forge_read,

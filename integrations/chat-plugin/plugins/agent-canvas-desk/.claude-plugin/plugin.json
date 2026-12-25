@@ -1,6 +1,6 @@
 {
   "name": "agent-canvas-desk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Let a chat see the local agent chats the Agent Canvas Mac app sees, and draft a handoff. Read and draft only.",
   "author": {
     "name": "Agent Canvas"
