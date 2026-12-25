@@ -1,6 +1,6 @@
 [package]
 name = "universal-agent-canvas"
-version = "0.44.1"
+version = "0.45.0"
 license = "Apache-2.0"
 edition = "2021"
 authors = ["Universal Agent Canvas"]

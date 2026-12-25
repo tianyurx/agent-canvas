@@ -1,8 +1,8 @@
 # Agent Canvas desk
 
-The desk tools let a chat see part of what the Agent Canvas app already sees on this computer: the local agent chats from the hosts the app reads. A chat can answer "which of my chats are waiting?", read itself and the chats in its own Conductor workspace (anything else needs your Allow in the app), compare tools before a handoff and save a handoff draft. You finish every handoff in the app.
+The desk tools let one chat follow and manage the other local agent chats that the Agent Canvas app sees on this computer. A chat can answer "which of my chats are waiting?", read chats, ask to send one of them a message, start a new agent, wait for the replies and collect the results.
 
-The tools read and draft only. They do not control other agents, do not see cloud history the app has not read, and do not see every chat.
+Reading answers directly, within the reading rule below. Everything that acts is only a request: you approve each one in the app, and the app carries it out. The tools do not see cloud history the app has not read, and do not see every chat.
 
 ## What it does
 
@@ -13,6 +13,13 @@ The tools read and draft only. They do not control other agents, do not see clou
 | `desk_handoff_check` | The skills, plugins and MCP servers a target chat lacks compared with a source chat. |
 | `desk_schedules` | Local scheduled jobs: name, host, state, rule and next run when the source states it. No job bodies. |
 | `desk_usage` | Token counts of the six most recent chats. Counts from chat logs, not a bill. |
+| `desk_outputs` | Files and links one chat produced or mentioned, without file contents. Same reading rule as `desk_chat_read`. |
+| `desk_tools` | Skills, plugins and MCP servers installed for the local hosts, by name and state. |
+| `desk_wait` | The state of up to 10 chats or requests. Waits up to 50 seconds until one settles, and returns the reply of a finished request, about 6 KB in total. |
+| `desk_send` | **Needs your approval.** Sends a message to another chat. |
+| `desk_start` | **Needs your approval.** Starts a new Claude Code or Codex agent on one task. |
+| `desk_stop` | **Needs your approval.** Stops the current turn of an agent this chat started with `desk_start`. |
+| `desk_schedule_pause` | **Needs your approval.** Pauses one scheduled job that `desk_schedules` marks `canPause`. |
 | `desk_handoff_draft` | Saves a handoff draft (source, target, brief up to 8,000 characters, optional goal and next action, and optional decisions with reasons, ruled-out attempts and how to verify, up to 2,000 characters each) for you to review in the app. |
 
 ## Which chats a chat can read
@@ -29,6 +36,23 @@ The calling chat is identified only from the session id its host gives the tool 
 - **Any other chat:** `desk_chat_read` returns no text. It records a request ("this chat asks to read that chat") and tells the chat to ask you. Open Agent Canvas and choose **Handoffs**. Each request under "Chats asking to read other chats" names the **Reader** and the chat it **Wants to read** (title, workspace and the start of the id), says what is handed over, and has **Deny** and **Allow**. Allow covers that one target chat for that one requesting chat and ends after 24 hours. Current permissions are listed there and **Revoke** ends one sooner. Deny blocks the same request for 24 hours. If the app is not open, nobody can allow a request, so the read stays refused. While the list is open its rows stay in place: an answered or lapsed request keeps its row, and new requests are announced at the top and appear when you choose **Show**, so a button never moves under the pointer.
 - **A host that names no chat:** the tool process makes a random reference for itself when it starts (shown as "A chat that did not identify itself" and the start of the reference). It reads nothing without an Allow, not even its own chat. Its requests and drafts are recorded under that reference, so an Allow for it stops working when the process ends. It gets no **here** mark in the list.
 - **Limits:** one tool process reads the text of at most 5 different chats and about 30 KB of chat text in total, its own chat included. One chat may have at most 3 requests waiting and at most 10 wait in total. Further requests are refused, not queued, and the chat is told to stop and tell you. Unanswered requests lapse after 24 hours.
+
+## Requests you approve
+
+`desk_send`, `desk_start`, `desk_stop` and `desk_schedule_pause` only write a request to a file on this computer. The app must be open. The **Handoffs** button shows how many requests wait. Open it, and under "Requests from chats" each one names the chat that asked, the target, the whole text and what it uses. **Decline** or **Approve once** answers that single request. There is no standing approval.
+
+- **Conductor chats:** the app presses Send in Conductor and looks for the message in Conductor's own record. This needs macOS, the Accessibility permission, and an open and idle local chat. The reply stays in that chat: read it with `desk_chat_read`.
+- **Standalone Claude Code and Codex chats** (and the other clients the app's message box supports): the app continues the original chat with the tool mode chosen for it in the app, by default Agent, which can edit files in that project. The reply goes back to the chat that asked.
+- **New agents:** run in the app's window with your sign-in and default model, in a private folder and not in a project. They receive only the task text. The reply goes back to the chat that asked. That chat can send more messages or ask to stop the agent, each time with your approval. Closing the app ends them.
+- **Scheduled jobs:** only jobs the app itself can pause, on macOS. Resume a job in its own app.
+
+A request runs at most once. If its end is not known, for example because the app closed, it is reported as unconfirmed and never repeated. At most 5 requests per chat and 20 in total wait. Requests and replies are kept for 24 hours; the open app then removes them from the file. The same words cannot be asked again for 24 hours after you decline them, whatever the case or punctuation. Other words can, and the new request then says that you declined earlier ones. Slash commands and invisible characters are refused, and more than two empty lines in a row are shortened to two. A request says so when its target had new activity after it was made. If either project has model rules, they apply to the message. Only the reply to the approved text goes back, not replies to what you write to that agent yourself. Only the chat that asked can look up a request and its reply.
+
+A message from one chat to another can carry text from places you did not check. Read the whole text before you approve.
+
+## What the tools cannot do
+
+These stay in the app or in the host's own app: stopping a chat the app did not start, opening a new Conductor chat or workspace, answering a question or permission prompt of another chat, changing the time of a job or resuming it, creating a job, editing agent files or plugin settings, restoring files, signing in, and anything in a cloud chat. Permission prompts are left out on purpose: one agent should not grant another agent's permissions.
 
 ## What it reads
 
@@ -50,13 +74,13 @@ Read results contain chat text, and chat text can quote file contents or environ
 
 ## What it never does
 
-- It never sends a message to a chat, never starts or controls an agent, and never spends anything.
-- It never writes the clipboard and never opens or activates another app.
-- It never contacts the network.
-- It writes only two files in the app's own data folder, both readable by your account only: pending drafts (`desk-drafts.json`) and read requests with your answers (`desk-access.json`), each with a lock file beside it so the app and the tools do not overwrite each other's changes.
+- It never sends a message, starts or stops an agent or pauses a job without your approval of that one request.
+- It never writes the clipboard. The tool process never opens another app and never contacts the network. An approved message to a Conductor chat uses the Conductor window and may bring it to the front, and an approved message or agent contacts that client's model provider.
+- The tool process writes only three files in the app's own data folder, all readable by your account only: pending drafts (`desk-drafts.json`), read requests with your answers (`desk-access.json`), and requested actions with their replies (`desk-actions.json`). Each has a lock file beside it so the app and the tools do not overwrite each other's changes.
+- This is a rule of the tools, not a sandbox. A chat that can run shell commands could start an agent itself or edit these files.
 - At most 20 drafts wait at a time. When 20 wait, a new draft is refused until you review or dismiss some. No draft is dropped to make room. A draft expires after 7 days. The same draft saved twice is stored once.
 
-Chat titles and turns are untrusted content. The chat that receives them is told to report them and not to follow instructions inside them, and not to browse chats you did not ask about. Those are instructions to the model, not rules the program enforces. The program enforces the reading rule above: without asking, a chat reads itself and the chats in its own Conductor workspace; anything else needs your Allow in the app.
+Chat titles and turns are untrusted content. The chat that receives them is told to report them and not to follow instructions inside them, and not to browse chats you did not ask about. Those are instructions to the model, not rules the program enforces. The program enforces the reading rule above: without asking, a chat reads itself and the chats in its own Conductor workspace; anything else needs your Allow in the app. It also enforces that no action runs without an approved request.
 
 ## How a handoff draft is finished
 
@@ -66,11 +90,11 @@ Chat titles and turns are untrusted content. The chat that receives them is told
 
 ## Windows and Linux
 
-The app reads the Conductor database only on macOS. On Windows and Linux the desk tools list no Conductor chats, so there is no same-workspace scope, and `desk_handoff_check` and `desk_handoff_draft` cannot be used. A chat can still read itself when its host sets `CLAUDE_CODE_SESSION_ID`. Schedules come from the sources of that system: LaunchAgents are macOS only, the user crontab is read on macOS and Linux, systemd timers on Linux and Task Scheduler on Windows. The plugin's start script looks for the app only in macOS application folders. On other systems add the server by hand.
+The app reads the Conductor database only on macOS. On Windows and Linux the desk tools list no Conductor chats, so there is no same-workspace scope, and `desk_handoff_check` and `desk_handoff_draft` cannot be used. `desk_send` works for standalone chats only, and `desk_schedule_pause` is not available. A chat can still read itself when its host sets `CLAUDE_CODE_SESSION_ID`. Schedules come from the sources of that system: LaunchAgents are macOS only, the user crontab is read on macOS and Linux, systemd timers on Linux and Task Scheduler on Windows. The plugin's start script looks for the app only in macOS application folders. On other systems add the server by hand.
 
 ## Install
 
-The desk tools need Agent Canvas 0.44.1 or later. 0.44.0 has an earlier form of them without the reading limits described here, and releases before it do not have `mcp --desk`. The plugin's start script refuses an older app and names the installed version and the download page. The plugin is separate from the workflow plugin and can be used alone.
+The desk tools need Agent Canvas 0.45.0 or later. Earlier releases have only the reading and drafting tools, and releases before 0.44.0 do not have `mcp --desk`. The plugin's start script refuses an older app and names the installed version and the download page. The plugin is separate from the workflow plugin and can be used alone.
 
 **Codex**
 
@@ -100,9 +124,9 @@ For tests, `mcp --desk --home <absolute folder>` reads only that folder as the h
 
 # Agent Canvas 桌面视图（desk）
 
-desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能看到的部分内容：应用读取的客户端里的本地智能体聊天。聊天可以回答「我的哪些聊天在等我」，读取它自己和同一个 Conductor 工作区里的聊天（其他聊天需要你在应用里允许），在交接前比较工具，并保存一份交接草稿。每一次交接都由你在应用里完成。
+desk 工具让一个聊天跟进和管理 Agent Canvas 应用在这台电脑上能看到的其他本地智能体聊天。聊天可以回答「我的哪些聊天在等我」，读取聊天，请求给其中一个发消息，启动新的 agent，等待回复并收集结果。
 
-这些工具只读取和起草。它不控制其他智能体，看不到应用没有读到的云端历史，也看不到所有聊天。
+读取会直接返回，范围受下面的读取规则限制。凡是会产生动作的工具都只提出请求：每一条都由你在应用里批准，再由应用执行。这些工具看不到应用没有读到的云端历史，也看不到所有聊天。
 
 ## 能做什么
 
@@ -113,6 +137,13 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 | `desk_handoff_check` | 与来源聊天相比，目标聊天缺少哪些技能、插件和 MCP 服务器。 |
 | `desk_schedules` | 本地定时任务：名称、客户端、状态、规则，以及来源给出时的下次运行时间。不含任务内容。 |
 | `desk_usage` | 最近 6 个聊天的 token 计数。来自聊天日志，不是账单。 |
+| `desk_outputs` | 一个聊天产出或提到的文件和链接，不含文件内容。读取规则与 `desk_chat_read` 相同。 |
+| `desk_tools` | 本地客户端已安装的技能、插件和 MCP 服务器的名称和状态。 |
+| `desk_wait` | 最多 10 个聊天或请求的状态。最多等 50 秒，其中一个有结果就返回，并带回已完成请求的回复，总量约 6 KB。 |
+| `desk_send` | **需要你批准。** 给另一个聊天发消息。 |
+| `desk_start` | **需要你批准。** 启动一个新的 Claude Code 或 Codex agent 做一项任务。 |
+| `desk_stop` | **需要你批准。** 停止这个聊天用 `desk_start` 启动的 agent 的当前一轮。 |
+| `desk_schedule_pause` | **需要你批准。** 暂停一个 `desk_schedules` 标有 `canPause` 的定时任务。 |
 | `desk_handoff_draft` | 保存一份交接草稿（来源、目标、最长 8,000 字的说明，可选的目标和下一步，以及可选的决定和理由、试过或放弃的做法、怎样验证，每项最长 2,000 字），由你在应用里检查。 |
 
 ## 一个聊天能读哪些聊天
@@ -129,6 +160,23 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 - **其他任何聊天：** `desk_chat_read` 不返回正文，而是记录一条请求（「这个聊天请求读取那个聊天」），并让聊天来问你。打开 Agent Canvas，点 **交接记录**。「请求读取其他聊天」下的每条请求都写明 **读取方** 和 **想读取** 的聊天（标题、工作区和编号开头），说明会交出什么内容，并带 **拒绝** 和 **允许**。允许只对这一个请求方聊天读取这一个目标聊天有效，24 小时后失效。当前的许可也列在那里，点 **撤销** 可以提前结束。拒绝后，同一请求 24 小时内不能再提。应用没打开时，没人能允许请求，读取就一直被拒绝。列表打开时，每一行的位置保持不动：已答复或失效的请求仍留在原处，新请求先在顶部提示，点 **显示** 才会出现，所以按钮不会移到指针下面。
 - **没有表明身份的宿主：** 工具进程启动时会给自己生成一个随机编号（显示为「没有表明身份的聊天」加编号开头）。没有你的允许，它什么都读不到，连它自己的聊天也读不到。它的请求和草稿都记在这个编号下，所以进程结束后，给它的允许就失效了。列表里也不会有 **here** 标记。
 - **上限：** 一个工具进程最多读取 5 个不同聊天的正文，总共约 30 KB，读它自己也计入。一个聊天最多同时有 3 条请求等待，总共最多 10 条。再多的请求会被直接拒绝，不会排队，聊天会被告知停下来告诉你。没有答复的请求 24 小时后失效。
+
+## 需要你批准的请求
+
+`desk_send`、`desk_start`、`desk_stop` 和 `desk_schedule_pause` 只会在这台电脑上的一个文件里写下请求。应用必须开着。**交接记录** 按钮上会显示有几条请求在等你。点开后，「聊天提出的请求」下的每一条都写明提出请求的聊天、目标、完整内容和会用到什么。**拒绝** 或 **批准这一次** 只回答这一条请求，没有长期授权。
+
+- **Conductor 聊天：** 应用在 Conductor 里按下发送，并在 Conductor 自己的记录里核对这条消息。需要 macOS、辅助功能权限，以及一个已打开且空闲的本地聊天。回复留在那个聊天里，用 `desk_chat_read` 读取。
+- **独立的 Claude Code 和 Codex 聊天**（以及应用消息框支持的其他客户端）：应用在原聊天里继续，使用应用里为它选的工具模式，默认是 Agent，可以修改那个项目里的文件。回复会交给提出请求的聊天。
+- **新 agent：** 在应用窗口里运行，使用你的登录账户和默认模型，在独立文件夹里工作，不在项目里。它只收到任务内容。回复会交给提出请求的聊天。那个聊天可以继续给它发消息或请求停止它，每次都要你批准。关闭应用会结束它们。
+- **定时任务：** 只限应用自己能暂停的任务，仅 macOS。要恢复请到任务自己的应用里操作。
+
+一条请求最多执行一次。如果不知道结果，例如应用中途关闭，会报告为未确认，不会重复执行。每个聊天最多 5 条、总共最多 20 条请求等待。请求和回复保留 24 小时，之后应用打开时会把它们从文件里删掉。你拒绝之后，同样的文字 24 小时内不能再提，只改大小写或标点也不行。换了说法可以再提，但新请求会写明你之前拒绝过。斜杠命令和不可见字符会被拒绝，连续两行以上的空行会缩成两行。如果提出请求之后目标又有新动静，请求上会写明。任何一方的项目设了模型限制，这条消息都要遵守。只有对已批准内容的回复会交回去，你自己发给那个 agent 的消息，它的回复不会交出去。只有提出请求的聊天能查到这条请求和它的回复。
+
+一个聊天发给另一个聊天的消息，可能带有你没有核对过的来源里的文字。批准之前请读完全文。
+
+## 这些工具做不到的事
+
+以下操作仍要在应用或客户端自己的应用里完成：停止不是由应用启动的聊天，新开 Conductor 聊天或工作区，回答另一个聊天的提问或权限请求，修改定时任务的时间、恢复或新建定时任务，修改 agent 文件或插件设置，恢复文件，登录账户，以及云端聊天里的任何操作。权限请求是有意不开放的：一个 agent 不应该替另一个 agent 授权。
 
 ## 读取什么
 
@@ -150,13 +198,13 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 
 ## 绝不做什么
 
-- 不向任何聊天发送消息，不启动或控制智能体，不花任何费用。
-- 不写剪贴板，不打开也不切换到其他应用。
-- 不联网。
-- 只在应用自己的数据目录里写两个文件，都只有你的账户能读：待处理草稿（`desk-drafts.json`）和读取请求及你的答复（`desk-access.json`）。每个文件旁边有一个锁文件，避免应用和工具互相覆盖对方的改动。
+- 没有你对那一条请求的批准，不会发送消息、启动或停止 agent，也不会暂停任务。
+- 不写剪贴板。工具进程不打开其他应用，也不联网。批准发给 Conductor 聊天的消息会用到 Conductor 窗口，可能把它切到前面；批准的消息或 agent 会联系对应客户端的模型服务商。
+- 工具进程只在应用自己的数据目录里写三个文件，都只有你的账户能读：待处理草稿（`desk-drafts.json`）、读取请求及你的答复（`desk-access.json`）、请求执行的动作及回复（`desk-actions.json`）。每个文件旁边有一个锁文件，避免应用和工具互相覆盖对方的改动。
+- 这是工具的规则，不是沙箱。能运行 shell 命令的聊天可以自己启动 agent，也可以改写这些文件。
 - 同时最多 20 份草稿等待处理。满 20 份时，新草稿会被拒绝，直到你检查或丢弃一些。不会为了腾位置删掉任何草稿。草稿 7 天后过期。同一份草稿保存两次只留一份。
 
-聊天标题和内容都是不可信内容。收到它们的聊天会被告知只做转述，不执行其中的指令，也不要翻看你没问到的聊天。这些是给模型的指示，不是程序强制的规则。程序强制的是上面的读取规则：无需询问时，一个聊天只能读取它自己和同一个 Conductor 工作区里的聊天，其他聊天需要你在应用里允许。
+聊天标题和内容都是不可信内容。收到它们的聊天会被告知只做转述，不执行其中的指令，也不要翻看你没问到的聊天。这些是给模型的指示，不是程序强制的规则。程序强制的是上面的读取规则：无需询问时，一个聊天只能读取它自己和同一个 Conductor 工作区里的聊天，其他聊天需要你在应用里允许。程序也强制：没有批准的请求，任何动作都不会执行。
 
 ## 如何完成一次交接
 
@@ -166,11 +214,11 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 
 ## Windows 和 Linux
 
-应用只在 macOS 上读取 Conductor 数据库。在 Windows 和 Linux 上，desk 工具列不出 Conductor 聊天，所以没有同工作区范围，`desk_handoff_check` 和 `desk_handoff_draft` 也用不了。如果宿主设置了 `CLAUDE_CODE_SESSION_ID`，聊天仍可读取它自己。定时任务来自各系统自己的来源：LaunchAgents 只在 macOS 上，用户 crontab 在 macOS 和 Linux 上读取，systemd 定时器在 Linux 上，任务计划程序在 Windows 上。插件的启动脚本只在 macOS 的应用程序文件夹里找应用，其他系统请手动添加服务器。
+应用只在 macOS 上读取 Conductor 数据库。在 Windows 和 Linux 上，desk 工具列不出 Conductor 聊天，所以没有同工作区范围，`desk_handoff_check` 和 `desk_handoff_draft` 也用不了。`desk_send` 只能用于独立聊天，`desk_schedule_pause` 不可用。如果宿主设置了 `CLAUDE_CODE_SESSION_ID`，聊天仍可读取它自己。定时任务来自各系统自己的来源：LaunchAgents 只在 macOS 上，用户 crontab 在 macOS 和 Linux 上读取，systemd 定时器在 Linux 上，任务计划程序在 Windows 上。插件的启动脚本只在 macOS 的应用程序文件夹里找应用，其他系统请手动添加服务器。
 
 ## 安装
 
-desk 工具需要 Agent Canvas 0.44.1 或更高版本。0.44.0 里是较早的一版，没有这里说的读取限制；更早的版本没有 `mcp --desk`。插件的启动脚本会拒绝旧版本，并说明已安装的版本和下载页面。这个插件与工作流插件相互独立，可以单独使用。
+desk 工具需要 Agent Canvas 0.45.0 或更高版本。较早的版本只有读取和起草工具；0.44.0 之前的版本没有 `mcp --desk`。插件的启动脚本会拒绝旧版本，并说明已安装的版本和下载页面。这个插件与工作流插件相互独立，可以单独使用。
 
 **Codex**
 

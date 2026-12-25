@@ -54,7 +54,7 @@ import { endpoint, type Endpoint } from './handoffBrief'
 import { useNodeHandoff } from './NodeHandoff'
 import { HandoffPanel } from './HandoffPanel'
 import { DeskDrafts, clearDeskDraft, readDeskDrafts, type DeskDraft } from './DeskDrafts'
-import { DeskAccess } from './DeskAccess'
+import { DeskInbox } from './DeskActions'
 import { useHandoffs } from './useHandoffs'
 import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
 import { DetailsPane } from './DetailsPane'
@@ -665,6 +665,8 @@ function App() {
   const [deskDrafts, setDeskDrafts] = useState<DeskDraft[]>([])
   const refreshDeskDrafts = useCallback(() => { readDeskDrafts().then(setDeskDrafts, () => undefined) }, [])
   useEffect(() => { if (handoffView === 'list') refreshDeskDrafts() }, [handoffView, refreshDeskDrafts])
+  // Requests arrive while the panel is closed too. Each scan of the chats brings their number.
+  const deskWaiting = snapshot.deskWaiting ?? 0
   const [traffic, setTraffic] = useState(false)
   const [linkFilters, setLinkFilters] = useState(() => ({
     ...defaultFilters, category: native ? '' : location.hash === '#waiting' ? 'wait'
@@ -1487,9 +1489,11 @@ function App() {
         <button className="toolbar-button sc-trigger" title="Schedules" aria-label="Schedules" onClick={()=>setSchedules(true)}>
           <CalendarClock size={15}/><span>Schedules</span>
         </button>
-        <button className="toolbar-button relay-trigger" title="Handoff history" aria-label="Handoffs" aria-pressed={handoffView !== null}
+        <button className="toolbar-button relay-trigger" title={deskWaiting?(chatLanguage()?'等你确认的请求：':'Requests waiting for you: ')+deskWaiting:'Handoff history'}
+          aria-label={deskWaiting?`Handoffs, ${deskWaiting} waiting`:'Handoffs'} aria-pressed={handoffView !== null}
           onClick={() => handoffView === 'list' ? close() : showHandoffs()}>
           <Route size={14} /><span>Handoffs</span>{!!historyCount && <b>{historyCount}</b>}
+          {!!deskWaiting && <b className="relay-waiting">{deskWaiting}</b>}
         </button>
         <span className={`sync-label ${warning ? 'sync-warning' : ''}`} title={snapshot.scanned ? `Last refreshed ${time.format(snapshot.scanned)}` : undefined}>
           <StatusDot status={warning ? 'waiting' : 'working'} />{native ? (warning ? 'Read warning' : snapshot.scanned ? 'Live' : 'Connecting') : 'Demo mode'}
@@ -1633,7 +1637,7 @@ function App() {
       </main>
       <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel artifacts={library.items} records={handoffs.records} record={openRecord} nodes={nodes}
         desk={handoffView === 'list' ? <>
-          <DeskAccess nodes={nodes} />
+          <DeskInbox nodes={nodes} changed={() => refreshNow.current()} />
           <DeskDrafts drafts={deskDrafts} nodes={nodes} refresh={refreshDeskDrafts}
             open={draft => setComposer({ id: draft.source, excerpt: '', draft })}
             dismiss={id => { clearDeskDraft(id).then(refreshDeskDrafts, refreshDeskDrafts) }} />

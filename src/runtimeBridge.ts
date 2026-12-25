@@ -5,7 +5,7 @@ import type { PlannedStart } from './taskPlanner'
 import { insights } from './canvasInsights.ts'
 import { makeJournal } from './forwardJournal'
 import entries from './harnesses.json' with { type: 'json' }
-import { makeRuntime, type Harness, type Setup, type Transport, type ProjectInvocation } from './runtime'
+import { makeRuntime, type Harness, type Setup, type Transport, type PlannedOutcome, type ProjectInvocation } from './runtime'
 
 const native = isTauri()
 const simulated = new Map<string, () => void>()
@@ -50,8 +50,8 @@ function checkedHarness(setup:Setup) {
 export function createManaged(setup: Setup, plan?:PlannedStart, source?:string) {
   return runtime.create(setup, checkedHarness(setup), plan, source)
 }
-export function startManagedChat(setup:Setup, message:string, from?:string, others?:string[]) {
-  return runtime.createChat(setup,checkedHarness(setup),message,from,others)
+export function startManagedChat(setup:Setup, message:string, from?:string, others?:string[], told?:(result:PlannedOutcome)=>void) {
+  return runtime.createChat(setup,checkedHarness(setup),message,from,others,told)
 }
 
 // Canvas chat plans through the same pinned account, quota, effort and stop

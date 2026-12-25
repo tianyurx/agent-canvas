@@ -1,7 +1,7 @@
 {
   "name": "agent-canvas-desk",
-  "version": "0.1.2",
-  "description": "Let a chat see the local agent chats the Agent Canvas Mac app sees, and draft a handoff. Read and draft only.",
+  "version": "0.2.0",
+  "description": "Let one chat follow and manage the local agent chats the Agent Canvas Mac app sees. You approve every message, start and stop in the app.",
   "author": {
     "name": "Agent Canvas"
   },

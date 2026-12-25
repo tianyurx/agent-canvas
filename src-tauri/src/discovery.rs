@@ -77,6 +77,9 @@ pub struct Agent {
 
 #[derive(Default, Serialize)]
 pub struct Snapshot {
+    /// Requests from chats that wait for the person. Set by the window's own scan only.
+    #[serde(rename = "deskWaiting", skip_serializing_if = "Option::is_none")]
+    pub desk_waiting: Option<usize>,
     #[serde(rename = "artifactDiscovery")]
     pub artifact_discovery: bool,
     #[serde(rename = "ambiguousLogs", skip_serializing_if = "Option::is_none")]

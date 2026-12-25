@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { Eye } from 'lucide-react'
 import type { AgentNode } from './nodes'
@@ -38,28 +38,31 @@ export function DeskLater({ count, show, zh }: { count: number; show: () => void
 
 type Answer = 'allowed' | 'denied' | 'gone'
 
-// Mounted each time the list opens, and reads its own data while it is open.
-export function DeskAccess({ nodes }: { nodes: Map<string, AgentNode> }) {
+// Mounted each time the list opens, and reads its own data while it is open. `above` holds other
+// requests to answer, `later` counts the ones that arrived since, and `below` holds past ones.
+export function DeskAccess({ nodes, above, below, later: others, show: showOthers, changed }: {
+  nodes: Map<string, AgentNode>; above: ReactNode; below: ReactNode; later: number; show: () => void; changed: () => void
+}) {
   const zh = useSyncExternalStore(profiles.subscribe, chatLanguage)
   const l = (en: string, cn: string) => zh ? cn : en
   const [access, setAccess] = useState<DeskAccessState>()
   const [answers, setAnswers] = useState<ReadonlyMap<string, Answer | 'pending'>>(new Map())
   const pressed = useRef(new Set<string>())
-  const refresh = useCallback(() => { readDeskAccess().then(setAccess, () => undefined) }, [])
+  const refresh = useCallback(() => { readDeskAccess().then(setAccess, () => setAccess(old => old ?? empty)) }, [])
   useEffect(() => {
     refresh()
     const timer = window.setInterval(refresh, 4000)
     return () => window.clearInterval(timer)
   }, [refresh])
   const { shown, later, show } = useHeldRows(access?.requests)
-  if (!isTauri()) return null
+  if (!isTauri() || !access) return null
   const label = (id: string) => deskChatLabel(id, nodes, zh)
   const mark = (id: string, answer: Answer | 'pending') => setAnswers(all => new Map(all).set(id, answer))
   function answer(id: string, allow: boolean) {
     if (pressed.current.has(id)) return
     pressed.current.add(id)
     mark(id, 'pending')
-    decideDeskAccess(id, allow).then(state => { setAccess(state); mark(id, allow ? 'allowed' : 'denied') }, () => { mark(id, 'gone'); refresh() })
+    decideDeskAccess(id, allow).then(state => { setAccess(state); mark(id, allow ? 'allowed' : 'denied'); changed() }, () => { mark(id, 'gone'); refresh() })
   }
   const waiting = new Set(access?.requests.map(request => request.id))
   const said = { pending: l('Saving…', '正在保存…'), allowed: l('Allowed', '已允许'), denied: l('Denied', '已拒绝'), gone: l('No longer waiting', '已不在等待') }
@@ -68,7 +71,8 @@ export function DeskAccess({ nodes }: { nodes: Map<string, AgentNode> }) {
   // Deny comes first, nothing is focused automatically, and the buttons are plain buttons outside
   // any form, so a stray Enter cannot allow a read.
   return <>
-    <DeskLater count={later} show={show} zh={zh} />
+    <DeskLater count={later + others} show={() => { show(); showOthers() }} zh={zh} />
+    {above}
     {(!!shown.length || !!grants.length) && <section className="relay-drafts" aria-label={title}>
       <p className="relay-fine">{title} · {waiting.size}</p>
       {shown.map(request => {
@@ -93,5 +97,6 @@ export function DeskAccess({ nodes }: { nodes: Map<string, AgentNode> }) {
         <button type="button" className="toolbar-button" onClick={() => { revokeDeskAccess(grant.id).then(setAccess, refresh) }}>{l('Revoke', '撤销')}</button>
       </div>)}
     </section>}
+    {below}
   </>
 }
