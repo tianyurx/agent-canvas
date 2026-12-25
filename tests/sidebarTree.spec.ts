@@ -1,5 +1,8 @@
 import { test,expect,type Page } from '@playwright/test'
 
+// These chats live in the Conductor app on a Mac.
+test.use({userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15'})
+
 const row=(page:Page,id:string)=>page.locator('.ss-agent[data-tree-key="agent:'+id+'"]')
 const root=(page:Page)=>page.locator('.ss-row').filter({hasText:'Claude Code'})
 const selected=(page:Page,id:string)=>expect(page.locator('.react-flow__node.selected')).toHaveAttribute('data-id','agent:'+id)

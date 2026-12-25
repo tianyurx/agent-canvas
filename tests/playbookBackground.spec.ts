@@ -35,6 +35,8 @@ async function setup(p:Page, mode:Mode='mac') {
         }
         if(name==='ollama_models') return ['demo-local','paid:cloud']
         if(name==='runtime_turn') {
+          // Reading the typed schedule is a separate local request, not a scheduled run.
+          if(a.request.parseIntent) return {model:'demo-local',text:''}
           trace.order.push('model')
           trace.turns.push(a.request)
           return {model:'demo-local',text:'Private fixture output'}
