@@ -39,6 +39,8 @@ export async function sourceHistory(id:string,read:ReadPage,zh:boolean,signal?:A
 // The source is quoted, never interpreted as new instructions. Prefer explicit
 // decisions, constraints and unresolved questions over incidental updates.
 const important=/(?:^|\b)(?:decided|agreed|must|never|do not|pending|blocked|remaining|next steps?|approved|verified|deliverables?|plan|goal|constraints?|decision|completed)\b|目标|计划|规划|决定|确认|不要|不得|仅限|必须|禁止|暂缓|完成|交付|待办|未解决|下一步|阻塞|验收/i
+// A reason or a dead end is lost unless its line is quoted: the next agent would repeat it.
+const reason=/\b(?:because|ruled out|rejected|abandoned|tried|(?:did not|didn't) work|instead of|evidence)\b|因为|原因|理由|放弃|试过|行不通|否决|排除|改用|证据/i
 function earlierText(events:Activity[],partial:boolean,zh:boolean) {
   const boundary=events.map(e=>e.kind).lastIndexOf('user')
   const start=events.findIndex(e=>e.kind==='user'&&!e.error&&e.text.trim())
@@ -56,9 +58,11 @@ function earlierText(events:Activity[],partial:boolean,zh:boolean) {
     const initial=i===start, user=e.kind==='user'
     const label=initial?(partial?(zh?'最早可见的要求':'Earliest available request'):(zh?'最初要求':'Initial request'))
       :user?(zh?'用户':'User'):'A'
-    const key=text.split('\n').find(line=>important.test(line))
+    const lines=text.split('\n')
+    const why=lines.find(line=>reason.test(line))
+    const key=[...new Set([lines.find(line=>important.test(line)),why])].filter(Boolean).join(' ')
     const excerpt=!initial&&text.length>320&&key?key:text
-    snippets.push({index:i,score:initial?10:(key?4:0)+(user?2:0)+(i>=boundary-2?1:0),
+    snippets.push({index:i,score:initial?10:(key?4:0)+(why?1:0)+(user?2:0)+(i>=boundary-2?1:0),
       original:label+' · '+text,
       text:label+' · '+clip(excerpt.replace(/\s+/g,' '),initial?550:300)})
   }

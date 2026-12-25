@@ -14,7 +14,8 @@ async function setup(page: Page, language: 'en' | 'zh' = 'en') {
       id: (ids as any)[k], sid: '', kind: 'session', space, parent: null, linked: false, history: false, title, provider: 'claude',
       status: 'quiet', model: '', updated: now - 60000, total: null, context: null, routeRevision: c.repeat(64),
     }))
-    let drafts = [{ id: 'd1', by: ids.a, source: ids.a, target: ids.b, brief: 'Continue the release notes from the plan.', goal: 'Ship notes', at: now }]
+    let drafts = [{ id: 'd1', by: ids.a, source: ids.a, target: ids.b, brief: 'Continue the release notes from the plan.', goal: 'Ship notes',
+      decisions: 'Short notes, because readers skim.', verification: 'The link check passes.', at: now }]
     let access = { requests: [{ id: 'r1', from: ids.a, to: ids.b, at: now }], grants: [] as any[] }
     if ((window as any).namelessRequest) access.requests.push({ id: 'r2', from: 'p:0123abcd' + '0'.repeat(24), to: ids.a, at: now })
     Object.assign(w, { isTauri: true, cleared: [], decided: [], revoked: [], __TAURI_INTERNALS__: {
@@ -57,7 +58,7 @@ test('a draft needs the I checked tick: listed with its author, opens prefilled 
   const dialog = page.getByRole('dialog', { name: 'Draft handoff' })
   await expect(dialog.getByRole('radio', { name: /Write the notes/ })).toBeChecked()
   const brief = dialog.locator('#handoff-brief')
-  await expect(brief).toHaveValue(/Task goal\nShip notes\n\nContinue the release notes from the plan\./)
+  await expect(brief).toHaveValue(/Task goal\nShip notes\n\nDecisions and reasons\nShort notes, because readers skim\.\n\nHow to verify\nThe link check passes\.\n\nContinue the release notes from the plan\./)
   await expect(dialog).toContainText(/Written by Plan the release on .+\. Check every line/)
   // Text a chat wrote needs the person's explicit check before the final step.
   const go = dialog.getByRole('button', { name: 'Copy and open target' })
@@ -151,4 +152,18 @@ test('a process that did not identify itself is shown as such, with the start of
   await open(page)
   const section = page.getByRole('region', { name: 'Chats asking to read other chats' })
   await expect(section).toContainText('Reader: A chat that did not identify itself · 0123abcd')
+})
+
+test('reasons, dead ends and checks typed in the dialog go into the brief', async ({ page }) => {
+  await setup(page)
+  await open(page)
+  await page.getByRole('region', { name: 'Drafts from chats' }).getByRole('button', { name: 'Review and hand off' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Draft handoff' })
+  await dialog.getByRole('button', { name: 'Rebuild from fields' }).click()
+  await dialog.getByLabel('Task goal').fill('Ship notes')
+  await dialog.getByText('Reasons, dead ends and checks (optional)').click()
+  await dialog.getByLabel('Tried or ruled out').fill('One long page: nobody read it.')
+  await expect(dialog.locator('#handoff-brief')).toHaveValue(/Task goal\nShip notes\n\nTried or ruled out\nOne long page: nobody read it\./)
+  await expect(dialog.locator('#handoff-brief')).not.toHaveValue(/How to verify/)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
 })

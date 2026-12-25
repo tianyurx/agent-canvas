@@ -7,6 +7,7 @@ import { demoCheckpoint, type Checkpoint } from './CodexContinue'
 import { HandoffPreferencesPanel } from './HandoffPreferencesPanel'
 import { handoffMessage } from './handoffMessages'
 import { readHandoffPreferences, recommended, saveHandoffPreferences, type HandoffPreferences, type HandoffRoute } from './handoffPreferences'
+import { noteCopy, noteKeys, noteSections, type HandoffNotes } from './handoffNotes'
 import { pendingRoute, revision, type RouteReview } from './handoffs'
 import type { Agent, Handoff, Space } from './types'
 import { HandoffTools, type ReviewGate } from './HandoffTools'
@@ -113,10 +114,12 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, draf
   const [reviewGate, setReviewGate] = useState<ReviewGate>('ready')
   const [goal, setGoal] = useState('')
   const [nextAction, setNextAction] = useState('')
+  const [notes, setNotes] = useState<HandoffNotes>({})
   const [includedExcerpt, setIncludedExcerpt] = useState(() => preferences.includeExcerpt ? excerpt.trim() : '')
   const [customBrief, setCustomBrief] = useState<string | null>(() => !draft ? null : [
     draft.goal && `${chatLanguage() ? '任务目标' : 'Task goal'}\n${draft.goal}`,
     draft.nextAction && `${chatLanguage() ? '下一步' : 'Next action'}\n${draft.nextAction}`,
+    ...noteSections(draft, chatLanguage()),
     draft.brief,
   ].filter(Boolean).join('\n\n'))
   // A chat wrote the draft, so it needs the same explicit check as an edited brief before the final step.
@@ -209,6 +212,7 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, draf
     detailLines,
     goal.trim() && `${l('Task goal', '任务目标')}\n${goal.trim()}`,
     nextAction.trim() && `${l('Next action', '下一步')}\n${nextAction.trim()}`,
+    ...noteSections(notes, zh),
     canUseExcerpt && includedExcerpt && `${l('Recent excerpt', '最近摘录')}\n${includedExcerpt}`,
     // Notes written for another target never enter a field-built brief.
     !ruleForeign && rule.inserted,
@@ -578,6 +582,13 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, draf
               <label>{l('Next action', '下一步')}
                 <textarea value={nextAction} rows={2} placeholder={l('What should the target do next?', '目标聊天接下来该做什么？')} onChange={(event) => setNextAction(event.target.value)} />
               </label>
+              <details className="handoff-notes">
+                <summary>{l('Reasons, dead ends and checks (optional)', '理由、走不通的路和验证方法（可选）')}</summary>
+                {noteKeys.map(key => <label key={key}>{noteCopy(zh)[key].heading}
+                  <textarea value={notes[key] ?? ''} rows={2} placeholder={noteCopy(zh)[key].placeholder}
+                    onChange={(event) => setNotes({ ...notes, [key]: event.target.value })} />
+                </label>)}
+              </details>
               {canUseExcerpt && (excerpt.trim() || includedExcerpt) && <button className="toolbar-button handoff-excerpt" type="button"
                 onClick={() => setIncludedExcerpt(includedExcerpt ? '' : excerpt.trim())}>
                 <FileText size={13} />{includedExcerpt ? l('Remove excerpt', '移除摘录') : l('Add recent excerpt', '加入最近摘录')}
