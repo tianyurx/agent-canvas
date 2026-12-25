@@ -89,6 +89,15 @@ pub struct DraftArgs {
     /// Optional, up to 500 characters.
     #[serde(default)]
     pub next_action: Option<String>,
+    /// Optional: what was decided and why, up to 2,000 characters.
+    #[serde(default)]
+    pub decisions: Option<String>,
+    /// Optional: what was tried or ruled out and why, up to 2,000 characters.
+    #[serde(default)]
+    pub rejected: Option<String>,
+    /// Optional: the command, test or result that shows the work is right, up to 2,000 characters.
+    #[serde(default)]
+    pub verification: Option<String>,
 }
 
 /// What this process has returned from `desk_chat_read` so far.
@@ -1011,8 +1020,13 @@ impl Server {
                 &args.source,
                 &args.target,
                 &args.brief,
-                args.goal.as_deref().unwrap_or(""),
-                args.next_action.as_deref().unwrap_or(""),
+                crate::desk_drafts::Notes {
+                    goal: args.goal.as_deref().unwrap_or(""),
+                    next_action: args.next_action.as_deref().unwrap_or(""),
+                    decisions: args.decisions.as_deref().unwrap_or(""),
+                    rejected: args.rejected.as_deref().unwrap_or(""),
+                    verification: args.verification.as_deref().unwrap_or(""),
+                },
                 crate::desk_drafts::now(),
             )?;
             Ok(json!({
@@ -1331,7 +1345,7 @@ mod tests {
                 }
             }
         }
-        for (tool, fields) in [("desk_chat_read", vec!["id"]), ("desk_handoff_draft", vec!["brief", "goal", "nextAction", "source", "target"])] {
+        for (tool, fields) in [("desk_chat_read", vec!["id"]), ("desk_handoff_draft", vec!["brief", "decisions", "goal", "nextAction", "rejected", "source", "target", "verification"])] {
             let tool = tools.iter().find(|t| t.name == tool).unwrap();
             let mut keys: Vec<String> = tool.input_schema["properties"].as_object().unwrap().keys().cloned().collect();
             keys.sort();
@@ -1880,6 +1894,9 @@ mod tests {
             brief: "Continue.".into(),
             goal: None,
             next_action: None,
+            decisions: None,
+            rejected: None,
+            verification: None,
         })));
         let kept = crate::desk_drafts::list(&home.0.join("data"));
         assert_eq!((kept[0].by.as_str(), kept[0].source.as_str()), (format!("s:{SECOND}").as_str(), format!("s:{FIRST}").as_str()));
@@ -1896,6 +1913,9 @@ mod tests {
                 brief: brief.into(),
                 goal: Some("Ship it".into()),
                 next_action: None,
+                decisions: Some("Short notes, because readers skim.".into()),
+                rejected: None,
+                verification: None,
             }))
         };
         let saved = data(ask(&format!("s:{FIRST}"), &format!("s:{SECOND}"), "Continue the release notes."));
@@ -1903,6 +1923,7 @@ mod tests {
         assert!(saved["next"].as_str().unwrap().contains("Nothing has been sent"));
         let kept = crate::desk_drafts::list(&home.0.join("data"));
         assert_eq!((kept.len(), kept[0].goal.as_str()), (1, "Ship it"));
+        assert_eq!(kept[0].decisions, "Short notes, because readers skim.");
         // A host that does not name the chat: the origin is this process's own reference.
         assert_eq!(kept[0].by, server.process);
         // The same draft again does not pile up, and bad requests save nothing.

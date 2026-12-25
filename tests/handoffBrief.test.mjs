@@ -141,3 +141,11 @@ test('plain file rows retain full paths with spaces, Unicode and Windows drive l
     'C:/Projects/Site Map/final.docx','/work/Studio A/guide.pdf']))
   assert.doesNotMatch(r.body,/\/work\/|Projects|C:|Studio A|\]\(guide/)
 })
+
+test('the line that gives a reason or a dead end is quoted from a long reply, next to the decision',()=>{
+  const filler='Routine detail about the page. '.repeat(20)
+  const long=[filler,'Decided: keep one SQLite file.',filler,'A server was ruled out because it needs an operator.',filler].join('\n')
+  const events=[user('Start'),reply(long),...Array.from({length:12},(_,n)=>reply(n+' '+filler)),user('Go on'),reply('Done')]
+  const {body}=projectContext(from,{pages:[{events}],partial:false},[],[],false)
+  assert.match(body,/A · Decided: keep one SQLite file\. A server was ruled out because it needs an operator\./)
+})

@@ -11,6 +11,8 @@ use std::{
 
 pub(crate) const MAX_BRIEF: usize = 8_000;
 pub(crate) const MAX_NOTE: usize = 500;
+/// Reasons, dead ends and checks need more room than a one-line goal.
+pub(crate) const MAX_REASONS: usize = 2_000;
 /// When this many drafts wait, a new one is refused. None is ever dropped to make room.
 pub(crate) const MAX_DRAFTS: usize = 20;
 /// A draft nobody reviewed within this time is no longer listed and is removed on the next write.
@@ -32,7 +34,26 @@ pub(crate) struct Draft {
     pub goal: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub next_action: String,
+    /// What was decided and why.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub decisions: String,
+    /// What was tried or ruled out, and why.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub rejected: String,
+    /// What shows that the work is right.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub verification: String,
     pub at: i64,
+}
+
+/// The optional parts of a draft. An empty one is left out.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Notes<'a> {
+    pub goal: &'a str,
+    pub next_action: &'a str,
+    pub decisions: &'a str,
+    pub rejected: &'a str,
+    pub verification: &'a str,
 }
 
 /// What a person may later review: a Conductor chat id, the only kind a handoff can start from or reach.
@@ -139,15 +160,13 @@ fn write(dir: &Path, drafts: &[Draft]) -> Result<(), String> {
 /// Save a draft. The same text for the same two chats from the same chat replaces its earlier
 /// copy instead of piling up. When [`MAX_DRAFTS`] are waiting, a new one is refused: the person
 /// clears drafts in the app, and nothing they have not seen is dropped.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn add(
     dir: &Path,
     by: &str,
     source: &str,
     target: &str,
     brief: &str,
-    goal: &str,
-    next_action: &str,
+    notes: Notes,
     now: i64,
 ) -> Result<Draft, String> {
     if !chat_id(source) || !chat_id(target) {
@@ -166,20 +185,24 @@ pub(crate) fn add(
         source: source.into(),
         target: target.into(),
         brief,
-        goal: text(goal, MAX_NOTE, "The goal")?,
-        next_action: text(next_action, MAX_NOTE, "The next action")?,
+        goal: text(notes.goal, MAX_NOTE, "The goal")?,
+        next_action: text(notes.next_action, MAX_NOTE, "The next action")?,
+        decisions: text(notes.decisions, MAX_REASONS, "The decisions")?,
+        rejected: text(notes.rejected, MAX_REASONS, "The ruled out part")?,
+        verification: text(notes.verification, MAX_REASONS, "The verification")?,
         at: now,
     };
     locked(dir, FILE, || {
         // Reading through `list_at` leaves out expired drafts, so this write removes them.
         let mut drafts = list_at(dir, now);
         drafts.retain(|d| {
-            !(d.by == draft.by
-                && d.source == draft.source
-                && d.target == draft.target
-                && d.brief == draft.brief
-                && d.goal == draft.goal
-                && d.next_action == draft.next_action)
+            // Everything but the id and the time.
+            let same = Draft {
+                id: d.id.clone(),
+                at: d.at,
+                ..draft.clone()
+            };
+            *d != same
         });
         if drafts.len() >= MAX_DRAFTS {
             return Err(format!(
@@ -233,6 +256,26 @@ mod tests {
     const B: &str = "s:bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb";
     const C: &str = "s:cccccccc-cccc-4ccc-accc-cccccccccccc";
 
+    /// Most cases need only a goal and a next action.
+    #[allow(clippy::too_many_arguments)]
+    fn add(
+        dir: &Path,
+        by: &str,
+        source: &str,
+        target: &str,
+        brief: &str,
+        goal: &str,
+        next_action: &str,
+        now: i64,
+    ) -> Result<Draft, String> {
+        let notes = Notes {
+            goal,
+            next_action,
+            ..Notes::default()
+        };
+        super::add(dir, by, source, target, brief, notes, now)
+    }
+
     fn folder() -> PathBuf {
         std::env::temp_dir().join(format!("canvas-drafts-{}", uuid::Uuid::new_v4()))
     }
@@ -260,6 +303,43 @@ mod tests {
         assert_eq!(clear(&dir, Some("other")).unwrap(), 1);
         assert_eq!(clear(&dir, Some(&draft.id)).unwrap(), 0);
         assert!(list(&dir).is_empty());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn reasons_dead_ends_and_checks_are_kept_and_limited() {
+        let dir = folder();
+        let notes = Notes {
+            decisions: " SQLite, because one file is enough. ",
+            rejected: "A server: too much to run.",
+            verification: "cargo test passes.",
+            ..Notes::default()
+        };
+        let save = |notes| super::add(&dir, A, A, B, "Continue.", notes, now());
+        let draft = save(notes).unwrap();
+        assert_eq!(draft.decisions, "SQLite, because one file is enough.");
+        assert_eq!(list(&dir), vec![draft]);
+        // The same draft is stored once. A changed reason makes another draft.
+        save(notes).unwrap();
+        assert_eq!(list(&dir).len(), 1);
+        save(Notes {
+            rejected: "A server: no.",
+            ..notes
+        })
+        .unwrap();
+        assert_eq!(list(&dir).len(), 2);
+        let long = "x".repeat(MAX_REASONS + 1);
+        for notes in [
+            Notes { decisions: &long, ..notes },
+            Notes { rejected: &long, ..notes },
+            Notes { verification: &long, ..notes },
+        ] {
+            assert!(save(notes).is_err());
+        }
+        // A draft saved by an earlier version has none of these parts.
+        let old = format!(r#"[{{"id":"1","source":"{A}","target":"{B}","brief":"Text","at":{}}}]"#, now());
+        fs::write(path(&dir), old).unwrap();
+        assert_eq!(list(&dir)[0].verification, "");
         let _ = fs::remove_dir_all(dir);
     }
 

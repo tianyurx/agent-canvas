@@ -3,13 +3,14 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import { FilePenLine, X } from 'lucide-react'
 import type { AgentNode } from './nodes'
 import { agentKey } from './nodes'
+import type { HandoffNotes } from './handoffNotes'
 import { profiles } from './profileData'
 import { chatLanguage } from './CanvasComposer'
 
 // A handoff a chat saved through the desk tools. Saving only stores text on this
 // device. Nothing leaves until the person reviews it in the handoff dialog.
 // `by` is the chat that saved it, as its host identified it to the tool. Empty when the host did not say.
-export type DeskDraft = { id: string; by?: string; source: string; target: string; brief: string; goal?: string; nextAction?: string; at: number }
+export type DeskDraft = { id: string; by?: string; source: string; target: string; brief: string; goal?: string; nextAction?: string; at: number } & HandoffNotes
 
 const shortRef = (id: string) => id.replace(/^(s:|p:|l:[a-z]+:)/, '').slice(0, 8)
 const nameless = (zh: boolean) => zh ? '没有表明身份的聊天' : 'A chat that did not identify itself'

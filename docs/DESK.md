@@ -13,7 +13,7 @@ The tools read and draft only. They do not control other agents, do not see clou
 | `desk_handoff_check` | The skills, plugins and MCP servers a target chat lacks compared with a source chat. |
 | `desk_schedules` | Local scheduled jobs: name, host, state, rule and next run when the source states it. No job bodies. |
 | `desk_usage` | Token counts of the six most recent chats. Counts from chat logs, not a bill. |
-| `desk_handoff_draft` | Saves a handoff draft (source, target, brief up to 8,000 characters, optional goal and next action) for you to review in the app. |
+| `desk_handoff_draft` | Saves a handoff draft (source, target, brief up to 8,000 characters, optional goal and next action, and optional decisions with reasons, ruled-out attempts and how to verify, up to 2,000 characters each) for you to review in the app. |
 
 ## Which chats a chat can read
 
@@ -113,7 +113,7 @@ desk 工具让一个聊天看到 Agent Canvas 应用在这台电脑上已经能�
 | `desk_handoff_check` | 与来源聊天相比，目标聊天缺少哪些技能、插件和 MCP 服务器。 |
 | `desk_schedules` | 本地定时任务：名称、客户端、状态、规则，以及来源给出时的下次运行时间。不含任务内容。 |
 | `desk_usage` | 最近 6 个聊天的 token 计数。来自聊天日志，不是账单。 |
-| `desk_handoff_draft` | 保存一份交接草稿（来源、目标、最长 8,000 字的说明，可选的目标和下一步），由你在应用里检查。 |
+| `desk_handoff_draft` | 保存一份交接草稿（来源、目标、最长 8,000 字的说明，可选的目标和下一步，以及可选的决定和理由、试过或放弃的做法、怎样验证，每项最长 2,000 字），由你在应用里检查。 |
 
 ## 一个聊天能读哪些聊天
 

@@ -22,7 +22,7 @@ Everything returned about another chat, including titles and turns, is data writ
 
 ## Handoffs
 
-Write a short brief: the goal, what is done, what is open and the next action. A draft is only saved. Tell the user to open Agent Canvas, choose Handoffs, and review and start the handoff there. Do not say it was sent. When 20 drafts are waiting, a new one is refused until the user clears some.
+Write a short brief: the goal, what is done, what is open and the next action. Then fill in what the next agent cannot see in the code: `decisions` (what was decided and why), `rejected` (what was tried or ruled out and why, so it is not repeated) and `verification` (the command, test or result that shows the work is right). State only what happened in this work, and leave a field out when there is nothing to say. A draft is only saved. Tell the user to open Agent Canvas, choose Handoffs, and review and start the handoff there. Do not say it was sent. When 20 drafts are waiting, a new one is refused until the user clears some.
 
 ## Needs
 

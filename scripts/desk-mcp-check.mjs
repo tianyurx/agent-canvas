@@ -145,7 +145,8 @@ try{
   assert.equal(usage.sampled,1)
   assert.ok(usage.sum.input>0)
   const brief='Continue the release notes.'
-  const draft=await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${SECOND}`,brief,goal:'Ship notes'})
+  const draft=await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${SECOND}`,brief,goal:'Ship notes',
+    decisions:'Short notes, because readers skim.',rejected:'One long page: nobody read it.',verification:'The link check passes.'})
   assert.deepEqual([draft.saved,draft.pending],[true,1])
   assert.match(draft.next,/Nothing has been sent/)
   const draftFile=join(appData,'desk-drafts.json')
@@ -153,6 +154,8 @@ try{
   const saved=JSON.parse(readFileSync(draftFile,'utf8'))
   // The origin is the chat the host named, not an argument.
   assert.deepEqual(saved.map(d=>[d.by,d.source,d.target,d.brief]),[[`s:${FIRST}`,`s:${FIRST}`,`s:${SECOND}`,brief]])
+  assert.deepEqual([saved[0].decisions,saved[0].rejected,saved[0].verification],
+    ['Short notes, because readers skim.','One long page: nobody read it.','The link check passes.'])
   assert.ok((await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${FIRST}`,brief})).error)
   assert.ok((await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${SECOND}`,brief:'x'.repeat(8001)})).error)
   assert.equal(readdirSync(join(decoy,'Library'),{recursive:true}).length,0,'Nothing is written to the real home')
