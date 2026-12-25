@@ -18,6 +18,8 @@ mod name_letters;
 mod copilot;
 mod desk_access;
 mod desk_actions;
+#[cfg(test)]
+mod desk_review_tests;
 mod desk_drafts;
 mod desk_mcp;
 mod desktop_instance;

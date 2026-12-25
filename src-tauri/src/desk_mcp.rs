@@ -2354,6 +2354,17 @@ mod tests {
     }
 
     #[test]
+    fn rv_identity_changes_midway() {
+        let home = fixture();
+        let own = "99999999-9999-4999-8999-999999999999";
+        let mut server = home.server().knowing(vec![own.into()]);
+        let id = data(send(&server, &format!("s:{SECOND}"), "Hello"))["request"].as_str().unwrap().to_owned();
+        println!("RV before listed: {:?}", wait(&server, &[&id], 0).is_error);
+        server.own = vec![FIRST.into()];
+        println!("RV after listed: {:?}", wait(&server, &[&id], 0).is_error);
+    }
+
+    #[test]
     fn only_a_job_the_app_can_pause_is_requested() {
         let home = fixture();
         home.write(".openclaw/cron/jobs.json", r#"{"jobs":[{"id":"a","name":"Digest","enabled":true,"schedule":{"kind":"cron","expr":"1 2 * * 3"}}]}"#);
