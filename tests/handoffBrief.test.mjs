@@ -144,8 +144,22 @@ test('plain file rows retain full paths with spaces, Unicode and Windows drive l
 
 test('the line that gives a reason or a dead end is quoted from a long reply, next to the decision',()=>{
   const filler='Routine detail about the page. '.repeat(20)
-  const long=[filler,'Decided: keep one SQLite file.',filler,'A server was ruled out because it needs an operator.',filler].join('\n')
+  const long=[filler.repeat(12),'Decided: keep one SQLite file.',filler,'A server was ruled out because it needs an operator.',filler].join('\n')
   const events=[user('Start'),reply(long),...Array.from({length:12},(_,n)=>reply(n+' '+filler)),user('Go on'),reply('Done')]
   const {body}=projectContext(from,{pages:[{events}],partial:false},[],[],false)
   assert.match(body,/A · Decided: keep one SQLite file\. A server was ruled out because it needs an operator\./)
+})
+
+test('space the latest exchange does not need keeps whole messages, within the same limit',()=>{
+  const rule='We tried the largest remainder first.\n'+'The bank returned the file. '.repeat(12)+'\nSo the last line takes the whole rest, also for refunds.'
+  const events=[user('Split the invoice'),reply(rule),user('Go on'),reply('Done')]
+  const brief=extra=>projectContext(from,{pages:[{events:[...events.slice(0,2),...extra,...events.slice(2)]}],partial:false},[],[],false)
+  const many=Array.from({length:40},(_,n)=>reply(n+' Routine detail about the page. '.repeat(12)))
+  const crowded=brief(many)
+  assert.ok(crowded.shortened)
+  assert.match(crowded.body,/also for refunds\./)
+  for(const last of ['Done','Long answer. '.repeat(600)]){
+    events[3]=reply(last)
+    assert.ok(handoffText(from,brief(many).body,'Continue',false).length<=8000)
+  }
 })

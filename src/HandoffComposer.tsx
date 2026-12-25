@@ -7,7 +7,7 @@ import { demoCheckpoint, type Checkpoint } from './CodexContinue'
 import { HandoffPreferencesPanel } from './HandoffPreferencesPanel'
 import { handoffMessage } from './handoffMessages'
 import { readHandoffPreferences, recommended, saveHandoffPreferences, type HandoffPreferences, type HandoffRoute } from './handoffPreferences'
-import { noteCopy, noteKeys, noteSections, type HandoffNotes } from './handoffNotes'
+import { noteCopy, noteKeys, noteSections, type HandoffNotes, type NoteKey } from './handoffNotes'
 import { pendingRoute, revision, type RouteReview } from './handoffs'
 import type { Agent, Handoff, Space } from './types'
 import { HandoffTools, type ReviewGate } from './HandoffTools'
@@ -239,6 +239,11 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, draf
     setCustomBrief(next)
     if (excerptReview === 'checked') setExcerptReview('pending')
   }
+
+  const note = (key: NoteKey) => <label key={key}>{noteCopy(zh)[key].heading}
+    <textarea value={notes[key] ?? ''} rows={2} placeholder={noteCopy(zh)[key].placeholder}
+      onChange={(event) => setNotes({ ...notes, [key]: event.target.value })} />
+  </label>
 
   const ruleChange = <HandoffRuleChange zh={zh} fields={rule.fields} pending={pending || !sourceAvailable} status={ruleStatus}
     issues={ruleProblems} needsTarget={!chosen} overBudget={ruleOverBudget}
@@ -582,12 +587,10 @@ export function HandoffComposer({ source, agents, spaces, records, excerpt, draf
               <label>{l('Next action', '下一步')}
                 <textarea value={nextAction} rows={2} placeholder={l('What should the target do next?', '目标聊天接下来该做什么？')} onChange={(event) => setNextAction(event.target.value)} />
               </label>
+              {note('decisions')}
               <details className="handoff-notes">
-                <summary>{l('Reasons, dead ends and checks (optional)', '理由、走不通的路和验证方法（可选）')}</summary>
-                {noteKeys.map(key => <label key={key}>{noteCopy(zh)[key].heading}
-                  <textarea value={notes[key] ?? ''} rows={2} placeholder={noteCopy(zh)[key].placeholder}
-                    onChange={(event) => setNotes({ ...notes, [key]: event.target.value })} />
-                </label>)}
+                <summary>{l('Dead ends and checks (optional)', '走不通的路和验证方法（可选）')}</summary>
+                {noteKeys.filter(key => key !== 'decisions').map(note)}
               </details>
               {canUseExcerpt && (excerpt.trim() || includedExcerpt) && <button className="toolbar-button handoff-excerpt" type="button"
                 onClick={() => setIncludedExcerpt(includedExcerpt ? '' : excerpt.trim())}>

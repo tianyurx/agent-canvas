@@ -41,7 +41,9 @@ export async function sourceHistory(id:string,read:ReadPage,zh:boolean,signal?:A
 const important=/(?:^|\b)(?:decided|agreed|must|never|do not|pending|blocked|remaining|next steps?|approved|verified|deliverables?|plan|goal|constraints?|decision|completed)\b|目标|计划|规划|决定|确认|不要|不得|仅限|必须|禁止|暂缓|完成|交付|待办|未解决|下一步|阻塞|验收/i
 // A reason or a dead end is lost unless its line is quoted: the next agent would repeat it.
 const reason=/\b(?:because|ruled out|rejected|abandoned|tried|(?:did not|didn't) work|instead of|evidence)\b|因为|原因|理由|放弃|试过|行不通|否决|排除|改用|证据/i
-function earlierText(events:Activity[],partial:boolean,zh:boolean) {
+// `room` counts what the quoted text costs in the message, its line prefixes included.
+const cost=(s:string)=>s.length+2*s.split('\n').length
+function earlierText(events:Activity[],partial:boolean,zh:boolean,room:number) {
   const boundary=events.map(e=>e.kind).lastIndexOf('user')
   const start=events.findIndex(e=>e.kind==='user'&&!e.error&&e.text.trim())
   const snippets:{index:number;score:number;text:string;original:string}[]=[]
@@ -67,20 +69,33 @@ function earlierText(events:Activity[],partial:boolean,zh:boolean) {
       text:label+' · '+clip(excerpt.replace(/\s+/g,' '),initial?550:300)})
   }
   const originals=snippets.map(s=>s.original)
-  let room=2048
-  if(originals.reduce((n,row)=>n+row.length+2*row.split('\n').length,0)<=room)
+  if(originals.reduce((n,row)=>n+cost(row),0)<=room)
     return {text:originals.join('\n'),originals,shortened:false}
-  const keep=snippets.sort((a,b)=>b.score-a.score||b.index-a.index).filter(row=>{
-    if(room<row.text.length+1)return false
-    room-=row.text.length+1
-    return true
-  }).sort((a,b)=>a.index-b.index)
+  // First a short excerpt of every message that matters, then those messages in full while there
+  // is space, because a rule is often explained in the lines around the one that was picked.
+  // Routine updates come last.
+  snippets.sort((a,b)=>b.score-a.score||b.index-a.index)
+  const keep:typeof snippets=[]
+  for(const rows of [snippets.filter(s=>s.score>=2),snippets.filter(s=>s.score<2)]){
+    const added=rows.filter(row=>{
+      if(room<row.text.length+3)return false
+      room-=row.text.length+3
+      return true
+    })
+    for(const row of added){
+      const more=cost(row.original)-row.text.length-2
+      if(more>room)continue
+      room-=more
+      row.text=row.original
+    }
+    keep.push(...added)
+  }
+  keep.sort((a,b)=>a.index-b.index)
   return {text:keep.map(row=>row.text).join('\n'),originals,shortened:true}
 }
 
 function quotedClip(body:string,max:number) {
-  // Account for the quote prefix on every line, even on a tall table.
-  const cost=(s:string)=>s.length+2*s.split('\n').length
+  // The quote prefix counts on every line, even on a tall table.
   if(cost(body)<=max)return body
   let n=Math.min(max,body.length)
   while(n>16&&cost(clip(body,n))>max)n=Math.floor(n*.9)
@@ -128,15 +143,7 @@ export function projectContext(from:Endpoint,history:{pages:SourcePage[];partial
   events.reverse()
   const {files,limited}=index.list()
   const root=sourceFolder(pages.find(p=>p.handoff?.root)?.handoff?.root)
-  const earlier=earlierText(events,partial,zh)
   const latest=quotedClip(contextFor({...pages[0],warning:null,events},zh).latest,4950)
-  const scope=[displayName(from.space),from.space.branch].filter(Boolean).join(' · ')
-  const sections=(!earlier.text&&!latest&&!tasks.length&&!files.length)?'':[
-    scope&&((zh?'工作区 · ':'Workspace · ')+clip(scope,140)),
-    ...goals.map(goal=>(zh?'任务目标 · ':'Task goal · ')+clip(goal.replace(/\s+/g,' '),520)),
-    root&&root.length<=650&&((zh?'来源目录 · ':'Source directory · ')+root),
-    earlier.text&&((zh?'背景摘录':'Background excerpts')+(partial?(zh?'（历史不完整）':' (partial history)'):'')+'\n'+earlier.text),
-  ].filter(Boolean).join('\n\n')
   const recent=latest&&((zh?'最近对话':'Latest exchange')+'\n'+latest)
   const locations:Location[]=[]
   const budget=handoffText(from,'','',zh).length
@@ -144,7 +151,19 @@ export function projectContext(from:Endpoint,history:{pages:SourcePage[];partial
     if(file.suggested && withLocations('',[...locations,file],zh).length<=2150)locations.push(file)
   }
   const remaining=7080-budget-withLocations('',locations,zh).length-2*locations.length
-  const intro=quotedClip(sections,Math.min(3000,remaining-(recent?1400:0)))
+  // A short latest exchange leaves its space to the background.
+  const introRoom=Math.max(Math.min(3000,remaining-(recent?1400:0)),remaining-(recent?cost(recent)+8:0))
+  const scope=[displayName(from.space),from.space.branch].filter(Boolean).join(' · ')
+  const head=[
+    scope&&((zh?'工作区 · ':'Workspace · ')+clip(scope,140)),
+    ...goals.map(goal=>(zh?'任务目标 · ':'Task goal · ')+clip(goal.replace(/\s+/g,' '),520)),
+    root&&root.length<=650&&((zh?'来源目录 · ':'Source directory · ')+root),
+  ].filter(Boolean).join('\n\n')
+  const background=(zh?'背景摘录':'Background excerpts')+(partial?(zh?'（历史不完整）':' (partial history)'):'')
+  const earlier=earlierText(events,partial,zh,Math.max(2048,introRoom-cost(head)-cost(background)-4))
+  const sections=(!earlier.text&&!latest&&!tasks.length&&!files.length)?'':
+    [head,earlier.text&&background+'\n'+earlier.text].filter(Boolean).join('\n\n')
+  const intro=quotedClip(sections,introRoom)
   const body=[intro,recent&&quotedClip(recent,remaining-intro.length-2*intro.split('\n').length-8)].filter(Boolean).join('\n\n')
   return {
     body,latest,files,selected:locations.map(f=>f.path),partial,

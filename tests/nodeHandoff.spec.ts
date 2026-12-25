@@ -293,7 +293,7 @@ test('a missing detail can be found locally and added to the project brief witho
     const w=window as any
     w.older=[{kind:'user',at:0,text:'Prepare the guide.'},
       {kind:'assistant',at:1,text:'Use the indigo version. '+'Sample details. '.repeat(16)},
-      ...Array.from({length:32},(_,i)=>({kind:'user',at:2+i,text:'Review '+i+' '+ 'first draft '.repeat(12)}))]
+      ...Array.from({length:64},(_,i)=>({kind:'user',at:2+i,text:'Review '+i+' '+ 'first draft '.repeat(12)}))]
     w.writes=[]
   })
   await begin(p)
