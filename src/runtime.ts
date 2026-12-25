@@ -33,7 +33,7 @@ export type PlannedHandle = { id:string; done:Promise<PlannedOutcome>; stop:()=>
 type ReviewedTarget = { id:string; at:number }
 type Settle = (result:PlannedOutcome)=>void
 export type ProjectInvocation = { roleNode?:string; stamp: ProjectStamp; checked: readonly ForwardRecord[] }
-type Queued = { mode?:ToolMode; others?:string[]; token: string; prompt: string; source: string; fresh: boolean; settle?:Settle; project?:ProjectStamp }
+type Queued = { mode?:ToolMode; others?:string[]; token: string; prompt: string; source: string; fresh: boolean; settle?:Settle; told?:Settle; project?:ProjectStamp }
 type RetryDraft = { prompt: string; source: string; target: string; state: ForwardState }
 type Thread = Runner & { name: string; created: number; at: number; detail: Detail; receipts: Receipt[] }
 type State = { view: Thread; planned?:string; active: string; queue: Queued[]; history: Pair[]; last?: { prompt:string; at:number } }
@@ -223,8 +223,23 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     if(rows.length)refresh()
     return true
   }
-  function createChat(setup: Setup, harness: Harness, message: string, from = '', others:string[] = []) {
-    return start(setup,harness,undefined,'',undefined,{message,from,others}).id
+  // `told` gets the outcome of this one message, whatever else is sent to the agent meanwhile.
+  function createChat(setup: Setup, harness: Harness, message: string, from = '', others:string[] = [], told?:Settle) {
+    return start(setup,harness,undefined,'',undefined,{message,from,others,told}).id
+  }
+  // Send one message and report the outcome of that message only. `refs` are the projects its text
+  // comes from: their model rules apply to this agent from now on.
+  function tell(id:string, text:string, refs:readonly string[], told:Settle) {
+    const state=states.get(id)
+    if(!state||state.view.stopping||state.planned||state.active||state.queue.length||state.view.paused||state.view.error)
+      throw Error('Wait for the current request to settle.')
+    const before=state.view
+    if(policy)state.view={...before,projects:[...new Set([...(before.projects??[]),...refs])]}
+    let item
+    try{item=prepare(state,text,'','auto',false)}catch(error){state.view=before;throw error}
+    item.told=told
+    enqueue(state,item)
+    drain(state)
   }
   // Bind a reviewed step to the actual request token. Looking up a runner's
   // most recent answer or sample later could attribute another turn to it.
@@ -239,7 +254,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     } }
   }
   function start(setup: Setup, harness: Harness, plan: PlannedStart | undefined, source: string,
-    invocation?: {settle:Settle;reuse?:ReviewedTarget;project?:ProjectInvocation}, firstMessage?:{message:string;from:string;others:string[]}) {
+    invocation?: {settle:Settle;reuse?:ReviewedTarget;project?:ProjectInvocation}, firstMessage?:{message:string;from:string;others:string[];told?:Settle}) {
     if (typeof source !== 'string' || (source && (!plan || !validSource(source)))) {
       throw Error('Review the assignment source and plan before starting.')
     }
@@ -318,6 +333,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       if(!from&&setup.initialMode)setNodeMode(id,setup.harness,setup.initialMode,setup.restricted)
       if(from)checkAssignment(from)
       const item = combined(state,message,from,false,firstMessage.others)
+      item.told=firstMessage.told
       states.set(id,state)
       enqueue(state,item)
       drain(state)
@@ -364,6 +380,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
         ...(note ? { note: { ...note, outcome: 'notSent' } } : {}) },
         { kind: 'system', text, error: true })
       item.settle?.({ state: 'notSent', text: '' })
+      item.told?.({ state: 'notSent', text: '' })
       return
     }
     publish(state, { started: true, error: '', unsentDraft:undefined }, { kind: 'user', text: prompt, error: false })
@@ -391,6 +408,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       log(state, item, outcome.state)
       state.planned=undefined
       item.settle?.({state:result,text:'',sample})
+      item.told?.({state:result,text:outcome.text})
       publish(state, { paused: true, stopping: false, error: outcome.text,
         unsentDraft:result==='notSent'&&!source&&!state.history.length&&!item.project?prompt:undefined },
         { kind: 'system', text: outcome.text, error: true })
@@ -426,6 +444,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
         log(state, item, 'Replied')
         state.planned=undefined
         item.settle?.({state:'replied',text:output,sample})
+        item.told?.({state:'replied',text:output})
         publish(state, { stopping: false, error: '',lastChatOnly:typeof reply!=='string'&&reply.chatOnly===true }, { kind: 'assistant', text: output, error: false, usage })
         drain(state)
       }).catch(failed)
@@ -563,7 +582,10 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
       try { void transport.stop(id, token).catch(unconfirmed) }
       catch { unconfirmed() }
     } else if (action === 'clear') {
-      for (const queued of state.queue) log(state, queued, 'Cleared')
+      for (const queued of state.queue) {
+        log(state, queued, 'Cleared')
+        queued.told?.({state:'notSent',text:''})
+      }
       state.queue = []
       releaseUnusedRoute(state)
       publish(state, {})
@@ -572,7 +594,7 @@ export function makeRuntime(transport: Transport, journal: ForwardJournal = make
     }
     drain(state)
   }
-  return { usageFor:(id:string)=>taskMeters.get(id), prepareRoles, releaseRoles, create, createChat, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
+  return { usageFor:(id:string)=>taskMeters.get(id), prepareRoles, releaseRoles, create, createChat, tell, runPlanned, act, assign, journal, assignmentIssue, forwardControl,
     retryDraft(token: string) { const draft = retries.get(token); return draft && { ...draft } },
     read: () => views, subscribe(listener: () => void) {
     listeners.add(listener)

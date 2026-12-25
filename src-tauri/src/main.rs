@@ -110,7 +110,10 @@ async fn snapshot(
     blocking(&state, move |e| {
         let mut snapshot = e.scan_with_chat_history(history, local, older_chats.unwrap_or(false));
         snapshot.desk_waiting = data
-            .map(|dir| desk_actions::waiting(&dir, desk_drafts::now()))
+            .map(|dir| {
+                desk_actions::prune(&dir, desk_drafts::now());
+                desk_actions::waiting(&dir, desk_drafts::now())
+            })
             .filter(|n| *n > 0);
         Ok(snapshot)
     })

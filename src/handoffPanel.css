@@ -43,7 +43,9 @@
 
 .relay-text { margin: 4px 0; padding: 8px 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: #15171d; border: 1px solid #323540; border-radius: 6px; }
 .relay-trigger b.relay-waiting { padding: 0 6px; border-radius: 8px; background: #ffd690; color: #1d1f27; }
+/* What is approved is never cut off: the buttons come after the whole text. */
+.relay-whole { max-height: none; }
 .relay-later { display: flex; align-items: center; height: 40px; font-size: 11px; color: var(--muted); }
 .relay-answers { display: flex; gap: 16px; margin-top: 6px; }
 .relay-answers button { flex: 1; justify-content: center; }
-.relay-ready { min-height: 2.8em; }
+.relay-ready { height: 4.4em; overflow: auto; }

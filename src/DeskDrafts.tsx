@@ -12,7 +12,7 @@ import { chatLanguage } from './CanvasComposer'
 // `by` is the chat that saved it, as its host identified it to the tool. Empty when the host did not say.
 export type DeskDraft = { id: string; by?: string; source: string; target: string; brief: string; goal?: string; nextAction?: string; at: number } & HandoffNotes
 
-const shortRef = (id: string) => id.replace(/^(s:|p:|l:[a-z]+:)/, '').slice(0, 8)
+const shortRef = (id: string) => id.replace(/^(s:|p:|managed:|l:[a-z]+:)/, '').slice(0, 8)
 const nameless = (zh: boolean) => zh ? '没有表明身份的聊天' : 'A chat that did not identify itself'
 
 // A chat's title on the canvas, or a short id when it is not in view. A `p:` reference belongs

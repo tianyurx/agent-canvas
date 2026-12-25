@@ -8,7 +8,7 @@ import { profiles } from './profileData'
 import { chatLanguage } from './CanvasComposer'
 import { deskChatLabel, deskTime } from './DeskDrafts'
 import { DeskAccess, useHeldRows } from './DeskAccess'
-import { actionProblem, approveDeskAction, decideDeskAction, readDeskActions, type DeskAction } from './deskActionRun'
+import { actionProblem, targetMoved, approveDeskAction, decideDeskAction, readDeskActions, type DeskAction } from './deskActionRun'
 
 const icons = { message: Send, start: Bot, stop: Square, pauseSchedule: CalendarClock }
 
@@ -57,7 +57,7 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
     const scope = action.target.startsWith('l:') ? modeExplanation(provider, nodeMode(action.target, provider), zh) : ''
     return [scope, quota, l('The reply goes back to the chat that asked.', '回复会交给提出请求的聊天。')].filter(Boolean).join(' ')
   }
-  const target = (action: DeskAction) => action.kind === 'start' ? client(action.target) : action.kind === 'pauseSchedule' ? action.name || action.target : label(action.target)
+  const target = (action: DeskAction) => action.kind === 'start' ? client(action.target) : action.kind === 'pauseSchedule' ? [action.name, action.target].filter(Boolean).join(' · ') : label(action.target)
   const now = new Map(actions.map(action => [action.id, action.state]))
   const listed = new Set(shown.map(action => action.id))
   const rest = actions.filter(a => a.state !== 'waiting' && !listed.has(a.id)).reverse().slice(0, 10)
@@ -70,18 +70,23 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
       const state = now.get(action.id)
       const open = state === 'waiting' && !pressed.has(action.id)
       const problem = open ? actionProblem(action, nodes.get(agentKey(action.target))?.agent ?? undefined, l) : ''
-      const status = open ? problem || l('Ready.', '可以执行。') : notes.get(action.id) || (state ? states[state] : l('No longer waiting', '已不在等待'))
+      const agent = nodes.get(agentKey(action.target))?.agent ?? undefined
+      const moved = open && !problem && targetMoved(action, agent)
+      // Only refusals from before this request, so the row never grows while it is open.
+      const declined = actions.filter(a => a.state === 'declined' && a.at < action.at && a.kind === action.kind && a.from === action.from && a.target === action.target).length
+      const status = open ? problem || (moved ? l('This chat had new activity after the request. Check it before you approve.', '提出请求之后，这个聊天又有新动静。批准前请先看一眼。') : l('Ready.', '可以执行。')) : notes.get(action.id) || (state ? states[state] : l('No longer waiting', '已不在等待'))
       return <div className="relay-row" key={action.id} role="group" aria-label={kinds[action.kind]}>
         <span className="relay-row-title"><Icon size={13} /> {kinds[action.kind]} · {open ? deskTime(action.at, zh) : state ? states[state] : l('No longer waiting', '已不在等待')}</span>
         <span>{l('Asked by', '提出者')}: {label(action.from)}</span>
         <strong>{l('Target', '目标')}: {target(action)}</strong>
-        {action.text && <pre className="relay-text" tabIndex={0}>{action.text}</pre>}
+        {action.text && <pre className="relay-text relay-whole" tabIndex={0}>{action.text}</pre>}
+        {declined > 0 && <small>{l(`You declined ${declined} similar request${declined > 1 ? 's' : ''} from this chat in the last 24 hours.`, `过去 24 小时内，你拒绝过这个聊天的 ${declined} 条同类请求。`)}</small>}
         <small>{effect(action)}</small>
         <div className="relay-answers">
           <button type="button" className="toolbar-button" disabled={!open} onClick={() => answer(action, false)}>{l('Decline', '拒绝')}</button>
           <button type="button" className="toolbar-button" disabled={!open || !!problem} onClick={() => answer(action, true)}>{l('Approve once', '批准这一次')}</button>
         </div>
-        <small className={'relay-ready' + (problem ? ' relay-notice' : '')}>{status}</small>
+        <small className={'relay-ready' + (problem || moved ? ' relay-notice' : '')}>{status}</small>
       </div>
     })}
   </section>

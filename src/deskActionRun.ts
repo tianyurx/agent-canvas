@@ -2,7 +2,8 @@ import { invoke } from '@tauri-apps/api/core'
 import runtime, { detect, startManagedChat } from './runtimeBridge'
 import { conductorCandidate, conductorHeld, conductorReady, postConductor } from './ConductorComposer'
 import { postSession, sessionActive, sessionCandidate, sessionHeld, sessionReply } from './SessionComposer'
-import { refsFor } from './projectPolicy'
+import { refsFor, routeProblem } from './projectPolicy'
+import type { PlannedOutcome } from './runtime'
 import { agentKey } from './nodes'
 import type { Agent, Detail } from './types'
 
@@ -12,13 +13,21 @@ export type DeskAction = {
   state: 'waiting' | 'running' | 'done' | 'declined' | 'failed' | 'unconfirmed'; chat?: string; note?: string; result?: string
 }
 type Settled = { state: 'done' | 'failed' | 'unconfirmed'; note?: string; result?: string; chat?: string }
-type Managed = ReturnType<typeof runtime.read>[number]
 
 export const readDeskActions = () => invoke<DeskAction[]>('desk_actions')
 export const decideDeskAction = (action: DeskAction, approve: boolean) => invoke<DeskAction[]>('desk_action_decide', { action, approve })
 const report = (id: string, value: Partial<Settled>) => invoke<DeskAction[]>('desk_action_report', { id, report: value })
 
+// Text and replies move between the two chats, so the model rules of both projects apply.
+const projects = (action: DeskAction) => [...new Set([...refsFor(agentKey(action.from)), ...refsFor(agentKey(action.target))])]
 const agentRow = (id: string) => runtime.read().find(row => row.id === id)
+
+// Whether the target had activity after the request was made, so the text may answer an older state.
+export function targetMoved(action: DeskAction, agent: Agent | undefined) {
+  if (action.kind !== 'message') return false
+  const updated = action.target.startsWith('managed:') ? agentRow(action.target)?.at : agent?.updated
+  return !!updated && updated > action.at
+}
 
 // Why this action cannot run right now, or an empty string. Shown beside a disabled Approve.
 export function actionProblem(action: DeskAction, agent: Agent | undefined, l: (en: string, zh: string) => string) {
@@ -28,9 +37,12 @@ export function actionProblem(action: DeskAction, agent: Agent | undefined, l: (
     if (!row) return l('This agent is no longer in this window.', '这个 agent 已不在当前窗口。')
     if (action.kind === 'stop') return row.busy ? '' : l('This agent is not running.', '这个 agent 没有在运行。')
     if (row.busy || row.queued) return l('Wait until this agent finishes its turn.', '请等这个 agent 完成当前这一轮。')
-    return row.paused || row.error ? l('This agent is paused. Open it and resume it first.', '这个 agent 已暂停。请先打开它并恢复。') : ''
+    if (row.paused || row.error) return l('This agent is paused. Open it and resume it first.', '这个 agent 已暂停。请先打开它并恢复。')
+    return routeProblem([...new Set([...row.projects ?? [], ...refsFor(agentKey(action.from))])], row) ?? ''
   }
   if (action.kind !== 'message' || !agent) return l('This chat is not in view. Refresh or show its workspace.', '画布上看不到这个聊天。请刷新，或显示它的工作区。')
+  const rule = routeProblem(projects(action))
+  if (rule) return rule
   if (agent.id.startsWith('s:')) {
     if (!conductorCandidate(agent)) return l('This Conductor chat is closed or changed.', '这个 Conductor 聊天已关闭或有变化。')
     if (conductorHeld(agent.id)) return l('An earlier message to this chat is not confirmed yet. Check it in Conductor.', '之前发给这个聊天的消息还没有确认送达，请在 Conductor 里查看。')
@@ -41,23 +53,11 @@ export function actionProblem(action: DeskAction, agent: Agent | undefined, l: (
   return sessionActive(agent, null) ? l('Wait until this chat finishes its turn.', '请等这个聊天完成当前这一轮。') : ''
 }
 
-// The reply to the turn that starts after `events` earlier events.
-function managedReply(id: string, events: number): Promise<Settled> {
-  return new Promise(resolve => {
-    let stop = () => {}
-    const look = () => {
-      const row: Managed | undefined = agentRow(id)
-      if (row && (row.busy || row.queued) && !row.paused) return
-      if (row?.busy) return
-      stop()
-      const last = row?.detail.events.slice(events).at(-1)
-      if (row && !row.error && last?.kind === 'assistant') resolve({ state: 'done', result: last.report ?? last.text, chat: id })
-      else if (row?.unsentDraft || row?.error.startsWith('Not sent')) resolve({ state: 'failed', note: row.error, chat: id })
-      else resolve({ state: 'unconfirmed', note: row?.error || 'No confirmed reply.', chat: row ? id : '' })
-    }
-    stop = runtime.subscribe(look)
-    look()
-  })
+// The reply to this one message. Other messages the person sends to the agent are never reported.
+function settled(chat: string, turn: PlannedOutcome): Settled {
+  if (turn.state === 'replied') return { state: 'done', result: turn.text, chat }
+  if (turn.state === 'notSent') return { state: 'failed', note: turn.text || 'Not sent.', chat }
+  return { state: 'unconfirmed', note: turn.text || 'No confirmed reply.', chat }
 }
 
 // The Conductor adapter works on one chat at a time, so approvals given in a row wait their turn.
@@ -76,11 +76,12 @@ async function carryOut(action: DeskAction, agent: Agent | undefined): Promise<S
     const client = (await detect()).find(item => item.id === action.target)
     if (!client?.installed) return { state: 'failed', note: 'This client is not installed.' }
     // The new agent keeps the project model rules of the chat that asked for it.
-    const id = startManagedChat({ harness: client.id, model: '', title: text.split('\n')[0].slice(0, 60), projects: refsFor(agentKey(action.from)) }, text)
-    const reply = managedReply(id, 0)
+    let told!: (turn: PlannedOutcome) => void
+    const turn = new Promise<PlannedOutcome>(resolve => { told = resolve })
+    const id = startManagedChat({ harness: client.id, model: '', title: text.split('\n')[0].slice(0, 60), projects: refsFor(agentKey(action.from)) }, text, '', [], told)
     // The chat that asked can follow or stop the agent while it runs. A failed note is not fatal.
     await report(action.id, { chat: id }).catch(() => undefined)
-    return reply
+    return settled(id, await turn)
   }
   if (action.kind === 'stop') {
     runtime.act(action.target, 'stop')
@@ -95,9 +96,8 @@ async function carryOut(action: DeskAction, agent: Agent | undefined): Promise<S
       ? { state: 'done', note: 'Paused.' } : { state: 'unconfirmed', note: 'Check the job in its own app.' }
   }
   if (action.target.startsWith('managed:')) {
-    const before = agentRow(action.target)!.detail.events.length
-    runtime.act(action.target, 'send', text)
-    return managedReply(action.target, before)
+    return settled(action.target, await new Promise<PlannedOutcome>(resolve =>
+      runtime.tell(action.target, text, refsFor(agentKey(action.from)), resolve)))
   }
   if (action.target.startsWith('s:')) {
     if (!await conductorReady(agent!)) return { state: 'failed', note: 'Sending to Conductor is off, or Agent Canvas has no Accessibility permission. The person can turn it on in the chat’s message box.' }

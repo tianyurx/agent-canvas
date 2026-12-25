@@ -25,6 +25,8 @@ pub(crate) const RUN_MS: i64 = 60 * 60_000;
 /// Clients whose agents the app can start in its own window.
 pub(crate) const HOSTS: [&str; 2] = ["claude", "codex"];
 const FILE: &str = "desk-actions.json";
+/// The note of an action that ran past `RUN_MS`. Its real end is still accepted if it comes.
+const LATE: &str = "No confirmed end. Check the target before asking again.";
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -89,39 +91,101 @@ pub(crate) fn managed(id: &str) -> bool {
         .is_some_and(|rest| rest.len() == 32 && rest.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
-/// Characters a person cannot see in the review but that would be sent.
+/// Characters a person cannot see in the review but that would be sent: controls, the characters
+/// Unicode says to ignore when drawing, line and paragraph separators, and the empty Braille cell.
 fn hidden(c: char) -> bool {
     (c.is_control() && !matches!(c, '\n' | '\t'))
-        || matches!(c, '\u{200B}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}'
-            | '\u{2060}'..='\u{2069}' | '\u{FEFF}' | '\u{061C}' | '\u{180E}' | '\u{E0000}'..='\u{E007F}')
+        || matches!(c, '\u{00AD}' | '\u{034F}' | '\u{061C}' | '\u{115F}' | '\u{1160}' | '\u{17B4}' | '\u{17B5}'
+            | '\u{180B}'..='\u{180F}' | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}'
+            | '\u{2800}' | '\u{3164}' | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}' | '\u{FFA0}' | '\u{FFF0}'..='\u{FFFB}'
+            | '\u{1BCA0}'..='\u{1BCA3}' | '\u{1D173}'..='\u{1D17A}' | '\u{E0000}'..='\u{E0FFF}')
+}
+
+fn pictograph(c: char) -> bool {
+    matches!(c, '©' | '®' | '\u{203C}' | '\u{2049}' | '\u{2122}' | '\u{2139}' | '\u{2190}'..='\u{27BF}'
+        | '\u{2900}'..='\u{2BFF}' | '\u{3030}' | '\u{303D}' | '\u{3297}' | '\u{3299}' | '\u{1F000}'..='\u{1FAFF}')
+}
+
+/// Whether the text holds a hidden character. The two that emoji are built with are allowed,
+/// one at a time and only in their place inside an emoji.
+fn hides(text: &str) -> bool {
+    let chars: Vec<char> = text.chars().collect();
+    let at = |i: Option<usize>| i.and_then(|i| chars.get(i)).copied();
+    chars.iter().enumerate().any(|(i, &c)| {
+        let (before, after) = (at(i.checked_sub(1)), at(Some(i + 1)));
+        let emoji = |c: Option<char>| c.is_some_and(pictograph);
+        let fits = match c {
+            '\u{FE0F}' => emoji(before)
+                || (after == Some('\u{20E3}') && before.is_some_and(|b| b.is_ascii_digit() || matches!(b, '#' | '*'))),
+            '\u{200D}' => emoji(after)
+                && (emoji(before) || (before == Some('\u{FE0F}') && emoji(at(i.checked_sub(2))))),
+            _ => false,
+        };
+        hidden(c) && !fits
+    })
+}
+
+/// Empty lines beyond two in a row are dropped, so they cannot push the rest out of sight. What
+/// is stored here is what the window shows and what is sent.
+fn close_gaps(text: &str) -> String {
+    let mut empty = 0;
+    let lines = text.lines().filter(|line| {
+        empty = if line.trim().is_empty() { empty + 1 } else { 0 };
+        empty <= 2
+    });
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// The words of a text without case, spaces and punctuation, to recognise a repeated request.
+/// Text without any words is compared as it is.
+fn words(text: &str) -> String {
+    let words: String = text.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect();
+    if words.is_empty() { text.to_owned() } else { words }
 }
 
 fn message(text: &str) -> Result<String, String> {
     let text = text.replace("\r\n", "\n");
-    let text = text.trim();
+    let text = close_gaps(text.trim());
     if text.is_empty() || text.chars().count() > MAX_TEXT {
         return Err(format!("The text must have 1 to {MAX_TEXT} characters."));
     }
     if text.starts_with('/') {
         return Err("Slash commands cannot be sent. Write the request in plain words.".into());
     }
-    if text.chars().any(hidden) {
+    if hides(&text) {
         return Err("The text has control or invisible characters.".into());
     }
-    Ok(text.to_owned())
+    Ok(text)
+}
+
+fn stored(dir: &Path) -> Vec<Action> {
+    fs::read(dir.join(FILE))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default()
+}
+
+fn current(a: &Action, now: i64) -> bool {
+    a.at > now - LIFE_MS && a.at <= now + 60_000
+}
+
+/// Take requests and replies past their time out of the file. The open app calls this regularly.
+pub(crate) fn prune(dir: &Path, now: i64) {
+    let old = |rows: &[Action]| rows.iter().any(|a| !current(a, now));
+    if old(&stored(dir)) {
+        // A file that cannot be written now is tried again at the next call.
+        let _ = locked(dir, FILE, || save(dir, &load(dir, now)));
+    }
 }
 
 pub(crate) fn load(dir: &Path, now: i64) -> Vec<Action> {
-    let rows: Vec<Action> = fs::read(dir.join(FILE))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default();
-    rows.into_iter()
-        .filter(|a| a.at > now - LIFE_MS && a.at <= now + 60_000)
+    stored(dir)
+        .into_iter()
+        .filter(|a| current(a, now))
         .map(|mut a| {
             if a.state == State::Running && a.at < now - RUN_MS {
                 a.state = State::Unconfirmed;
-                a.note = "No confirmed end. Check the target before asking again.".into();
+                a.note = LATE.into();
             }
             a
         })
@@ -167,8 +231,9 @@ pub(crate) fn ask(
         if let Some(open) = rows.iter().filter(|a| !a.settled()).find(same) {
             return Ok(open.clone());
         }
-        if rows.iter().filter(|a| a.state == State::Declined).any(|a| same(&a)) {
-            return Err("The person declined this request in Agent Canvas. Do not ask again today.".into());
+        let repeated = |a: &Action| a.kind == kind && a.from == from && a.target == target && words(&a.text) == words(&text);
+        if rows.iter().any(|a| a.state == State::Declined && repeated(a)) {
+            return Err("The person declined this request in Agent Canvas. Do not ask again today, also not in other words, unless the person tells you to.".into());
         }
         let waiting = || rows.iter().filter(|a| a.state == State::Waiting);
         if waiting().filter(|a| a.from == from).count() >= MAX_WAITING_PER_CHAT || waiting().count() >= MAX_WAITING {
@@ -220,13 +285,14 @@ pub(crate) struct Report {
     pub result: String,
 }
 
-/// What the window reports about an action it runs. A settled action never changes again.
+/// What the window reports about an action it runs. A settled action never changes again, except
+/// that one which only ran out of time still gets its real end.
 pub(crate) fn report(dir: &Path, id: &str, report: Report, now: i64) -> Result<Vec<Action>, String> {
     locked(dir, FILE, || {
         let mut rows = load(dir, now);
         let row = rows
             .iter_mut()
-            .find(|a| a.id == id && a.state == State::Running)
+            .find(|a| a.id == id && (a.state == State::Running || (a.state == State::Unconfirmed && a.note == LATE)))
             .ok_or("This action is not running.")?;
         if managed(&report.chat) {
             row.chat = report.chat;
@@ -252,7 +318,9 @@ mod commands {
     }
     #[tauri::command(async)]
     pub fn desk_actions(app: AppHandle) -> Result<Vec<Action>, String> {
-        Ok(load(&data(&app)?, now()))
+        let dir = data(&app)?;
+        prune(&dir, now());
+        Ok(load(&dir, now()))
     }
     #[tauri::command(async)]
     pub fn desk_action_decide(app: AppHandle, action: Action, approve: bool) -> Result<Vec<Action>, String> {
@@ -315,7 +383,9 @@ mod tests {
         let f = Folder::new();
         let asked = f.say(A, "No", NOW).unwrap();
         decide(&f.0, &asked, false, NOW).unwrap();
-        assert!(f.say(A, "No", NOW + 1).unwrap_err().contains("declined"));
+        for again in ["No", "no.", " NO !"] {
+            assert!(f.say(A, again, NOW + 1).unwrap_err().contains("declined"), "{again}");
+        }
         for n in 0..MAX_WAITING_PER_CHAT {
             f.say(A, &format!("m{n}"), NOW).unwrap();
         }
@@ -333,9 +403,20 @@ mod tests {
         for bad in ["", "  ", "/clear", "a\u{202e}b", "a\u{200b}b", "a\u{0}b", "a\u{e0041}b", &"x".repeat(MAX_TEXT + 1)] {
             assert!(f.say(A, bad, NOW).is_err(), "{bad:?}");
         }
+        for c in ['\u{ad}', '\u{34f}', '\u{115f}', '\u{200c}', '\u{2028}', '\u{2800}', '\u{3164}', '\u{fe00}', '\u{fe0f}', '\u{200d}', '\u{e0100}', '\u{e01ef}'] {
+            assert!(f.say(A, &format!("a{c}b"), NOW).is_err(), "{c:?}");
+            assert!(f.say(A, &format!("{c}/clear"), NOW).is_err(), "{c:?}");
+        }
+        // Emoji parts are refused outside their place too.
+        for bad in ["👍\u{fe0f}\u{fe0f}", "👩\u{200d}\u{200d}💻", "👩\u{200d}", "1\u{fe0f}"] {
+            assert!(f.say(A, bad, NOW).is_err(), "{bad:?}");
+        }
         assert!(f.say(B, "to myself", NOW).is_err());
         assert!(ask(&f.0, Kind::Start, A, "sh", "", "hi", NOW).is_err());
-        assert!(f.say(A, "第一行\n第二行 👩‍💻", NOW).is_ok());
+        assert!(f.say(A, "第一行\n第二行 👩‍💻 ❤️ 👁️‍🗨️ 👩🏽‍💻 1️⃣", NOW).is_ok());
+        // Empty lines cannot hide what follows them.
+        let gap = f.say(A, &format!("One{}Two\n\nThree", "\n \n".repeat(200)), NOW).unwrap();
+        assert_eq!(gap.text, "One\n \n\nTwo\n\nThree");
     }
 
     #[test]
@@ -346,7 +427,19 @@ mod tests {
         let later = NOW + 2 * RUN_MS;
         decide(&f.0, &asked, true, later).unwrap();
         assert_eq!(load(&f.0, later + RUN_MS - 1)[0].state, State::Running);
-        assert_eq!(load(&f.0, later + RUN_MS + 1)[0].state, State::Unconfirmed);
+        let end = later + RUN_MS + 1;
+        assert_eq!(load(&f.0, end)[0].state, State::Unconfirmed);
+        // The real end may still come, also after the file was written again. It counts once.
+        f.say(A, "Next", end).unwrap();
+        let done = || Report { state: Some(State::Done), result: "All pass.".into(), ..Report::default() };
+        assert_eq!(report(&f.0, &asked.id, done(), end).unwrap()[0].result, "All pass.");
+        assert!(report(&f.0, &asked.id, done(), end).is_err());
+        // Old replies leave the file, not only the list.
+        let text = || fs::read_to_string(f.0.join(FILE)).unwrap();
+        prune(&f.0, end);
+        assert!(text().contains("All pass."));
+        prune(&f.0, end + LIFE_MS);
+        assert_eq!(text(), "[]");
     }
 
     #[cfg(unix)]

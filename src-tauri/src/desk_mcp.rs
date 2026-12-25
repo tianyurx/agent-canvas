@@ -257,13 +257,10 @@ impl Server {
             .map_or_else(|| self.process.clone(), |a| a.id.clone())
     }
 
-    /// Every id an Allow for this caller may have been given to.
+    /// Every id an Allow for this caller, or its own request, may be recorded under. This process's
+    /// own reference stays valid: a new chat may ask before its log is listed.
     fn caller_ids(&self, callers: &[&Agent]) -> Vec<String> {
-        if callers.is_empty() {
-            vec![self.process.clone()]
-        } else {
-            callers.iter().map(|a| a.id.clone()).collect()
-        }
+        callers.iter().map(|a| a.id.clone()).chain([self.process.clone()]).collect()
     }
 }
 

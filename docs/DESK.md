@@ -46,7 +46,7 @@ The calling chat is identified only from the session id its host gives the tool 
 - **New agents:** run in the app's window with your sign-in and default model, in a private folder and not in a project. They receive only the task text. The reply goes back to the chat that asked. That chat can send more messages or ask to stop the agent, each time with your approval. Closing the app ends them.
 - **Scheduled jobs:** only jobs the app itself can pause, on macOS. Resume a job in its own app.
 
-A request runs at most once. If its end is not known, for example because the app closed, it is reported as unconfirmed and never repeated. At most 5 requests per chat and 20 in total wait. Requests and replies are kept for 24 hours. A declined request cannot be repeated for 24 hours. Slash commands and invisible characters are refused. Only the chat that asked can look up a request and its reply.
+A request runs at most once. If its end is not known, for example because the app closed, it is reported as unconfirmed and never repeated. At most 5 requests per chat and 20 in total wait. Requests and replies are kept for 24 hours; the open app then removes them from the file. The same words cannot be asked again for 24 hours after you decline them, whatever the case or punctuation. Other words can, and the new request then says that you declined earlier ones. Slash commands and invisible characters are refused, and more than two empty lines in a row are shortened to two. A request says so when its target had new activity after it was made. If either project has model rules, they apply to the message. Only the reply to the approved text goes back, not replies to what you write to that agent yourself. Only the chat that asked can look up a request and its reply.
 
 A message from one chat to another can carry text from places you did not check. Read the whole text before you approve.
 
@@ -170,7 +170,7 @@ desk 工具让一个聊天跟进和管理 Agent Canvas 应用在这台电脑上�
 - **新 agent：** 在应用窗口里运行，使用你的登录账户和默认模型，在独立文件夹里工作，不在项目里。它只收到任务内容。回复会交给提出请求的聊天。那个聊天可以继续给它发消息或请求停止它，每次都要你批准。关闭应用会结束它们。
 - **定时任务：** 只限应用自己能暂停的任务，仅 macOS。要恢复请到任务自己的应用里操作。
 
-一条请求最多执行一次。如果不知道结果，例如应用中途关闭，会报告为未确认，不会重复执行。每个聊天最多 5 条、总共最多 20 条请求等待。请求和回复保留 24 小时。被拒绝的请求 24 小时内不能再提。斜杠命令和不可见字符会被拒绝。只有提出请求的聊天能查到这条请求和它的回复。
+一条请求最多执行一次。如果不知道结果，例如应用中途关闭，会报告为未确认，不会重复执行。每个聊天最多 5 条、总共最多 20 条请求等待。请求和回复保留 24 小时，之后应用打开时会把它们从文件里删掉。你拒绝之后，同样的文字 24 小时内不能再提，只改大小写或标点也不行。换了说法可以再提，但新请求会写明你之前拒绝过。斜杠命令和不可见字符会被拒绝，连续两行以上的空行会缩成两行。如果提出请求之后目标又有新动静，请求上会写明。任何一方的项目设了模型限制，这条消息都要遵守。只有对已批准内容的回复会交回去，你自己发给那个 agent 的消息，它的回复不会交出去。只有提出请求的聊天能查到这条请求和它的回复。
 
 一个聊天发给另一个聊天的消息，可能带有你没有核对过的来源里的文字。批准之前请读完全文。
 

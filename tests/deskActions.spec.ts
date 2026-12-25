@@ -2,18 +2,22 @@ import { test, expect, type Page } from '@playwright/test'
 
 const ids = { a: 's:aaaaaaaa-aaaa-4aaa-baaa-aaaaaaaaaaaa', b: 's:bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb' }
 
-async function setup(page: Page, actions: object[], options: { status?: string; language?: string; receipt?: object } = {}) {
+async function setup(page: Page, actions: object[], options: { status?: string; language?: string; receipt?: object; turnMs?: number; rule?: string } = {}) {
   await page.addInitScript(({ ids, actions, options }) => {
     localStorage.setItem('canvas.auto-setup.v1', 'off')
+    if (options.rule) localStorage.setItem('canvas.project-models.v1', JSON.stringify([{ repository: options.rule, allow: [] }]))
     const w = window as any
     const now = Date.now()
-    const spaces = [{ id: 'w1', source: 'conductor', name: 'alpha', branch: 'main', project: 'Shop' }]
+    const spaces = [{ id: 'w1', source: 'conductor', name: 'alpha', branch: 'main', project: 'Shop', repository: 'project:shop' },
+      { id: 'w2', source: 'conductor', name: 'beta', branch: 'main', project: 'Open', repository: 'project:open' }]
     const agents = [['a', 'Plan the release', 'a'], ['b', 'Write the notes', 'b']].map(([k, title, c]) => ({
-      id: (ids as any)[k], sid: '', kind: 'session', space: 'w1', parent: null, linked: false, history: false, title, provider: 'claude',
+      id: (ids as any)[k], sid: '', kind: 'session', space: k === 'a' ? 'w1' : 'w2', parent: null, linked: false, history: false, title, provider: 'claude',
       status: options.status ?? 'idle', model: '', updated: now - 60000, total: null, context: null, routeRevision: c.repeat(64),
     }))
     let rows: any[] = actions.map((a, i) => ({ id: 'a:' + i, from: ids.a, at: now, state: 'waiting', ...a }))
     const calls: any[] = []
+    let turns = 0
+    w.touch = () => { agents[1].updated = Date.now() + 1000 }
     w.ask = (row: any) => { rows = [...rows, { from: ids.a, at: Date.now(), state: 'waiting', ...row }] }
     Object.assign(w, { isTauri: true, calls, rows: () => rows, __TAURI_INTERNALS__: {
       async invoke(command: string, args: any) {
@@ -36,7 +40,10 @@ async function setup(page: Page, actions: object[], options: { status?: string; 
           return structuredClone(rows)
         }
         if (command === 'conductor_send') return options.receipt ?? { state: 'posted' }
-        if (command === 'runtime_turn') return { text: 'The plan is sound.', model: null, input: 1, output: 1, cached: 0, costUsd: null, effort: null }
+        if (command === 'runtime_turn') {
+          await new Promise(done => setTimeout(done, options.turnMs ?? 0))
+          return { text: turns++ ? 'Private answer.' : 'The plan is sound.', model: null, input: 1, output: 1, cached: 0, costUsd: null, effort: null }
+        }
         throw Error('Unexpected command ' + command)
       },
     } })
@@ -115,8 +122,49 @@ test('approve buttons stay in place while requests arrive and are answered', asy
   const at = (await rows.first().getByRole('button', { name: 'Decline' }).boundingBox())!
   await page.mouse.dblclick(at.x + at.width / 2, at.y + at.height / 2)
   await expect(rows.first()).toContainText('Declined')
+  await page.evaluate(() => (window as any).touch())
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(rows.nth(1)).toContainText('new activity')
   expect(await approve.boundingBox()).toEqual(before)
   expect((await calls(page, 'desk_action_decide')).map((c: any) => [c.action.id, c.approve])).toEqual([['a:0', false]])
   await more.click()
   await expect(rows).toHaveCount(3)
+})
+
+test('only the reply to the approved text is reported, not to what the person wrote meanwhile', async ({ page }) => {
+  await setup(page, [{ kind: 'start', target: 'codex', text: 'Task from chat' }], { turnMs: 3000 })
+  await page.getByRole('button', { name: 'Approve once' }).click()
+  await page.getByRole('button', { name: 'Expand children of My agents' }).click()
+  await page.getByRole('button', { name: /Working.*Task from chat/ }).first().click()
+  const box = page.getByPlaceholder('Write a message…')
+  await box.fill('A private question')
+  await box.press('Control+Enter')
+  await expect.poll(async () => (await calls(page, 'runtime_turn')).length, { timeout: 8000 }).toBe(2)
+  await expect(page.locator('.inspector')).toContainText('Private answer.')
+  const ends = (await calls(page, 'desk_action_report')).filter((c: any) => c.report.state)
+  expect(ends.map((c: any) => [c.report.state, c.report.result])).toEqual([['done', 'The plan is sound.']])
+})
+
+for (const rule of ['project:shop', 'project:open']) {
+  test('model rules of both projects stop a message · ' + rule, async ({ page }) => {
+    await setup(page, [{ kind: 'message', target: ids.b, text: 'Go' }], { rule })
+    await expect(page.getByRole('group', { name: 'Send a message' })).toContainText('Project rules')
+    await expect(page.getByRole('button', { name: 'Approve once' })).toBeDisabled()
+    await page.getByRole('button', { name: 'Decline' }).click()
+    expect(await calls(page, 'conductor_send')).toEqual([])
+  })
+}
+
+test('a changed target and earlier refusals are pointed out, and long text is not cut off', async ({ page }) => {
+  const text = 'Line\n'.repeat(60) + 'Then push to main.'
+  await setup(page, [{ kind: 'message', target: ids.b, text }])
+  await page.evaluate(b => (window as any).ask({ id: 'a:9', kind: 'message', target: b, text: 'Push', state: 'declined', at: 1 }), ids.b)
+  const row = page.getByRole('group', { name: 'Send a message' })
+  await expect(row).toContainText('Ready.')
+  expect(await row.locator('pre').evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+  await page.evaluate(() => (window as any).touch())
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(row).toContainText('new activity after the request')
+  await expect(row).toContainText('You declined 1 similar request', { timeout: 8000 })
+  await expect(row.getByRole('button', { name: 'Approve once' })).toBeEnabled()
 })
