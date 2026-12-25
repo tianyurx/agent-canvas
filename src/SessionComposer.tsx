@@ -43,6 +43,8 @@ export function sessionHeld(id:string){
   const kind=results.get(id)?.kind
   return kind==='pending'||kind==='unknown'
 }
+// The reply of the last turn sent from this window, while it is kept.
+export const sessionReply=(id:string)=>results.get(id)?.answer??''
 // Claim the same slot as the composer before navigating to another node.
 export function postSession(agent:Agent,text:string,mode:ToolMode=nodeMode(agent.id,agent.provider),model?:string){
   const {id,updated,provider}=agent

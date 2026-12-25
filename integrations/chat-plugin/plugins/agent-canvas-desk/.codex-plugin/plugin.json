@@ -1,16 +1,16 @@
 {
   "name": "agent-canvas-desk",
-  "version": "0.1.2",
-  "description": "Let a chat see the local agent chats the Agent Canvas Mac app sees, and draft a handoff. Read and draft only.",
+  "version": "0.2.0",
+  "description": "Let one chat follow and manage the local agent chats the Agent Canvas Mac app sees. You approve every message, start and stop in the app.",
   "author": {"name": "Agent Canvas"},
   "skills": "./skills/",
   "mcpServers": "./codex.mcp.json",
   "interface": {
     "displayName": "Agent Canvas desk",
-    "shortDescription": "Ask a chat about your other local agent chats",
-    "longDescription": "A chat can list the local agent chats Agent Canvas shows, read the chats in its own Conductor workspace, compare tools before a handoff and save a handoff draft. Reading any other chat needs your Allow in the Mac app. You finish every handoff in the Mac app. Nothing is sent to another chat.",
+    "shortDescription": "Manage your other local agent chats from one chat",
+    "longDescription": "A chat can list the local agent chats Agent Canvas shows, read the chats in its own Conductor workspace, ask to message another chat or start a new agent, wait for replies and collect results. You approve every message, start and stop in the Mac app. Reading a chat in another workspace needs your Allow there too.",
     "developerName": "Agent Canvas",
     "category": "Productivity",
-    "defaultPrompt": ["Which of my local agent chats are waiting for me?"]
+    "defaultPrompt": ["Which of my local agent chats are waiting for me?", "Ask my idle chats for a status update and collect the replies."]
   }
 }

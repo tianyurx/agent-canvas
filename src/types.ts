@@ -24,7 +24,7 @@ export type Handoff = {
   openFailed?: true; review?: { result: ReviewResult; at: number }
   token: string; source: string; target: string; at: number; posted: number | null; replied: number | null
 }
-export type Snapshot = { artifactDiscovery?: boolean; ambiguousLogs?: number; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
+export type Snapshot = { deskWaiting?: number; artifactDiscovery?: boolean; ambiguousLogs?: number; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
 export type Activity = {
   codexPhase?: 'commentary' | 'final_answer'
   kind: 'user' | 'assistant' | 'tool' | 'result' | 'system' | 'thinking'

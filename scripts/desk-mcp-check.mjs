@@ -86,22 +86,24 @@ try{
   const c=connect({CONDUCTOR_SESSION_ID:FIRST})
   const hello=await c.request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'desk-check',version:'1'}})
   assert.equal(hello.result.serverInfo.name,'agent-canvas-desk')
-  assert.ok(hello.result.instructions.length<1400)
-  assert.match(hello.result.instructions,/read-and-draft/)
+  assert.ok(hello.result.instructions.length<1600)
+  assert.match(hello.result.instructions,/only record a request/)
   assert.match(hello.result.instructions,/masking can miss/)
   assert.doesNotMatch(hello.result.instructions,/carry no/)
   c.send({method:'notifications/initialized'})
   const {tools}=(await c.request('tools/list')).result
-  assert.deepEqual(tools.map(t=>t.name).sort(),['desk_chat_read','desk_chats','desk_handoff_check','desk_handoff_draft','desk_schedules','desk_usage'])
+  assert.deepEqual(tools.map(t=>t.name).sort(),['desk_chat_read','desk_chats','desk_handoff_check','desk_handoff_draft','desk_outputs','desk_schedule_pause',
+    'desk_schedules','desk_send','desk_start','desk_stop','desk_tools','desk_usage','desk_wait'])
   const toolBytes=JSON.stringify(tools).length
-  assert.ok(toolBytes<6000,'tool list budget')
+  assert.ok(toolBytes<11000,'tool list budget')
   for(const t of tools){
     assert.equal(t.inputSchema.type,'object',t.name)
     assert.ok(t.annotations.title,t.name)
-    // The draft tool writes its own drafts and a read outside the workspace records a request.
-    // Nothing deletes or overwrites what the person made.
-    const writes=['desk_handoff_draft','desk_chat_read'].includes(t.name)
-    assert.deepEqual([t.annotations.readOnlyHint,t.annotations.destructiveHint,t.annotations.idempotentHint,t.annotations.openWorldHint],[!writes,false,true,false],t.name)
+    // These record a draft or a request. What an approved request leads to sets the other hints.
+    const writes=['desk_handoff_draft','desk_chat_read','desk_outputs','desk_send','desk_start','desk_stop','desk_schedule_pause'].includes(t.name)
+    const ends=['desk_stop','desk_schedule_pause'].includes(t.name)
+    const reaches=['desk_send','desk_start'].includes(t.name)
+    assert.deepEqual([t.annotations.readOnlyHint,t.annotations.destructiveHint,t.annotations.idempotentHint,t.annotations.openWorldHint],[!writes,ends,true,reaches],t.name)
     assert.doesNotMatch(t.description,/call this|always/i,t.name)
   }
   const list=await c.call('desk_chats')
@@ -158,6 +160,24 @@ try{
     ['Short notes, because readers skim.','One long page: nobody read it.','The link check passes.'])
   assert.ok((await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${FIRST}`,brief})).error)
   assert.ok((await c.call('desk_handoff_draft',{source:`s:${FIRST}`,target:`s:${SECOND}`,brief:'x'.repeat(8001)})).error)
+  // A message is only recorded. This process never sends it, and the reply comes from the app's file.
+  const sent=await c.call('desk_send',{target:`s:${SECOND}`,text:'Please run the tests.'})
+  assert.equal(sent.state,'waiting')
+  assert.match(sent.next,/Nothing has happened/)
+  const actionFile=join(appData,'desk-actions.json')
+  assert.equal(statSync(actionFile).mode&0o777,0o600,'Requests are owner-only')
+  const [action]=JSON.parse(readFileSync(actionFile,'utf8'))
+  assert.deepEqual([action.kind,action.from,action.target,action.state],['message',`s:${FIRST}`,`s:${SECOND}`,'waiting'])
+  const waitingFor=c.call('desk_wait',{ids:[sent.request],seconds:15})
+  // The server keeps answering while one call waits.
+  assert.equal((await c.call('desk_chats',{limit:1})).chats.length,1)
+  writeFileSync(actionFile,JSON.stringify([{...action,state:'done',result:`Done. GITHUB_TOKEN=${TOKEN}`}]))
+  const settled=(await waitingFor).items[0]
+  assert.deepEqual([settled.state,settled.settled,settled.reply],['done',true,'Done. GITHUB_TOKEN=[hidden]'])
+  assert.equal((await c.call('desk_start',{host:'codex',text:'Review the plan.'})).state,'waiting')
+  assert.ok((await c.call('desk_start',{host:'bash',text:'x'})).error)
+  assert.ok((await c.call('desk_stop',{id:`s:${SECOND}`})).error)
+  assert.ok((await c.call('desk_outputs',{id:`s:${FIRST}`})).items)
   assert.equal(readdirSync(join(decoy,'Library'),{recursive:true}).length,0,'Nothing is written to the real home')
   const code=await c.close()
   assert.equal(code,0,'Server exits when the chat closes')
@@ -179,5 +199,5 @@ try{
   assert.ok(own.turns.length>0)
   assert.equal((await log.call('desk_chat_read',{id:`s:${FIRST}`})).readable,false)
   await log.close()
-  console.log(`Desk MCP check passed. 6 tools (${toolBytes} bytes), synthetic home, decoy home untouched.`)
+  console.log(`Desk MCP check passed. 13 tools (${toolBytes} bytes), synthetic home, decoy home untouched.`)
 }finally{rmSync(root,{recursive:true,force:true})}

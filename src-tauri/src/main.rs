@@ -17,6 +17,7 @@ mod daily_report;
 mod name_letters;
 mod copilot;
 mod desk_access;
+mod desk_actions;
 mod desk_drafts;
 mod desk_mcp;
 mod desktop_instance;
@@ -98,13 +99,20 @@ async fn blocking<T: Send + 'static>(
 }
 #[tauri::command]
 async fn snapshot(
+    app: tauri::AppHandle,
     state: State<'_, Shared>,
     history: bool,
     local: bool,
     older_chats: Option<bool>,
 ) -> Result<Snapshot, String> {
+    use tauri::Manager;
+    let data = app.path().app_local_data_dir().ok();
     blocking(&state, move |e| {
-        Ok(e.scan_with_chat_history(history, local, older_chats.unwrap_or(false)))
+        let mut snapshot = e.scan_with_chat_history(history, local, older_chats.unwrap_or(false));
+        snapshot.desk_waiting = data
+            .map(|dir| desk_actions::waiting(&dir, desk_drafts::now()))
+            .filter(|n| *n > 0);
+        Ok(snapshot)
     })
     .await
 }
@@ -929,6 +937,9 @@ fn main() {
             desk_access::desk_access,
             desk_access::desk_access_decide,
             desk_access::desk_access_revoke,
+            desk_actions::desk_actions,
+            desk_actions::desk_action_decide,
+            desk_actions::desk_action_report,
             forge::forge_accounts,
             forge::forge_repos,
             forge::forge_read,

@@ -54,6 +54,8 @@ import { endpoint, type Endpoint } from './handoffBrief'
 import { useNodeHandoff } from './NodeHandoff'
 import { HandoffPanel } from './HandoffPanel'
 import { DeskDrafts, clearDeskDraft, readDeskDrafts, type DeskDraft } from './DeskDrafts'
+import { DeskActions } from './DeskActions'
+import { approveDeskAction, decideDeskAction, readDeskActions, type DeskAction } from './deskActionRun'
 import { DeskAccess, decideDeskAccess, readDeskAccess, revokeDeskAccess, type DeskAccessState } from './DeskAccess'
 import { useHandoffs } from './useHandoffs'
 import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
@@ -667,7 +669,12 @@ function App() {
   useEffect(() => { if (handoffView === 'list') refreshDeskDrafts() }, [handoffView, refreshDeskDrafts])
   const [deskAccess, setDeskAccess] = useState<DeskAccessState>({ requests: [], grants: [] })
   const refreshDeskAccess = useCallback(() => { readDeskAccess().then(setDeskAccess, () => undefined) }, [])
-  useEffect(() => { if (handoffView === 'list') refreshDeskAccess() }, [handoffView, refreshDeskAccess])
+  const [deskActions, setDeskActions] = useState<DeskAction[]>([])
+  const refreshDeskActions = useCallback(() => { if (native) readDeskActions().then(setDeskActions, () => undefined) }, [])
+  useEffect(() => { if (handoffView === 'list') refreshDeskActions() }, [handoffView, refreshDeskActions])
+  // Requests arrive while the panel is closed too. Each scan of the chats brings their number.
+  const deskWaiting = handoffView === 'list' ? deskAccess.requests.length + deskActions.filter(a => a.state === 'waiting').length
+    : snapshot.deskWaiting ?? 0
   const [traffic, setTraffic] = useState(false)
   const [linkFilters, setLinkFilters] = useState(() => ({
     ...defaultFilters, category: native ? '' : location.hash === '#waiting' ? 'wait'
@@ -1490,9 +1497,11 @@ function App() {
         <button className="toolbar-button sc-trigger" title="Schedules" aria-label="Schedules" onClick={()=>setSchedules(true)}>
           <CalendarClock size={15}/><span>Schedules</span>
         </button>
-        <button className="toolbar-button relay-trigger" title="Handoff history" aria-label="Handoffs" aria-pressed={handoffView !== null}
+        <button className="toolbar-button relay-trigger" title={deskWaiting?(chatLanguage()?'等你确认的请求：':'Requests waiting for you: ')+deskWaiting:'Handoff history'}
+          aria-label={deskWaiting?`Handoffs, ${deskWaiting} waiting`:'Handoffs'} aria-pressed={handoffView !== null}
           onClick={() => handoffView === 'list' ? close() : showHandoffs()}>
           <Route size={14} /><span>Handoffs</span>{!!historyCount && <b>{historyCount}</b>}
+          {!!deskWaiting && <b className="relay-waiting">{deskWaiting}</b>}
         </button>
         <span className={`sync-label ${warning ? 'sync-warning' : ''}`} title={snapshot.scanned ? `Last refreshed ${time.format(snapshot.scanned)}` : undefined}>
           <StatusDot status={warning ? 'waiting' : 'working'} />{native ? (warning ? 'Read warning' : snapshot.scanned ? 'Live' : 'Connecting') : 'Demo mode'}
@@ -1636,6 +1645,10 @@ function App() {
       </main>
       <DetailsPane sidebarOpen={sidebarOpen}>{inspectorOpen && (handoffView ? <HandoffPanel artifacts={library.items} records={handoffs.records} record={openRecord} nodes={nodes}
         desk={handoffView === 'list' ? <>
+          <DeskActions actions={deskActions} nodes={nodes} refresh={refreshDeskActions}
+            decline={action => { decideDeskAction(action, false).then(setDeskActions, refreshDeskActions) }}
+            approve={action => { approveDeskAction(action, nodes.get(agentKey(action.target))?.agent ?? undefined, setDeskActions)
+              .then(setDeskActions, refreshDeskActions).finally(() => refreshNow.current()) }} />
           <DeskAccess access={deskAccess} nodes={nodes} refresh={refreshDeskAccess}
             decide={(id, allow) => { decideDeskAccess(id, allow).then(setDeskAccess, refreshDeskAccess) }}
             revoke={id => { revokeDeskAccess(id).then(setDeskAccess, refreshDeskAccess) }} />

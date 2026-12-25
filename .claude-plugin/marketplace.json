@@ -13,7 +13,7 @@
     {
       "name": "agent-canvas-desk",
       "source": "./integrations/chat-plugin/plugins/agent-canvas-desk",
-      "description": "Let a chat see the local agent chats the Agent Canvas Mac app sees, and draft a handoff. Read and draft only."
+      "description": "Let one chat follow and manage the local agent chats the Agent Canvas Mac app sees. You approve every message, start and stop in the app."
     },
     {
       "name": "agent-canvas-me",
