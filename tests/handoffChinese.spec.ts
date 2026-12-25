@@ -7,6 +7,7 @@ test('the handoff flow reads as Chinese from the footer button to the receipt', 
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#chat-zh')
   // The same hash opens the schedules dialog in the demo. Close it first.
+  await expect(page.locator('.sc-dialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('.sc-dialog')).toHaveCount(0)
   await page.locator('.sidebar .space-button').filter({ hasText: /atlas/i }).click()

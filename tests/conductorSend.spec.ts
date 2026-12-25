@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// These chats live in the Conductor app on a Mac.
+test.use({userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15'})
+
 const a='s:aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa'
 const b='s:bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'
 const card=(p:Page,id:string)=>p.locator('[data-id="agent:'+id+'"] .canvas-card').first()

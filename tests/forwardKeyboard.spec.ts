@@ -63,6 +63,7 @@ test('a target with an existing draft returns focus to the selector without disc
   await page.getByRole('button', { name: 'Create managed agent' }).click()
   await page.getByLabel('Managed agent message').fill('Existing draft')
   await page.getByRole('button', { name: /^All workspaces/ }).click()
+  await page.getByRole('button', { name: 'Fit visible nodes' }).click()
   await page.locator('.canvas-card[data-kind="session"]').first().click()
   await trigger(page).click()
   const dialog = modal(page)

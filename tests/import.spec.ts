@@ -57,8 +57,11 @@ async function nativeComposer(page: Page, overrides: { previewError?: string; im
   return page.getByRole('dialog', { name: 'Draft handoff' })
 }
 
-const requests = (page: Page) => page.evaluate(() =>
-  (window as typeof window & { importFixture: Fixture }).importFixture.requests)
+// On a Mac the message box of the open chat reads its models, the permission to send and the app's
+// name. Those reads are not part of a handoff. Every other command is checked.
+const messageBox = ['conductor_models', 'conductor_access', 'plugin:app|name']
+const requests = (page: Page) => page.evaluate(ignored =>
+  (window as typeof window & { importFixture: Fixture }).importFixture.requests.filter(r => !ignored.includes(r.command)), messageBox)
 
 test('browser import is explicitly simulated for Claude and unavailable for Codex', async ({ page }) => {
   await page.setViewportSize({ width: 970, height: 640 })

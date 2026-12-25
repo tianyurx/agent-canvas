@@ -269,7 +269,7 @@ for(const zh of [false,true])test('template shortcut opens the gallery and creat
   await shortcut.click()
   await expect(p.getByRole('dialog',{name:label})).toBeVisible()
   const gallery=dialog(p).locator('.exchange-grid > button')
-  await expect(gallery).toHaveCount(8)
+  await expect(gallery).toHaveCount(9)
   await expect(dialog(p).locator('.pp-switch')).toHaveCount(0)
   await expect(dialog(p).locator('.template-browse')).toBeInViewport({ratio:1})
   expect(await dialog(p).evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
@@ -286,7 +286,7 @@ for(const zh of [false,true])test('template shortcut opens the gallery and creat
   await click('Save template','保存模板')
   await expect(dialog(p).getByRole('status')).toContainText(l('Saved on this device','已保存在本机'))
   await click('Back to templates','返回模板库')
-  await expect(gallery).toHaveCount(8)
+  await expect(gallery).toHaveCount(9)
   await p.keyboard.press('Escape')
   await expect(dialog(p)).toHaveCount(0)
   await expect(cards(p)).toHaveCount(0)
@@ -314,14 +314,16 @@ for(const zh of [false,true])test('template shortcut opens the gallery and creat
 })
 
 const replay=(p:Page)=>p.locator('.tr-dialog')
+// The app rejects account checks from the future, so the simulated days start after today.
+const today=new Date()
 const advanceDay=async(p:Page,day:number,minutes=0)=>{
-  await p.evaluate(([day,minutes])=>{
-    const value=new Date(2026,11,16+day,9,minutes,1).getTime()
+  const at=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1+day,9,minutes,1).getTime()
+  await p.evaluate(value=>{
     const start=performance.now()
     Date.now=()=>Math.floor(value+performance.now()-start)
     window.dispatchEvent(new Event('focus'))
     window.dispatchEvent(new Event('focus'))
-  },[day,minutes])
+  },at)
 }
 async function lockSample(p:Page,baseURL:string,zh:boolean,completed=false){
   const l=(en:string,cn:string)=>zh?cn:en
@@ -402,7 +404,7 @@ test('locked team survives restart without approval, allows a separately confirm
   await authorizeRepeat(p)
   await p.reload()
   await advanceDay(p,1)
-  await p.locator('.sidebar .template-shortcut').click()
+  await p.locator('.sidebar .template-shortcut:not(.workflow-shortcut)').click()
   await p.locator('.template-browse .tr-open').click()
   const r=replay(p)
   await r.locator('.tr-list button').filter({hasText:'Research v1'}).click()
