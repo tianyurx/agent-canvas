@@ -1496,6 +1496,10 @@ mod tests {
         let under_a_sentence = run("shop-daily", &[("sales", &format!("Here is the table:\n{table}"))]).unwrap_err();
         assert!(under_a_sentence.contains("The first row must be the header. The first row read: Here is the table:"), "{under_a_sentence}");
         assert!(server.store().ids().is_empty(), "a refused table saved a copy");
+        // A wrongly named input: the reply names the inputs there are, and nothing is saved.
+        let misnamed = run("release-check", &[("material", "A report.")]).unwrap_err();
+        assert!(misnamed.starts_with("This workflow has no input named material. Its inputs: ") && misnamed.contains("evidence (required)"), "{misnamed}");
+        assert!(server.store().ids().is_empty(), "a run with a wrongly named input saved a copy");
         // The code is matched without regard to case, and the accepted run does save the copy.
         assert_eq!(run(" Shop-Daily ", &[("sales", table)]).unwrap()["id"], "shop-daily");
         assert_eq!(server.store().ids(), vec!["shop-daily".to_string()]);
