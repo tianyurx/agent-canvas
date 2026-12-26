@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -32,3 +32,19 @@ for (const c of cases) test(`the gallery finds a template from a whole sentence 
   await expect(tiles).toHaveCount(all)
   await expect(page.locator('.tryConnect a')).toHaveAttribute('href', c.home)
 })
+
+// Every example with a short code offers the prompt that saves a copy from a chat, in the
+// version the page lists. release-check is listed in its second version.
+const codes: string[] = JSON.parse(readFileSync('templates/gallery/codes.json', 'utf8'))
+for (const c of cases) test(`every example offers its chat prompt in the listed version · ${c.file}`, async ({ page }) => {
+  expect(codes.length).toBe(10)
+  for (const code of codes) {
+    await page.goto('about:blank')
+    await page.goto(pathToFileURL(join(out, c.file)).href + '#canvas/' + code)
+    const detail = page.locator('#detail')
+    await expect(detail.locator('summary', { hasText: 'Codex / Claude Code · ' + code }), code).toHaveCount(1)
+    await expect(detail, code).toContainText(`MCP`)
+    await expect(detail.locator('.source'), code).toContainText(code === 'release-check' ? ' v2 ' : ' v1 ')
+  }
+})
+
