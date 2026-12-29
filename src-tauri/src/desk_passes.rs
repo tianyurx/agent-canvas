@@ -272,6 +272,23 @@ mod tests {
     }
 
     #[test]
+    fn rv_many_at_once() {
+        let f = Folder::new();
+        f.pass(false, 10);
+        let run = |rows: Vec<Action>| std::thread::scope(|s| {
+            let all: Vec<_> = rows.iter().map(|r| s.spawn(|| claim(&f.0, r, SHOP, NOW).is_ok())).collect();
+            all.into_iter().filter(|_| true).map(|h| h.join().unwrap()).filter(|ok| *ok).count()
+        });
+        let one = f.ask(Kind::Message, A, B, "one", NOW);
+        println!("RV same request, 16 claims: ran {} left {}", run(vec![one; 16]), load(&f.0, NOW)[0].left);
+        for round in 0..3 {
+            let rows: Vec<_> = (0..5).map(|n| f.ask(Kind::Message, A, B, &format!("r{round}n{n}"), NOW)).collect();
+            println!("RV 5 different at once: ran {} left {:?}", run(rows.clone()), load(&f.0, NOW).first().map(|p| p.left));
+            for r in rows { if let Ok(_) = desk_actions::decide(&f.0, &r, false, NOW) {} }
+        }
+    }
+
+    #[test]
     fn only_choices_of_the_window_make_a_pass() {
         let f = Folder::new();
         for bad in [
