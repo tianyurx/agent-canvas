@@ -29,6 +29,10 @@ pub struct Space {
     pub repository: Option<String>,
     #[serde(rename = "repoLabel", skip_serializing_if = "Option::is_none")]
     pub repo_label: Option<String>,
+    /// One Conductor project. Several projects can share a repository, so a permission for a
+    /// project is tied to this and not to `repository`.
+    #[serde(rename = "projectKey", skip_serializing_if = "Option::is_none")]
+    pub project_key: Option<String>,
     // Retained from the last complete Conductor read. Display only.
     #[serde(skip_serializing_if = "is_false")]
     pub stale: bool,
@@ -80,6 +84,9 @@ pub struct Snapshot {
     /// Requests from chats that wait for the person. Set by the window's own scan only.
     #[serde(rename = "deskWaiting", skip_serializing_if = "Option::is_none")]
     pub desk_waiting: Option<usize>,
+    /// Passes in force, so the window can show that one is on.
+    #[serde(rename = "deskPasses", skip_serializing_if = "Option::is_none")]
+    pub desk_passes: Option<usize>,
     #[serde(rename = "artifactDiscovery")]
     pub artifact_discovery: bool,
     #[serde(rename = "ambiguousLogs", skip_serializing_if = "Option::is_none")]
@@ -643,6 +650,7 @@ fn read_rows(
                     source: "conductor".into(),
                     repository,
                     repo_label,
+                    project_key: (!project_id.trim().is_empty()).then(|| crate::agent_files::digest(project_id.as_bytes())),
                     stale: false,
                 });
             }

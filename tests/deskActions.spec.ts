@@ -1,21 +1,25 @@
 import { test, expect, type Page } from '@playwright/test'
 
-const ids = { a: 's:aaaaaaaa-aaaa-4aaa-baaa-aaaaaaaaaaaa', b: 's:bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb' }
+const ids = { c: 's:cccccccc-cccc-4ccc-bccc-cccccccccccc', a: 's:aaaaaaaa-aaaa-4aaa-baaa-aaaaaaaaaaaa', b: 's:bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb' }
 
-async function setup(page: Page, actions: object[], options: { status?: string; language?: string; receipt?: object; turnMs?: number; rule?: string } = {}) {
+async function setup(page: Page, actions: object[], options: { status?: string; language?: string; receipt?: object; turnMs?: number; rule?: string; passes?: object[] } = {}) {
   await page.addInitScript(({ ids, actions, options }) => {
     localStorage.setItem('canvas.auto-setup.v1', 'off')
     if (options.rule) localStorage.setItem('canvas.project-models.v1', JSON.stringify([{ repository: options.rule, allow: [] }]))
     const w = window as any
     const now = Date.now()
-    const spaces = [{ id: 'w1', source: 'conductor', name: 'alpha', branch: 'main', project: 'Shop', repository: 'project:shop' },
-      { id: 'w2', source: 'conductor', name: 'beta', branch: 'main', project: 'Open', repository: 'project:open' }]
-    const agents = [['a', 'Plan the release', 'a'], ['b', 'Write the notes', 'b']].map(([k, title, c]) => ({
-      id: (ids as any)[k], sid: '', kind: 'session', space: k === 'a' ? 'w1' : 'w2', parent: null, linked: false, history: false, title, provider: 'claude',
+    const spaces = [{ id: 'w1', source: 'conductor', name: 'alpha', branch: 'main', project: 'Shop', repository: 'project:shop', projectKey: 'shop' },
+      { id: 'w2', source: 'conductor', name: 'beta', branch: 'main', project: 'Open', repository: 'project:open', repoLabel: 'studio/one', projectKey: 'open' },
+      // The same repository as the project above, but another project.
+      { id: 'w3', source: 'conductor', name: 'gamma', branch: 'main', project: 'Billing', repository: 'project:open', repoLabel: 'studio/one', projectKey: 'billing' }]
+    const agents = [['a', 'Plan the release', 'a'], ['b', 'Write the notes', 'b'], ['c', 'Send invoices', 'c']].map(([k, title, c]) => ({
+      id: (ids as any)[k], sid: '', kind: 'session', space: k === 'a' ? 'w1' : k === 'b' ? 'w2' : 'w3', parent: null, linked: false, history: false, title, provider: 'claude',
       status: options.status ?? 'idle', model: '', updated: now - 60000, total: null, context: null, routeRevision: c.repeat(64),
     }))
     let rows: any[] = actions.map((a, i) => ({ id: 'a:' + i, from: ids.a, at: now, state: 'waiting', ...a }))
     const calls: any[] = []
+    let passes: any[] = (options.passes ?? []).map((p, i) => ({ id: 'p' + i, from: ids.a, reach: { kind: 'project', id: 'open' }, name: 'Open', at: now - 1000, until: now + 3600000, left: 10, ...p }))
+    w.move = (status: string, updated: number) => Object.assign(agents[1], { status, updated })
     let turns = 0
     const job = { id: 'job', state: 'active', revision: 'r1', rule: '0 9 * * *' }
     w.touch = () => { agents[1].updated = Date.now() + 1000 }
@@ -23,7 +27,7 @@ async function setup(page: Page, actions: object[], options: { status?: string; 
     Object.assign(w, { isTauri: true, calls, rows: () => rows, __TAURI_INTERNALS__: {
       async invoke(command: string, args: any) {
         if (command === 'snapshot') return { spaces, agents: structuredClone(agents), scanned: Date.now(), warning: null, relations: [], artifactDiscovery: false,
-          deskWaiting: rows.filter(r => r.state === 'waiting').length }
+          deskWaiting: rows.filter(r => r.state === 'waiting').length, deskPasses: passes.length }
         if (command === 'pending_questions') return structuredClone(w.questions ?? [])
         if (command === 'schedule_inventory') return { tasks: [structuredClone(job)], sources: [] }
         if (command === 'schedule_apply') {
@@ -34,7 +38,23 @@ async function setup(page: Page, actions: object[], options: { status?: string; 
         if (['artifact_sources', 'desk_drafts', 'conductor_models'].includes(command)) return []
         if (command === 'desk_access') return { requests: [], grants: [] }
         if (command === 'runtime_detect') return ['codex', 'claude']
-        if (command === 'conductor_access') return true
+        if (command === 'conductor_access') return !w.noAccess
+        if (/^desk_pass_/.test(command)) calls.push([command, structuredClone(args)])
+        if (command === 'desk_passes') return structuredClone(passes)
+        if (command === 'desk_pass_add') { passes = [...passes, { id: 'new' + passes.length, at: Date.now(), until: Date.now() + args.choice.hours * 3600000, left: args.choice.count, ...args.choice }]; return structuredClone(passes) }
+        if (command === 'desk_pass_revoke') { passes = passes.filter(p => p.id !== args.id); return structuredClone(passes) }
+        if (command === 'desk_pass_claim') {
+          const row = rows.find(r => r.id === args.action.id && r.state === 'waiting')
+          if (!row) throw 'This request changed or is no longer waiting.'
+          if (!passes.length) throw 'No permission covers this request.'
+          passes[0].left--
+          Object.assign(row, { state: 'running', pass: true })
+          return structuredClone(rows)
+        }
+        if (command === 'desk_pass_return') {
+          Object.assign(rows.find(r => r.id === args.action.id), { state: 'failed', pass: true, note: 'Not sent and not counted.' })
+          return structuredClone(rows)
+        }
         if (command === 'desk_actions') return structuredClone(rows)
         if (/^desk_action_|^conductor_send$|^runtime_turn$|^pause_schedules$/.test(command)) calls.push([command, structuredClone(args)])
         if (command === 'desk_action_decide') {
@@ -47,7 +67,12 @@ async function setup(page: Page, actions: object[], options: { status?: string; 
           rows = rows.map(r => r.id === args.id ? { ...r, ...args.report, state: args.report.state ?? r.state } : r)
           return structuredClone(rows)
         }
-        if (command === 'conductor_send') return options.receipt ?? { state: 'posted' }
+        if (command === 'conductor_send') {
+          await new Promise(done => setTimeout(done, w.sendMs ?? 0))
+          // As in Conductor: the chat works on the message, and its time moves on.
+          if (options.passes) Object.assign(agents.find(a => a.id === args.id)!, { status: w.after ?? 'working', updated: Date.now() })
+          return options.receipt ?? { state: 'posted' }
+        }
         if (command === 'runtime_turn') {
           await new Promise(done => setTimeout(done, options.turnMs ?? 0))
           return { text: turns++ ? 'Private answer.' : 'The plan is sound.', model: null, input: 1, output: 1, cached: 0, costUsd: null, effort: null }
@@ -58,7 +83,7 @@ async function setup(page: Page, actions: object[], options: { status?: string; 
     if (options.language) Object.defineProperty(navigator, 'language', { get: () => options.language })
   }, { ids, actions, options })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Handoffs, ' + actions.length + ' waiting' }).click()
+  if (!options.passes) await page.getByRole('button', { name: 'Handoffs, ' + actions.length + ' waiting' }).click()
 }
 const calls = (page: Page, name: string) => page.evaluate(n => (window as any).calls.filter((c: any[]) => c[0] === n).map((c: any[]) => c[1]), name)
 const long = 'Run the tests.\n' + 'Keep the output. '.repeat(60) + 'LAST LINE'
@@ -208,4 +233,91 @@ test('the chat that asked is told that its agent waits for an answer, without th
   await expect.poll(async () => (await notes()).at(-1)).toBe('')
   await expect(page.getByRole('region', { name: 'Requests from chats' })).toContainText('Done')
   expect(JSON.stringify(await calls(page, 'desk_action_report'))).not.toMatch(/Secret|Which one/)
+})
+
+const row = (page: Page, name = 'Send a message') => page.getByRole('group', { name })
+const outcomes = (page: Page) => page.evaluate(() => (window as any).rows().map((r: any) => r.state))
+
+test('with a pass a message is sent without a press, also while the panel is closed', async ({ page }) => {
+  await setup(page, [{ kind: 'message', target: ids.b, text: 'Go' }, { kind: 'message', target: ids.c, text: 'Same repository, other project' }, { kind: 'message', target: ids.a, text: 'Other chat', from: ids.b },
+    { kind: 'start', target: 'codex', text: 'No agents allowed' }, { kind: 'moveSchedule', target: 'job', text: '30', name: 'Digest · 0 9 * * *' }], { passes: [{}] })
+  await expect.poll(async () => (await calls(page, 'conductor_send')).map((c: any) => [c.id, c.text]), { timeout: 8000 }).toEqual([[ids.b, 'Go']])
+  await page.getByRole('button', { name: 'Handoffs, 4 waiting' }).click({ timeout: 8000 })
+  await expect(page.getByRole('region', { name: 'Past requests from chats' })).toContainText('Ran without asking, under your permission.')
+  await page.waitForTimeout(5500)
+  expect((await calls(page, 'desk_pass_claim')).map((c: any) => [c.action.id, c.project])).toEqual([['a:0', 'open']])
+  expect(await outcomes(page)).toEqual(['done', 'waiting', 'waiting', 'waiting', 'waiting'])
+})
+
+test('under a pass a message to a chat that worked since goes back unsent and uncounted', async ({ page }) => {
+  await setup(page, [{ kind: 'message', target: ids.b, text: 'One' }, { kind: 'message', target: ids.b, text: 'Two' }], { passes: [{}] })
+  await expect.poll(() => outcomes(page), { timeout: 15000 }).toEqual(['done', 'failed'])
+  expect((await calls(page, 'conductor_send')).map((c: any) => c.text)).toEqual(['One'])
+  expect((await calls(page, 'desk_pass_claim')).length).toBe(1)
+  expect((await calls(page, 'desk_pass_return')).map((c: any) => c.action.text)).toEqual(['Two'])
+})
+
+test('Revoke stops every message that has not gone out', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).sendMs = 3000 })
+  await setup(page, [{ kind: 'message', target: ids.b, text: 'One' }, { kind: 'message', target: ids.c, text: 'Two' }], { passes: [{}, { reach: { kind: 'chat', id: ids.c } }] })
+  await expect.poll(async () => (await calls(page, 'conductor_send')).length, { timeout: 8000 }).toBe(1)
+  await page.getByRole('button', { name: /^Handoffs/ }).click()
+  for (const left of [1, 0]) {
+    await page.getByRole('button', { name: 'Revoke' }).first().click()
+    await expect(page.getByRole('button', { name: 'Revoke' })).toHaveCount(left)
+  }
+  await page.waitForTimeout(8000)
+  expect(await outcomes(page)).toEqual(['done', 'waiting'])
+  expect((await calls(page, 'conductor_send')).length).toBe(1)
+})
+
+test('a missing Mac permission, an older request and a model rule use up nothing', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).noAccess = true })
+  await setup(page, [{ kind: 'message', target: ids.b, text: 'Old', at: 1 }, { kind: 'message', target: ids.b, text: 'New' }], { passes: [{}] })
+  await page.waitForTimeout(6000)
+  expect(await calls(page, 'desk_pass_claim')).toEqual([])
+  expect(await outcomes(page)).toEqual(['waiting', 'waiting'])
+})
+
+test('a pass does not get past a project model rule', async ({ page }) => {
+  await setup(page, [{ kind: 'message', target: ids.b, text: 'Go' }], { passes: [{}], rule: 'project:open' })
+  await page.waitForTimeout(6000)
+  expect([await calls(page, 'desk_pass_claim'), await outcomes(page)]).toEqual([[], ['waiting']])
+})
+
+test('at most three agents of one chat work at once under a pass', async ({ page }) => {
+  const start = (n: number) => ({ kind: 'start', target: 'codex', text: 'Task ' + n })
+  await setup(page, [1, 2, 3, 4, 5].map(start), { passes: [{ reach: { kind: 'agents' } }], turnMs: 9000 })
+  await expect.poll(async () => (await calls(page, 'desk_pass_claim')).length, { timeout: 8000 }).toBe(3)
+  await page.waitForTimeout(3000)
+  expect((await calls(page, 'desk_pass_claim')).length).toBe(3)
+  await expect.poll(async () => (await calls(page, 'desk_pass_claim')).length, { timeout: 15000 }).toBe(5)
+})
+
+test('an approval reaches only this request unless a wider scope is picked', async ({ page }) => {
+  await setup(page, [{ kind: 'message', target: ids.b, text: 'Go' }, { kind: 'message', target: ids.c, text: 'Later' }])
+  await expect(row(page).first().getByRole('combobox')).toHaveValue('')
+  await row(page).first().getByRole('button', { name: 'Approve once' }).click()
+  await expect(row(page).first()).toContainText('Done')
+  expect(await calls(page, 'desk_pass_add')).toEqual([])
+  const next = row(page).nth(1)
+  await next.getByLabel('Approve').selectOption('All its messages in project Billing · studio/one')
+  await expect(next).toContainText('without asking you')
+  await next.getByLabel('Ends after').selectOption('1 hour')
+  await next.getByLabel('At most').selectOption('10 more actions')
+  await next.getByRole('button', { name: 'Approve and let through' }).click()
+  const live = page.getByRole('group', { name: 'Permission in force' })
+  await expect(live).toContainText('project Billing · studio/one')
+  expect((await calls(page, 'conductor_send')).map((c: any) => c.text)).toEqual(['Go', 'Later'])
+  expect(await calls(page, 'desk_pass_add')).toEqual([{ choice: { from: ids.a, reach: { kind: 'project', id: 'billing' }, name: 'Billing · studio/one', hours: 1, count: 10 } }])
+  await live.getByRole('button', { name: 'Revoke' }).click()
+  await expect(live).toHaveCount(0)
+})
+
+test('the scopes fit the request, and a chat without a name gets none', async ({ page }) => {
+  await setup(page, [{ kind: 'start', target: 'codex', text: 'Review' }, { kind: 'moveSchedule', target: 'job', text: '30', name: 'Digest · 0 9 * * *' }, { kind: 'message', target: ids.b, text: 'Go', from: 'p:1234' }])
+  const options = (name: string) => row(page, name).getByLabel('Approve').locator('option')
+  await expect(options('Start a new agent')).toHaveText(['Only this request', 'This chat and the agents it starts'])
+  await expect(options('Move a scheduled job')).toHaveCount(0)
+  await expect(options('Send a message')).toHaveCount(0)
 })
