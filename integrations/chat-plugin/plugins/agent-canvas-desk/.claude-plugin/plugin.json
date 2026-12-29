@@ -1,7 +1,7 @@
 {
   "name": "agent-canvas-desk",
   "version": "0.2.0",
-  "description": "Let one chat follow and manage the local agent chats the Agent Canvas Mac app sees. You approve every message, start and stop in the app.",
+  "description": "Let one chat follow and manage the local agent chats the Agent Canvas Mac app sees. You approve each message, start and stop in the app, or let one chat go on for some hours.",
   "author": {
     "name": "Agent Canvas"
   },

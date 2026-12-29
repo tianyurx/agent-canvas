@@ -8,20 +8,27 @@ import { profiles } from './profileData'
 import { chatLanguage } from './CanvasComposer'
 import { deskChatLabel, deskTime } from './DeskDrafts'
 import { DeskAccess, useHeldRows } from './DeskAccess'
-import { DeskPasses } from './DeskPasses'
+import { DeskPasses, ScopePicker, onlyThis, passFor, type DeskScope } from './DeskPasses'
+import { addDeskPass, readDeskPasses, revokeDeskPass, type DeskPass } from './deskPasses'
 import { actionProblem, targetMoved, approveDeskAction, decideDeskAction, readDeskActions, type DeskAction } from './deskActionRun'
 
 const icons = { message: Send, start: Bot, stop: Square, pauseSchedule: CalendarClock, moveSchedule: CalendarClock }
 
 // Requests other chats made through the desk tools, together with their requests to read. Each needs
-// its own answer, and the whole text is shown, because that is exactly what will be sent.
+// its own answer unless the person lets the chat go on without asking, and the whole text is shown, because that is exactly what will be sent.
 export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; changed: () => void }) {
   const zh = useSyncExternalStore(profiles.subscribe, chatLanguage)
   const l = (en: string, cn: string) => zh ? cn : en
   const [actions, setActions] = useState<DeskAction[]>()
   const [pressed, press] = useState<ReadonlySet<string>>(new Set())
   const once = useRef(new Set<string>())
-  const refresh = useCallback(() => { readDeskActions().then(setActions, () => setActions(old => old ?? [])) }, [])
+  const [passes, setPasses] = useState<DeskPass[]>([])
+  const [scopes, setScopes] = useState<ReadonlyMap<string, DeskScope>>(new Map())
+  const [issue, setIssue] = useState(false)
+  const refresh = useCallback(() => {
+    readDeskActions().then(setActions, () => setActions(old => old ?? []))
+    readDeskPasses().then(setPasses, () => undefined)
+  }, [])
   useEffect(() => {
     if (!isTauri()) return
     refresh()
@@ -35,7 +42,14 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
     once.current.add(action.id)
     press(ids => new Set(ids).add(action.id))
     const agent = nodes.get(agentKey(action.target))?.agent ?? undefined
-    const done = approve ? approveDeskAction(action, agent, setActions) : decideDeskAction(action, false)
+    // A wider scope starts only once this approval is recorded, and covers only later requests.
+    const wider = approve ? passFor(action, scopes.get(action.id) ?? onlyThis, nodes) : undefined
+    const started = (rows: DeskAction[]) => {
+      setActions(rows)
+      setIssue(false)
+      if (wider) addDeskPass(wider).then(setPasses, () => setIssue(true))
+    }
+    const done = approve ? approveDeskAction(action, agent, started) : decideDeskAction(action, false)
     done.then(setActions, refresh).finally(changed)
   }
   const label = (id: string) => deskChatLabel(id, nodes, zh)
@@ -85,16 +99,17 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
         {action.text && action.kind !== 'moveSchedule' && <pre className="relay-text relay-whole" tabIndex={0}>{action.text}</pre>}
         {declined > 0 && <small>{l(`You declined ${declined} similar request${declined > 1 ? 's' : ''} from this chat in the last 24 hours.`, `过去 24 小时内，你拒绝过这个聊天的 ${declined} 条同类请求。`)}</small>}
         <small>{effect(action)}</small>
+        <ScopePicker action={action} scope={scopes.get(action.id) ?? onlyThis} pick={scope => setScopes(all => new Map(all).set(action.id, scope))} disabled={!open} nodes={nodes} zh={zh} />
         <div className="relay-answers">
           <button type="button" className="toolbar-button" disabled={!open} onClick={() => answer(action, false)}>{l('Decline', '拒绝')}</button>
-          <button type="button" className="toolbar-button" disabled={!open || !!problem} onClick={() => answer(action, true)}>{l('Approve once', '批准这一次')}</button>
+          <button type="button" className="toolbar-button" disabled={!open || !!problem} onClick={() => answer(action, true)}>{scopes.get(action.id)?.reach ? l('Approve and let through', '批准并放行') : l('Approve once', '批准这一次')}</button>
         </div>
         <small className={'relay-ready' + (problem || moved ? ' relay-notice' : '')}>{status}</small>
       </div>
     })}
   </section>
-  const askers = [...new Set(actions.map(action => action.from))]
-  const below = <><DeskPasses askers={askers} nodes={nodes} zh={zh} />{!!rest.length && <section className="relay-drafts" aria-label={l('Past requests from chats', '聊天提出过的请求')}>
+  const revoke = (id: string) => { revokeDeskPass(id).then(setPasses, refresh).finally(changed) }
+  const below = <><DeskPasses passes={passes} issue={issue} revoke={revoke} nodes={nodes} zh={zh} />{!!rest.length && <section className="relay-drafts" aria-label={l('Past requests from chats', '聊天提出过的请求')}>
     <p className="relay-fine">{l('Past requests from chats', '聊天提出过的请求')}</p>
     {rest.map(action => <div className="relay-row" key={action.id}>
       <span className="relay-row-title">{kinds[action.kind]} · {states[action.state]}</span>

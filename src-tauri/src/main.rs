@@ -110,6 +110,10 @@ async fn snapshot(
     let data = app.path().app_local_data_dir().ok();
     blocking(&state, move |e| {
         let mut snapshot = e.scan_with_chat_history(history, local, older_chats.unwrap_or(false));
+        snapshot.desk_passes = data
+            .as_ref()
+            .map(|dir| desk_passes::load(dir, desk_drafts::now()).len())
+            .filter(|n| *n > 0);
         snapshot.desk_waiting = data
             .map(|dir| {
                 desk_actions::prune(&dir, desk_drafts::now());
@@ -948,6 +952,7 @@ fn main() {
             desk_passes::desk_pass_add,
             desk_passes::desk_pass_revoke,
             desk_passes::desk_pass_claim,
+            desk_passes::desk_pass_return,
             forge::forge_accounts,
             forge::forge_repos,
             forge::forge_read,

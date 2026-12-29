@@ -99,7 +99,7 @@ import { useDeviceSettings } from './useDeviceSettings'
 import { RuntimeSettings, RuntimeComposer } from './RuntimeUI'
 import runtime, { createManaged, detect, startManagedChat } from './runtimeBridge'
 import { QuestionsButton, QuestionsDialog, useQuestions } from './Questions.tsx'
-import { MessageCircleQuestion } from 'lucide-react'
+import { MessageCircleQuestion, Timer } from 'lucide-react'
 import { UpdatesButton, UpdatesDialog, useAgentUpdates } from './AgentUpdates'
 import { ForwardHistory } from './ForwardHistory'
 import { ForwardDialog, ForwardMessage } from './ForwardMessage'
@@ -1491,10 +1491,10 @@ function App() {
         <button className="toolbar-button sc-trigger" title="Schedules" aria-label="Schedules" onClick={()=>setSchedules(true)}>
           <CalendarClock size={15}/><span>Schedules</span>
         </button>
-        <button className="toolbar-button relay-trigger" title={deskWaiting?(chatLanguage()?'等你确认的请求：':'Requests waiting for you: ')+deskWaiting:'Handoff history'}
+        <button className="toolbar-button relay-trigger" title={[deskWaiting?(chatLanguage()?'等你确认的请求：':'Requests waiting for you: ')+deskWaiting:'Handoff history',snapshot.deskPasses?(chatLanguage()?'有聊天正在免批准运行':'A chat is running without asking'):''].filter(Boolean).join(' · ')}
           aria-label={deskWaiting?`Handoffs, ${deskWaiting} waiting`:'Handoffs'} aria-pressed={handoffView !== null}
           onClick={() => handoffView === 'list' ? close() : showHandoffs()}>
-          <Route size={14} /><span>Handoffs</span>{!!historyCount && <b>{historyCount}</b>}
+          <Route size={14} /><span>Handoffs</span>{!!snapshot.deskPasses && <Timer className="relay-pass" size={13} aria-hidden />}{!!historyCount && <b>{historyCount}</b>}
           {!!deskWaiting && <b className="relay-waiting">{deskWaiting}</b>}
         </button>
         <span className={`sync-label ${warning ? 'sync-warning' : ''}`} title={snapshot.scanned ? `Last refreshed ${time.format(snapshot.scanned)}` : undefined}>

@@ -1,4 +1,4 @@
-export type Space = { stale?: boolean; id: string; created?: number; name: string; directoryName?: string; canvasName?: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string }
+export type Space = { stale?: boolean; id: string; created?: number; name: string; directoryName?: string; canvasName?: string; project: string; branch: string; source: string; repository?: string; repoLabel?: string; projectKey?: string }
 export type Agent = {
   stale?: boolean
   templateGroup?:string; templatePosition?:{x:number;y:number}; templatePending?:boolean; templateUnbound?:boolean
@@ -24,7 +24,7 @@ export type Handoff = {
   openFailed?: true; review?: { result: ReviewResult; at: number }
   token: string; source: string; target: string; at: number; posted: number | null; replied: number | null
 }
-export type Snapshot = { deskWaiting?: number; artifactDiscovery?: boolean; ambiguousLogs?: number; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
+export type Snapshot = { deskWaiting?: number; deskPasses?: number; artifactDiscovery?: boolean; ambiguousLogs?: number; relations: Relation[]; spaces: Space[]; agents: Agent[]; scanned: number; warning: string | null }
 export type Activity = {
   codexPhase?: 'commentary' | 'final_answer'
   kind: 'user' | 'assistant' | 'tool' | 'result' | 'system' | 'thinking'

@@ -31,6 +31,18 @@ export function targetMoved(action: DeskAction, agent: Agent | undefined) {
   return !!updated && updated > action.at
 }
 
+// Whether the target is working or did something since the request, so the text may not fit any more.
+export function outrun(action: DeskAction, agent: Agent | undefined) {
+  const row = action.target.startsWith('managed:') ? agentRow(action.target) : undefined
+  return !!(row ? row.busy || row.queued : agent?.status === 'working') || targetMoved(action, agent)
+}
+
+// How many agents that this chat started work now. One that is just starting has no id yet.
+export function busyAgents(rows: DeskAction[], from: string) {
+  const mine = rows.filter(row => row.kind === 'start' && row.from === from)
+  return mine.filter(row => row.chat ? agentRow(row.chat)?.busy || agentRow(row.chat)?.queued : row.state === 'running').length
+}
+
 // Why this action cannot run right now, or an empty string. Shown beside a disabled Approve.
 export function actionProblem(action: DeskAction, agent: Agent | undefined, l: (en: string, zh: string) => string) {
   if (action.kind === 'start' || scheduled(action)) return ''
@@ -84,13 +96,16 @@ async function followed(action: DeskAction, chat: string, turn: Promise<PlannedO
 
 // The Conductor adapter works on one chat at a time, so approvals given in a row wait their turn.
 let conductor: Promise<unknown> = Promise.resolve()
+let sending = 0
+export const conductorBusy = () => sending > 0
 function inTurn<T>(run: () => Promise<T>): Promise<T> {
-  const next = conductor.then(run)
+  sending++
+  const next = conductor.then(run).finally(() => { sending-- })
   conductor = next.catch(() => undefined)
   return next
 }
 
-async function carryOut(action: DeskAction, agent: Agent | undefined): Promise<Settled> {
+async function carryOut(action: DeskAction, agent: Agent | undefined, queue = inTurn): Promise<Settled> {
   const problem = actionProblem(action, agent, en => en)
   if (problem) return { state: 'failed', note: problem }
   const text = action.text ?? ''
@@ -131,7 +146,7 @@ async function carryOut(action: DeskAction, agent: Agent | undefined): Promise<S
   }
   if (action.target.startsWith('s:')) {
     if (!await conductorReady(agent!)) return { state: 'failed', note: 'Sending to Conductor is off, or Agent Canvas has no Accessibility permission. The person can turn it on in the chat’s message box.' }
-    const sent = await inTurn(async () => postConductor(agent!, text))
+    const sent = await queue(async () => postConductor(agent!, text))
     if (sent === 'sent') return { state: 'done', note: 'Sent. The reply appears in that chat.' }
     return sent === 'blocked' ? { state: 'failed', note: 'Conductor did not take the message. Nothing was sent.' }
       : { state: 'unconfirmed', note: 'Delivery unconfirmed. Check the chat in Conductor.' }
@@ -151,13 +166,18 @@ export async function approveDeskAction(action: DeskAction, agent: Agent | undef
   return finish(action, () => carryOut(action, agent))
 }
 
-// The same for a request that a pass covers. Nobody looks at it first, so a message that may
-// answer an older state of the chat is not sent. The chat that asked can read again and ask again.
-export async function letDeskActionThrough(action: DeskAction, agent: Agent | undefined, repository: string) {
-  await invoke<DeskAction[]>('desk_pass_claim', { action, repository })
-  return finish(action, async () => targetMoved(action, agent)
-    ? { state: 'failed', note: 'Not sent: this chat had new activity after the request. Read it, then ask again if it still fits.' }
-    : carryOut(action, agent))
+// The same for a request that a pass covers.
+export async function letDeskActionThrough(action: DeskAction, agent: Agent | undefined, project: string | undefined) {
+  const claim = () => invoke<DeskAction[]>('desk_pass_claim', { action, project })
+  if (!action.target.startsWith('s:')) {
+    await claim()
+    return finish(action, () => carryOut(action, agent))
+  }
+  // Claimed inside the queue, right before it is sent.
+  return inTurn(async () => {
+    await claim()
+    return finish(action, () => carryOut(action, agent, run => run()))
+  })
 }
 
 async function finish(action: DeskAction, run: () => Promise<Settled>) {

@@ -281,15 +281,20 @@ pub(crate) fn ask(
 /// differs, nothing is approved. An approved request leaves `Waiting` here, before it runs, so
 /// it can run only once however often the button is pressed.
 pub(crate) fn decide(dir: &Path, shown: &Action, approve: bool, now: i64) -> Result<Vec<Action>, String> {
-    answer(dir, shown, if approve { State::Running } else { State::Declined }, false, now)
+    answer(dir, shown, if approve { State::Running } else { State::Declined }, false, "", now)
 }
 
 /// The same for a request that a pass covers. Only `desk_passes::claim` calls this.
 pub(crate) fn let_through(dir: &Path, shown: &Action, now: i64) -> Result<Vec<Action>, String> {
-    answer(dir, shown, State::Running, true, now)
+    answer(dir, shown, State::Running, true, "", now)
 }
 
-fn answer(dir: &Path, shown: &Action, state: State, pass: bool, now: i64) -> Result<Vec<Action>, String> {
+/// End a covered request without running it. Only `desk_passes::give_back` calls this.
+pub(crate) fn give_back(dir: &Path, shown: &Action, now: i64) -> Result<Vec<Action>, String> {
+    answer(dir, shown, State::Failed, true, "Not sent and not counted: this chat was working or had new activity after the request. Wait with desk_wait until it is idle, read it, then ask again if it still fits.", now)
+}
+
+fn answer(dir: &Path, shown: &Action, state: State, pass: bool, note: &str, now: i64) -> Result<Vec<Action>, String> {
     locked(dir, FILE, || {
         let mut rows = load(dir, now);
         let row = rows
@@ -298,6 +303,7 @@ fn answer(dir: &Path, shown: &Action, state: State, pass: bool, now: i64) -> Res
             .ok_or("This request changed or is no longer waiting.")?;
         row.state = state;
         row.pass = pass;
+        row.note = note.into();
         // The time an approved action may take counts from the approval.
         row.at = now;
         save(dir, &rows)?;
