@@ -10,7 +10,7 @@ import type { Agent, Detail } from './types'
 // What another chat asked for through the desk tools. `from` is that chat, as its host named it.
 export type DeskAction = {
   id: string; kind: 'message' | 'start' | 'stop' | 'pauseSchedule' | 'moveSchedule'; from: string; target: string; name?: string; text?: string; at: number
-  state: 'waiting' | 'running' | 'done' | 'declined' | 'failed' | 'unconfirmed'; chat?: string; note?: string; result?: string
+  state: 'waiting' | 'running' | 'done' | 'declined' | 'failed' | 'unconfirmed'; chat?: string; note?: string; result?: string; pass?: boolean
 }
 type Settled = { state: 'done' | 'failed' | 'unconfirmed'; note?: string; result?: string; chat?: string }
 
@@ -148,8 +148,21 @@ async function carryOut(action: DeskAction, agent: Agent | undefined): Promise<S
 // started is never run again: when its end is unknown it is reported as unconfirmed.
 export async function approveDeskAction(action: DeskAction, agent: Agent | undefined, started: (rows: DeskAction[]) => void) {
   started(await decideDeskAction(action, true))
+  return finish(action, () => carryOut(action, agent))
+}
+
+// The same for a request that a pass covers. Nobody looks at it first, so a message that may
+// answer an older state of the chat is not sent. The chat that asked can read again and ask again.
+export async function letDeskActionThrough(action: DeskAction, agent: Agent | undefined, repository: string) {
+  await invoke<DeskAction[]>('desk_pass_claim', { action, repository })
+  return finish(action, async () => targetMoved(action, agent)
+    ? { state: 'failed', note: 'Not sent: this chat had new activity after the request. Read it, then ask again if it still fits.' }
+    : carryOut(action, agent))
+}
+
+async function finish(action: DeskAction, run: () => Promise<Settled>) {
   let outcome: Settled
-  try { outcome = await carryOut(action, agent) }
+  try { outcome = await run() }
   // Sending functions throw only before anything is sent. A failed schedule change may have changed the file.
   catch (error) { outcome = { state: scheduled(action) ? 'unconfirmed' : 'failed', note: error instanceof Error ? error.message : typeof error === 'string' ? error : 'No confirmed result.' } }
   return report(action.id, outcome)

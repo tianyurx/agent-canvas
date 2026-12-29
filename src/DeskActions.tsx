@@ -8,6 +8,7 @@ import { profiles } from './profileData'
 import { chatLanguage } from './CanvasComposer'
 import { deskChatLabel, deskTime } from './DeskDrafts'
 import { DeskAccess, useHeldRows } from './DeskAccess'
+import { DeskPasses } from './DeskPasses'
 import { actionProblem, targetMoved, approveDeskAction, decideDeskAction, readDeskActions, type DeskAction } from './deskActionRun'
 
 const icons = { message: Send, start: Bot, stop: Square, pauseSchedule: CalendarClock, moveSchedule: CalendarClock }
@@ -62,7 +63,7 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
   const target = (action: DeskAction) => action.kind === 'start' ? client(action.target) : action.kind === 'pauseSchedule' || action.kind === 'moveSchedule' ? [action.name, action.target].filter(Boolean).join(' · ') : label(action.target)
   const now = new Map(actions.map(action => [action.id, action.state]))
   const listed = new Set(shown.map(action => action.id))
-  const rest = actions.filter(a => a.state !== 'waiting' && !listed.has(a.id)).reverse().slice(0, 10)
+  const rest = actions.filter(a => a.state !== 'waiting' && !listed.has(a.id)).reverse().filter((a, i) => a.pass || i < 10)
   const notes = new Map(actions.map(action => [action.id, action.note]))
   const title = l('Requests from chats', '聊天提出的请求')
   const above = !!shown.length && <section className="relay-drafts" aria-label={title}>
@@ -92,14 +93,16 @@ export function DeskInbox({ nodes, changed }: { nodes: Map<string, AgentNode>; c
       </div>
     })}
   </section>
-  const below = !!rest.length && <section className="relay-drafts" aria-label={l('Past requests from chats', '聊天提出过的请求')}>
+  const askers = [...new Set(actions.map(action => action.from))]
+  const below = <><DeskPasses askers={askers} nodes={nodes} zh={zh} />{!!rest.length && <section className="relay-drafts" aria-label={l('Past requests from chats', '聊天提出过的请求')}>
     <p className="relay-fine">{l('Past requests from chats', '聊天提出过的请求')}</p>
     {rest.map(action => <div className="relay-row" key={action.id}>
       <span className="relay-row-title">{kinds[action.kind]} · {states[action.state]}</span>
       <strong>{target(action)}</strong>
       <small>{l('Asked by', '提出者')}: {label(action.from)} · {deskTime(action.at, zh)}</small>
+      {action.pass && <><small>{l('Ran without asking, under your permission.', '按你的放行执行，没有逐条询问。')}</small>{action.text && <pre className="relay-text" tabIndex={0}>{action.text}</pre>}</>}
       {action.note && <small>{action.note}</small>}
     </div>)}
-  </section>
+  </section>}</>
   return <DeskAccess nodes={nodes} above={above} below={below} later={later} show={show} changed={changed} />
 }

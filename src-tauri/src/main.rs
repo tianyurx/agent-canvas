@@ -20,6 +20,7 @@ mod desk_access;
 mod desk_actions;
 mod desk_drafts;
 mod desk_mcp;
+mod desk_passes;
 mod desktop_instance;
 mod detail;
 mod device_settings;
@@ -943,6 +944,10 @@ fn main() {
             desk_actions::desk_actions,
             desk_actions::desk_action_decide,
             desk_actions::desk_action_report,
+            desk_passes::desk_passes,
+            desk_passes::desk_pass_add,
+            desk_passes::desk_pass_revoke,
+            desk_passes::desk_pass_claim,
             forge::forge_accounts,
             forge::forge_repos,
             forge::forge_read,

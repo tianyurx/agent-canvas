@@ -49,3 +49,6 @@
 .relay-answers { display: flex; gap: 16px; margin-top: 6px; }
 .relay-answers button { flex: 1; justify-content: center; }
 .relay-ready { height: 4.4em; overflow: auto; }
+.relay-choice { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 12px; }
+.relay-choice select { flex: 0 1 62%; min-width: 0; padding: 4px 5px; color: var(--text); background: #15171d; border: 1px solid #323540; border-radius: 5px; }
+.relay-check { display: flex; gap: 8px; margin: 8px 0; font-size: 12px; }

@@ -55,6 +55,7 @@ import { useNodeHandoff } from './NodeHandoff'
 import { HandoffPanel } from './HandoffPanel'
 import { DeskDrafts, clearDeskDraft, readDeskDrafts, type DeskDraft } from './DeskDrafts'
 import { DeskInbox } from './DeskActions'
+import { useDeskPasses } from './deskPasses'
 import { useHandoffs } from './useHandoffs'
 import { canHandoff, latestExchange, recentExcerpt } from './handoffs'
 import { DetailsPane } from './DetailsPane'
@@ -722,6 +723,7 @@ function App() {
     const timer = window.setInterval(refresh, refreshMs)
     return () => { live = false; window.clearInterval(timer) }
   }, [history, local, olderChats])
+  useDeskPasses(snapshot, useCallback(() => { void refreshNow.current() }, []))
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
